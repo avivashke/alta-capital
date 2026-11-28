@@ -7,8 +7,11 @@
 /data/state.json
   Cache-Control: no-cache, no-store, must-revalidate
 
+/assets/app.css
+  Cache-Control: no-cache, must-revalidate
+
 /assets/*
-  Cache-Control: public, max-age=604800, immutable
+  Cache-Control: public, max-age=300, must-revalidate
 
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
