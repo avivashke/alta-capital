@@ -2342,8 +2342,19 @@ html, body {
   }
 
   .page-chat-fab,
-  #page-chat-toggle {
-    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  #page-chat-toggle,
+  #alta-page-chat-wrap {
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    left: 12px !important;
+    z-index: 65 !important;
+  }
+
+  #alta-page-chat-btn {
+    padding: 7px 12px !important;
+    font-size: 12.5px !important;
+    min-height: 36px !important;
+    border-radius: 999px !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
   }
 }
 

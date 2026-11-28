@@ -2,12 +2,12 @@
 // Enables install-to-homescreen on Android Chrome & iOS Safari, fast repeat loads,
 // and graceful offline fallback while keeping market/DB APIs strictly live.
 
-const CACHE_NAME = 'alta-capital-pwa-v3';
+const CACHE_NAME = 'alta-capital-pwa-v4';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/assets/app.css?v=20261128m3',
+  '/assets/app.css?v=20261128m4',
   '/assets/vendor/lightweight-charts.js',
   '/assets/icons/icon-192.png',
   '/assets/icons/icon-512.png',
