@@ -2,7 +2,7 @@
 // Enables install-to-homescreen on Android Chrome & iOS Safari, fast repeat loads,
 // and graceful offline fallback while keeping market/DB APIs strictly live.
 
-const CACHE_NAME = 'alta-capital-pwa-v5';
+const CACHE_NAME = 'alta-capital-pwa-v6';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -42,23 +42,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests (HTML): network-first so updates land immediately, fallback to cached index.html
-  if (req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+  // HTML, JS modules (/src/), and CSS: network-first so updates land immediately on mobile, fallback to cache offline
+  if (
+    req.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.endsWith('.css')
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('/index.html', copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match(req).then((m) => m || caches.match('/index.html')))
     );
     return;
   }
 
-  // Static JS / CSS / icons: stale-while-revalidate for instant native-like launch
+  // Icons & vendor libs: stale-while-revalidate
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)
