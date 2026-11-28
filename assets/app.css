@@ -573,20 +573,8 @@ details.acc p, details.acc li { font-size: 12px; color: var(--muted); }
 .profit-strip .lab { font-size: 12px; color: var(--muted); }
 .profit-strip .val { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
 
-@media (max-width: 920px) {
-  .shell { grid-template-columns: 1fr; grid-template-rows: 62px auto 1fr; grid-template-areas: "top" "side" "view"; }
-  .sidebar { position: static; height: auto; border-left: none; border-bottom: 1px solid var(--line); padding: 12px; overflow: visible; }
-  #nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; justify-content: stretch; flex: none; }
-  .nav-item { width: 100%; white-space: normal; font-size: 14px; }
-  .nav-sep { display: none; }
-  .sidebar-foot { display: none; }
-  .view { padding: 18px 14px 50px; }
-  .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
-  .form-grid { grid-template-columns: 1fr; }
-  h1 { font-size: 22px; }
-  .topbar-actions .pill { display: none; }
-  .topbar-actions .pill#pill-data { display: inline-flex; }
-}
+/* Mobile & Tablet responsive layout is unified at the bottom of app.css */
+
 
 /* Typography boost v2 */
 h1{font-size:34px;font-weight:800;letter-spacing:-0.02em}
@@ -1874,25 +1862,71 @@ html, body {
 }
 
 @media (max-width: 960px) {
+  html {
+    scrollbar-gutter: auto;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-size: 15px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
   .shell {
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
     width: 100%;
+    max-width: 100vw;
     overflow-x: hidden;
   }
 
+  /* Clean, non-clipping sticky mobile header */
   .topbar {
     position: sticky;
     top: 0;
     z-index: 60;
-    padding: max(8px, env(safe-area-inset-top)) 12px 8px 12px;
+    height: auto !important;
+    min-height: 54px;
+    width: 100%;
+    max-width: 100vw;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px 12px !important;
     gap: 8px;
-    flex-wrap: nowrap;
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    background: rgba(9, 15, 26, 0.94);
+    flex-wrap: nowrap;
+    overflow: visible !important;
+    background: rgba(9, 15, 26, 0.96);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+  }
+
+  .brand-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .topbar .brand {
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .topbar .brand .logo {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 8px;
+  }
+
+  .topbar .brand .logo svg {
+    width: 20px;
+    height: 20px;
   }
 
   .topbar .brand em {
@@ -1900,40 +1934,50 @@ html, body {
   }
 
   .topbar .brand strong {
-    font-size: 14px;
-    letter-spacing: 0.04em;
+    font-size: 14px !important;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .topbar-actions {
+    flex: 0 0 auto;
     gap: 6px;
     flex-wrap: nowrap;
-    overflow: hidden;
+    overflow: visible;
+    align-items: center;
   }
 
+  /* Keep topbar uncluttered on mobile so nothing ever cuts off */
   #pill-tick,
-  #pill-autopilot {
-    display: none;
+  #pill-autopilot,
+  #pill-data {
+    display: none !important;
   }
 
-  #pill-data {
-    max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 11px;
-    padding: 3px 7px;
+  #btn-quick-tick,
+  .pwa-install-btn {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    min-height: 36px;
+    white-space: nowrap !important;
+    flex-shrink: 0;
   }
 
   .mobile-menu-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    font-size: 18px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px !important;
+    padding: 0 !important;
+    font-size: 19px !important;
     border-radius: 10px;
     flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   /* Slide-out RTL drawer for full navigation */
@@ -1959,22 +2003,29 @@ html, body {
     top: 0;
     bottom: 0;
     right: 0;
-    width: min(82vw, 310px) !important;
+    width: min(84vw, 310px) !important;
     max-width: 310px;
+    height: 100dvh !important;
     z-index: 90;
     background: #0b1220 !important;
-    border-left: 1px solid rgba(56, 189, 248, 0.22);
-    padding: max(14px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom)) 12px !important;
+    border-left: 1px solid rgba(56, 189, 248, 0.25);
+    padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)) 14px !important;
     transform: translateX(105%);
     transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    overflow-y: auto;
+    overflow-y: auto !important;
     display: flex !important;
     flex-direction: column;
-    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.7);
   }
 
   .sidebar.open {
     transform: translateX(0);
+  }
+
+  #nav {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
   }
 
   .mobile-sidebar-head {
@@ -1983,25 +2034,32 @@ html, body {
     justify-content: space-between;
     padding: 4px 4px 12px;
     margin-bottom: 8px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     color: #f8fafc;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .sidebar .nav-item {
-    min-height: 44px;
-    font-size: 14px;
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 15px !important;
+    border-radius: 10px;
+  }
+
+  .sidebar-foot {
+    display: block !important;
+    margin-top: 14px;
   }
 
   body.mobile-drawer-open {
     overflow: hidden;
   }
 
-  /* Main content view with bottom tab bar clearance */
+  /* Main content view with generous breathing room & bottom nav clearance */
   .view {
     width: 100%;
     max-width: 100vw;
-    padding: 12px 12px calc(78px + env(safe-area-inset-bottom)) 12px !important;
+    padding: 14px 12px calc(86px + env(safe-area-inset-bottom)) 12px !important;
     overflow-x: hidden;
   }
 
@@ -2014,12 +2072,12 @@ html, body {
     right: 0;
     bottom: 0;
     z-index: 70;
-    background: rgba(9, 15, 26, 0.96);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(9, 15, 26, 0.97);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) 4px;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55);
   }
 
   .mobile-tab-btn {
@@ -2027,7 +2085,7 @@ html, body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     background: transparent;
     border: none;
     color: #94a3b8;
@@ -2035,7 +2093,7 @@ html, body {
     border-radius: 10px;
     cursor: pointer;
     font-family: inherit;
-    min-height: 46px;
+    min-height: 48px;
     transition: color 0.15s ease, background 0.15s ease;
   }
 
@@ -2045,42 +2103,143 @@ html, body {
   }
 
   .mobile-tab-btn .m-lbl {
-    font-size: 10.5px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
     white-space: nowrap;
   }
 
   .mobile-tab-btn.active {
     color: #38bdf8;
-    background: rgba(56, 189, 248, 0.12);
+    background: rgba(56, 189, 248, 0.14);
   }
 
-  /* Responsive page headers, grids, cards & tables */
+  /* Accessible Mobile Typography & Zero-Clipping Headers */
   .page-head {
     flex-direction: column;
     align-items: stretch !important;
     gap: 10px;
+    margin-bottom: 14px;
   }
 
+  .page-head > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .page-head .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  h1,
   .page-head h1 {
-    font-size: 20px;
+    font-size: clamp(20px, 5.5vw, 26px) !important;
+    line-height: 1.25 !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  h2,
+  .card-head h2 {
+    font-size: clamp(16px, 4.4vw, 19px) !important;
+    line-height: 1.3 !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  h3 {
+    font-size: 15px !important;
+    line-height: 1.35 !important;
+  }
+
+  .page-head p {
+    font-size: 13.5px !important;
+    line-height: 1.5;
+    max-width: 100%;
   }
 
   .head-actions {
     width: 100%;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
+  }
+
+  /* Touch-accessible buttons, tags, inputs & metrics */
+  .btn,
+  .btn-sm {
+    white-space: normal !important;
+    text-align: center;
+    line-height: 1.25;
+    font-size: 13px !important;
+    padding: 8px 12px !important;
+    min-height: 40px;
+  }
+
+  .tag {
+    white-space: normal !important;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .metric {
+    padding: 9px 10px;
+  }
+
+  .metric span {
+    font-size: 11.5px !important;
+    white-space: normal !important;
+    line-height: 1.3;
+  }
+
+  .metric b {
+    font-size: 15px !important;
+    white-space: normal !important;
+    word-break: break-word;
+    margin-top: 2px;
   }
 
   .grid.cols-2,
   .grid.cols-3,
-  .grid.cols-4 {
+  .grid.cols-4,
+  .grid.cols-5,
+  .form-grid {
     grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  .desk-card .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .profit-strip {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .profit-strip .profit-item {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .profit-strip .profit-item.main .val {
+    font-size: 22px;
   }
 
   .card {
-    padding: 12px !important;
+    padding: 13px !important;
     border-radius: 12px;
+  }
+
+  .card-head {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .row {
+    flex-wrap: wrap;
   }
 
   table {
@@ -2088,16 +2247,33 @@ html, body {
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    font-size: 13px !important;
+  }
+
+  th, td {
+    padding: 8px 8px;
+    font-size: 13px !important;
+  }
+
+  /* Responsive Modals on Mobile */
+  .modal-card,
+  .modal-box,
+  #modal-root > div > div {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: 86dvh !important;
+    padding: 14px !important;
+    overflow-y: auto !important;
   }
 
   /* TradingView Chart Workspace Mobile Tuning */
   .tv-workspace-root {
-    min-height: 460px !important;
+    min-height: 440px !important;
     border-radius: 10px !important;
   }
 
   .tv-center-pane {
-    min-height: 360px !important;
+    min-height: 340px !important;
   }
 
   .tv-left-rail {
@@ -2109,6 +2285,8 @@ html, body {
   .tv-left-rail button {
     width: 28px !important;
     height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
     font-size: 12px !important;
   }
 
@@ -2141,39 +2319,37 @@ html, body {
     top: 10px !important;
   }
 
-  /* Toasts above mobile bottom nav */
+  /* Toasts & Floating AI Chat above mobile bottom nav */
   .toasts {
-    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
     left: 12px !important;
     right: 12px !important;
   }
 
-  /* Page chat floating button above mobile bottom nav */
   .page-chat-fab,
   #page-chat-toggle {
-    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
   }
 }
 
-@media (max-width: 480px) {
-  #pill-data {
-    display: none;
+@media (max-width: 420px) {
+  .topbar {
+    padding: max(8px, env(safe-area-inset-top)) 8px 8px 8px !important;
+    gap: 6px;
   }
 
-  #btn-quick-tick {
-    padding: 5px 8px;
-    font-size: 11px;
+  .topbar .brand strong {
+    font-size: 13px !important;
+    letter-spacing: 0.02em;
   }
 
+  #btn-quick-tick,
   .pwa-install-btn {
-    padding: 5px 8px;
-    font-size: 11px;
-  }
-
-  .btn {
-    min-height: 36px;
+    padding: 5px 8px !important;
+    font-size: 11.5px !important;
   }
 }
+
 
 
 
