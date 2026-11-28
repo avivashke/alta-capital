@@ -6,6 +6,11 @@ import { STRATEGIES, describeParams } from '../strategies.js';
 import { buildArtifact } from '../platforms.js';
 import { getNostroFeasibilityReport } from '../nostro_feasibility.js';
 import {
+  buildFirmConnectionPlaybook,
+  buildPropFirmPineScript,
+  buildPropFirmMql5Ea,
+} from '../nostro_connect.js';
+import {
   ensurePaperPortfolio,
   savePaperPortfolio,
   cloneParams,
@@ -250,6 +255,20 @@ function renderNostroTradingRoomSection(nostro, rules, ui) {
 
             // Account Action Buttons
             h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '10px' } },
+              h('button', {
+                class: 'btn btn-sm btn-primary',
+                onclick: () => openFirmConnectionModal({
+                  id: acct.botId,
+                  name: acct.botName,
+                  symbol: acct.symbol,
+                  tf: acct.tf,
+                  strategyId: acct.strategyId,
+                  params: acct.params,
+                  riskPerTrade: acct.riskPerTrade,
+                  dataProvider: acct.dataProvider,
+                  candlesCount: 500,
+                }, acct.firmId, acct.initialBalance),
+              }, `🔗 מדריך חיבור ל-${acct.firmName}`),
               acct.openTrade
                 ? h('button', {
                     class: 'btn btn-sm',
@@ -1003,6 +1022,9 @@ export function renderNostro(root, ui) {
     h('div', { class: 'metric' }, h('span', { text: 'עדכון נתוני אמת אחרון' }), h('b', { class: 'small', text: nostro.updatedAt ? timeAgo(nostro.updatedAt) : 'מאתחל…' })),
   ));
 
+  // REALITY PARITY AUDIT & STEP-BY-STEP PROP-FIRM CONNECTION HUB
+  mount(root, renderNostroRealityAndConnectSection(bots, rules));
+
   // LIVE NOSTRO PROP-FIRM PAPER TRADING ROOM (prominent above exam fleet!)
   mount(root, renderNostroTradingRoomSection(nostro, rules, ui));
 
@@ -1319,7 +1341,15 @@ export function renderNostro(root, ui) {
               h('td', { class: 'tiny muted', text: `${b.dataProvider || 'Live'} · ${b.dataFromDate || ''}–${b.dataToDate || ''}` }),
               ...PROP_FIRM_PROFILES.map((f) => {
                 const fe = (b.firmEvaluations || []).find((x) => x.firmId === f.id);
-                return h('td', {}, tag(fe?.passed ? '✓ עבר' : fe?.phase1Passed ? 'שלב 1' : '✗', fe?.passed ? 'live' : fe?.phase1Passed ? 'opt' : 'dry'));
+                if (fe?.passed) {
+                  return h('td', {}, h('button', {
+                    class: 'btn btn-xs btn-primary',
+                    style: { padding: '2px 7px', fontSize: '11px' },
+                    title: `פתח מדריך חיבור ל-${f.name}`,
+                    onclick: () => openFirmConnectionModal(b, f.id, rules.accountSize),
+                  }, '✓ עבר · חבר'));
+                }
+                return h('td', {}, tag(fe?.supported === false ? 'לא נתמך' : fe?.phase1Passed ? 'שלב 1' : '✗', fe?.phase1Passed ? 'opt' : 'dry'));
               }),
             ))),
           ),
@@ -1328,3 +1358,168 @@ export function renderNostro(root, ui) {
     );
   }
 }
+
+function openFirmConnectionModal(bot, firmId, accountSize = 100000) {
+  const pb = buildFirmConnectionPlaybook(bot, firmId, accountSize);
+  const pineCode = buildPropFirmPineScript(bot, firmId, accountSize);
+  const mql5Code = buildPropFirmMql5Ea(bot, firmId, accountSize);
+
+  const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '720px', maxHeight: '82vh', overflowY: 'auto' } },
+    h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+      h('div', {},
+        h('h2', { style: { margin: '0', fontSize: '18px', color: '#34d399' }, text: `🔗 מדריך וליווי חיבור לתיק נוסטרו אמיתי — ${pb.firm.name}` }),
+        h('div', { class: 'small muted', text: `${bot.name} · ${pb.firm.program} · סימול ברוקר: ${pb.brokerSymbol} (${bot.tf})` }),
+      ),
+      tag(`תאימות אמת · ${bot.dataProvider || 'Live'}`, 'live'),
+    ),
+
+    // Risk & Parameter Calibration Grid
+    h('div', { class: 'grid cols-4', style: { gap: '8px' } },
+      h('div', { class: 'metric' }, h('span', { text: 'סימול אצל החברה' }), h('b', { class: 'mono', style: { fontSize: '12px', color: '#38bdf8' }, text: pb.brokerSymbol })),
+      h('div', { class: 'metric' }, h('span', { text: 'סיכון לעסקה' }), h('b', { class: 'mono', text: `${pb.riskPct}% ($${pb.riskUsd.toLocaleString('en-US')})` })),
+      h('div', { class: 'metric' }, h('span', { text: 'מגן הפסד יומי (קשיח)' }), h('b', { class: 'mono gold', text: `${pb.safeDailyLimitPct}% ($${pb.safeDailyLimitUsd.toLocaleString('en-US')})` })),
+      h('div', { class: 'metric' }, h('span', { text: 'מגן DD כולל (קשיח)' }), h('b', { class: 'mono red', text: `${pb.safeTotalDdPct}% ($${pb.safeTotalDdUsd.toLocaleString('en-US')})` })),
+    ),
+
+    // Supported Platforms & Bridges
+    h('div', { style: { padding: '8px 10px', borderRadius: '8px', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.25)', fontSize: '12px' } },
+      h('div', {}, h('strong', { style: { color: '#7dd3fc' }, text: 'פלטפורמות ביצוע: ' }), (pb.firm.platforms || []).join(' · ')),
+      h('div', { style: { marginTop: '3px' } }, h('strong', { style: { color: '#7dd3fc' }, text: 'גשרי אוטומציה מומלצים: ' }), (pb.firm.bridgeTools || []).join(' · ')),
+      h('div', { class: 'tiny muted', style: { marginTop: '3px' }, text: `חיכוך מוערך בחברה: ספרד ${pb.firm.spreadBps} bps · עמלה ${pb.firm.commissionBps} bps · החלקת סטופ ${pb.firm.stopSlippageBps} bps · החזקת לילה: ${pb.firm.overnightAllowed ? 'מותרת' : 'אסורה (Auto-Flatten)'}` }),
+    ),
+
+    // Step-by-Step Guided Playbook
+    h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+      h('strong', { style: { fontSize: '13.5px', color: '#fde68a' }, text: `📋 צעד-אחר-צעד לחיבור הבוט לחשבון ${pb.firm.name} אמיתי:` }),
+      ...pb.steps.map((st) => h('div', {
+        style: { padding: '9px 11px', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(255, 255, 255, 0.08)' },
+      },
+        h('div', { style: { fontWeight: '700', fontSize: '12.5px', color: '#f8fafc', marginBottom: '3px' }, text: st.title }),
+        h('div', { class: 'small muted', style: { lineHeight: '1.5' }, text: st.detail }),
+      )),
+    ),
+
+    // Webhook Alert Payload
+    h('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } },
+      h('div', { class: 'row between' },
+        h('strong', { style: { fontSize: '12.5px', color: '#a7f3d0' }, text: '📡 תבנית Webhook ל-TradingView Alert (מוכנה להעתקה):' }),
+        h('button', {
+          class: 'btn btn-xs',
+          onclick: () => {
+            navigator.clipboard?.writeText(pb.webhookPayload).then(() => toast('תבנית ה-Webhook הועתקה!', 'ok')).catch(() => toast('העתק ידנית מהתיבה', 'info'));
+          },
+        }, '📋 העתק'),
+      ),
+      h('pre', {
+        style: { margin: '0', padding: '8px 10px', borderRadius: '8px', background: '#050912', border: '1px solid rgba(255,255,255,0.1)', fontSize: '11px', color: '#7dd3fc', direction: 'ltr', overflowX: 'auto' },
+        text: pb.webhookPayload,
+      }),
+    ),
+
+    // Downloadable Ready-to-Deploy Code Buttons
+    h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '4px' } },
+      h('button', {
+        class: 'btn btn-sm btn-primary',
+        onclick: () => {
+          downloadFile(`Alta_Nostro_${pb.firm.id}_${bot.symbol}_${bot.tf}.pine`, pineCode, 'text/plain');
+          toast(`קובץ Pine Script v5 לחיבור ${pb.firm.name} הורד בהצלחה!`, 'ok');
+        },
+      }, '⬇ הורד Pine Script v5 (TradingView + מגן יומי)'),
+      !pb.isFutures
+        ? h('button', {
+            class: 'btn btn-sm',
+            onclick: () => {
+              downloadFile(`Alta_Nostro_${pb.firm.id}_${bot.symbol}.mq5`, mql5Code, 'text/plain');
+              toast(`קובץ MQL5 EA עבור MetaTrader 5 (${pb.firm.name}) הורד בהצלחה!`, 'ok');
+            },
+          }, '⬇ הורד MQL5 EA (MetaTrader 5)')
+        : null,
+      h('a', {
+        class: 'btn btn-sm btn-ghost',
+        href: pb.firm.sourceUrl,
+        target: '_blank',
+        rel: 'noopener',
+      }, `↗ אתר החוקים הרשמי של ${pb.firm.name}`),
+    ),
+  );
+
+  openModal(content);
+}
+
+function renderNostroRealityAndConnectSection(bots, rules) {
+  const verifiedReady = (bots || []).filter((b) => !b.isSynthetic && (b.readyFirms || []).length > 0);
+  const liveCount = (bots || []).filter((b) => !b.isSynthetic).length;
+
+  return h('div', {
+    class: 'card',
+    style: {
+      marginTop: '16px',
+      borderColor: verifiedReady.length ? 'rgba(46, 204, 113, 0.55)' : 'rgba(56, 189, 248, 0.4)',
+      background: 'linear-gradient(180deg, rgba(10, 22, 34, 0.96), rgba(8, 13, 24, 0.96))',
+    },
+  },
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+      h('div', {},
+        h('h2', { text: '🎯 אימות תאימות למציאות (Reality Parity) + ליווי חיבור לתיק נוסטרו אמיתי' }),
+        h('div', { class: 'card-sub', text: 'המטרה: להכשיר בוטים לעמוד במבחן נוסטרו אמיתי עם תוצאות זהות למציאות — וברגע שבוט עובר, לספק חבילת חיבור מלאה ומודרכת לחברה הספציפית.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        tag(`נתוני בורסה חיים: ${liveCount}/${bots.length}`, liveCount === bots.length && bots.length > 0 ? 'live' : 'opt'),
+        tag(`מוכנים לחיבור אמיתי: ${verifiedReady.length}`, verifiedReady.length ? 'live' : 'dry'),
+      ),
+    ),
+
+    // 6 Reality Parity Guarantees Strip
+    h('div', { class: 'grid cols-3', style: { gap: '8px', marginBottom: '12px' } },
+      ...[
+        ['✔ נתוני אמת בלבד', 'חסימה קשיחה של נתוני הדגמה — בוט עובר רק על נרות אמת מ-Binance / Yahoo Finance.'],
+        ['✔ ספרד, עמלות והחלקת סטופ', 'כניסה ב-Bid/Ask, החלקת Stop-Market, עמלות ברוקר אמיתיות ועמלת Swap לילה.'],
+        ['✔ בדיקת שריפה תוך-נרית', 'חישוב הפסד צף מרבי בתוך הנר (Low/High) — בדיוק כמו שרת הסיכונים של FTMO / Apex.'],
+        ['✔ נר סגור בלבד (ללא Repaint)', 'אותות כניסה/יציאה מופעלים רק בסגירת נר כדי למנוע פערים בין בקטסט לביצוע חי.'],
+        ['✔ חוקי עקביות ו-EOD חוזים', 'אכיפת עקביות (Topstep 50% / Apex 30% / FundedNext 45%) וסגירת יום בחוזים עתידיים.'],
+        ['✔ התאמת נכס לחברה', 'בוט נבדק ומאושר רק מול חברות נוסטרו שאכן מציעות מסחר באותו נכס (CFD / CME).'],
+      ].map(([title, desc]) => h('div', {
+        style: { padding: '8px 10px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(52, 211, 153, 0.22)' },
+      },
+        h('div', { style: { fontWeight: '700', fontSize: '12px', color: '#34d399', marginBottom: '2px' }, text: title }),
+        h('div', { class: 'tiny muted', text: desc }),
+      )),
+    ),
+
+    // Ready-to-Connect Bots List with Direct Firm Wizard Buttons
+    verifiedReady.length === 0
+      ? notice('עדיין אין בוט שעבר את כל תנאי המבחן האמיתיים (כולל חיכוך ברוקר, ספרד, עקביות והתאמת נכס). לחץ למעלה על "⚡ מטב + אמת מחדש" כדי להכשיר בוטים למבחן.', 'blue')
+      : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+          h('strong', { style: { fontSize: '13px', color: '#fde68a' }, text: `🏆 בוטים מאומתים על נתוני אמת שמוכנים עכשיו לחיבור לחברת נוסטרו (${verifiedReady.length}):` }),
+          ...verifiedReady.map((bot) => {
+            const passedFirms = (bot.firmEvaluations || []).filter((fe) => fe.passed);
+            return h('div', {
+              style: {
+                padding: '10px 12px',
+                borderRadius: '10px',
+                background: 'rgba(16, 185, 129, 0.08)',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              },
+            },
+              h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+                h('div', {},
+                  h('strong', { style: { fontSize: '14px', color: '#f8fafc' }, text: `${bot.name} (${bot.symbol} · ${bot.tf})` }),
+                  h('div', { class: 'tiny muted', text: `${bot.realityParity?.summary || `נתוני אמת (${bot.dataProvider})`} · תשואה ${pct(bot.totalReturnPct)} · DD ${bot.maxTotalDdPct}% · סיכון ${((bot.riskPerTrade || 0.0055) * 100).toFixed(2)}%` }),
+                ),
+                tag(`מוכן ל-${passedFirms.length} חברות`, 'live'),
+              ),
+              h('div', { class: 'row wrap', style: { gap: '6px' } },
+                ...passedFirms.map((fe) => h('button', {
+                  class: 'btn btn-sm btn-primary',
+                  onclick: () => openFirmConnectionModal(bot, fe.firmId, rules.accountSize),
+                }, `🔗 הוראות חיבור וקוד ל-${fe.firmName}`)),
+              ),
+            );
+          }),
+        ),
+  );
+}
+

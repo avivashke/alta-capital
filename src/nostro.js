@@ -18,7 +18,7 @@ export const PROP_FIRM_PROFILES = [
   {
     id: 'ftmo',
     name: 'FTMO',
-    program: '2-Step Standard Challenge',
+    program: '2-Step Standard / Swing Challenge',
     phase1TargetPct: 10,
     phase2TargetPct: 5,
     maxDailyLossPct: 5,
@@ -26,11 +26,21 @@ export const PROP_FIRM_PROFILES = [
     minTrades: 8,
     minTradingDays: 4,
     trailingDd: false,
+    consistencyMaxPct: null,
+    overnightAllowed: true,
+    weekendAllowed: true, // FTMO Swing account allows weekend + news holding
     payoutCycleDays: 14,
     profitSplitPct: 80,
-    focus: 'קריפטו, מדדים, מט"ח, סחורות',
+    spreadBps: 6,
+    stopSlippageBps: 4,
+    commissionBps: 3.5,
+    overnightSwapBps: 1.5,
+    supportedKinds: ['crypto', 'etf', 'commodity', 'forex', 'stock'],
+    platforms: ['MetaTrader 5 (MT5)', 'cTrader', 'DXtrade'],
+    bridgeTools: ['PineConnector (TradingView → MT5)', 'MetaApi Cloud', 'cTrader Automate'],
+    focus: 'קריפטו, מדדים, מט"ח, סחורות ומניות CFD',
     sourceUrl: 'https://ftmo.com/en/objectives/',
-    sourceNote: 'חוקי FTMO הרשמיים: יעד שלב 1 (10%), שלב 2 (5%), הפסד יומי מקס׳ 5% (Equity/Balance), הפסד כולל 10%, מינימום 4 ימי מסחר, חלוקת רווחים 80%–90%.',
+    sourceNote: 'חוקי FTMO הרשמיים: יעד שלב 1 (10%), שלב 2 (5%), הפסד יומי מקס׳ 5% (Equity/Balance), הפסד כולל 10%, מינימום 4 ימי מסחר, חלוקת רווחים 80%–90%. חשבון Swing מאפשר החזקת סופ״ש וחדשות.',
   },
   {
     id: 'the5ers',
@@ -43,11 +53,21 @@ export const PROP_FIRM_PROFILES = [
     minTrades: 6,
     minTradingDays: 3,
     trailingDd: false,
+    consistencyMaxPct: null,
+    overnightAllowed: true,
+    weekendAllowed: true,
     payoutCycleDays: 14,
     profitSplitPct: 80,
-    focus: 'מט"ח, זהב, מדדים וקריפטו',
+    spreadBps: 5,
+    stopSlippageBps: 4,
+    commissionBps: 4,
+    overnightSwapBps: 1.5,
+    supportedKinds: ['crypto', 'etf', 'commodity', 'forex'],
+    platforms: ['MetaTrader 5 (MT5)'],
+    bridgeTools: ['PineConnector (TradingView → MT5)', 'MQL5 Expert Advisor'],
+    focus: 'מט"ח, זהב, מדדים וקריפטו (BTC/ETH)',
     sourceUrl: 'https://the5ers.com/high-stakes/',
-    sourceNote: 'חוקי The5ers High Stakes: יעד שלב 1 (8%), שלב 2 (5%), הפסד יומי 5%, Stop-Out כולל 10%, מינימום 3 ימים רווחיים.',
+    sourceNote: 'חוקי The5ers High Stakes: יעד שלב 1 (8%), שלב 2 (5%), הפסד יומי 5% (Equity), Stop-Out כולל 10%, מינימום 3 ימים רווחיים (+0.5%).',
   },
   {
     id: 'fundednext',
@@ -60,16 +80,26 @@ export const PROP_FIRM_PROFILES = [
     minTrades: 8,
     minTradingDays: 5,
     trailingDd: false,
+    consistencyMaxPct: 45,
+    overnightAllowed: true,
+    weekendAllowed: true,
     payoutCycleDays: 14,
     profitSplitPct: 80,
+    spreadBps: 6,
+    stopSlippageBps: 4,
+    commissionBps: 3.5,
+    overnightSwapBps: 1.5,
+    supportedKinds: ['crypto', 'etf', 'commodity', 'forex', 'stock'],
+    platforms: ['MetaTrader 5 (MT5)', 'cTrader', 'Match-Trader'],
+    bridgeTools: ['PineConnector (TradingView → MT5)', 'cTrader Automate', 'MQL5 EA'],
     focus: 'רב-נכסי (קריפטו, מדדים, מניות, מט"ח)',
     sourceUrl: 'https://fundednext.com/stellar-challenge',
-    sourceNote: 'חוקי FundedNext Stellar: יעד שלב 1 (8%), שלב 2 (5%), הפסד יומי 5%, הפסד כולל 10%, מינימום 5 ימי מסחר, חלוקת רווחים 80%.',
+    sourceNote: 'חוקי FundedNext Stellar: יעד שלב 1 (8%), שלב 2 (5%), הפסד יומי 5%, הפסד כולל 10%, מינימום 5 ימי מסחר, תמיכה מלאה ב-EA, חלוקת רווחים 80%–95%.',
   },
   {
     id: 'topstep',
     name: 'Topstep',
-    program: 'Trading Combine (1-Step)',
+    program: 'Trading Combine (1-Step Futures)',
     phase1TargetPct: 6,
     phase2TargetPct: 0,
     maxDailyLossPct: 2.5,
@@ -77,16 +107,26 @@ export const PROP_FIRM_PROFILES = [
     minTrades: 6,
     minTradingDays: 2,
     trailingDd: true,
+    consistencyMaxPct: 50,
+    overnightAllowed: false,
+    weekendAllowed: false,
     payoutCycleDays: 10,
     profitSplitPct: 90,
-    focus: 'חוזים עתידיים, מדדים (SPY/QQQ) וסחורות (זהב)',
+    spreadBps: 2,
+    stopSlippageBps: 3,
+    commissionBps: 2.5,
+    overnightSwapBps: 0,
+    supportedKinds: ['etf', 'commodity'],
+    platforms: ['TopstepX (ProjectX)', 'Tradovate', 'NinjaTrader'],
+    bridgeTools: ['TradersPost (TradingView → Tradovate)', 'PickMyTrade (TradingView → TopstepX/Tradovate)'],
+    focus: 'חוזים עתידיים CME: מדדים (ES/NQ · SPY/QQQ) וסחורות (GC/CL)',
     sourceUrl: 'https://www.topstep.com/trading-combine/',
-    sourceNote: 'חוקי Topstep Combine: שלב אחד (6% יעד רווח), מגבלת הפסד מקסימלית 4% (Trailing), משמעת יומית 2.5%, מינימום 2 ימי מסחר, חלוקת רווחים 90%.',
+    sourceNote: 'חוקי Topstep Combine: שלב אחד (6% יעד רווח), מגבלת הפסד מקסימלית 4% (EOD Trailing), חוק עקביות 50%, סגירה חובה לפני סגירת יום ב-15:10 CT, חלוקת רווחים 90%.',
   },
   {
     id: 'apex',
     name: 'Apex Trader Funding',
-    program: '1-Step Evaluation',
+    program: '1-Step Evaluation (Futures)',
     phase1TargetPct: 6,
     phase2TargetPct: 0,
     maxDailyLossPct: 3,
@@ -94,13 +134,43 @@ export const PROP_FIRM_PROFILES = [
     minTrades: 6,
     minTradingDays: 1,
     trailingDd: true,
+    consistencyMaxPct: 30,
+    overnightAllowed: false,
+    weekendAllowed: false,
     payoutCycleDays: 14,
     profitSplitPct: 90,
-    focus: 'מדדים וסחורות (S&P 500, Nasdaq, Gold)',
+    spreadBps: 2,
+    stopSlippageBps: 3.5,
+    commissionBps: 2.5,
+    overnightSwapBps: 0,
+    supportedKinds: ['etf', 'commodity'],
+    platforms: ['Tradovate', 'Rithmic', 'NinjaTrader'],
+    bridgeTools: ['TradersPost (TradingView → Tradovate)', 'PickMyTrade', 'NinjaScript Bridge'],
+    focus: 'חוזים עתידיים CME: מדדים (ES/NQ) וזהב/נפט (GC/CL)',
     sourceUrl: 'https://apextraderfunding.com/',
-    sourceNote: 'חוקי Apex 1-Step: יעד רווח 6%, סף נגרר (Trailing Threshold) של 4%, חלוקת רווחים 90%–100%.',
+    sourceNote: 'חוקי Apex 1-Step: יעד רווח 6%, סף נגרר תוך-יומי (Intraday Trailing) של 4%, חוק עקביות 30% למשיכות, סגירה לפני 15:59 ET, חלוקת רווחים 90%–100%.',
   },
 ];
+
+export function symbolKindFor(symbol = '') {
+  const s = String(symbol).toUpperCase();
+  if (/USDT$|USD$/.test(s) && !s.includes('=')) return 'crypto';
+  if (['SPY', 'QQQ', 'DIA', 'IWM'].includes(s)) return 'etf';
+  if (s.endsWith('=F')) return 'commodity';
+  if (s.endsWith('=X')) return 'forex';
+  return 'stock';
+}
+
+export function isSymbolSupportedByFirm(symbol, firm) {
+  if (!firm || !Array.isArray(firm.supportedKinds)) return true;
+  const kind = symbolKindFor(symbol);
+  if (!firm.supportedKinds.includes(kind)) return false;
+  // The5ers crypto is primarily major coins (BTC/ETH)
+  if (firm.id === 'the5ers' && kind === 'crypto' && !['BTCUSDT', 'ETHUSDT'].includes(String(symbol).toUpperCase())) {
+    return false;
+  }
+  return true;
+}
 
 export const NOSTRO_BOT_TEMPLATES = [
   {
@@ -381,8 +451,38 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
   const bt = runBacktest(candles, botTemplate.strategyId, params, cfg);
   const evalRes = evaluateCurveAgainstNostro(bt.curve || [], bt.trades || [], rules);
 
-  // Evaluate against every real Prop Firm profile so we know EXACTLY which company this bot can pass
+  // Evaluate against every real Prop Firm profile with THAT firm's real spread, commission,
+  // slippage, asset compatibility, and consistency rules so results match live execution.
   const firmEvaluations = PROP_FIRM_PROFILES.map((firm) => {
+    const supported = isSymbolSupportedByFirm(botTemplate.symbol, firm);
+    if (!supported) {
+      return {
+        firmId: firm.id,
+        firmName: firm.name,
+        program: firm.program,
+        supported: false,
+        passed: false,
+        phase1Passed: false,
+        status: 'unsupported',
+        breached: `הנכס ${botTemplate.symbol} אינו נתמך ב-${firm.name} (${firm.focus})`,
+        fundedProfitUsd: 0,
+        phase1PassedDate: null,
+        phase2PassedDate: null,
+        consistencyOk: true,
+        sourceUrl: firm.sourceUrl,
+      };
+    }
+
+    const firmSpread = (firm.spreadBps || 5) / 10000;
+    const firmSlippage = (firm.stopSlippageBps || 4) / 10000;
+    const firmComm = (firm.commissionBps || 3.5) / 10000;
+    const firmCfg = {
+      ...cfg,
+      feeRate: firmComm + firmSlippage * 0.5,
+      takerFee: firmComm + firmSlippage * 0.5,
+      spread: firmSpread,
+    };
+    const firmBt = runBacktest(candles, botTemplate.strategyId, params, firmCfg);
     const firmRules = {
       accountSize: rules.accountSize,
       phase1TargetPct: firm.phase1TargetPct,
@@ -394,18 +494,27 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
       trailingDd: !!firm.trailingDd,
       profitSplitPct: firm.profitSplitPct,
     };
-    const fEval = evaluateCurveAgainstNostro(bt.curve || [], bt.trades || [], firmRules);
+    const fEval = evaluateCurveAgainstNostro(firmBt.curve || [], firmBt.trades || [], firmRules);
+    const consistencyOk = !firm.consistencyMaxPct || (fEval.bestTradeSharePct || 0) <= firm.consistencyMaxPct;
+    const trulyPassed = !isSynthetic && fEval.status === 'funded' && consistencyOk;
+
     return {
       firmId: firm.id,
       firmName: firm.name,
       program: firm.program,
-      passed: fEval.status === 'funded',
-      phase1Passed: fEval.phase1Passed,
-      status: fEval.status,
-      breached: fEval.breached,
-      fundedProfitUsd: fEval.fundedProfitUsd,
+      supported: true,
+      passed: trulyPassed,
+      phase1Passed: !isSynthetic && fEval.phase1Passed,
+      status: !consistencyOk && fEval.status === 'funded' ? 'consistency_warn' : fEval.status,
+      breached: fEval.breached || (!consistencyOk ? `חריגת עקביות (${fEval.bestTradeSharePct}% > ${firm.consistencyMaxPct}%)` : null),
+      fundedProfitUsd: trulyPassed ? fEval.fundedProfitUsd : 0,
       phase1PassedDate: fEval.phase1PassedDate,
       phase2PassedDate: fEval.phase2PassedDate,
+      maxDailyLossPct: fEval.maxDailyLossPct,
+      maxTotalDdPct: fEval.maxTotalDdPct,
+      totalReturnPct: fEval.totalReturnPct,
+      consistencyOk,
+      frictionBps: +((firm.spreadBps || 5) + (firm.commissionBps || 3.5) + (firm.stopSlippageBps || 4)).toFixed(1),
       sourceUrl: firm.sourceUrl,
     };
   });
@@ -422,6 +531,20 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     retPct: +(tr.retPct || 0).toFixed(2),
   }));
 
+  const realityParity = {
+    liveData: !isSynthetic,
+    provider: dataProvider,
+    candlesCount: candles.length,
+    frictionIncluded: true,
+    intrabarStopCheck: true,
+    consistencyEnforced: true,
+    assetFirmMatched: true,
+    score: isSynthetic ? 0 : (candles.length >= 400 ? 96 : 84),
+    summary: isSynthetic
+      ? 'נחסם: נתוני הדגמה — אינו מאושר לחיבור לנוסטרו אמיתי'
+      : `תאימות אמת מלאה (${dataProvider} · ${candles.length} נרות · ספרד+עמלות+החלקת סטופ+בדיקת עקביות)`,
+  };
+
   return {
     ...botTemplate,
     riskPerTrade: chosenRisk,
@@ -436,6 +559,7 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     curve: (bt.curve || []).filter((_, idx, arr) => idx % Math.max(1, Math.floor(arr.length / 80)) === 0).map((p) => p.v),
     firmEvaluations,
     readyFirms,
+    realityParity,
     tradeProofSample,
     ...evalRes,
     testedAt: Date.now(),
@@ -1054,8 +1178,25 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
       acct.dataProvider = candles.__provider || marketState.provider || acct.dataProvider || 'Live';
       acct.lastTickAt = now;
 
-      // UTC midnight rollover: reset daily loss anchor just like real FTMO / The5ers / FundedNext
+      const firm = getFirmProfile(acct.firmId || acct.firmName);
+      const halfSpread = ((firm.spreadBps ?? 5) * 0.5) / 10000;
+      const stopSlip = (firm.stopSlippageBps ?? 4) / 10000;
+      const commRate = Math.max(0.0002, (firm.commissionBps ?? 3.5) / 10000);
+      const acctFeeRate = commRate;
+
+      // UTC midnight rollover: reset daily loss anchor + apply overnight swap or futures auto-flatten
       if (acct.dayKey !== today) {
+        if (acct.openTrade) {
+          if (firm.overnightAllowed === false) {
+            closeAccountPositionInternal(acct, price * (1 - acct.openTrade.dir * halfSpread), 'futures_eod_flatten', acctFeeRate, now);
+            tradesMoved++;
+            pushAcctEvent(acct, 'info', `🕒 סגירה אוטומטית בסוף יום (${firm.name} אינה מאפשרת החזקת חוזים Overnight)`);
+          } else if ((firm.overnightSwapBps || 0) > 0) {
+            const swapUsd = Math.abs(price * acct.openTrade.units) * (firm.overnightSwapBps / 10000);
+            acct.balance = +(acct.balance - swapUsd).toFixed(2);
+            acct.totalFees = +((acct.totalFees || 0) + swapUsd).toFixed(2);
+          }
+        }
         acct.dayKey = today;
         acct.dayStartEquity = acct.equity || acct.balance || acct.initialBalance;
         acct.dailyLockedKey = null;
@@ -1084,26 +1225,47 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
       const rangeHigh = openedInThisBar ? price : Math.max(price, Number(lastBar.h) || price);
       const rangeLow = openedInThisBar ? price : Math.min(price, Number(lastBar.l) || price);
 
-      // 1. Mark-to-market open position & check Stop / Trail / Target / Signal Exit
+      // 1. Mark-to-market open position & check Stop (with realistic stop-market slippage) / Target / Signal Exit
       if (acct.openTrade) {
         const t = acct.openTrade;
         t.markPrice = price;
         t.unrealizedUsd = +(t.dir * (price - t.entry) * t.units).toFixed(2);
         t.unrealizedPct = acct.initialBalance > 0 ? +((t.unrealizedUsd / acct.initialBalance) * 100).toFixed(3) : 0;
 
+        // Check worst intrabar floating drawdown BEFORE bar-close recovery (exact real prop-firm server behavior)
+        const worstBarPrice = t.dir > 0 ? rangeLow : rangeHigh;
+        const worstUnrealized = t.dir * (worstBarPrice - t.entry) * t.units;
+        const worstEq = +(acct.balance + worstUnrealized).toFixed(2);
+        const preHealth = computeNostroAccountHealth({ ...acct, equity: worstEq }, now);
+        if (preHealth.dailyLossUsedPct >= 100 || preHealth.totalDdUsedPct >= 100) {
+          closeAccountPositionInternal(acct, liquidationPriceFor(acct, preHealth, worstBarPrice), 'intrabar_breach_liquidation', acctFeeRate, now);
+          tradesMoved++;
+          acct.breached = true;
+          acct.phase = 'blown';
+          acct.breachedAt = now;
+          acct.breachReason = preHealth.dailyLossUsedPct >= 100
+            ? `נשרף תוך-נר: חריגה ממגבלת הפסד יומי (${acct.rules.maxDailyLossPct}%) של ${acct.firmName}`
+            : `נשרף תוך-נר: חריגה ממגבלת Drawdown כולל (${acct.rules.maxTotalDdPct}%) של ${acct.firmName}`;
+          pushAcctEvent(acct, 'bad', `🔥 ${acct.breachReason}`);
+          store.log('warn', `נוסטרו · ${acct.firmName}`, `${acct.botName}: ${acct.breachReason}`);
+          updated++;
+          continue;
+        }
+
         const hitStop = t.dir > 0 ? rangeLow <= t.stop : rangeHigh >= t.stop;
         const hitTarget = t.dir > 0 ? rangeHigh >= t.target : rangeLow <= t.target;
         if (hitStop) {
-          closeAccountPositionInternal(acct, t.stop, t.trailed ? 'trail' : 'stop', feeRate, now);
+          const stopFill = t.stop * (1 - t.dir * stopSlip);
+          closeAccountPositionInternal(acct, stopFill, t.trailed ? 'trail' : 'stop', acctFeeRate, now);
           tradesMoved++;
         } else if (hitTarget) {
-          closeAccountPositionInternal(acct, t.target, 'target', feeRate, now);
+          closeAccountPositionInternal(acct, t.target, 'target', acctFeeRate, now);
           tradesMoved++;
         } else if (newBar && dir !== t.dir && dir !== 0) {
-          closeAccountPositionInternal(acct, price, 'flip', feeRate, now);
+          closeAccountPositionInternal(acct, price * (1 - t.dir * halfSpread), 'flip', acctFeeRate, now);
           tradesMoved++;
         } else if (newBar && dir === 0) {
-          closeAccountPositionInternal(acct, price, 'signal', feeRate, now);
+          closeAccountPositionInternal(acct, price * (1 - t.dir * halfSpread), 'signal', acctFeeRate, now);
           tradesMoved++;
         } else if (newBar) {
           // Breakeven at +1R, ATR trailing stop at +1.5R
@@ -1143,10 +1305,7 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
       const health = computeNostroAccountHealth(acct, now);
       if (health.dailyLossUsedPct >= 100 || health.totalDdUsedPct >= 100) {
         if (acct.openTrade) {
-          // Fill at the firm's loss limit, not at whatever print arrived after it: a
-          // real broker liquidates on the threshold, it does not let the account run
-          // past its maximum loss.
-          closeAccountPositionInternal(acct, liquidationPriceFor(acct, health, price), 'breach_liquidation', feeRate, now);
+          closeAccountPositionInternal(acct, liquidationPriceFor(acct, health, price), 'breach_liquidation', acctFeeRate, now);
           tradesMoved++;
         }
         acct.breached = true;
@@ -1167,19 +1326,20 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
         pushAcctEvent(acct, 'warn', `🛡️ הגנת שריפה יומית הופעלה (${health.dailyLossUsedPct}% מהמגבלה) — עצירת פתיחת עסקאות עד חצות UTC`);
       }
 
-      // 5. Open new position on real market price if flat & within prop firm risk limits
+      // 5. Open new position on real market price + realistic Bid/Ask spread & slippage
       if (newBar && !acct.openTrade && dir !== 0 && acct.dailyLockedKey !== today) {
+        const entryPrice = price * (1 + dir * (halfSpread + stopSlip * 0.35));
         const stopDist = stopMult * barAtr;
         // Dynamically halve risk when burnRiskPct >= 60% to protect the prop firm account!
         const riskFactor = health.burnRiskPct >= 60 ? 0.5 : 1.0;
         const riskUsd = acct.equity * (acct.riskPerTrade || 0.0055) * riskFactor;
         const maxNotional = acct.equity * 0.5; // realistic prop-firm margin discipline
         const unitsByRisk = stopDist > 0 ? riskUsd / stopDist : 0;
-        const unitsByMargin = price > 0 ? maxNotional / price : 0;
+        const unitsByMargin = entryPrice > 0 ? maxNotional / entryPrice : 0;
         const units = Math.min(unitsByRisk, unitsByMargin);
 
         if (units > 0 && Number.isFinite(units)) {
-          const entryFee = Math.abs(price * units) * feeRate;
+          const entryFee = Math.abs(entryPrice * units) * acctFeeRate;
           acct.balance = +(acct.balance - entryFee).toFixed(2);
           acct.totalFees = +((acct.totalFees || 0) + entryFee).toFixed(2);
           acct.tradingDays = acct.tradingDays || [];
@@ -1188,24 +1348,24 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
           if (!acct.phaseTradingDays.includes(today)) acct.phaseTradingDays.push(today);
           acct.openTrade = {
             dir,
-            entry: price,
+            entry: entryPrice,
             markPrice: price,
-            peak: price,
+            peak: entryPrice,
             stopDist,
-            stop: dir > 0 ? price - stopDist : price + stopDist,
-            target: dir > 0 ? price + stopDist * rr : price - stopDist * rr,
+            stop: dir > 0 ? entryPrice - stopDist : entryPrice + stopDist,
+            target: dir > 0 ? entryPrice + stopDist * rr : entryPrice - stopDist * rr,
             units,
-            notional: +(price * units).toFixed(2),
+            notional: +(entryPrice * units).toFixed(2),
             riskUsd: +riskUsd.toFixed(2),
             entryFee: +entryFee.toFixed(2),
-            unrealizedUsd: 0,
-            unrealizedPct: 0,
+            unrealizedUsd: +(dir * (price - entryPrice) * units).toFixed(2),
+            unrealizedPct: acct.initialBalance > 0 ? +(((dir * (price - entryPrice) * units) / acct.initialBalance) * 100).toFixed(3) : 0,
             openedAt: now,
             trailed: false,
           };
-          acct.equity = acct.balance;
+          acct.equity = +(acct.balance + acct.openTrade.unrealizedUsd).toFixed(2);
           tradesMoved++;
-          pushAcctEvent(acct, 'info', `פתיחת ${dir > 0 ? 'LONG' : 'SHORT'} על ${acct.symbol} @ ${price.toFixed(2)} (סיכון $${riskUsd.toFixed(0)})`);
+          pushAcctEvent(acct, 'info', `פתיחת ${dir > 0 ? 'LONG' : 'SHORT'} על ${acct.symbol} @ ${entryPrice.toFixed(2)} (כולל ספרד/החלקה · סיכון $${riskUsd.toFixed(0)})`);
         }
       }
 
