@@ -2281,40 +2281,139 @@ html, body {
     overflow-y: auto !important;
   }
 
-  /* TradingView Chart Workspace Mobile Tuning */
+  /* Ensure no inline minWidth on Gann/flex cards ever causes overflow */
+  .card,
+  .row > .card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .card select.input,
+  .card input.input,
+  .head-actions select.input,
+  .head-actions input.input {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 130px;
+  }
+
+  /* TradingView & Gann Chart Workspace — Native Mobile App Polish */
   .tv-workspace-root {
-    min-height: 440px !important;
-    border-radius: 10px !important;
+    min-height: 460px !important;
+    border-radius: 12px !important;
+    width: 100% !important;
   }
 
-  .tv-center-pane {
-    min-height: 340px !important;
+  .tv-alert-strip {
+    padding: 6px 10px !important;
+    font-size: 11.5px !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
   }
 
-  .tv-left-rail {
-    width: 34px !important;
-    padding: 4px 0 !important;
+  .tv-top-toolbar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+
+  .tv-top-toolbar::-webkit-scrollbar,
+  .tv-left-rail::-webkit-scrollbar,
+  .tv-bottom-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tv-top-toolbar > .row,
+  .tv-top-toolbar .row {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
     gap: 4px !important;
   }
 
-  .tv-left-rail button {
-    width: 28px !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    padding: 0 !important;
+  .tv-top-toolbar .btn,
+  .tv-top-toolbar .btn-sm,
+  .tv-bottom-bar .btn,
+  .tv-bottom-bar .btn-sm {
+    white-space: nowrap !important;
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .tv-top-toolbar select.input {
+    width: auto !important;
+    min-width: 88px !important;
+    flex: 0 0 auto !important;
+    padding: 4px 6px !important;
     font-size: 12px !important;
+    min-height: 32px !important;
+  }
+
+  /* Stack drawing rail horizontally above chart so chart gets 100% screen width */
+  .tv-workspace-body {
+    flex-direction: column !important;
+  }
+
+  .tv-left-rail {
+    width: 100% !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-left: none !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 5px 8px !important;
+    gap: 6px !important;
+  }
+
+  .tv-left-rail button {
+    width: 34px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin-top: 0 !important;
+    flex-shrink: 0 !important;
+    font-size: 14px !important;
+  }
+
+  .tv-center-pane {
+    width: 100% !important;
+    min-height: 350px !important;
+    height: 52dvh !important;
+    max-height: 450px !important;
   }
 
   .tv-hud {
     font-size: 10px !important;
-    gap: 6px !important;
+    gap: 5px !important;
     padding: 3px 6px !important;
     flex-wrap: wrap;
-    max-width: calc(100% - 20px);
+    max-width: calc(100% - 16px);
+    top: 6px !important;
+    left: 6px !important;
   }
 
   .tv-countdown-badge {
-    display: none;
+    display: none !important;
+  }
+
+  .tv-bottom-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 5px 8px !important;
+    gap: 6px !important;
+  }
+
+  .tv-bottom-bar > .row {
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
   }
 
   .tv-right-drawer {
@@ -2322,16 +2421,24 @@ html, body {
     top: 0;
     bottom: 0;
     left: 0;
-    width: min(85vw, 290px) !important;
+    width: min(86vw, 290px) !important;
     z-index: 25 !important;
-    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.7);
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.75);
   }
 
+  /* Native-feel bottom sheet when tapping a Gann pivot point on mobile */
   .tv-gann-pivot-popover {
-    width: min(92vw, 300px) !important;
-    left: 50% !important;
-    transform: translateX(-50%);
-    top: 10px !important;
+    position: fixed !important;
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+    max-height: 56dvh !important;
+    z-index: 95 !important;
+    border-radius: 14px !important;
   }
 
   /* Toasts & Floating AI Chat above mobile bottom nav */
