@@ -71,7 +71,19 @@ jobs:
             sed -i '/\[\[d1_databases\]\]/,/database_id/s/^/#/' wrangler.toml
           fi
 
-      - name: Deploy to Cloudflare Workers
+      - name: Build clean Cloudflare Pages bundle (.pages-dist)
+        run: node scripts/prepare-pages-dist.mjs .pages-dist
+
+      - name: Deploy to Cloudflare Pages (PWA + Pages Functions)
+        if: env.CF_TOKEN != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx wrangler pages project create alta-capital --production-branch=main 2>/dev/null || true
+          npx wrangler pages deploy .pages-dist --project-name=alta-capital --branch=main
+
+      - name: Deploy to Cloudflare Workers (24/7 Cron Engine)
         if: env.CF_TOKEN != ''
         uses: cloudflare/wrangler-action@v3
         with:
@@ -93,4 +105,4 @@ jobs:
       - name: Notice if CLOUDFLARE_API_TOKEN is not yet configured in GitHub Secrets
         if: env.CF_TOKEN == ''
         run: |
-          echo "::notice title=Cloudflare Deployment::Package and Edge Worker validated successfully! To automatically push live on every commit, add CLOUDFLARE_API_TOKEN in Settings -> Secrets and variables -> Actions -> New repository secret."
+          echo "::notice title=Cloudflare Deployment::Cloudflare Pages bundle and Edge Worker validated successfully! To automatically push live on every commit, add CLOUDFLARE_API_TOKEN in Settings -> Secrets and variables -> Actions -> New repository secret."

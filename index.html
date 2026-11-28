@@ -3,11 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <base href="./" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
   <title>Alta Capital · חדר מסחר של סוכנים</title>
   <meta name="description" content="חברת השקעות אוטונומית: סוכני מחקר, בקטסט ואופטימיזציה שמאתרים אסטרטגיות מסחר, מייעלים אותן ומעבירים אותן לבוטים בקוד פתוח." />
+  <meta name="theme-color" content="#090f1a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Alta Capital" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1017'/%3E%3Cpath d='M6 23 L13 12 L19 19 L26 8' stroke='%232ecc71' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/app.css" />
@@ -16,16 +25,20 @@
 <body>
   <div class="shell">
     <header class="topbar">
-      <div class="brand">
-        <span class="logo" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="26" height="26"><path d="M5 23 L12 12 L18 19 L27 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span>
-          <strong>ALTA CAPITAL</strong>
-          <em>חברת השקעות בניהול סוכנים</em>
-        </span>
+      <div class="brand-wrap">
+        <button class="btn btn-ghost btn-sm mobile-menu-btn" id="btn-mobile-menu" aria-label="פתח תפריט ניווט" type="button">☰</button>
+        <div class="brand">
+          <span class="logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="26" height="26"><path d="M5 23 L12 12 L18 19 L27 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>
+            <strong>ALTA CAPITAL</strong>
+            <em>חברת השקעות בניהול סוכנים</em>
+          </span>
+        </div>
       </div>
       <div class="topbar-actions">
+        <button class="btn btn-sm pwa-install-btn" id="btn-pwa-install" type="button" style="display:none">📲 התקן אפליקציה</button>
         <span class="pill" id="pill-data" title="מקור נתוני השוק">—</span>
         <span class="pill" id="pill-autopilot">אוטופיילוט</span>
         <span class="pill pill-quiet" id="pill-tick">—</span>
@@ -33,7 +46,12 @@
       </div>
     </header>
 
-    <aside class="sidebar">
+    <div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="mobile-sidebar-head">
+        <strong>ניווט · Alta Capital</strong>
+        <button class="btn btn-ghost btn-sm" id="btn-mobile-close" type="button" aria-label="סגור תפריט">✕</button>
+      </div>
       <nav id="nav" aria-label="ניווט ראשי"></nav>
       <div class="sidebar-foot">
         <div class="mini-stat"><span>מחזורים</span><b id="foot-cycles">0</b></div>
@@ -43,6 +61,8 @@
     </aside>
 
     <main id="view" class="view" tabindex="-1"></main>
+
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="ניווט מובייל מהיר"></nav>
   </div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
   <div id="modal-root"></div>

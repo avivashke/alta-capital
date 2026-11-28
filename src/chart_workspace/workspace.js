@@ -3,7 +3,7 @@
 // drawing rail, indicator picker modal, layers drawer, templates, and clean RTL/LTR isolation.
 
 import { h, mount, tag, openModal, toast } from '../ui.js';
-import { getCandles, quotes, ASSET_CATALOG } from '../market.js';
+import { getCandles, loadMoreHistory, quotes, ASSET_CATALOG } from '../market.js';
 import { store } from '../store.js';
 import { TVChartEngine } from './engine.js';
 import {
@@ -14,6 +14,7 @@ import {
   renderDualFansOnSvg,
   renderGannBoxOnSvg,
 } from './gann_primitives.js';
+import { GannInteractiveManager } from './gann_interactive.js';
 import { DrawingManager, DRAWING_NAMES } from './drawings.js';
 import { bidiText, formatPrice, formatPercent, I18N } from './i18n.js';
 import { getSavedTemplates, saveTemplate, defaultTemplates } from './templates.js';
@@ -66,6 +67,10 @@ export function createChartWorkspace({
 
   let tvEngine = null;
   let drawingManager = null;
+  let gannInteractive = null;
+  let isFetchingHistory = false;
+  let noMoreHistory = false;
+  let historyBadge = null;
   let hudEl = null;
   let chartContainer = null;
   let overlaySvg = null;
@@ -536,10 +541,15 @@ export function createChartWorkspace({
       renderDualFansOnSvg(tvEngine, overlaySvg, null, [], { visible: false });
       renderGannBoxOnSvg(tvEngine, overlaySvg, null, [], { visible: false });
       applySwingMarkersToSeries(tvEngine.mainSeries, []);
+      if (gannInteractive) {
+        gannInteractive.showEighths = false;
+        gannInteractive.showPivots = false;
+        gannInteractive.render();
+      }
       return;
     }
 
-    // 1. Gann Eighths (0/8 to 8/8) Price Lines
+    // 1. Gann Eighths (0/8 to 8/8) Price Lines (both native axis + interactive SVG labels)
     applyGannEighthsToChart(tvEngine, state.analysis?.jenkins?.eighths || [], {
       visible: state.layers.gannEighths,
     });
@@ -571,7 +581,12 @@ export function createChartWorkspace({
     } else {
       applySwingMarkersToSeries(tvEngine.mainSeries, []);
     }
-    // 6. Clickable pivot dots: click any swing pivot to open the "stretch fan / square / eighths" popover
+    // 6. Interactive Gann Layer (Horizontal Eighths, Clickable Pivot Handles, Stretchable Boxes & Angles)
+    if (gannInteractive) {
+      gannInteractive.showEighths = state.layers.gannEighths !== false;
+      gannInteractive.showPivots = !onPivotClick;
+      gannInteractive.render();
+    }
     if (onPivotClick && state.layers.pivots !== false) {
       const NS = 'http://www.w3.org/2000/svg';
       overlaySvg.querySelector('#tv-pivot-layer')?.remove();
@@ -598,7 +613,8 @@ export function createChartWorkspace({
         g.appendChild(dot); g.appendChild(hit);
       }
       overlaySvg.appendChild(g);
-    }  }
+    }
+  }
 
   // Right-Side Slide-out Drawer (Layers, Indicators, Drawings Management)
   const rightDrawer = h('div', {
@@ -839,29 +855,176 @@ export function createChartWorkspace({
   workspaceBody.appendChild(rightDrawer);
   root.appendChild(workspaceBody);
 
+  // Helper: fetch older historical candles and prepend cleanly without losing viewport position
+  async function fetchOlderHistory(limit = 1000) {
+    if (isFetchingHistory || noMoreHistory || !state.candles?.length) return 0;
+    const oldest = state.candles[0];
+    const oldestMs = Number(oldest.t ?? oldest.time);
+    const beforeTs = oldestMs > 1e11 ? oldestMs : oldestMs * 1000;
+    if (!Number.isFinite(beforeTs) || beforeTs <= 0) return 0;
+
+    isFetchingHistory = true;
+    if (historyBadge) {
+      historyBadge.textContent = '⏳ טוען היסטוריה...';
+      historyBadge.style.display = 'inline-flex';
+    }
+    try {
+      const older = await loadMoreHistory(state.symbol, state.tf, { beforeTs, limit });
+      const existingTimes = new Set(state.candles.map((c) => Number(c.t ?? c.time)));
+      const fresh = (older || []).filter((c) => !existingTimes.has(Number(c.t ?? c.time)));
+      if (!fresh.length) {
+        noMoreHistory = true;
+        return 0;
+      }
+      const prevRange = tvEngine?.chart?.timeScale()?.getVisibleLogicalRange?.() || null;
+      const merged = [...fresh, ...state.candles].sort((a, b) => Number(a.t ?? a.time) - Number(b.t ?? b.time));
+      state.candles = merged;
+      if (tvEngine) {
+        tvEngine.setData(merged);
+        if (prevRange) {
+          const shift = fresh.length;
+          try {
+            tvEngine.chart.timeScale().setVisibleLogicalRange({
+              from: prevRange.from + shift,
+              to: prevRange.to + shift,
+            });
+          } catch { /* ignore */ }
+        }
+        syncGannOverlays();
+      }
+      return fresh.length;
+    } catch (err) {
+      console.warn('[workspace] fetchOlderHistory error:', err.message);
+      return 0;
+    } finally {
+      isFetchingHistory = false;
+      if (historyBadge) {
+        historyBadge.style.display = 'none';
+      }
+    }
+  }
+
+  // Helper: jump visible range to a quick preset (1D, 5D, 1M, 3M, 6M, 1Y, All)
+  async function applyTimeRange(rng) {
+    if (!tvEngine?.chart || !state.candles?.length) return;
+    const ts = tvEngine.chart.timeScale();
+    if (rng === 'All') {
+      await fetchOlderHistory(1500);
+      ts.fitContent();
+      return;
+    }
+    const daysMap = { '1D': 1, '5D': 5, '1M': 30, '3M': 90, '6M': 180, '1Y': 365 };
+    const days = daysMap[rng] || 30;
+    const last = state.candles[state.candles.length - 1];
+    const lastSec = (Number(last.t ?? last.time) > 1e11) ? Math.floor(Number(last.t ?? last.time) / 1000) : Math.floor(Number(last.t ?? last.time));
+    const targetFromSec = lastSec - days * 86400;
+
+    // If we don't have candles going back far enough yet, backfill once
+    const first = state.candles[0];
+    const firstSec = (Number(first.t ?? first.time) > 1e11) ? Math.floor(Number(first.t ?? first.time) / 1000) : Math.floor(Number(first.t ?? first.time));
+    if (firstSec > targetFromSec && !noMoreHistory) {
+      await fetchOlderHistory(1500);
+    }
+    try {
+      ts.setVisibleRange({ from: targetFromSec, to: lastSec });
+    } catch {
+      ts.fitContent();
+    }
+  }
+
+  // Helper: Go to specific historical date modal
+  function openGoToDateModal() {
+    const inp = h('input', {
+      type: 'date',
+      class: 'input',
+      style: { width: '100%', padding: '8px 10px', direction: 'ltr' },
+      value: new Date(Date.now() - 30 * 86400 * 1000).toISOString().slice(0, 10),
+    });
+    const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '280px' } },
+      h('h3', { style: { margin: '0', fontSize: '15px' }, text: '📅 קפוץ לתאריך היסטורי בגרף' }),
+      h('div', { class: 'small muted', text: 'בחר תאריך עבר — המערכת תטען נרות היסטוריים אוטומטית ותמקם את הגרף סביב התאריך.' }),
+      inp,
+      h('button', {
+        class: 'btn btn-primary btn-sm',
+        onclick: async () => {
+          const targetMs = Date.parse(inp.value);
+          if (!Number.isFinite(targetMs)) return;
+          const targetSec = Math.floor(targetMs / 1000);
+          toast('טוען נתוני עבר לתאריך שנבחר...', 'info');
+          let tries = 0;
+          while (tries < 3 && !noMoreHistory && state.candles.length) {
+            const f = state.candles[0];
+            const fSec = Number(f.t ?? f.time) > 1e11 ? Math.floor(Number(f.t ?? f.time) / 1000) : Math.floor(Number(f.t ?? f.time));
+            if (fSec <= targetSec) break;
+            const added = await fetchOlderHistory(1500);
+            if (!added) break;
+            tries++;
+          }
+          try {
+            const span = state.tf === '1d' || state.tf === '1w' ? 86400 * 45 : 86400 * 5;
+            tvEngine?.chart?.timeScale()?.setVisibleRange({ from: targetSec - span, to: targetSec + span });
+          } catch {
+            tvEngine?.fitContent();
+          }
+          const modalRoot = document.getElementById('modal-root');
+          if (modalRoot) modalRoot.innerHTML = '';
+        },
+      }, 'קפוץ לתאריך'),
+    );
+    openModal(content);
+  }
+
   // 4. Bottom Quick Range & Scale Selector
+  historyBadge = h('span', {
+    class: 'tiny',
+    style: {
+      display: 'none',
+      color: '#fde68a',
+      background: 'rgba(250, 204, 21, 0.12)',
+      border: '1px solid rgba(250, 204, 21, 0.35)',
+      padding: '2px 7px',
+      borderRadius: '6px',
+    },
+  }, '⏳ טוען היסטוריה...');
+
   const bottomBar = h('div', {
     class: 'tv-bottom-bar',
     style: {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '6px',
       padding: '6px 14px',
       background: 'rgba(15, 23, 42, 0.95)',
       borderTop: '1px solid rgba(255, 255, 255, 0.08)',
       fontSize: '11px',
     },
   },
-    h('div', { class: 'row', style: { gap: '4px' } },
+    h('div', { class: 'row wrap', style: { gap: '4px', alignItems: 'center' } },
       ['1D', '5D', '1M', '3M', '6M', '1Y', 'All'].map((rng) =>
         h('button', {
           class: 'btn btn-ghost btn-sm',
           style: { padding: '2px 6px', fontSize: '11px' },
-          onclick: () => {
-            if (tvEngine) tvEngine.fitContent();
-          },
+          onclick: () => applyTimeRange(rng),
         }, rng)
-      )
+      ),
+      h('button', {
+        class: 'btn btn-ghost btn-sm',
+        style: { padding: '2px 7px', fontSize: '11px', color: '#7dd3fc' },
+        title: 'קפוץ לתאריך היסטורי',
+        onclick: () => openGoToDateModal(),
+      }, '📅 תאריך'),
+      h('button', {
+        class: 'btn btn-ghost btn-sm',
+        style: { padding: '2px 7px', fontSize: '11px', color: '#a7f3d0' },
+        title: 'טען עוד נרות היסטוריים אחורה בזמן',
+        onclick: async () => {
+          const added = await fetchOlderHistory(1000);
+          toast(added ? `נטענו עוד ${added} נרות היסטוריים (סה״כ ${state.candles.length})` : 'הגעת לתחילת ההיסטוריה הזמינה', added ? 'ok' : 'info');
+        },
+      }, '⏪ עוד היסטוריה'),
+      historyBadge,
     ),
     h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } },
       h('button', {
@@ -887,7 +1050,7 @@ export function createChartWorkspace({
 
   // Indicators Picker Modal
   function openIndicatorModal() {
-    const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', minWidth: '320px' } },
+    const content = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px', minWidth: '300px' } },
       h('h3', { style: { margin: '0', fontSize: '16px' }, text: 'הוסף אינדיקטור לגרף' }),
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
         [
@@ -964,19 +1127,32 @@ export function createChartWorkspace({
         },
       });
 
+      gannInteractive = new GannInteractiveManager(overlaySvg, tvEngine, {
+        container: chartContainer,
+        symbol: state.symbol,
+        tf: state.tf,
+        getAnalysis: () => state.analysis,
+        onChange: () => {
+          if (state.rightDrawerOpen) renderDrawerContent();
+        },
+      });
+
       if (state.candles?.length) {
         tvEngine.setData(state.candles);
         tvEngine.fitContent();
       }
 
-      // Sync All Gann Overlays
+      // Sync All Gann Overlays (including Interactive Eighths & Pivot Handles)
       syncGannOverlays();
 
-      // Listen to Pan and Zoom to smoothly reposition SVG Gann overlays
+      // Listen to Pan and Zoom to smoothly reposition SVG Gann overlays AND auto-backfill history when scrolling left
       if (tvEngine.chart?.timeScale()) {
         try {
-          tvEngine.chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+          tvEngine.chart.timeScale().subscribeVisibleLogicalRangeChange((logicalRange) => {
             syncGannOverlays();
+            if (logicalRange && logicalRange.from < 12 && !isFetchingHistory && !noMoreHistory) {
+              fetchOlderHistory(1000);
+            }
           });
         } catch {}
       }
@@ -992,6 +1168,7 @@ export function createChartWorkspace({
     updateData: (newCandles, newAnalysis, newGannCfg = null) => {
       state.candles = newCandles;
       state.analysis = newAnalysis;
+      noMoreHistory = false;
       if (newGannCfg) {
         state.gannConfig = newGannCfg;
         state.layers.gannFan = newGannCfg.showFanOnChart !== false;
@@ -1007,6 +1184,7 @@ export function createChartWorkspace({
     },
     destroy: () => {
       hideOverlayPopover();
+      if (gannInteractive) gannInteractive.destroy();
       if (tvEngine) tvEngine.destroy();
     },
   };

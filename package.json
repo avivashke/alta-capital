@@ -24,7 +24,10 @@
     "cf:dev": "npx wrangler dev",
     "cf:deploy": "npx wrangler deploy",
     "cf:d1:init": "npx wrangler d1 execute alta-db --file=cloudflare/schema.sql",
-    "cf:pages:deploy": "npx wrangler pages deploy . --project-name=alta-capital"
+    "cf:pages:build": "node scripts/prepare-pages-dist.mjs .pages-dist",
+    "cf:pages:deploy": "node scripts/prepare-pages-dist.mjs .pages-dist && npx wrangler pages deploy .pages-dist --project-name=alta-capital --branch=main",
+    "mobile:prepare": "node scripts/prepare-pages-dist.mjs dist-mobile --no-functions",
+    "mobile:sync": "node scripts/prepare-pages-dist.mjs dist-mobile --no-functions && npx cap sync"
   },
   "devDependencies": {
     "wrangler": "^4.168.0"

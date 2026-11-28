@@ -10,6 +10,7 @@ import { syncFromCloud, applyMagicSyncFromHash } from './remote.js';
 import { dbState, pushStateToDatabase, checkBaseServerHealth } from './db.js';
 import { discoverLocalAiModels, syncLocalModelsToPool } from './local_ai.js';
 import { mountPageChat } from './page_chat.js';
+import { registerPwaServiceWorker, initPwaInstallButton, initMobileShell } from './pwa.js';
 import { h, timeAgo, num, toast } from './ui.js';
 
 import { renderOverview } from './views/overview.js';
@@ -103,10 +104,13 @@ function buildNav() {
   }
 }
 
+let mobileShell = null;
+
 function updateNav() {
   for (const btn of document.querySelectorAll('.nav-item')) {
     btn.classList.toggle('active', btn.dataset.route === ui.route);
   }
+  mobileShell?.updateBottomNav(ui.route);
 }
 
 function updateTopbar() {
@@ -351,6 +355,11 @@ function boot() {
       btn.disabled = false;
     }
   });
+
+  registerPwaServiceWorker();
+  initPwaInstallButton();
+  mobileShell = initMobileShell(ui);
+  mobileShell?.updateBottomNav(ui.route);
 
   let cloudReady = false;
 

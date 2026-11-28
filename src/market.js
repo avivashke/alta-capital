@@ -108,23 +108,23 @@ async function fetchJson(url, timeout = 9000) {
   }
 }
 
-async function fromBinance(symbol, tf, limit) {
+async function fromBinance(symbol, tf, limit, endTime = null) {
   // Binance returns at most 1000 bars per call, so page backwards to reach years of history.
   const target = Math.min(Math.max(Number(limit) || 0, 60), 20000);
   const out = [];
-  let endTime = Date.now();
+  let curEnd = endTime ? Number(endTime) : Date.now();
   while (out.length < target) {
     const batch = Math.min(1000, target - out.length);
     const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${TF[tf].binance}`
-      + `&limit=${batch}&endTime=${endTime}`;
+      + `&limit=${batch}&endTime=${curEnd}`;
     const rows = await fetchJson(url);
     if (!Array.isArray(rows) || !rows.length) break;
     out.unshift(...rows.map((k) => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })));
-    endTime = +rows[0][0] - 1;
+    curEnd = +rows[0][0] - 1;
     if (rows.length < batch) break;
   }
   const dedup = [...new Map(out.map((c) => [c.t, c])).values()].sort((a, b) => a.t - b.t);
-  if (dedup.length < 60) throw new Error('binance: empty');
+  if (dedup.length < 30) throw new Error('binance: empty');
   return dedup.slice(-target);
 }
 
@@ -161,10 +161,11 @@ async function fromCoinbase(symbol, tf, limit) {
   return [...map.values()].sort((a, b) => a.t - b.t).slice(-limit);
 }
 
-async function fromYahoo(symbol, tf, limit) {
+async function fromYahoo(symbol, tf, limit, endTime = null) {
   const yahooSym = SYMBOLS[symbol]?.yahoo || symbol;
   if (typeof window !== 'undefined') {
-    const qs = `symbol=${encodeURIComponent(yahooSym)}&tf=${encodeURIComponent(tf)}&limit=${limit}`;
+    const endParam = endTime ? `&endTime=${endTime}` : '';
+    const qs = `symbol=${encodeURIComponent(yahooSym)}&tf=${encodeURIComponent(tf)}&limit=${limit}${endParam}`;
     const endpoints = [`/api/market?${qs}`, `http://localhost:8181/api/market?${qs}`];
     let lastErr = null;
     for (const ep of endpoints) {
@@ -185,7 +186,10 @@ async function fromYahoo(symbol, tf, limit) {
   const intervalMap = { '5m': '5m', '15m': '15m', '1h': '60m', '1d': '1d', '1w': '1wk' };
   // Yahoo hard limits: 5m/15m ~60d, 60m ~730d, 1d/1wk can span a decade or more.
   const rangeMap = { '5m': '3mo', '15m': '3mo', '1h': '1y', '1d': '10y', '1w': '10y' };
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${intervalMap[tf] || '1d'}&range=${rangeMap[tf] || '2y'}`;
+  const periodParam = endTime
+    ? `&period2=${Math.floor(endTime / 1000)}&period1=${Math.floor(endTime / 1000) - 86400 * 365 * 2}`
+    : `&range=${rangeMap[tf] || '2y'}`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${intervalMap[tf] || '1d'}${periodParam}`;
   const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
   if (!res.ok) throw new Error('yahoo HTTP ' + res.status);
   const json = await res.json();
@@ -336,23 +340,22 @@ export function lastPrice(symbol) {
   return quotes[symbol]?.price || SYMBOLS[symbol]?.base || 100;
 }
 
-// --- candle fetching ------------------------------------------------------
-
-async function fromBybit(symbol, tf, limit) {
+async function fromBybit(symbol, tf, limit, endTime = null) {
   const bybitMap = { '5m': '5', '15m': '15', '1h': '60', '1d': 'D', '1w': 'W' };
-  const url = `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=${bybitMap[tf] || 'D'}&limit=${Math.min(1000, limit)}`;
+  const endParam = endTime ? `&end=${endTime}` : '';
+  const url = `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=${bybitMap[tf] || 'D'}&limit=${Math.min(1000, limit)}${endParam}`;
   const json = await fetchJson(url);
   const rows = json?.result?.list || [];
   if (rows.length < 30) throw new Error('bybit: empty');
   return rows.map((r) => ({ t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] })).reverse();
 }
 
-async function fromOkx(symbol, tf, limit) {
+async function fromOkx(symbol, tf, limit, endTime = null) {
   const okxMap = { '5m': '5m', '15m': '15m', '1h': '1H', '1d': '1D', '1w': '1W' };
   const inst = symbol.replace(/USDT$/i, '-USDT');
   const bar = okxMap[tf] || '1D';
   const collected = [];
-  let afterTs = null;
+  let afterTs = endTime || null;
   const maxPages = Math.min(40, Math.ceil(limit / 100));
   for (let page = 0; page < maxPages && collected.length < limit; page++) {
     const endpoint = page === 0 ? 'candles' : 'history-candles';
@@ -375,8 +378,8 @@ async function fromOkx(symbol, tf, limit) {
   return [...byTs.values()].sort((a, b) => a.t - b.t).slice(-limit);
 }
 
-export async function getCandles(symbol, tf, { limit = 700, force = false } = {}) {
-  const key = `${symbol}|${tf}|${limit}`;
+export async function getCandles(symbol, tf, { limit = 700, endTime = null, force = false } = {}) {
+  const key = `${symbol}|${tf}|${limit}|${endTime || 'latest'}`;
   const hit = cache.get(key);
   if (!force && hit && Date.now() - hit.at < (TTL[tf] || 300000)) {
     Object.assign(marketState, { provider: hit.provider, synthetic: hit.synthetic, fetchedAt: hit.at, error: hit.error || null });
@@ -385,14 +388,14 @@ export async function getCandles(symbol, tf, { limit = 700, force = false } = {}
   const errors = [];
   const providers = isCryptoSymbol(symbol)
     ? [
-        ['Binance', () => fromBinance(symbol, tf, limit)],
-        ['Bybit', () => fromBybit(symbol, tf, limit)],
-        ['OKX', () => fromOkx(symbol, tf, limit)],
+        ['Binance', () => fromBinance(symbol, tf, limit, endTime)],
+        ['Bybit', () => fromBybit(symbol, tf, limit, endTime)],
+        ['OKX', () => fromOkx(symbol, tf, limit, endTime)],
         ['Kraken', () => fromKraken(symbol, tf, limit)],
         ['Coinbase', () => fromCoinbase(symbol, tf, limit)],
       ]
     : [
-        ['Yahoo Finance / Stooq', () => fromYahoo(symbol, tf, limit)],
+        ['Yahoo Finance / Stooq', () => fromYahoo(symbol, tf, limit, endTime)],
       ];
   for (const [name, fn] of providers) {
     try {
@@ -421,6 +424,16 @@ export async function getCandles(symbol, tf, { limit = 700, force = false } = {}
   cache.set(key, { at: Date.now(), candles, provider: 'נתוני הדגמה', synthetic: true, error: errors.join(' · ') });
   Object.assign(marketState, { provider: 'נתוני הדגמה', synthetic: true, fetchedAt: Date.now(), error: errors.join(' · ') });
   return candles;
+}
+
+export async function loadMoreHistory(symbol, tf, { beforeTs, limit = 1000 } = {}) {
+  if (!beforeTs) return [];
+  try {
+    return await getCandles(symbol, tf, { limit, endTime: beforeTs - 1, force: true });
+  } catch (err) {
+    console.warn('[loadMoreHistory] Error fetching older candles:', err.message);
+    return [];
+  }
 }
 
 export function clearCache() {

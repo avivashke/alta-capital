@@ -1,0 +1,41 @@
+{
+  "appId": "com.altacapital.app",
+  "appName": "Alta Capital",
+  "webDir": "dist-mobile",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "allowNavigation": [
+      "*.pages.dev",
+      "*.workers.dev",
+      "api.binance.com",
+      "stream.binance.com",
+      "*.supabase.co"
+    ]
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#090f1a",
+    "preferredContentMode": "mobile",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "backgroundColor": "#090f1a",
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#090f1a",
+      "overlaysWebView": false
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#090f1a",
+      "showSpinner": false
+    }
+  }
+}
