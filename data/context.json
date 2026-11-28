@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-28T14:02:04.037Z",
+ "generatedAt": "2026-11-28T21:47:45.012Z",
  "firm": "Alta Capital (agent-run research desk)",
  "disclaimer": "Backtest and paper-trading research only. Not investment advice.",
  "settings": {
@@ -14,8 +14,8 @@
    "label": "תוך־יומי · 5 דקות",
    "timeframe": "5m",
    "symbol": "BTCUSDT",
-   "status": "dry-run",
-   "version": "v1.2",
+   "status": "optimizing",
+   "version": "v1.3",
    "strategyId": "rsi_reversion",
    "params": {
     "period": 14,
@@ -25,21 +25,21 @@
     "rr": 1.6
    },
    "metrics": {
-    "returnPct": 1.86,
+    "returnPct": 1.64,
     "maxDrawdownPct": 2.03,
     "sharpe": 5.11,
-    "profitFactor": 1.62,
-    "winRate": 60,
-    "trades": 10,
-    "avgR": 0.126,
-    "expectancy": 6.99,
-    "exposurePct": 5.4,
-    "bestTradePct": 1.455,
-    "worstTradePct": -1.278,
-    "finalEquity": 3819.9,
+    "profitFactor": 1.75,
+    "winRate": 66.7,
+    "trades": 6,
+    "avgR": 0.185,
+    "expectancy": 10.26,
+    "exposurePct": 2.8,
+    "bestTradePct": 1.451,
+    "worstTradePct": -1.276,
+    "finalEquity": 3811.57,
     "curvePoints": 1900,
-    "totalFees": 64.3225,
-    "barsInMarket": 103
+    "totalFees": 38.05,
+    "barsInMarket": 54
    },
    "oos": {
     "returnPct": 0.77,
@@ -60,6 +60,11 @@
    },
    "bestReturn": 0.77,
    "versions": [
+    {
+     "version": "v1.3",
+     "at": 1795902400771,
+     "oos": 0.77
+    },
     {
      "version": "v1.2",
      "at": 1795841703230,
@@ -94,11 +99,6 @@
      "version": "v1.1",
      "at": 1795165479091,
      "oos": 2.21
-    },
-    {
-     "version": "v1.0",
-     "at": 1795126415025,
-     "oos": 2.41
     }
    ]
   },
@@ -815,46 +815,46 @@
    "status": "optimizing",
    "strategyId": "structure_pullback",
    "params": {
-    "fast": 16,
-    "slow": 55,
-    "pullbackBars": 2,
-    "rsiMid": 54,
-    "atrStop": 2.2,
-    "rr": 2.5
+    "fast": 17,
+    "slow": 81,
+    "pullbackBars": 3,
+    "rsiMid": 44,
+    "atrStop": 2,
+    "rr": 3
    },
    "metrics": {
-    "returnPct": -11.21,
-    "maxDrawdownPct": 22.39,
-    "sharpe": -0.83,
-    "profitFactor": 0.88,
-    "winRate": 34,
-    "trades": 203,
+    "returnPct": -12.54,
+    "maxDrawdownPct": 23.94,
+    "sharpe": -0.92,
+    "profitFactor": 0.87,
+    "winRate": 28.9,
+    "trades": 228,
     "avgR": -0.034,
-    "expectancy": -1.1,
-    "exposurePct": 70.5,
-    "bestTradePct": 3.334,
-    "worstTradePct": -1.638,
-    "finalEquity": 1775.77,
+    "expectancy": -1.11,
+    "exposurePct": 77,
+    "bestTradePct": 3.889,
+    "worstTradePct": -1.626,
+    "finalEquity": 1749.26,
     "curvePoints": 3880,
-    "totalFees": 593.6236,
-    "barsInMarket": 2736
+    "totalFees": 668.5154,
+    "barsInMarket": 2988
    },
    "oos": {
-    "returnPct": 3.84,
-    "maxDrawdownPct": 8.57,
-    "sharpe": 1.08,
-    "profitFactor": 1.12,
-    "winRate": 37.1,
-    "trades": 62,
-    "avgR": 0.046,
-    "expectancy": 1.24,
-    "exposurePct": 67.8,
-    "bestTradePct": 3.708,
-    "worstTradePct": -1.759,
-    "finalEquity": 2076.72,
+    "returnPct": 4.71,
+    "maxDrawdownPct": 8.87,
+    "sharpe": 1.29,
+    "profitFactor": 1.16,
+    "winRate": 33.3,
+    "trades": 66,
+    "avgR": 0.052,
+    "expectancy": 1.4,
+    "exposurePct": 75.1,
+    "bestTradePct": 4.442,
+    "worstTradePct": -1.733,
+    "finalEquity": 2094.25,
     "curvePoints": 1200,
-    "totalFees": 188.2722,
-    "barsInMarket": 814
+    "totalFees": 207.2691,
+    "barsInMarket": 901
    },
    "versions": []
   },
@@ -866,51 +866,78 @@
    "status": "optimizing",
    "strategyId": "structure_pullback",
    "params": {
-    "fast": 13,
-    "slow": 52,
-    "pullbackBars": 6,
+    "fast": 19,
+    "slow": 70,
+    "pullbackBars": 3,
     "rsiMid": 44,
-    "atrStop": 2.5,
-    "rr": 2.2
+    "atrStop": 2.4,
+    "rr": 2.9
    },
    "metrics": {
-    "returnPct": -25.9,
-    "maxDrawdownPct": 34.41,
-    "sharpe": -2.3,
-    "profitFactor": 0.74,
-    "winRate": 28.1,
-    "trades": 221,
-    "avgR": -0.086,
-    "expectancy": -2.35,
-    "exposurePct": 77,
-    "bestTradePct": 3.072,
-    "worstTradePct": -1.616,
-    "finalEquity": 1482.03,
+    "returnPct": -12.61,
+    "maxDrawdownPct": 25.63,
+    "sharpe": -1.02,
+    "profitFactor": 0.85,
+    "winRate": 32.6,
+    "trades": 184,
+    "avgR": -0.043,
+    "expectancy": -1.38,
+    "exposurePct": 76.4,
+    "bestTradePct": 4.082,
+    "worstTradePct": -1.677,
+    "finalEquity": 1747.9,
     "curvePoints": 3880,
-    "totalFees": 588.3235,
-    "barsInMarket": 2987
+    "totalFees": 520.1014,
+    "barsInMarket": 2963
    },
    "oos": {
-    "returnPct": -4.62,
-    "maxDrawdownPct": 14.97,
-    "sharpe": -1,
-    "profitFactor": 0.86,
-    "winRate": 29.2,
-    "trades": 65,
-    "avgR": -0.043,
-    "expectancy": -1.44,
-    "exposurePct": 76.3,
-    "bestTradePct": 2.977,
-    "worstTradePct": -1.543,
-    "finalEquity": 1907.55,
+    "returnPct": 4.02,
+    "maxDrawdownPct": 9.45,
+    "sharpe": 1.19,
+    "profitFactor": 1.16,
+    "winRate": 38.2,
+    "trades": 55,
+    "avgR": 0.053,
+    "expectancy": 1.43,
+    "exposurePct": 75.1,
+    "bestTradePct": 4.394,
+    "worstTradePct": -1.69,
+    "finalEquity": 2080.48,
     "curvePoints": 1200,
-    "totalFees": 178.9427,
-    "barsInMarket": 915
+    "totalFees": 165.3012,
+    "barsInMarket": 901
    },
    "versions": []
   }
  ],
  "ideas": [
+  {
+   "title": "Dr Trader: The Simplest Way for Predicting Next Moves of All Markets - Gann Ang",
+   "source": "YouTube · יונתן",
+   "url": "https://www.youtube.com/watch?v=hAXt8mGl-YU",
+   "tested": false
+  },
+  {
+   "title": "HuynhNhatKhanh/auto-trade",
+   "source": "GitHub",
+   "url": "https://github.com/HuynhNhatKhanh/auto-trade",
+   "strategy": null,
+   "tested": false
+  },
+  {
+   "title": "KushagraKanaujia/trading-bot",
+   "source": "GitHub",
+   "url": "https://github.com/KushagraKanaujia/trading-bot",
+   "strategy": null,
+   "tested": false
+  },
+  {
+   "title": "Angel1900/kalshi-ai-trading-bot",
+   "source": "GitHub",
+   "url": "https://github.com/Angel1900/kalshi-ai-trading-bot",
+   "strategy": null,
+   "tested": false
+  },
   {
    "title": "Wd Gann Trader: Gann Cosmogram | The only true method that will change the way you d",
    "source": "YouTube · יונתן",
@@ -1089,38 +1116,10 @@
    "url": "https://github.com/Elicherla01/ST-and-LE-Indicator",
    "strategy": "ema_trend",
    "tested": false
-  },
-  {
-   "title": "the-quantclub-iitbhu/Technical-indicators",
-   "source": "GitHub",
-   "url": "https://github.com/the-quantclub-iitbhu/Technical-indicators",
-   "strategy": "rsi_reversion",
-   "tested": false
-  },
-  {
-   "title": "EA31337/Strategy-SuperTrend",
-   "source": "GitHub",
-   "url": "https://github.com/EA31337/Strategy-SuperTrend",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "Dropio12/CryptoBot-ThomasBalisticTrades",
-   "source": "GitHub",
-   "url": "https://github.com/Dropio12/CryptoBot-ThomasBalisticTrades",
-   "strategy": "rsi_reversion",
-   "tested": false
-  },
-  {
-   "title": "TradingSignalBot/tradingview-strategies",
-   "source": "GitHub",
-   "url": "https://github.com/TradingSignalBot/tradingview-strategies",
-   "strategy": "rsi_reversion",
-   "tested": false
   }
  ],
  "sentiment": {
-  "updatedAt": 1795874522817,
+  "updatedAt": 1795902463934,
   "source": "Alternative.me Fear & Greed",
   "fearGreed": {
    "value": 10,
@@ -1145,66 +1144,400 @@
   },
   "assets": {
    "BTCUSDT": {
-    "score": -0.3,
+    "score": -0.57,
     "bias": "דובי",
     "technical": -0.7,
-    "news": 0.13,
+    "news": -0.1,
     "drivers": [
-     "Bitcoin Hashrate Hijacking Detected on Stratum V1",
-     "Show HN: The all-in cost of buying $1k of Bitcoin in 58 countries, updated daily",
-     "Bitcoin mining is costing more than it's price"
+     "Here’s what happened in crypto today",
+     "Latvia's central bank pushes back on bitcoin reserve plans, takes cautious line on tokenization",
+     "Bitcoin not delivering: The bear market has digital asset veteran questioning BTC's value"
     ],
-    "price": 59156.1
+    "price": 59242.3
    },
    "ETHUSDT": {
-    "score": -0.63,
+    "score": -0.66,
     "bias": "דובי",
     "technical": -0.7,
-    "news": -0.29,
+    "news": -0.39,
     "drivers": [
+     "Tether adds $10 million in Bitdeer stock after holding through an 87% drop",
      "Bitcoin not delivering: The bear market has digital asset veteran questioning BTC's value",
-     "Trump-linked crypto token WLFI plunges 50% to record lows"
+     "📺 Ethereum: Dubious Speculation"
     ],
-    "price": 1643.73
+    "price": 1641.46
    },
    "NVDA": {
-    "score": -0.27,
+    "score": -0.28,
     "bias": "דובי",
     "technical": -0.7,
-    "news": 0.24,
+    "news": 0.19,
     "drivers": [
-     "Restricted Nvidia Chips Installed at a Chinese Data Center Linked to Alice Huang",
-     "Nvidia Seeded Pirated Books and Shared Them with Adobe, Authors Allege",
-     "Nvidia and Kioxia 1.1PB SSD Memory Experiment Could Transform AI Infrastructure"
+     "We are living in perilous times if Nvidia CEO Jensen Huang dictates your 401(k) balance",
+     "Bulls vs. Bears: Nvidia in the spotlight as Jensen Huang reclaims CEO role",
+     "Buyer beware? Nvidia's volatile swings expose risks of single-stock ETFs"
     ],
-    "price": 149.61
+    "price": 149.6
    },
    "SPY": {
-    "score": -0.02,
+    "score": -0.01,
     "bias": "ניטרלי",
     "technical": 0,
-    "news": 0.14,
+    "news": 0.17,
     "drivers": [
-     "These tech stocks may let you play defense without giving up on AI",
      "The S&P 500 is in a correction. Bear markets and recessions don't always follow",
-     "Apple, Amgen Lead 5 Dow Jones Stocks Near Buy Points"
+     "Bitcoin Liquidity Tightens and Hawkish Fed Bets Weigh on Crypto - StoneX",
+     "📺 The Resurrection of Jensen Huang"
     ],
     "price": 728.26
    },
    "AAPL": {
-    "score": 0.42,
+    "score": 0.37,
     "bias": "שורי",
     "technical": 0.7,
-    "news": 0.68,
+    "news": 0.5,
     "drivers": [
+     "📺 OpenAI countersues Apple for stealing trade secrets",
      "Show HN: Turbotap – Open-Source CLI for AI Agents to Drive an iPhone over Wi-Fi",
-     "OpenAI Turns the Tables on Apple With Its Own Trade-Secret Theft Claims",
-     "Apple, Amgen Lead 5 Dow Jones Stocks Near Buy Points"
+     "OpenAI Turns the Tables on Apple With Its Own Trade-Secret Theft Claims"
     ],
     "price": 358.75
    }
   },
   "headlines": [
+   {
+    "title": "My husband spent $80,000 on a boat, yet says my plans for a $100,000 pottery studio are irresponsible. Who&#x2019;s right?",
+    "url": "https://www.marketwatch.com/story/my-husband-spent-80-000-on-a-boat-yet-says-my-plans-for-a-100-000-pottery-studio-are-irresponsible-whos-right-1a69436a?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "&#x201c;We have $2.9 million in retirement accounts. That includes some money that we inherited about 10 years ago.&#x201d;",
+    "at": 1795889700000,
+    "score": -1
+   },
+   {
+    "title": "A 66-year-old nurse is facing down retirement with just $500 saved. Who&#x2019;s to blame?",
+    "url": "https://www.marketwatch.com/story/a-66-year-old-nurse-faces-retirement-with-just-500-saved-whos-to-blame-4249a0fd?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "&#x201c;Retirement is a financial status, not an age.&#x201d;",
+    "at": 1795888980000,
+    "score": 0
+   },
+   {
+    "title": "We are living in perilous times if Nvidia CEO Jensen Huang dictates your 401(k) balance",
+    "url": "https://www.marketwatch.com/story/we-are-living-in-perilous-times-if-nvidias-jensen-huang-dictates-your-401-k-balance-e0942d1e?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "Why did a futurist with Huang&#x2019;s prescient vision build a company where all roads lead to him?",
+    "at": 1795881600000,
+    "score": 0
+   },
+   {
+    "title": "I&#x2019;ve been married for 58 years. It&#x2019;s &#x2018;our&#x2019; money, not &#x2018;his&#x2019; and &#x2018;hers.&#x2019; Why do so many couples keep their finances separate?",
+    "url": "https://www.marketwatch.com/story/ive-been-married-for-58-years-its-our-money-not-his-and-hers-why-dont-others-feel-the-same-c5745889?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "&#x201c;My wife stopped working outside the home in 1970.&#x201d;",
+    "at": 1795879800000,
+    "score": 0
+   },
+   {
+    "title": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm",
+    "source": "Federal Reserve",
+    "channelKind": "news",
+    "body": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+    "at": 1795636800000,
+    "score": 0
+   },
+   {
+    "title": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm",
+    "source": "Federal Reserve",
+    "channelKind": "news",
+    "body": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+    "at": 1795636800000,
+    "score": 0
+   },
+   {
+    "title": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm",
+    "source": "Federal Reserve",
+    "channelKind": "news",
+    "body": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
+    "at": 1795546800000,
+    "score": 0
+   },
+   {
+    "title": "AI Usage Is Soaring But Spending Has Stalled. Here's What It Means",
+    "url": "https://decrypt.co/384204/ai-usage-soaring-spending-stalled-openrouter",
+    "source": "Decrypt",
+    "channelKind": "news",
+    "body": "Paid AI token usage on OpenRouter has soared this year as prices plunged, but spending has barely grown since October, challenging a key assumption behind the AI infrastructure investment boom.",
+    "at": 1795888862000,
+    "score": 0
+   },
+   {
+    "title": "Bank of Japan Explores Bringing Stablecoins and Tokenized Finance Into Traditional Banking",
+    "url": "https://decrypt.co/384221/bank-of-japan-stablecoins-tokenized-finance-banking",
+    "source": "Decrypt",
+    "channelKind": "news",
+    "body": "Japan’s central bank is exploring how blockchain-based money could work with conventional payment systems, as officials weigh the risks of stablecoins and the potential benefits of faster settlement between banks.",
+    "at": 1795885262000,
+    "score": -1
+   },
+   {
+    "title": "Russia Is Turning Pigeons Into Cyborg Drones—and You Can Now Hire Them",
+    "url": "https://decrypt.co/384126/russia-pigeons-icyborg-drones-you-can-now-hire-them",
+    "source": "Decrypt",
+    "channelKind": "news",
+    "body": "A Russian neurotechnology company is taking commercial orders for brain-implanted pigeons that it says can follow remote commands and fly for more than 10 hours.",
+    "at": 1795874462000,
+    "score": 0
+   },
+   {
+    "title": "Here’s what happened in crypto today",
+    "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
+    "at": 1795874100000,
+    "score": 0
+   },
+   {
+    "title": "Justin Sun calls for Trump family-linked WLFI token to be delisted",
+    "url": "https://cointelegraph.com/news/justin-sun-calls-for-trump-family-linked-wlfi-token-to-be-delisted?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "Sun also urged exchanges to issue warnings, restrict deposits and require disclosure of where funds had gone.",
+    "at": 1795872480000,
+    "score": -1
+   },
+   {
+    "title": "ASEAN+3 agrees on initiative to explore crypto payments cooperation",
+    "url": "https://cointelegraph.com/news/asean3-agrees-on-initiative-to-explore-crypto-payments-cooperation?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "A working group will examine enhancing connectivity between domestic digital payment networks and bringing their regulations into more alignment.",
+    "at": 1795861860000,
+    "score": 0
+   },
+   {
+    "title": "Binance plans Asia hub in Bhutan, receives preliminary approval",
+    "url": "https://cointelegraph.com/news/binance-receives-in-principle-approval-plans-asia-hub-in-bhutan?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "The agreement is a milestone in Binance’s effort to expand its presence in Bhutan since launching a national crypto-powered tourism payment system in 2025.",
+    "at": 1795851780000,
+    "score": 1.414213562373095
+   },
+   {
+    "title": "Bulls vs. Bears: Nvidia in the spotlight as Jensen Huang reclaims CEO role",
+    "url": "https://seekingalpha.com/news/4677124-bulls-vs-bears-nvidia-after-ceos-return?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1795894750000,
+    "score": 0
+   },
+   {
+    "title": "American Airlines planes clip wings at Reagan Airport before takeoff",
+    "url": "https://seekingalpha.com/news/4677123-american-airlines-planes-collide-reagan-airport?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1795890459000,
+    "score": 0
+   },
+   {
+    "title": "Aschenbrenner&#x2019;s Situational Awareness records 65% net loss in Q3",
+    "url": "https://seekingalpha.com/news/4677121-situational-awareness-posts-65-net-loss-q3?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1795886569000,
+    "score": 0
+   },
+   {
+    "title": "The S&P 500 is in a correction. Bear markets and recessions don't always follow",
+    "url": "https://www.cnbc.com/2026/11/27/the-sp-500-is-in-a-correction-bear-markets-and-recessions-dont-always-follow.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "The November sell-off has so far pushed the S&P 500 into a correction. History shows that a correction doesn't always lead to a bear market, or a recession.",
+    "at": 1795785716000,
+    "score": -1.414213562373095
+   },
+   {
+    "title": "Buyer beware? Nvidia's volatile swings expose risks of single-stock ETFs",
+    "url": "https://www.cnbc.com/2026/11/26/nvidias-volatile-swings-expose-risks-of-single-stock-etfs.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "ETF Action founding partner Mike Akins and GraniteShares CEO Will Rhind react to Nvidia's sharp losses and latest comeback.",
+    "at": 1795708801000,
+    "score": 0
+   },
+   {
+    "title": "Semiconductor chips are the new oil. Here's why",
+    "url": "https://www.cnbc.com/2026/11/26/semiconductor-chips-are-the-new-oil-heres-why.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "Semiconductor exports overtook oil and gas for the first time in 2026, as the AI boom fueled chip demand.",
+    "at": 1795715535000,
+    "score": 0
+   },
+   {
+    "title": "Robots could be doing household chores in just 1-2 years, Chinese EV firm says",
+    "url": "https://www.cnbc.com/2026/11/26/china-ev-xpeng-humanoid-robots-household-chores.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "Xpeng Co-President Brian Gu shared his humanoid robot predictions with CNBC in an interview Thursday.",
+    "at": 1795678211000,
+    "score": 0
+   },
+   {
+    "title": "Latvia's central bank pushes back on bitcoin reserve plans, takes cautious line on tokenization",
+    "url": "https://www.coindesk.com/business/2026/11/28/latvia-s-central-bank-pushes-back-on-bitcoin-reserve-plans-takes-cautious-line-on-tokenization",
+    "source": "CoinDesk",
+    "channelKind": "news",
+    "body": "Latvia's FIU backed a 10% crypto tax declaration window even as it raised crypto firms' risk rating to medium-high.",
+    "at": 1795892771000,
+    "score": -1
+   },
+   {
+    "title": "Tether adds $10 million in Bitdeer stock after holding through an 87% drop",
+    "url": "https://www.coindesk.com/business/2026/11/28/tether-adds-usd10-million-in-bitdeer-stock-after-holding-through-an-87-drop",
+    "source": "CoinDesk",
+    "channelKind": "news",
+    "body": "The purchase increased Tether's total holdings by nearly 10% to 41.45 million shares, while its Class A voting stake dropped to 17.9% due to share dilution.",
+    "at": 1795881714000,
+    "score": -1
+   },
+   {
+    "title": "Bybit’s $1.4 billion hack postmortem is ready. You won’t get to see it.",
+    "url": "https://www.coindesk.com/business/2026/11/28/bybit-s-usd1-4-billion-hack-postmortem-is-ready-you-won-t-get-to-see-it",
+    "source": "CoinDesk",
+    "channelKind": "news",
+    "body": "Bybit’s public account still rests on preliminary 2025 forensic reports. Chief Technology Officer Rockman Zhang said more detail could help attackers like those who hit Binance.",
+    "at": 1795874400000,
+    "score": -1
+   },
+   {
+    "title": "Bitcoin not delivering: The bear market has digital asset veteran questioning BTC's value",
+    "url": "https://www.coindesk.com/markets/2026/11/28/bitcoin-not-delivering-the-bear-market-has-digital-asset-veteran-questioning-btc-s-value",
+    "source": "CoinDesk",
+    "channelKind": "news",
+    "body": "There's rock bottom, and then there's something many layers below that, and that's where bitcoin sentiment is right now.",
+    "at": 1795870938000,
+    "score": 0
+   },
+   {
+    "title": "Bitcoin Liquidity Tightens and Hawkish Fed Bets Weigh on Crypto - StoneX",
+    "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNQ3YzYUxGd1A1ZXRUeFphWUZRc1g4Z1JDYWk0Z1AyTWY4RUY1M2V3cWhQbkZOaVZxQkk3alNiZEFpUmQyME1rRFJmN25nODJ1QS1zc0xpbkx4YmxWYXQ5bzZJMUhiUjRTOEdyempGTll1akxhUmNMZ3M2LUFiSWJobGRUSHVuUG51VFdWZUc2WGVLbU1EdjVRMVpYRzljMUZkQ0Jodw?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "Bitcoin Liquidity Tightens and Hawkish Fed Bets Weigh on Crypto &nbsp;&nbsp; StoneX",
+    "at": 1795543425000,
+    "score": 0
+   },
+   {
+    "title": "Arthur Hayes Issues a Monday Warning for Bitcoin: “Selling Could Resume” - Cryptonews.net",
+    "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5fY1FFdTZwSGpSTzFGMmQ2aWljYVBFSEtYZkhJME9FV1dzWG5Ia1M3MVhCdFZZN3h2THY4RTJudHozN2pFN29qM0w3bzRsV09SbEpraWN4dWY?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "Arthur Hayes Issues a Monday Warning for Bitcoin: “Selling Could Resume” &nbsp;&nbsp; Cryptonews.net",
+    "at": 1795869698000,
+    "score": -1
+   },
+   {
+    "title": "Is the Bitcoin Bear Market Repeating 2022? Key Gaps Remain - BeInCrypto",
+    "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9FcTRwSC03LTh4Q3RjNC1wY0kwVThXY0V5SW9kMnVsVHAtY1NySWFHODRCaFhjSjBhc1h3NlBhMjNhSEhjV0xuRzR2Nm5hMFl4YVVrd3dZbHptRHhhcFMtLUVCM0lvQ2hMSDQw?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "Is the Bitcoin Bear Market Repeating 2022? Key Gaps Remain &nbsp;&nbsp; BeInCrypto",
+    "at": 1795780728000,
+    "score": 0
+   },
+   {
+    "title": "The NYT's new AI columnist was paid by an Anthropic investor",
+    "url": "https://x.com/i/trending/2126384772712648849",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 5 · Comments: 1",
+    "at": 1795898530000,
+    "score": 0
+   },
+   {
+    "title": "Patient lawsuit alleges smart knee tracking implant installed without consent",
+    "url": "https://consumerrights.wiki/w/Persona_IQ_smart_knee_implant_consent_lawsuits",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 4 · Comments: 0",
+    "at": 1795898191000,
+    "score": -1
+   },
+   {
+    "title": "Nvidia Hype",
+    "url": "https://news.ycombinator.com/item?id=50681622",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1795897209000,
+    "score": 0
+   },
+   {
+    "title": "Show HN: Minichessgames.com – chess games for kids learning the basics",
+    "url": "https://www.minichessgames.com/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1795895893000,
+    "score": 0
+   },
+   {
+    "title": "Distinguishing AI training from inference via GPU auxiliary-cable current",
+    "url": "https://arxiv.org/abs/2611.29982",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1795890541000,
+    "score": 0
+   },
+   {
+    "title": "COPD Is the Third Leading Cause of Death. Are Better Treatments Coming?",
+    "url": "https://www.nytimes.com/2026/11/28/well/copd-treatments.html",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1795889694000,
+    "score": 0
+   },
+   {
+    "title": "The Savvy Showmanship That Helps Jensen Huang Always Come Out on Top",
+    "url": "https://www.wsj.com/business/jensen-huang-nvidia-ping-pong-rise-and-fall-bfd13000",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1795889231000,
+    "score": 0
+   },
+   {
+    "title": "What are you doing while your agents are working?",
+    "url": "https://news.ycombinator.com/item?id=50680076",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 3 · Comments: 2",
+    "at": 1795887848000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia Blackwell chips turn up at China site tied to Alice Huang",
+    "url": "https://economictimes.indiatimes.com/news/international/business/nvidia-blackwell-chips-turn-up-at-china-site-tied-to-alice-huang/articleshow/136221540.cms?from=mdr",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1795875946000,
+    "score": 0
+   },
    {
     "title": "Restricted Nvidia Chips Installed at a Chinese Data Center Linked to Alice Huang",
     "url": "https://www.engadget.com/2329748/restricted-nvidia-chips-were-installed-at-a-chinese-data-center-linked-to-alice-huang/",
@@ -1213,6 +1546,159 @@
     "body": "HN Points: 3 · Comments: 0",
     "at": 1795871030000,
     "score": 0
+   },
+   {
+    "title": "Nvidia Seeded Pirated Books and Shared Them with Adobe, Authors Allege",
+    "url": "https://torrentfreak.com/nvidia-seeded-pirated-books-and-shared-them-with-adobe-authors-allege/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 3 · Comments: 0",
+    "at": 1795864349000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia and Kioxia 1.1PB SSD Memory Experiment Could Transform AI Infrastructure",
+    "url": "https://www.gizmoweek.com/gpu-memory-nvme-ssds/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1795847044000,
+    "score": 0
+   },
+   {
+    "title": "Bitcoin Hashrate Hijacking Detected on Stratum V1",
+    "url": "https://braiins.com/blog/bitcoin-hashrate-hijacking-unencrypted-stratum-v1",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1795701421000,
+    "score": 0
+   },
+   {
+    "title": "Show HN: The all-in cost of buying $1k of Bitcoin in 58 countries, updated daily",
+    "url": "https://www.cryptotruecost.com/en/bitcoin-cost-map/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 1",
+    "at": 1795557397000,
+    "score": 1
+   },
+   {
+    "title": "Bitcoin mining is costing more than it's price",
+    "url": "https://www.mollywhite.net/micro/entry/202611212317",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1795545939000,
+    "score": 0
+   },
+   {
+    "title": "📺 The Resurrection of Jensen Huang",
+    "url": "https://www.youtube.com/watch?v=bUG55deqDXE",
+    "source": "YouTube · Patrick Boyle",
+    "channelKind": "youtube",
+    "body": "They can't harm you, if they can't find you! Use code boyle at the link below and get 60% off an annual plan: https://incogni.com/boyle Jensen Huang is back as Nvidia's CEO, just eleven days after resigning over a spy scandal, and Nvidia's stock jumped 31% in ",
+    "at": 1795887170000,
+    "score": 1
+   },
+   {
+    "title": "📺 Ethereum: Dubious Speculation",
+    "url": "https://www.youtube.com/watch?v=MNuNpDbFXjI",
+    "source": "YouTube · Benjamin Cowen",
+    "channelKind": "youtube",
+    "body": "Into The Cryptoverse Premium BLACK Friday Sale (use discount code blackfriday for 50% off your 1st invoice): https://intothecryptoverse.com For inquiries and to subscribe to the monthly newsletter (free): https://www.benjamincowen.com/ Into The Cryptoverse New",
+    "at": 1795883262000,
+    "score": 0
+   },
+   {
+    "title": "📺 Busiest Weekend For Holiday Shopping",
+    "url": "https://www.youtube.com/watch?v=dZKohph6YYs",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "The news doesn’t stop when markets close. Hosts David Gura, Christina Ruffini and Lisa Mateo bring clarity, context and a bit of humor to the weekend’s biggest headlines, LIVE from New York. Joined by Walmart Chief Merchant Julie Barber, “Vodka Politics” Autho",
+    "at": 1795882528000,
+    "score": 0
+   },
+   {
+    "title": "📺 Japan Teams Up To Fight Crypto Hackers",
+    "url": "https://www.youtube.com/shorts/nyhYme4EpMk",
+    "source": "YouTube · Coin Bureau",
+    "channelKind": "youtube",
+    "body": "📱 Coin Bureau Telegram 👉 https://t.me/+tqtucAbFjkszNGFh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
+    "at": 1795881631000,
+    "score": -1
+   },
+   {
+    "title": "📺 Travel Demand Holds Despite Higher Prices",
+    "url": "https://www.youtube.com/watch?v=aI5vrh0M2ws",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "Travelers are heading into 2027 facing higher airfares and hotel rates, as strong demand boosts cruises and changing travel patterns put pressure on theme parks. On Bloomberg This Weekend, senior credit analyst of Bloomberg Intelligence Jody Lurie and aviation",
+    "at": 1795874786000,
+    "score": 1
+   },
+   {
+    "title": "📺 How North Korea STEALS Billions In Crypto.",
+    "url": "https://www.youtube.com/watch?v=IRGIZ397lRY",
+    "source": "YouTube · Coin Bureau",
+    "channelKind": "youtube",
+    "body": "📱 Coin Bureau Telegram 👉 https://t.me/+tqtucAbFjkszNGFh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
+    "at": 1795874417000,
+    "score": 0
+   },
+   {
+    "title": "📺 Higher Prices Test Holiday Shoppers",
+    "url": "https://www.youtube.com/watch?v=3htnjaptiEk",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "Holiday sales are expected to rise this season, but inflation means shoppers may be spending more without bringing home more goods, while value and convenience remain key drivers. On Bloomberg This Weekend, Bloomberg Intelligence Senior Retail Analyst Poonam G",
+    "at": 1795871054000,
+    "score": 0
+   },
+   {
+    "title": "📺 Walmart Leans on Value and AI for Holidays",
+    "url": "https://www.youtube.com/watch?v=ELyfKlUNWKQ",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "Walmart says shoppers remain resilient but are being thoughtful about holiday spending, seeking value on everything from meals and toys to fashion and beauty. On Bloomberg This Weekend, Walmart Chief Merchandising Officer Julie Barber tells host Lisa Mateo how",
+    "at": 1795870378000,
+    "score": 0
+   },
+   {
+    "title": "📺 OpenAI countersues Apple for stealing trade secrets",
+    "url": "https://www.youtube.com/shorts/xmqTNKoRg_g",
+    "source": "YouTube · CNBC Television",
+    "channelKind": "youtube",
+    "body": "OpenAI has launched a new legal action against Apple, accusing the Big Tech giant of stealing its trade secrets and blocking its access to hardware suppliers, the Financial Times reported on Friday. The ChatGPT maker filed the lawsuit in a California court on ",
+    "at": 1795810504000,
+    "score": 0.5773502691896258
+   },
+   {
+    "title": "📺 This is a great entry point for stocks, says Fundstrat's Tom Lee",
+    "url": "https://www.youtube.com/watch?v=1pCYpepr2WI",
+    "source": "YouTube · CNBC Television",
+    "channelKind": "youtube",
+    "body": "Tom Lee, Fundstrat managing partner, joins 'Power Lunch' to talk the week's volatile market swings.",
+    "at": 1795809579000,
+    "score": 0
+   },
+   {
+    "title": "📺 PacSun's CEO says 2 million shoppers will walk into her stores on Black Friday | Sozzi Unleashed",
+    "url": "https://www.youtube.com/watch?v=S3zT1x-ZH7k",
+    "source": "YouTube · Yahoo Finance",
+    "channelKind": "youtube",
+    "body": "PacSun chief executive Brieane Olson tells Brian Sozzi that her company expects 2 million customers across its 300-plus stores on Black Friday, with stores over-indexing and denim, fleece and exclusive drops leading. She says shoppers who arrive from AI tools ",
+    "at": 1795809443000,
+    "score": -1
+   },
+   {
+    "title": "📺 Fundstrat's Tom Lee: Recent market fears all noise over next 12 months",
+    "url": "https://www.youtube.com/shorts/BqhNKCARTuo",
+    "source": "YouTube · CNBC Television",
+    "channelKind": "youtube",
+    "body": "Tom Lee, Fundstrat managing partner and head of research and Fundstrat Capital CIO, tells CNBC that investors are confronting a wave of uncertainty around AI and China but argues that the concerns may look less significant over the next 12 months.",
+    "at": 1795808729000,
+    "score": -1
    },
    {
     "title": "Preparing for a restart after reading Slack",
@@ -1251,30 +1737,12 @@
     "score": 0
    },
    {
-    "title": "Nvidia Seeded Pirated Books and Shared Them with Adobe, Authors Allege",
-    "url": "https://torrentfreak.com/nvidia-seeded-pirated-books-and-shared-them-with-adobe-authors-allege/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 3 · Comments: 0",
-    "at": 1795864349000,
-    "score": 0
-   },
-   {
     "title": "Show HN: Baxel – a collective gallery of 8×8 pixel sprites",
     "url": "https://baxel.art",
     "source": "Hacker News",
     "channelKind": "hackernews",
     "body": "HN Points: 2 · Comments: 0",
     "at": 1795861623000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia and Kioxia 1.1PB SSD Memory Experiment Could Transform AI Infrastructure",
-    "url": "https://www.gizmoweek.com/gpu-memory-nvme-ssds/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1795847044000,
     "score": 0
    },
    {
@@ -1314,96 +1782,6 @@
     "score": 0
    },
    {
-    "title": "Bitcoin Hashrate Hijacking Detected on Stratum V1",
-    "url": "https://braiins.com/blog/bitcoin-hashrate-hijacking-unencrypted-stratum-v1",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1795701421000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: The all-in cost of buying $1k of Bitcoin in 58 countries, updated daily",
-    "url": "https://www.cryptotruecost.com/en/bitcoin-cost-map/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 1",
-    "at": 1795557397000,
-    "score": 1
-   },
-   {
-    "title": "Bitcoin mining is costing more than it's price",
-    "url": "https://www.mollywhite.net/micro/entry/202611212317",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1795545939000,
-    "score": 0
-   },
-   {
-    "title": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm",
-    "source": "Federal Reserve",
-    "channelKind": "news",
-    "body": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
-    "at": 1795636800000,
-    "score": 0
-   },
-   {
-    "title": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm",
-    "source": "Federal Reserve",
-    "channelKind": "news",
-    "body": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
-    "at": 1795636800000,
-    "score": 0
-   },
-   {
-    "title": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm",
-    "source": "Federal Reserve",
-    "channelKind": "news",
-    "body": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
-    "at": 1795546800000,
-    "score": 0
-   },
-   {
-    "title": "Justin Sun calls for Trump family-linked WLFI token to be delisted",
-    "url": "https://cointelegraph.com/news/justin-sun-calls-for-trump-family-linked-wlfi-token-to-be-delisted?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "Sun also urged exchanges to issue warnings, restrict deposits and require disclosure of where funds had gone.",
-    "at": 1795872480000,
-    "score": -1
-   },
-   {
-    "title": "ASEAN+3 agrees on initiative to explore crypto payments cooperation",
-    "url": "https://cointelegraph.com/news/asean3-agrees-on-initiative-to-explore-crypto-payments-cooperation?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "A working group will examine enhancing connectivity between domestic digital payment networks and bringing their regulations into more alignment.",
-    "at": 1795861860000,
-    "score": 0
-   },
-   {
-    "title": "Binance plans Asia hub in Bhutan, receives preliminary approval",
-    "url": "https://cointelegraph.com/news/binance-receives-in-principle-approval-plans-asia-hub-in-bhutan?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "The agreement is a milestone in Binance’s effort to expand its presence in Bhutan since launching a national crypto-powered tourism payment system in 2025.",
-    "at": 1795851780000,
-    "score": 1.414213562373095
-   },
-   {
-    "title": "Here’s what happened in crypto today",
-    "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
-    "at": 1795817520000,
-    "score": 0
-   },
-   {
     "title": "I hate that Jensen Huang is back at Nvidia, but I love what it&#x2019;s done for my 401(k). Am I a hypocrite?",
     "url": "https://www.marketwatch.com/story/i-hate-that-jensen-huang-is-back-at-nvidia-but-i-love-what-its-done-for-my-401-k-am-i-a-hypocrite-f63c0303?mod=mw_rss_topstories",
     "source": "MarketWatch",
@@ -1440,15 +1818,6 @@
     "score": 1
    },
    {
-    "title": "Russia Is Turning Pigeons Into Cyborg Drones—and You Can Now Hire Them",
-    "url": "https://decrypt.co/384126/russia-pigeons-icyborg-drones-you-can-now-hire-them",
-    "source": "Decrypt",
-    "channelKind": "news",
-    "body": "A Russian neurotechnology company is taking commercial orders for brain-implanted pigeons that it says can follow remote commands and fly for more than 10 hours.",
-    "at": 1795874462000,
-    "score": 0
-   },
-   {
     "title": "OpenAI Turns the Tables on Apple With Its Own Trade-Secret Theft Claims",
     "url": "https://decrypt.co/384222/openai-countersuit-apple-trade-secret-theft-claims",
     "source": "Decrypt",
@@ -1464,42 +1833,6 @@
     "channelKind": "news",
     "body": "A draft AI-assisted proof of the Riemann Hypothesis renewed worries about the math securing Bitcoin, but K33 says no cryptographic compromise has been demonstrated.",
     "at": 1795812362000,
-    "score": 0
-   },
-   {
-    "title": "The S&P 500 is in a correction. Bear markets and recessions don't always follow",
-    "url": "https://www.cnbc.com/2026/11/27/the-sp-500-is-in-a-correction-bear-markets-and-recessions-dont-always-follow.html",
-    "source": "CNBC Finance",
-    "channelKind": "news",
-    "body": "The November sell-off has so far pushed the S&P 500 into a correction. History shows that a correction doesn't always lead to a bear market, or a recession.",
-    "at": 1795785716000,
-    "score": -1.414213562373095
-   },
-   {
-    "title": "Buyer beware? Nvidia's volatile swings expose risks of single-stock ETFs",
-    "url": "https://www.cnbc.com/2026/11/26/nvidias-volatile-swings-expose-risks-of-single-stock-etfs.html",
-    "source": "CNBC Finance",
-    "channelKind": "news",
-    "body": "ETF Action founding partner Mike Akins and GraniteShares CEO Will Rhind react to Nvidia's sharp losses and latest comeback.",
-    "at": 1795708801000,
-    "score": 0
-   },
-   {
-    "title": "Semiconductor chips are the new oil. Here's why",
-    "url": "https://www.cnbc.com/2026/11/26/semiconductor-chips-are-the-new-oil-heres-why.html",
-    "source": "CNBC Finance",
-    "channelKind": "news",
-    "body": "Semiconductor exports overtook oil and gas for the first time in 2026, as the AI boom fueled chip demand.",
-    "at": 1795715535000,
-    "score": 0
-   },
-   {
-    "title": "Robots could be doing household chores in just 1-2 years, Chinese EV firm says",
-    "url": "https://www.cnbc.com/2026/11/26/china-ev-xpeng-humanoid-robots-household-chores.html",
-    "source": "CNBC Finance",
-    "channelKind": "news",
-    "body": "Xpeng Co-President Brian Gu shared his humanoid robot predictions with CNBC in an interview Thursday.",
-    "at": 1795678211000,
     "score": 0
    },
    {
@@ -1566,24 +1899,6 @@
     "score": -0.5773502691896258
    },
    {
-    "title": "Bybit’s $1.4 billion hack postmortem is ready. You won’t get to see it.",
-    "url": "https://www.coindesk.com/business/2026/11/28/bybit-s-usd1-4-billion-hack-postmortem-is-ready-you-won-t-get-to-see-it",
-    "source": "CoinDesk",
-    "channelKind": "news",
-    "body": "Bybit’s public account still rests on preliminary 2025 forensic reports. Chief Technology Officer Rockman Zhang said more detail could help attackers like those who hit Binance.",
-    "at": 1795874400000,
-    "score": -1
-   },
-   {
-    "title": "Bitcoin not delivering: The bear market has digital asset veteran questioning BTC's value",
-    "url": "https://www.coindesk.com/markets/2026/11/28/bitcoin-not-delivering-the-bear-market-has-digital-asset-veteran-questioning-btc-s-value",
-    "source": "CoinDesk",
-    "channelKind": "news",
-    "body": "There's rock bottom, and then there's something many layers below that, and that's where bitcoin sentiment is right now.",
-    "at": 1795870938000,
-    "score": 0
-   },
-   {
     "title": "Trump-linked crypto token WLFI plunges 50% to record lows",
     "url": "https://www.coindesk.com/markets/2026/11/28/trump-linked-crypto-token-wlfi-plunges-over-50",
     "source": "CoinDesk",
@@ -1591,24 +1906,6 @@
     "body": "As prices tanked, blockchain trackers flagged a large outflow of ether from a wallet linked to World Liberty Financial.",
     "at": 1795858371000,
     "score": -0.5773502691896258
-   },
-   {
-    "title": "📺 Higher Prices Test Holiday Shoppers",
-    "url": "https://www.youtube.com/watch?v=3htnjaptiEk",
-    "source": "YouTube · Bloomberg Television",
-    "channelKind": "youtube",
-    "body": "Holiday sales are expected to rise this season, but inflation means shoppers may be spending more without bringing home more goods, while value and convenience remain key drivers. On Bloomberg This Weekend, Bloomberg Intelligence Senior Retail Analyst Poonam G",
-    "at": 1795871054000,
-    "score": 0
-   },
-   {
-    "title": "📺 Walmart Leans on Value and AI for Holidays",
-    "url": "https://www.youtube.com/watch?v=ELyfKlUNWKQ",
-    "source": "YouTube · Bloomberg Television",
-    "channelKind": "youtube",
-    "body": "Walmart says shoppers remain resilient but are being thoughtful about holiday spending, seeking value on everything from meals and toys to fashion and beauty. On Bloomberg This Weekend, Walmart Chief Merchandising Officer Julie Barber tells host Lisa Mateo how",
-    "at": 1795870378000,
-    "score": 0
    },
    {
     "title": "📺 On Books: What food writing can teach us all",
@@ -1620,42 +1917,6 @@
     "score": 0
    },
    {
-    "title": "📺 OpenAI countersues Apple for stealing trade secrets",
-    "url": "https://www.youtube.com/shorts/xmqTNKoRg_g",
-    "source": "YouTube · CNBC Television",
-    "channelKind": "youtube",
-    "body": "OpenAI has launched a new legal action against Apple, accusing the Big Tech giant of stealing its trade secrets and blocking its access to hardware suppliers, the Financial Times reported on Friday. The ChatGPT maker filed the lawsuit in a California court on ",
-    "at": 1795810504000,
-    "score": 0.5773502691896258
-   },
-   {
-    "title": "📺 This is a great entry point for stocks, says Fundstrat's Tom Lee",
-    "url": "https://www.youtube.com/watch?v=1pCYpepr2WI",
-    "source": "YouTube · CNBC Television",
-    "channelKind": "youtube",
-    "body": "Tom Lee, Fundstrat managing partner, joins 'Power Lunch' to talk the week's volatile market swings.",
-    "at": 1795809579000,
-    "score": 0
-   },
-   {
-    "title": "📺 PacSun's CEO says 2 million shoppers will walk into her stores on Black Friday | Sozzi Unleashed",
-    "url": "https://www.youtube.com/watch?v=S3zT1x-ZH7k",
-    "source": "YouTube · Yahoo Finance",
-    "channelKind": "youtube",
-    "body": "PacSun chief executive Brieane Olson tells Brian Sozzi that her company expects 2 million customers across its 300-plus stores on Black Friday, with stores over-indexing and denim, fleece and exclusive drops leading. She says shoppers who arrive from AI tools ",
-    "at": 1795809443000,
-    "score": -1
-   },
-   {
-    "title": "📺 Fundstrat's Tom Lee: Recent market fears all noise over next 12 months",
-    "url": "https://www.youtube.com/shorts/BqhNKCARTuo",
-    "source": "YouTube · CNBC Television",
-    "channelKind": "youtube",
-    "body": "Tom Lee, Fundstrat managing partner and head of research and Fundstrat Capital CIO, tells CNBC that investors are confronting a wave of uncertainty around AI and China but argues that the concerns may look less significant over the next 12 months.",
-    "at": 1795808729000,
-    "score": -1
-   },
-   {
     "title": "📺 Consumers are ramping up in November, says Tanger CEO Stephen Yalof",
     "url": "https://www.youtube.com/shorts/rv3W08PpHKA",
     "source": "YouTube · CNBC Television",
@@ -1663,274 +1924,28 @@
     "body": "Stephen Yalof, Tanger CEO, joins \"Squawk on the Street\" to talk Black Friday shopping.",
     "at": 1795807838000,
     "score": 0
-   },
-   {
-    "title": "📺 Has the AI trade changed? This panel cannot agree | Market Hang",
-    "url": "https://www.youtube.com/watch?v=lSCBqdIqr3A",
-    "source": "YouTube · Yahoo Finance",
-    "channelKind": "youtube",
-    "body": "Has the AI trade changed? Mike Rode says it has: the first stage was the biggest seven stocks, the second was chips and equipment, and the next belongs to companies that use AI. Michael Monaghan says the fundamentals do not show a change. Dennis DeBusschere sa",
-    "at": 1795804740000,
-    "score": 0
-   },
-   {
-    "title": "📺 Mark Zuckerberg’s Thanksgiving setup: GTA VI and Muse keeping an eye on the turkey. 😂 🦃",
-    "url": "https://www.youtube.com/shorts/LkCQozi9mZs",
-    "source": "YouTube · Yahoo Finance",
-    "channelKind": "youtube",
-    "body": "Mark Zuckerberg used Muse this Thanksgiving to cook his turkey. 😂",
-    "at": 1795802533000,
-    "score": 0
-   },
-   {
-    "title": "📺 Bitcoin ETFs just set a record nobody wanted.",
-    "url": "https://www.youtube.com/watch?v=mlam9ihnbGw",
-    "source": "YouTube · Yahoo Finance",
-    "channelKind": "youtube",
-    "body": "Bitcoin ETFs just set a record for money pulled out in a single month, and November isn't over. Scott Melker walks through $453 million leaving the funds in one day, seven straight days of outflows, and why he thinks the sellers and the buyers are different cr",
-    "at": 1795802403000,
-    "score": 0.5773502691896258
-   },
-   {
-    "title": "📺 Bitcoin: Dubious Speculation",
-    "url": "https://www.youtube.com/watch?v=Ta3ZE0k3XgA",
-    "source": "YouTube · Benjamin Cowen",
-    "channelKind": "youtube",
-    "body": "Into The Cryptoverse Premium BLACK Friday Sale (use discount code blackfriday for 50% off your 1st invoice): https://intothecryptoverse.com For inquiries and to subscribe to the monthly newsletter (free): https://www.benjamincowen.com/ Into The Cryptoverse New",
-    "at": 1795798830000,
-    "score": 0
-   },
-   {
-    "title": "These stocks soared the most during a wild week highlighted by Huang&#x2019;s return to Nvidia",
-    "url": "https://www.marketwatch.com/story/these-stocks-soared-the-most-during-a-wild-week-highlighted-by-huangs-return-to-nvidia-578b3f9a?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "Nvidia&#x2019;s stock soared this week, but was still down nearly 28% for November and 21% for 2026.",
-    "at": 1795810560000,
-    "score": 1
-   },
-   {
-    "title": "Franklin Templeton makes room for HYPE in crypto index ETF",
-    "url": "https://cointelegraph.com/news/franklin-templeton-hype-crypto-index-etf?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "The addition comes as US spot investment products tracking Hyperliquid’s native token reach $266.5 million in assets under management.",
-    "at": 1795814129000,
-    "score": 0
-   },
-   {
-    "title": "Bitcoin whales pile into BTC despite shrinking profit cushion",
-    "url": "https://cointelegraph.com/markets/bitcoin-whales-pile-btc-despite-shrinking-profit-cushion?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "CryptoQuant data shows Bitcoin whales are breaking with historical fourth-quarter selling patterns despite a market downturn.",
-    "at": 1795807380000,
-    "score": 1
-   },
-   {
-    "title": "China sets March 2027 rollout for blockchain identity regulations",
-    "url": "https://cointelegraph.com/news/china-march-2027-rollout-blockchain-identity-regulations?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "China has issued new regulations governing blockchain-based digital identities, setting rules for cross-platform verification and data privacy.",
-    "at": 1795801043000,
-    "score": 0
-   },
-   {
-    "title": "BNY Mellon Strategic Municipals declares $0.03 dividend",
-    "url": "https://seekingalpha.com/news/4677111-bny-mellon-strategic-municipals-declares-0_03-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
-    "source": "SeekingAlpha",
-    "channelKind": "news",
-    "body": "",
-    "at": 1795814867000,
-    "score": 0
-   },
-   {
-    "title": "BNY Mellon strategic Municipal bond fund declares $0.03 dividend",
-    "url": "https://seekingalpha.com/news/4677110-bny-mellon-strategic-municipal-bond-fund-declares-0_03-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
-    "source": "SeekingAlpha",
-    "channelKind": "news",
-    "body": "",
-    "at": 1795814672000,
-    "score": 0
-   },
-   {
-    "title": "SA Asks: What's the best-positioned chip stock right now?",
-    "url": "https://seekingalpha.com/news/4677107-sa-asks-whats-the-best-positioned-chip-stock-right-now?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
-    "source": "SeekingAlpha",
-    "channelKind": "news",
-    "body": "",
-    "at": 1795810551000,
-    "score": 0
-   },
-   {
-    "title": "4 Scary Bitcoin Charts That Suggest This Bear Market Is Different",
-    "url": "https://decrypt.co/384177/bitcoin-4-scary-charts-crypto-winter-bear-market",
-    "source": "Decrypt",
-    "channelKind": "news",
-    "body": "Bitcoin is trading below several of its most popular long-term price models, breaking historical support levels that previously helped investors anticipate the cryptocurrency's eventual recovery from prolonged, painful bear markets.",
-    "at": 1795808762000,
-    "score": 0
-   },
-   {
-    "title": "Michael Burry still sees 2 stocks worth betting against",
-    "url": "https://www.thestreet.com/investing/michael-burry-palantir-metlife-puts?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "Burry has gone almost entirely long, saying volatility made puts too pricey. Not every holdout in his bearish book is a tech name.",
-    "at": 1795838820000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia Stock Has Swung 5% or More in a Single Day 5 Times in November. Here's How Big a Position I Think Makes Sense.",
-    "url": "https://www.fool.com/investing/2026/11/27/nvidia-stock-has-swung-5-or-more-in-a-single-day-5-times-in-november-here-s-how-big-a-position-i-think-makes-sense/?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "The chip giant's profits more than doubled last quarter, but its stock shed over a quarter of its value in November.",
-    "at": 1795835582000,
-    "score": 1
-   },
-   {
-    "title": "Apple Is Beating the Rest of the \"Magnificent Seven\" in 2026. Can It Do It Again in 2027?",
-    "url": "https://www.fool.com/investing/2026/11/27/apple-is-beating-the-rest-of-the-magnificent-seven-in-2026-can-it-do-it-again-in-2027/?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "Amazon, Alphabet, and Meta Platforms have pushed their free cash flow into the negative due to AI spending, while Apple has continued to generate cash.",
-    "at": 1795828750000,
-    "score": 1.414213562373095
-   },
-   {
-    "title": "Nvidia Stock Is Still Down 38% From Its Peak Despite Jensen Huang's Return. History Suggests a $10,000 Investment Today Will Be Worth This Much by Year-End 2027.",
-    "url": "https://www.fool.com/investing/2026/11/27/nvidia-stock-is-still-down-38-from-its-peak-despite-jensen-huang-s-return-history-suggests-a-usd10-000-investment-today-will-be-worth-this-much-by-year-end-2027/?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "Nvidia's accelerating earnings growth and historically cheap valuation could help investors double their money by the end of 2027.",
-    "at": 1795828280000,
-    "score": 0
-   },
-   {
-    "title": "Kalshi turns to small businesses as legal battles threaten forecasts on sports",
-    "url": "https://www.coindesk.com/business/2026/11/27/kalshi-turns-to-small-businesses-as-legal-battles-threaten-forecasts-on-sports",
-    "source": "CoinDesk",
-    "channelKind": "news",
-    "body": "The prediction market is pitching protection against tariffs, weather and other business risks as courts challenge its ability to offer sports wagers.",
-    "at": 1795785550000,
-    "score": 0
-   },
-   {
-    "title": "Bitcoin 'death cross' is coming. Here's what happened after previous 13.",
-    "url": "https://www.coindesk.com/daybook-us/2026/11/27/bitcoin-death-cross-is-coming-here-s-what-happened-after-previous-13",
-    "source": "CoinDesk",
-    "channelKind": "news",
-    "body": "Your day-ahead look for Nov. 27, 2026",
-    "at": 1795781767000,
-    "score": 0
-   },
-   {
-    "title": "Bitcoin on course to end seven-week losing streak while trailing stock rebound",
-    "url": "https://www.coindesk.com/markets/2026/11/27/bitcoin-on-course-to-end-seven-week-losing-streak-while-trailing-stock-rebound",
-    "source": "CoinDesk",
-    "channelKind": "news",
-    "body": "Bitcoin (BTC) has risen 1.8% since midnight UTC to around $61,600 and is on course to end seven straight weekly losses.",
-    "at": 1795779947000,
-    "score": -1
-   },
-   {
-    "title": "AMD RT-MLAS Cuts Ray Tracing BVH Memory 92.3%",
-    "url": "https://shattered.io/amd-rt-mlas-vulkan-bvh-memory-92-percent-radeon-rx-9070-nov-26/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 1",
-    "at": 1795839631000,
-    "score": 0
-   },
-   {
-    "title": "Trending Open-Source Software · Opensourcesoftware.ai",
-    "url": "https://opensourcesoftware.ai",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1795837462000,
-    "score": 0
-   },
-   {
-    "title": "Llm.asm – Pure x86-64 Assembly for LLM Inference and Training",
-    "url": "https://github.com/alesha-pro/llm.asm",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 4 · Comments: 1",
-    "at": 1795837181000,
-    "score": 0
-   },
-   {
-    "title": "If you're doing Monte Carlo try Knuth LGC",
-    "url": "https://news.ycombinator.com/item?id=50674351",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1795836904000,
-    "score": 0
-   },
-   {
-    "title": "Self-Hosting Is Rising and Linux Users Are Leading This Revolution",
-    "url": "https://itsfoss.com/opinion/self-hosting-rising/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1795835720000,
-    "score": 0
-   },
-   {
-    "title": "Ask HN: YC startup not paying for a take-home. What to do?",
-    "url": "https://news.ycombinator.com/item?id=50673800",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 8 · Comments: 5",
-    "at": 1795832588000,
-    "score": 0
-   },
-   {
-    "title": "Trump says 'it's probably not too late' for the US to take a stake in Nvidia",
-    "url": "https://www.businessinsider.com/trump-us-equity-stake-nvidia-not-too-late-2026-11",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 10 · Comments: 11",
-    "at": 1795801682000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia Blackwell chips surface at China site linked to Megaspeed",
-    "url": "https://cryptobriefing.com/nvidia-blackwell-chips-china-megaspeed/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 6 · Comments: 0",
-    "at": 1795801145000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia CEO's comeback fuels debate on misogyny or impunity for rich and powerful",
-    "url": "https://www.pbs.org/newshour/nation/nvidia-ceos-comeback-fuels-debate-over-misogyny-and-impunity-for-the-rich-and-powerful",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 19 · Comments: 27",
-    "at": 1795797786000,
-    "score": 0
-   },
-   {
-    "title": "Carpool – cut LLM costs by batching tasks and compiling repeated calls into code",
-    "url": "https://github.com/nmayp/carpool",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 1",
-    "at": 1795787538000,
-    "score": 0
    }
   ],
   "trending": [
    {
     "name": "World Liberty Financial",
     "symbol": "WLFI",
-    "rank": 87
+    "rank": 91
+   },
+   {
+    "name": "Variational X",
+    "symbol": "VAR",
+    "rank": 953
+   },
+   {
+    "name": "Zylo Ecosystem",
+    "symbol": "ZYLO",
+    "rank": 706
+   },
+   {
+    "name": "Bitcoin",
+    "symbol": "BTC",
+    "rank": 1
    },
    {
     "name": "Pudgy Penguins",
@@ -1940,45 +1955,30 @@
    {
     "name": "USD1",
     "symbol": "USD1",
-    "rank": 31
-   },
-   {
-    "name": "Zylo Ecosystem",
-    "symbol": "ZYLO",
-    "rank": 716
-   },
-   {
-    "name": "PumpChan",
-    "symbol": "PUMPCHAN",
-    "rank": 851
-   },
-   {
-    "name": "Official Trump",
-    "symbol": "TRUMP",
-    "rank": 147
-   },
-   {
-    "name": "Bitcoin",
-    "symbol": "BTC",
-    "rank": 1
+    "rank": 32
    },
    {
     "name": "Pearl",
     "symbol": "PEARL",
-    "rank": 84
+    "rank": 83
    },
    {
-    "name": "Bitway",
-    "symbol": "BTW",
-    "rank": 36
+    "name": "Venice Token",
+    "symbol": "VVV",
+    "rank": 58
    },
    {
-    "name": "Monero",
-    "symbol": "XMR",
-    "rank": 14
+    "name": "Pons",
+    "symbol": "PONS",
+    "rank": 312
+   },
+   {
+    "name": "Pump.fun",
+    "symbol": "PUMP",
+    "rank": 72
    }
   ],
-  "newsScore": 0.07,
+  "newsScore": -0.04,
   "arxivPapers": [
    {
     "title": "The Information Content of News Embeddings",
@@ -2104,6 +2104,78 @@
   "arxivUpdatedAt": 1795755334732,
   "youtubeVideos": [
    {
+    "title": "The Resurrection of Jensen Huang",
+    "url": "https://www.youtube.com/watch?v=bUG55deqDXE",
+    "videoId": "bUG55deqDXE",
+    "thumbnail": "https://i3.ytimg.com/vi/bUG55deqDXE/hqdefault.jpg",
+    "channel": "Patrick Boyle",
+    "category": "קוונט, קרנות גידור ומאקרו",
+    "summary": "They can't harm you, if they can't find you! Use code boyle at the link below and get 60% off an annual plan: https://incogni.com/boyle Jensen Huang is back as Nvidia's CEO, just eleven days after resigning over a spy scandal, and Nvidia's stock jumped 31% in ",
+    "pubDate": "2026-11-28T17:32:50+00:00",
+    "at": 1795887170000,
+    "score": 1
+   },
+   {
+    "title": "Ethereum: Dubious Speculation",
+    "url": "https://www.youtube.com/watch?v=MNuNpDbFXjI",
+    "videoId": "MNuNpDbFXjI",
+    "thumbnail": "https://i2.ytimg.com/vi/MNuNpDbFXjI/hqdefault.jpg",
+    "channel": "Benjamin Cowen",
+    "category": "מחזורי שוק וקוונט קריפטו",
+    "summary": "Into The Cryptoverse Premium BLACK Friday Sale (use discount code blackfriday for 50% off your 1st invoice): https://intothecryptoverse.com For inquiries and to subscribe to the monthly newsletter (free): https://www.benjamincowen.com/ Into The Cryptoverse New",
+    "pubDate": "2026-11-28T16:27:42+00:00",
+    "at": 1795883262000,
+    "score": 0
+   },
+   {
+    "title": "Busiest Weekend For Holiday Shopping",
+    "url": "https://www.youtube.com/watch?v=dZKohph6YYs",
+    "videoId": "dZKohph6YYs",
+    "thumbnail": "https://i1.ytimg.com/vi/dZKohph6YYs/hqdefault.jpg",
+    "channel": "Bloomberg Television",
+    "category": "מאקרו ושווקים גלובליים",
+    "summary": "The news doesn’t stop when markets close. Hosts David Gura, Christina Ruffini and Lisa Mateo bring clarity, context and a bit of humor to the weekend’s biggest headlines, LIVE from New York. Joined by Walmart Chief Merchant Julie Barber, “Vodka Politics” Autho",
+    "pubDate": "2026-11-28T16:15:28+00:00",
+    "at": 1795882528000,
+    "score": 0
+   },
+   {
+    "title": "Japan Teams Up To Fight Crypto Hackers",
+    "url": "https://www.youtube.com/shorts/nyhYme4EpMk",
+    "videoId": "nyhYme4EpMk",
+    "thumbnail": "https://i3.ytimg.com/vi/nyhYme4EpMk/hqdefault.jpg",
+    "channel": "Coin Bureau",
+    "category": "מחקר קריפטו פונדמנטלי",
+    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+tqtucAbFjkszNGFh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
+    "pubDate": "2026-11-28T16:00:31+00:00",
+    "at": 1795881631000,
+    "score": -1
+   },
+   {
+    "title": "Travel Demand Holds Despite Higher Prices",
+    "url": "https://www.youtube.com/watch?v=aI5vrh0M2ws",
+    "videoId": "aI5vrh0M2ws",
+    "thumbnail": "https://i2.ytimg.com/vi/aI5vrh0M2ws/hqdefault.jpg",
+    "channel": "Bloomberg Television",
+    "category": "מאקרו ושווקים גלובליים",
+    "summary": "Travelers are heading into 2027 facing higher airfares and hotel rates, as strong demand boosts cruises and changing travel patterns put pressure on theme parks. On Bloomberg This Weekend, senior credit analyst of Bloomberg Intelligence Jody Lurie and aviation",
+    "pubDate": "2026-11-28T14:06:26+00:00",
+    "at": 1795874786000,
+    "score": 1
+   },
+   {
+    "title": "How North Korea STEALS Billions In Crypto.",
+    "url": "https://www.youtube.com/watch?v=IRGIZ397lRY",
+    "videoId": "IRGIZ397lRY",
+    "thumbnail": "https://i2.ytimg.com/vi/IRGIZ397lRY/hqdefault.jpg",
+    "channel": "Coin Bureau",
+    "category": "מחקר קריפטו פונדמנטלי",
+    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+tqtucAbFjkszNGFh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
+    "pubDate": "2026-11-28T14:00:17+00:00",
+    "at": 1795874417000,
+    "score": 0
+   },
+   {
     "title": "Higher Prices Test Holiday Shoppers",
     "url": "https://www.youtube.com/watch?v=3htnjaptiEk",
     "videoId": "3htnjaptiEk",
@@ -2125,18 +2197,6 @@
     "summary": "Walmart says shoppers remain resilient but are being thoughtful about holiday spending, seeking value on everything from meals and toys to fashion and beauty. On Bloomberg This Weekend, Walmart Chief Merchandising Officer Julie Barber tells host Lisa Mateo how",
     "pubDate": "2026-11-28T12:52:58+00:00",
     "at": 1795870378000,
-    "score": 0
-   },
-   {
-    "title": "On Books: What food writing can teach us all",
-    "url": "https://www.youtube.com/shorts/TEF-Wf4uHNI",
-    "videoId": "TEF-Wf4uHNI",
-    "thumbnail": "https://i1.ytimg.com/vi/TEF-Wf4uHNI/hqdefault.jpg",
-    "channel": "Bloomberg Television",
-    "category": "מאקרו ושווקים גלובליים",
-    "summary": "Food writing is often treated as second-rate literature, yet one of its greatest voices captured the human condition better than most novelists.&#13; --------&#13; More on Bloomberg Television and Markets&#13; &#13; Like this video? Subscribe and turn on notif",
-    "pubDate": "2026-11-28T09:15:32+00:00",
-    "at": 1795857332000,
     "score": 0
    },
    {
@@ -2260,18 +2320,6 @@
     "score": 0
    },
    {
-    "title": "Holiday Spending, Thanksgiving Travel, Charitable Giving | Bloomberg This Weekend: Nov 28, 2026",
-    "url": "https://www.youtube.com/watch?v=bJ8zMlyfCVA",
-    "videoId": "bJ8zMlyfCVA",
-    "thumbnail": "https://i3.ytimg.com/vi/bJ8zMlyfCVA/hqdefault.jpg",
-    "channel": "Bloomberg Television",
-    "category": "מאקרו ושווקים גלובליים",
-    "summary": "Listen to Bloomberg This Weekend for unique conversations spanning news, politics, lifestyle and culture. David Gura, Christina Ruffini and Lisa Mateo bring you unique discussions and in-depth conversations with lawmakers, business leaders and cultural icons. ",
-    "pubDate": "2026-11-27T15:19:48+00:00",
-    "at": 1795792788000,
-    "score": 0
-   },
-   {
     "title": "The Stock Market's Q4 Reckoning",
     "url": "https://www.youtube.com/watch?v=o33qsiVAT1U",
     "videoId": "o33qsiVAT1U",
@@ -2294,57 +2342,9 @@
     "pubDate": "2026-11-26T19:48:20+00:00",
     "at": 1795722500000,
     "score": 0
-   },
-   {
-    "title": "SpaceX Wants AI Data Centers In Space!",
-    "url": "https://www.youtube.com/shorts/P4r6TT2dAuE",
-    "videoId": "P4r6TT2dAuE",
-    "thumbnail": "https://i1.ytimg.com/vi/P4r6TT2dAuE/hqdefault.jpg",
-    "channel": "Coin Bureau",
-    "category": "מחקר קריפטו פונדמנטלי",
-    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+tqtucAbFjkszNGFh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
-    "pubDate": "2026-11-26T16:00:07+00:00",
-    "at": 1795708807000,
-    "score": 0
-   },
-   {
-    "title": "Ethereum’s First Big CRISIS and the ICO Explosion",
-    "url": "https://www.youtube.com/watch?v=fA_Hoz40Kmo",
-    "videoId": "fA_Hoz40Kmo",
-    "thumbnail": "https://i3.ytimg.com/vi/fA_Hoz40Kmo/hqdefault.jpg",
-    "channel": "Coin Bureau",
-    "category": "מחקר קריפטו פונדמנטלי",
-    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+tqtucAbFjkszNGFh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
-    "pubDate": "2026-11-26T14:00:03+00:00",
-    "at": 1795701603000,
-    "score": 0
-   },
-   {
-    "title": "Bitcoin and the Realized Price",
-    "url": "https://www.youtube.com/watch?v=mPDwkBYWJo8",
-    "videoId": "mPDwkBYWJo8",
-    "thumbnail": "https://i2.ytimg.com/vi/mPDwkBYWJo8/hqdefault.jpg",
-    "channel": "Benjamin Cowen",
-    "category": "מחזורי שוק וקוונט קריפטו",
-    "summary": "Into The Cryptoverse Premium BLACK Friday Sale (use discount code blackfriday for 50% off your 1st invoice): https://intothecryptoverse.com For inquiries and to subscribe to the monthly newsletter (free): https://www.benjamincowen.com/ Into The Cryptoverse New",
-    "pubDate": "2026-11-25T19:00:14+00:00",
-    "at": 1795633214000,
-    "score": 0
-   },
-   {
-    "title": "Coldcard's Bitcoin Wallet Flaw Went Undetected for Years",
-    "url": "https://www.youtube.com/shorts/lqP8E2Be45s",
-    "videoId": "lqP8E2Be45s",
-    "thumbnail": "https://i1.ytimg.com/vi/lqP8E2Be45s/hqdefault.jpg",
-    "channel": "Coin Bureau",
-    "category": "מחקר קריפטו פונדמנטלי",
-    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+tqtucAbFjkszNGFh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
-    "pubDate": "2026-11-25T16:30:10+00:00",
-    "at": 1795624210000,
-    "score": 0
    }
   ],
-  "youtubeUpdatedAt": 1795874521065
+  "youtubeUpdatedAt": 1795902462278
  },
  "lessons": [
   "יוטיוב גאן (Wd Gann Trader): דיוק רמות תמיכה/התנגדות Sq9 (45°/90°/180°) עם שבירת סווינג וסטופ מובנה — \"Gann Cosmogram Nifty analysis using Jupiter-Jupiter Opposition\"",
