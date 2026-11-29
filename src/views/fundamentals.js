@@ -12,6 +12,7 @@ import {
   fetchAssetNews,
   formatCompactUsd,
 } from '../fundamentals.js';
+import { renderFundamentalSources, cite, METHOD_CITES } from '../fundamental_sources.js';
 import {
   fetchXAgentStatus,
   launchXAgentLogin,
@@ -603,7 +604,10 @@ export function renderFundamentals(root, ui) {
     mount(root, notice(
       `משטר מאקרו נוכחי: ${macro.regime} · מדד הפחד VIX: ${macro.vix ?? '—'} · תשואת אג"ח ארה"ב ל-10 שנים: ${macro.us10yYield ?? '—'}% · דולר DXY: ${macro.dxy ?? '—'}${fx}`,
       'blue',
-    ));
+    ),
+    h('div', { class: 'tiny muted', style: { marginTop: '4px', marginBottom: '2px' } },
+      'סימוכין לנתוני המאקרו: ', cite(3), ' ציטוטי שוק (Yahoo Finance) · ', cite(5), ' שערי ייחוס ECB · ', cite(11), ' מודל משטר All-Weather.'),
+    );
   }
 
   // Roni — Live X (Twitter) Browser Fundamental Research Cockpit
@@ -611,12 +615,12 @@ export function renderFundamentals(root, ui) {
 
   // KPI Summary
   mount(root, h('div', { class: 'grid cols-4', style: { marginTop: '14px' } },
-    h('div', { class: 'metric' }, h('span', { text: 'ציון פונדמנטלי כולל' }), h('b', { class: (item?.score >= 60 ? 'green ' : 'gold ') + 'mono', text: item ? `${item.score}/100 (${item.bias})` : 'טוען…' })),
-    h('div', { class: 'metric' }, h('span', { text: item?.kind === 'stock' ? 'מכפיל רווח (P/E) · שולי רווח' : 'שווי שוק · שינוי 30 יום' }),
+    h('div', { class: 'metric' }, h('span', {}, 'ציון פונדמנטלי כולל ', cite(8, 9, 10, 11)), h('b', { class: (item?.score >= 60 ? 'green ' : 'gold ') + 'mono', text: item ? `${item.score}/100 (${item.bias})` : 'טוען…' })),
+    h('div', { class: 'metric' }, h('span', {}, (item?.kind === 'stock' ? 'מכפיל רווח (P/E) · שולי רווח ' : 'שווי שוק · שינוי 30 יום '), cite(1, 12)),
       h('b', { class: 'mono', text: item ? (item.kind === 'stock' ? `P/E ${item.pe ?? '—'} · ${item.netMarginPct ?? '—'}%` : `${formatCompactUsd(item.marketCap)} · ${pct(item.change30dPct || 0)}`) : '—' })),
-    h('div', { class: 'metric' }, h('span', { text: item?.kind === 'stock' ? 'הכנסות · מזומן (SEC)' : 'מרחק משיא (ATH)' }),
+    h('div', { class: 'metric' }, h('span', {}, (item?.kind === 'stock' ? 'הכנסות · מזומן (SEC) ' : 'מרחק משיא (ATH) '), cite(item?.kind === 'stock' ? 1 : 2)),
       h('b', { class: 'mono', text: item ? (item.kind === 'stock' ? `${formatCompactUsd(item.revenue)} · ${formatCompactUsd(item.cash)}` : `${item.athDrawdownPct ?? '—'}%`) : '—' })),
-    h('div', { class: 'metric' }, h('span', { text: 'מקור נתונים ועדכון' }), h('b', { class: 'small', text: item ? `${item.source} · ${timeAgo(fState.updatedAt)}` : 'SEC / CoinGecko' })),
+    h('div', { class: 'metric' }, h('span', {}, 'מקור נתונים ועדכון ', cite(1, 2, 3)), h('b', { class: 'small', text: item ? `${item.source} · ${timeAgo(fState.updatedAt)}` : 'SEC / CoinGecko' })),
   ));
 
   // Visual SVG Infographic
@@ -641,10 +645,13 @@ export function renderFundamentals(root, ui) {
     h('div', { class: 'grid cols-2', style: { marginTop: '14px', gap: '12px' } },
       ...methods.map((m) => h('div', { class: 'card' },
         h('div', { class: 'card-head' },
-          h('h3', { text: m.name }),
+          h('h3', {}, m.name, cite(...(METHOD_CITES[m.id] || []))),
           tag(`${m.score}/100`, m.score >= 68 ? 'live' : m.score >= 48 ? 'opt' : 'red'),
         ),
         h('p', { class: 'small muted', text: m.text }),
+        h('div', { class: 'tiny muted', style: { marginTop: '6px', lineHeight: '1.5' } },
+          'מבוסס על: ', cite(...(METHOD_CITES[m.id] || [])),
+          ` ${m.id === 'dalio' ? 'עקרונות משטר המאקרו' : 'עקרונות האסכולה'} + נתוני הדוחות `, cite(1)),
       )),
     ),
   );
@@ -654,7 +661,7 @@ export function renderFundamentals(root, ui) {
     h('div', { class: 'card', style: { marginTop: '14px' } },
       h('div', { class: 'card-head' },
         h('div', {},
-          h('h2', { text: `📰 חדשות בזמן אמת והסבר השפעה פונדמנטלית (${fundViewState.symbol})` }),
+          h('h2', {}, `📰 חדשות בזמן אמת והסבר השפעה פונדמנטלית (${fundViewState.symbol}) `, cite(6)),
           h('div', { class: 'card-sub', text: 'כותרות חיות מ-Yahoo Finance, CNBC, MarketWatch והפדרל ריזרב (Fed) עם פירוש המשמעות לשווי החברה' }),
         ),
       ),
@@ -679,4 +686,7 @@ export function renderFundamentals(root, ui) {
           : empty('לא נמצאו חדשות זמינות כרגע לנכס זה — לחץ על "רענן דוחות וחדשות".'),
     ),
   );
+
+  // Professional numbered source legend (bibliography + limitations)
+  mount(root, renderFundamentalSources({ updatedAt: fState.updatedAt }));
 }
