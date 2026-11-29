@@ -251,6 +251,17 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
   let phase1PassedAt = null;
   let phase2PassedAt = null;
   let tradingDays = 0;
+  let marketDays = 0;
+
+  // Prop firms count a "trading day" ONLY when a trade was actually opened/executed on that date,
+  // NOT every passive market day in the historical backtest window.
+  const activeTradeDays = new Set();
+  for (const tr of (trades || [])) {
+    const entryTs = tr.entryAt || tr.entryTime;
+    const exitTs = tr.at || tr.exitTime;
+    if (entryTs) activeTradeDays.add(new Date(entryTs).toISOString().slice(0, 10));
+    else if (exitTs) activeTradeDays.add(new Date(exitTs).toISOString().slice(0, 10));
+  }
 
   const p1Target = startCap * (1 + (Number(rules.phase1TargetPct) || 0) / 100);
   // FTMO / The5ers / FundedNext reset the balance after phase 1, so "+5% for phase 2"
@@ -268,7 +279,10 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     if (key !== dayKey) {
       dayKey = key;
       dayStart = eq;
-      tradingDays += 1;
+      marketDays += 1;
+      if (activeTradeDays.has(key)) {
+        tradingDays += 1;
+      }
     }
     if (eq > peak) peak = eq;
 
@@ -346,6 +360,7 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     maxDailyLossPct: +maxDailyLossPct.toFixed(2),
     worstDailyLossDate,
     tradingDays,
+    marketDays,
     minTradingDays,
     trailingDd: trailing,
     phase1Passed: !!phase1PassedAt && !breached,
@@ -747,7 +762,7 @@ export function verifyNostroBotComplianceAndPayout(bot, rules = DEFAULT_NOSTRO_R
       id: 'trading_days',
       label: `מינימום ימי מסחר (${minDays} ימים)`,
       passed: passedDays,
-      detail: `${tradingDays} ימי מסחר בפועל (נדרש לפחות ${minDays})`,
+      detail: `${tradingDays} ימי מסחר פעילים עם עסקאות${bot.marketDays ? ` (מתוך ${bot.marketDays} ימי שוק בבדיקה ההיסטורית)` : ''} · נדרש לפחות ${minDays}`,
     },
     {
       id: 'consistency',

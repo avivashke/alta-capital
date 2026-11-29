@@ -79,6 +79,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
       pnlPct: +(((gross - roundTripFee) / conf.capital) * 100).toFixed(3),
       rMultiple: riskAmount > 0 ? +((gross - roundTripFee) / riskAmount).toFixed(3) : 0,
       reason,
+      entryAt: candles[pos.entryIdx]?.t || null,
       at: candles[i]?.t || null,
       fee: +roundTripFee.toFixed(4),
     });
