@@ -11,6 +11,11 @@ import {
   buildPropFirmMql5Ea,
 } from '../nostro_connect.js';
 import {
+  auditNostroReportIntegrity,
+  buildNostroAuditCsv,
+  buildNostroAuditHtmlReport,
+} from '../nostro_report.js';
+import {
   ensurePaperPortfolio,
   savePaperPortfolio,
   cloneParams,
@@ -370,18 +375,46 @@ function renderNostroInfographicSvg(bots, rules) {
   return svg;
 }
 
-function downloadExcelReport(nostroState) {
-  const xml = buildNostroExcelXml(nostroState);
-  const blob = new Blob(['\uFEFF', xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+function downloadCsvProofReport(nostroState) {
+  const integrity = auditNostroReportIntegrity(nostroState);
+  const csv = buildNostroAuditCsv(nostroState);
+  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `alta-capital-nostro-proof-${new Date().toISOString().slice(0, 10)}.xls`;
+  a.download = `alta-capital-nostro-proof-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  toast('הדוח המפורט יוצא לאקסל בהצלחה!', 'ok');
+  if (integrity.zeroPriceLegacyTrades > 0) {
+    toast('הקובץ ירד (.csv), אך נמצאו עסקאות מריצה ישנה — לחץ "⚡ מטב + אמת מחדש" לרענון מלא של מחירי הנרות', 'warn');
+  } else {
+    toast(`דוח הוכחת נוסטרו (.csv) הורד בהצלחה (${integrity.verifiedInCandleTrades}/${integrity.totalAuditedTrades} פקודות מאומתות בנרות אמת)!`, 'ok');
+  }
+}
+
+function downloadHtmlProofReport(nostroState) {
+  const integrity = auditNostroReportIntegrity(nostroState);
+  const html = buildNostroAuditHtmlReport(nostroState);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  // Open cleanly in a new tab when allowed (works great on desktop & mobile), AND trigger file download
+  const win = window.open(url, '_blank', 'noopener');
+  if (!win) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `alta-capital-nostro-audit-${new Date().toISOString().slice(0, 10)}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  if (integrity.zeroPriceLegacyTrades > 0) {
+    toast('הדוח נפתח, אך נמצאו עסקאות מריצה ישנה — לחץ "⚡ מטב + אמת מחדש" לרענון מחירי נרות מלאים', 'warn');
+  } else {
+    toast('דוח ההוכחה והאימות המלא (.html / PDF) נפתח בהצלחה!', 'ok');
+  }
 }
 
 function showWithdrawalSuccessModal(payout, vault, ui) {
@@ -798,8 +831,12 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
         }, `💸 בצע משיכת רווחים ($${audit.withdrawableUsd.toLocaleString('en-US')})`),
         h('button', {
           class: 'btn btn-sm',
-          onclick: () => downloadExcelReport(store.state.nostro),
-        }, '📥 ייצא הוכחת אקסל'),
+          onclick: () => downloadHtmlProofReport(store.state.nostro),
+        }, '📄 דוח הוכחה מלא (PDF/HTML)'),
+        h('button', {
+          class: 'btn btn-sm',
+          onclick: () => downloadCsvProofReport(store.state.nostro),
+        }, '📊 ייצא לאקסל (.csv)'),
       ),
     ),
 
@@ -1306,7 +1343,10 @@ export function renderNostro(root, ui) {
             h('h2', { text: '📑 דוח מפורט: מקורות חוקי המבחן והוכחות מעבר לפי חברה' }),
             h('div', { class: 'card-sub', text: 'פירוט רשמי של כללי חברות הנוסטרו, הקישורים למקורות, וטבלת התאמה מוכחת של כל בוט' }),
           ),
-          h('button', { class: 'btn btn-sm btn-primary', onclick: () => downloadExcelReport(nostro) }, '📥 ייצא דוח מלא לאקסל (.xls)'),
+          h('div', { class: 'row wrap', style: { gap: '6px' } },
+            h('button', { class: 'btn btn-sm btn-primary', onclick: () => downloadHtmlProofReport(nostro) }, '📄 פתח דוח הוכחה (HTML/PDF)'),
+            h('button', { class: 'btn btn-sm', onclick: () => downloadCsvProofReport(nostro) }, '📊 הורד אקסל (.csv)'),
+          ),
         ),
         h('div', { class: 'table-wrap', style: { marginBottom: '14px' } },
           h('table', {},
