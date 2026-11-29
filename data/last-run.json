@@ -1,23 +1,14 @@
 {
- "at": "2026-11-28T21:47:45.000Z",
+ "at": "2026-11-29T02:56:48.952Z",
  "summary": [
-  {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "1h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 4.15,
-   "robustness": 38
-  },
   {
    "desk": "yt_bot_poc_point_of_control_structure_pullba",
    "timeframe": "1h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 4.71,
-   "robustness": 42
+   "oos": 4.02,
+   "robustness": 39
   },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
@@ -25,46 +16,55 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 4.02,
-   "robustness": 41
+   "oos": 2.1,
+   "robustness": 37
   },
   {
-   "desk": "desk_5m",
-   "timeframe": "5m",
+   "desk": "desk_1w",
+   "timeframe": "1w",
    "ok": true,
    "published": false,
-   "version": "v1.2",
-   "oos": 0.77,
-   "robustness": 43
+   "version": "v1.13",
+   "oos": 20.39,
+   "robustness": 79
   },
   {
-   "desk": "desk_5m",
-   "timeframe": "5m",
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "1h",
    "ok": true,
-   "published": true,
-   "version": "v1.3",
-   "oos": 0.77,
-   "robustness": 65
+   "published": false,
+   "version": null,
+   "oos": 5.05,
+   "robustness": 40
+  },
+  {
+   "desk": "desk_spy",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.5",
+   "oos": 21.22,
+   "robustness": 87
   }
  ],
  "stats": {
-  "cycles": 233,
-  "backtests": 53812,
+  "cycles": 238,
+  "backtests": 54628,
   "deployments": 72,
-  "scans": 316,
+  "scans": 324,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 82785,
+  "durationMs": 28901,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
   "strategyId": "gann_swing_sq9",
-  "rationale": "זהו השולחן החלש ביותר: OOS שלילי, חוסן נמוך, PF נמוך ו-DD גבוה. מעבר ל-Gann Swing מצמצם תלות בפרמטרי pullback ומאפשר לבחון מבנה מחזורי; נתוני טכני, פונדמנטלי ומאקרו אינם זמינים.",
+  "rationale": "זהו שולחן חלש עם חוסן נמוך, PF מתחת ל־1, DD גבוה ו־OOS חיובי אך צנוע; כדאי לבדוק משפחת גאן פשוטה יותר, בלי להניח יתרון פונדמנטלי או טכני שלא נמסר.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
