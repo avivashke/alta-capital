@@ -29,6 +29,7 @@ import { renderYonatanYouTubeScoutCard } from '../youtube_scout_ui.js';
 import { calculateJenkinsAnalysis, jenkinsSquareRootTargets, jenkinsMasterTimeCycles } from '../jenkins.js';
 import { createChartWorkspace } from '../chart_workspace/workspace.js';
 import { openFreeAiConnectModal } from '../page_context.js';
+import { runIntegralGannProof } from '../gann_integral_proof.js';
 
 let gannViewState = {
   symbol: 'BTCUSDT',
@@ -43,6 +44,10 @@ let gannViewState = {
   jenkinsAngleMult: 1.0,
   jenkinsShowVerticals: true,
   radarTab: 'ladder', // 'ladder' | 'confluences' | 'roadmap'
+  integralProof: null,
+  integralProofSymbol: null,
+  integralHorizon: '6M', // '1M' | '6M' | '1Y' | 'MULTI_Y'
+  integralConfigId: 'TOP_PROVEN', // 'TOP_PROVEN' | specific config id
   calendarTab: 'zodiac12', // 'zodiac12' | 'planetary' | 'squares' | 'seasonal'
   pctTab: 'circles', // 'circles' | 'musical' | 'lookback'
   customCircleInput: '',
@@ -578,6 +583,20 @@ async function loadGannData(ui, { force = false } = {}) {
     gannViewState.dataProvider = candles.__provider || marketState.provider || 'Live';
     gannViewState.dataSynthetic = !!candles.__synthetic;
     gannViewState.selectedMsjCell = null;
+
+    // Auto-compute full multi-decade Integral Gann Proof (reusing 1d candles when already loaded)
+    try {
+      const dailyCandles = gannViewState.tf === '1d'
+        ? candles
+        : (gannViewState.integralProofSymbol === gannViewState.symbol && gannViewState.integralProof?.ok
+            ? null
+            : await getCandles(gannViewState.symbol, '1d', { limit: GANN_DEEP_HISTORY['1d'] || 12000, force }));
+      if (dailyCandles && dailyCandles.length >= 120) {
+        gannViewState.integralProof = runIntegralGannProof(dailyCandles, gannViewState.symbol);
+        gannViewState.integralProofSymbol = gannViewState.symbol;
+        gannViewState.integralConfigId = 'TOP_PROVEN';
+      }
+    } catch { /* non-blocking if deep daily fetch fails */ }
   } catch (err) {
     gannViewState.error = err.message;
   } finally {
@@ -1983,6 +2002,250 @@ function renderJenkinsFoundationSection(a, ui) {
   );
 }
 
+function renderGannIntegralProofWindow(ui) {
+  const ip = gannViewState.integralProof;
+  const horizonDefs = [
+    { key: '1M', label: '📅 חודש קדימה (1M)' },
+    { key: '6M', label: '📆 חצי שנה קדימה (6M)' },
+    { key: '1Y', label: '🗓️ שנה קדימה (1Y)' },
+    { key: 'MULTI_Y', label: '🔭 כמה שנים קדימה (2–5Y)' },
+  ];
+
+  // Interactive Asset Dropdown inside the Proof Window (synced with the Gann Lab)
+  const assetSelect = h('select', {
+    class: 'input',
+    style: { minWidth: '175px', maxWidth: '240px' },
+    value: gannViewState.symbol,
+    onchange: (e) => selectGannAsset(e.target.value, ui),
+  }, ASSET_CATALOG.map((item) => h('option', {
+    value: item.symbol,
+    selected: gannViewState.symbol === item.symbol,
+  }, item.label)));
+
+  if (!ip || !ip.ok) {
+    return h('div', {
+      class: 'card',
+      style: {
+        marginTop: '14px',
+        borderColor: 'rgba(167, 139, 250, 0.45)',
+        background: 'linear-gradient(180deg, rgba(16, 18, 36, 0.96), rgba(9, 12, 24, 0.96))',
+      },
+    },
+      h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+        h('div', {},
+          h('h2', { text: `🔬 מערכת הוכחה אינטגרלית של גאן + תחזיות רב-טווח (${gannViewState.symbol})` }),
+          h('div', { class: 'card-sub', text: 'מנתח עשרות שנים אחורה על כל מערכות גאן (Sq9, משושה, זוויות, שמיניות, מחזורי מאסטר, ג׳נקינס ואסטרו-גאן) לזיהוי מפנים גדולים וקטנים והקרנת תחזיות קדימה.' }),
+        ),
+        assetSelect,
+      ),
+      notice(gannViewState.loading ? 'טוען נתוני אמת רב-שנתיים ומחשב הוכחה אינטגרלית...' : 'בחר נכס מהתפריט כדי להריץ הוכחה היסטורית רב-שנתית ותחזיות גאן.', 'blue'),
+    );
+  }
+
+  const activeConfigId = gannViewState.integralConfigId || 'TOP_PROVEN';
+  const activeHorizon = gannViewState.integralHorizon || '6M';
+  const forecastData = activeConfigId === 'TOP_PROVEN' && ip.forecasts?.[activeHorizon]
+    ? ip.forecasts[activeHorizon]
+    : (typeof ip.generateHorizonForecast === 'function'
+        ? ip.generateHorizonForecast(activeHorizon, activeConfigId)
+        : { windows: [], priceTargets: ip.priceTargets });
+  const topCfg = ip.configs?.[0] || null;
+  const activeCfgObj = activeConfigId === 'TOP_PROVEN'
+    ? null
+    : (ip.configs || []).find((c) => c.id === activeConfigId);
+
+  return h('div', {
+    class: 'card',
+    style: {
+      marginTop: '14px',
+      borderColor: 'rgba(167, 139, 250, 0.55)',
+      background: 'linear-gradient(180deg, rgba(16, 18, 38, 0.97), rgba(8, 11, 22, 0.97))',
+    },
+  },
+    // Header + Interactive Asset Picker
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '10px', alignItems: 'center' } },
+      h('div', {},
+        h('h2', { text: `🔬 מערכת הוכחה אינטגרלית של גאן — נקודות מפנה גדולות וקטנות (${ip.symbol})` }),
+        h('div', { class: 'card-sub', text: `אינטגרציה של כל מערכות גאן במודול על ${ip.spanYears} שנות היסטוריה אמיתית (${ip.fromDate} → ${ip.toDate} · ${ip.barsCount.toLocaleString('en-US')} נרות יומיים) עם השוואה לבסיס אקראי ותחזיות מהקונפיגורציות החזקות ביותר.` }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+        assetSelect,
+        tag(`${ip.spanYears} שנות הוכחה`, 'live'),
+      ),
+    ),
+
+    // Top Proof Summary Metrics Strip
+    h('div', { class: 'grid cols-4', style: { gap: '8px', marginBottom: '12px' } },
+      h('div', { class: 'metric' },
+        h('span', { text: 'עומק היסטוריה מאומתת' }),
+        h('b', { class: 'mono', text: `${ip.spanYears} שנים (${ip.fromDate.slice(0, 4)}–${ip.toDate.slice(0, 4)})` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'מפנים גדולים / קטנים שנבדקו' }),
+        h('b', { class: 'mono', text: `${ip.majorPivotsCount} גדולים · ${ip.minorPivotsCount} קטנים` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'הקונפיגורציה החזקה ביותר לנכס' }),
+        h('b', { style: { fontSize: '12.5px', color: '#a78bfa' }, text: topCfg ? `${topCfg.shortName} (${topCfg.proofStrength}/100)` : '—' }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'יתרון סטטיסטי (Lift מעל אקראי)' }),
+        h('b', { class: 'mono ' + ((topCfg?.edgeLift || 1) >= 1.25 ? 'green' : 'gold'), text: topCfg ? `×${topCfg.edgeLift} (מפנה גדול: ${topCfg.majorHitRatePct}%)` : '—' }),
+      ),
+    ),
+
+    // Ranked Integral Configurations Proof Summary
+    h('div', { style: { marginBottom: '14px' } },
+      h('div', { class: 'row between wrap', style: { gap: '6px', marginBottom: '8px', alignItems: 'center' } },
+        h('strong', { style: { fontSize: '13.5px', color: '#e2e8f0' }, text: '📊 תקציר הוכחות היסטוריות לפי קונפיגורציה אינטגרלית (מדורג מהחזקה ביותר)' }),
+        activeConfigId !== 'TOP_PROVEN'
+          ? h('button', {
+              class: 'btn btn-sm',
+              onclick: () => { gannViewState.integralConfigId = 'TOP_PROVEN'; ui.rerender(); },
+            }, '↩ חזור לשילוב הקונפיגורציות החזקות ביותר')
+          : tag('מוצגת תחזית מהחזקות ביותר', 'live'),
+      ),
+      h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+        ...(ip.configs || []).slice(0, 6).map((cfg, idx) => {
+          const isSelected = activeConfigId === cfg.id;
+          const isTop = idx < 3;
+          return h('div', {
+            style: {
+              padding: '10px 12px',
+              borderRadius: '9px',
+              background: isSelected ? 'rgba(139, 92, 246, 0.16)' : 'rgba(15, 23, 42, 0.82)',
+              border: isSelected
+                ? '1px solid rgba(167, 139, 250, 0.75)'
+                : isTop
+                  ? '1px solid rgba(52, 211, 153, 0.35)'
+                  : '1px solid rgba(255,255,255,0.08)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+            },
+          },
+            h('div', { class: 'row between wrap', style: { gap: '6px', alignItems: 'center' } },
+              h('strong', { style: { fontSize: '12.8px', color: '#f8fafc' }, text: `#${idx + 1} ${cfg.shortName}` }),
+              h('div', { class: 'row', style: { gap: '4px' } },
+                tag(`חוזק ${cfg.proofStrength}/100`, cfg.proofStrength >= 40 ? 'live' : 'opt'),
+                tag(`×${cfg.edgeLift} Lift`, cfg.edgeLift >= 1.25 ? 'live' : 'dry'),
+              ),
+            ),
+            h('div', { class: 'tiny muted', text: cfg.name }),
+            h('div', { class: 'row wrap', style: { gap: '10px', fontSize: '11.8px', color: '#cbd5e1' } },
+              h('span', { text: `🔴 מפנים גדולים: ${cfg.majorHitRatePct}% (${cfg.majorHits}/${cfg.majorTested})` }),
+              h('span', { text: `🟡 מפנים קטנים: ${cfg.minorHitRatePct}% (${cfg.minorHits}/${cfg.minorTested})` }),
+              h('span', { class: 'muted', text: `אקראי: ${cfg.baselineRandomPct}%` }),
+            ),
+            h('div', { class: 'row between wrap', style: { gap: '6px', marginTop: '2px', alignItems: 'center' } },
+              h('button', {
+                class: `btn btn-sm ${isSelected ? 'btn-primary' : ''}`,
+                onclick: () => {
+                  gannViewState.integralConfigId = isSelected ? 'TOP_PROVEN' : cfg.id;
+                  ui.rerender();
+                },
+              }, isSelected ? '✓ נבחרה לתחזית למטה' : '🔮 הצג תחזית לקונפיגורציה זו'),
+              cfg.examples?.length
+                ? h('details', { style: { width: '100%', marginTop: '4px' } },
+                    h('summary', { class: 'tiny muted', style: { cursor: 'pointer' }, text: `📜 ${cfg.examples.length} דוגמאות הוכחה אמיתיות מההיסטוריה` }),
+                    h('div', { style: { marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '4px' } },
+                      ...cfg.examples.slice(0, 5).map((ex) => h('div', {
+                        class: 'tiny',
+                        style: {
+                          padding: '5px 7px',
+                          borderRadius: '6px',
+                          background: 'rgba(255,255,255,0.03)',
+                          color: '#e2e8f0',
+                        },
+                        text: `${ex.scale === 'major' ? '🔴' : '🟡'} ${ex.date} · $${ex.price} (${ex.type}) — ${ex.reason}`,
+                      })),
+                    ),
+                  )
+                : null,
+            ),
+          );
+        }),
+      ),
+    ),
+
+    // INTERACTIVE MULTI-HORIZON FORECAST PANEL (1M / 6M / 1Y / 2-5Y)
+    h('div', {
+      style: {
+        padding: '12px',
+        borderRadius: '10px',
+        background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(56, 189, 248, 0.08))',
+        border: '1px solid rgba(167, 139, 250, 0.45)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+      },
+    },
+      h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+        h('div', {},
+          h('strong', { style: { fontSize: '14px', color: '#c4b5fd' }, text: `🔮 תחזית נקודות מפנה עתידיות — ${ip.symbol} (${activeCfgObj ? activeCfgObj.shortName : 'שילוב 3 הקונפיגורציות החזקות ביותר'})` }),
+          h('div', { class: 'tiny muted', text: `מחיר נוכחי: $${ip.currentPrice} · בחר טווח תחזית קדימה להצגת חלונות המפנה הגדולים והקטנים + יעדי מחיר גאן (Sq9 / משושה / שמיניות).` }),
+        ),
+        tag(`טווח פעיל: ${horizonDefs.find((d) => d.key === activeHorizon)?.label || activeHorizon}`, 'live'),
+      ),
+
+      // 4 Interactive Horizon Buttons (1M / 6M / 1Y / Multi-Year)
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        ...horizonDefs.map((hd) => h('button', {
+          class: `btn btn-sm ${activeHorizon === hd.key ? 'btn-primary' : 'btn-ghost'}`,
+          onclick: () => {
+            gannViewState.integralHorizon = hd.key;
+            ui.rerender();
+          },
+        }, hd.label)),
+      ),
+
+      // Projected Gann Price Targets Strip
+      ip.priceTargets
+        ? h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+            h('div', { class: 'metric' },
+              h('span', { text: '📈 יעדי התנגדות / שיא גאן (מעל המחיר הנוכחי)' }),
+              h('b', { class: 'mono green', style: { fontSize: '12px' }, text: (ip.priceTargets.upTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
+            ),
+            h('div', { class: 'metric' },
+              h('span', { text: '📉 אזורי תמיכה / שפל גאן (מתחת למחיר הנוכחי)' }),
+              h('b', { class: 'mono red', style: { fontSize: '12px' }, text: (ip.priceTargets.downTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
+            ),
+          )
+        : null,
+
+      // Forecast Turning-Point Windows
+      !(forecastData?.windows || []).length
+        ? notice('לא נמצאו חלונות התכנסות חזקים בטווח שנבחר לקונפיגורציה זו — נסה לעבור לטווח רחב יותר (חצי שנה / שנה / 2–5 שנים) או לשילוב הקונפיגורציות החזקות ביותר.', 'blue')
+        : h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+            ...(forecastData.windows || []).map((w) => h('div', {
+              style: {
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: 'rgba(10, 15, 28, 0.88)',
+                border: w.scale === 'major' ? '1px solid rgba(248, 113, 113, 0.45)' : '1px solid rgba(250, 204, 21, 0.35)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '5px',
+              },
+            },
+              h('div', { class: 'row between wrap', style: { gap: '6px', alignItems: 'center' } },
+                h('strong', { class: 'mono', style: { fontSize: '13.5px', color: '#f8fafc' }, text: `${w.windowRange}` }),
+                h('div', { class: 'row', style: { gap: '4px' } },
+                  tag(w.scaleLabel, w.scale === 'major' ? 'red' : 'opt'),
+                  tag(`ביטחון ${w.confidencePct}%`, w.confidencePct >= 75 ? 'live' : 'dry'),
+                ),
+              ),
+              h('div', { class: 'tiny muted', text: `בעוד ${w.aheadDays} ימים · ${w.confluenceCount} התכנסויות (${w.systemsCount} מערכות גאן) · ${w.bias}` }),
+              h('div', { class: 'tiny mono', style: { color: '#93c5fd' }, text: `יעד התנגדות: $${w.projectedResistance} · תמיכה חלופית: $${w.projectedSupport}` }),
+              h('ul', { style: { margin: '2px 0 0', paddingInlineStart: '16px', fontSize: '11.8px', lineHeight: '1.45', color: '#cbd5e1' } },
+                ...(w.reasons || []).map((r) => h('li', { text: r })),
+              ),
+            )),
+          ),
+    ),
+  );
+}
+
 export function renderGann(root, ui) {
   const key = `${gannViewState.symbol}|${gannViewState.tf}|${gannViewState.manualPrice}|${gannViewState.manualDate}`;
   if (gannViewState.key !== key && !gannViewState.loading) {
@@ -2246,6 +2509,7 @@ export function renderGann(root, ui) {
 
   // Unified All-Data Executive Forecast Summary (Gann 1x1 + Swing 50% + Sq9 + Time Windows + Fundamentals + Sentiment + Roni X + WhatsApp)
   mount(root, renderGannExecutiveForecastCard(a, cfg, gannViewState.symbol, store.state));
+  mount(root, renderGannIntegralProofWindow(ui));
 
   // WhatsApp Group Live Intelligence Card (Single Whitelisted Group -> Gann + Signals + Macro + Source/Context Modal)
   mount(root, renderWhatsAppGannCard(a, cfg, gannViewState.symbol, ui, {
