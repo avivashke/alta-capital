@@ -176,6 +176,36 @@ export function isSymbolSupportedByFirm(symbol, firm) {
 
 export const NOSTRO_BOT_TEMPLATES = [
   {
+    id: 'nostro_turbo_gann_nvda',
+    name: '🚀 Nostro Turbo · Gann Sq9 Velocity',
+    strategyId: 'gann_swing_sq9',
+    symbol: 'NVDA',
+    tf: '1h',
+    riskPerTrade: 0.008,
+    params: { lookback: 50, stepDiv: 9, atrStop: 1.3, rr: 3.3 },
+    note: 'אלוף מהירות למשיכה (מאומת 70/30 OOS): 91.7% הצלחה ב-24 מבחנים מתגלגלים (FTMO & The5ers), תוחלת +$2,800–$3,094 למבחן, +16.2% OOS.',
+  },
+  {
+    id: 'nostro_iron_vol_eth4h',
+    name: '🛡️ Nostro Iron · ETH 4h Vol Breakout',
+    strategyId: 'vol_breakout',
+    symbol: 'ETHUSDT',
+    tf: '4h',
+    riskPerTrade: 0.0135,
+    params: { emaP: 27, atrP: 15, mult: 2, erP: 14, erMin: 0.4, atrStop: 2.4, rr: 2.9 },
+    note: 'אפס שריפות (מאומת 70/30 OOS): 100% (24/24) הגעה למשיכה ב-FTMO ו-The5ers עם 0% שריפה, תוחלת +$3,080–$3,396 למבחן, +19.7% OOS (DD 3.69%).',
+  },
+  {
+    id: 'nostro_turbo_vol_nvda1h',
+    name: '⚡ Nostro Turbo · NVDA Vol Breakout',
+    strategyId: 'vol_breakout',
+    symbol: 'NVDA',
+    tf: '1h',
+    riskPerTrade: 0.011,
+    params: { emaP: 26, atrP: 18, mult: 1.9, erP: 12, erMin: 0.5, atrStop: 2.3, rr: 3.3 },
+    note: 'פריצות תנודתיות מהירות עם 0% שריפה (מאומת 70/30 OOS): 75% הגעה למשיכה ב-The5ers, 62.5% ב-FTMO, +12.2% OOS (DD 4.07%).',
+  },
+  {
     id: 'nostro_ema_btc',
     name: 'Nostro Alpha · Trend Guard',
     strategyId: 'ema_trend',
