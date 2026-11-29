@@ -16,6 +16,13 @@ import {
   buildNostroAuditHtmlReport,
 } from '../nostro_report.js';
 import {
+  PROP_FIRM_ONBOARDING,
+  ensurePropBridgeState,
+  testPropBridgeConnection,
+  dispatchPropBridgeOrder,
+  emergencyFlattenPropAccount,
+} from '../prop_bridge.js';
+import {
   ensurePaperPortfolio,
   savePaperPortfolio,
   cloneParams,
@@ -1062,6 +1069,9 @@ export function renderNostro(root, ui) {
   // REALITY PARITY AUDIT & STEP-BY-STEP PROP-FIRM CONNECTION HUB
   mount(root, renderNostroRealityAndConnectSection(bots, rules));
 
+  // DIRECT LIVE PROP-FIRM INTEGRATION BRIDGE + REGISTRATION GUIDE
+  mount(root, renderLivePropFirmBridgeHub(bots, rules, ui));
+
   // LIVE NOSTRO PROP-FIRM PAPER TRADING ROOM (prominent above exam fleet!)
   mount(root, renderNostroTradingRoomSection(nostro, rules, ui));
 
@@ -1562,4 +1572,269 @@ function renderNostroRealityAndConnectSection(bots, rules) {
         ),
   );
 }
+
+function renderLivePropFirmBridgeHub(bots, rules, ui) {
+  const pb = ensurePropBridgeState(store.state);
+  const onboarding = PROP_FIRM_ONBOARDING.find((x) => x.id === pb.firmId) || PROP_FIRM_ONBOARDING[0];
+  const passedBots = (bots || []).filter((b) => !b.isSynthetic && (b.readyFirms || []).length > 0);
+  const assignedBot = passedBots.find((b) => b.id === pb.assignedBotId) || passedBots[0] || (bots || [])[0] || null;
+  if (assignedBot && !pb.assignedBotId) pb.assignedBotId = assignedBot.id;
+
+  const isConnected = !!(pb.lastConnectedAt && !pb.lastError && pb.accountInfo);
+
+  return h('div', {
+    class: 'card',
+    style: {
+      marginTop: '16px',
+      borderColor: pb.armed ? 'rgba(248, 113, 113, 0.65)' : isConnected ? 'rgba(52, 211, 153, 0.55)' : 'rgba(56, 189, 248, 0.45)',
+      background: 'linear-gradient(180deg, rgba(10, 18, 34, 0.97), rgba(7, 11, 20, 0.97))',
+    },
+  },
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+      h('div', {},
+        h('h2', { text: '🔌 תשתית חיבור ישיר לחשבון נוסטרו אמיתי + מדריך הרשמה (Direct Live Prop Bridge)' }),
+        h('div', { class: 'card-sub', text: 'חבר את Alta Capital ישירות לחשבון הנוסטרו האמיתי שלך דרך MetaApi (MT5: FTMO / The5ers / FundedNext) או Webhook (Topstep / Apex) עם מגני סיכון קשיחים ומצב Dry-Run בטוח.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        tag(isConnected ? `● מחובר (${pb.accountInfo.broker})` : '○ ממתין לחיבור', isConnected ? 'live' : 'dry'),
+        tag(pb.armed ? '🔴 LIVE ARMED (מסחר חי פעיל)' : '🛡️ מצב Dry-Run בטוח (ללא שליחה חיה)', pb.armed ? 'paused' : 'live'),
+      ),
+    ),
+
+    // Firm Selector Tabs (updates both onboarding guide & recommended connector)
+    h('div', { class: 'row wrap', style: { gap: '6px', marginBottom: '12px' } },
+      ...PROP_FIRM_ONBOARDING.map((f) => h('button', {
+        class: `btn btn-sm ${pb.firmId === f.id ? 'btn-primary' : 'btn-ghost'}`,
+        onclick: () => {
+          pb.firmId = f.id;
+          pb.provider = f.recommendedConnector;
+          store.save();
+          ui.rerender();
+        },
+      }, `${f.name} (${f.recommendedConnector === 'metaapi' ? 'MT5' : 'Futures'})`)),
+    ),
+
+    h('div', { class: 'grid cols-2', style: { gap: '14px' } },
+      // LEFT/START: Direct Integration Configuration Form
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px', borderRadius: '10px', background: 'rgba(15, 23, 42, 0.78)', border: '1px solid rgba(56, 189, 248, 0.25)' } },
+        h('strong', { style: { fontSize: '14px', color: '#7dd3fc' }, text: `⚡ חיבור אינטגרציה ישיר מתוך המערכת (${onboarding.name})` }),
+
+        h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+          h('label', { class: 'field' },
+            'סוג גשר ביצוע (API)',
+            h('select', {
+              class: 'input',
+              value: pb.provider,
+              onchange: (e) => { pb.provider = e.target.value; store.save(); ui.rerender(); },
+            },
+              h('option', { value: 'metaapi', selected: pb.provider === 'metaapi' }, 'MetaApi Cloud (MT5: FTMO / The5ers / FundedNext)'),
+              h('option', { value: 'webhook', selected: pb.provider === 'webhook' }, 'HTTPS Webhook (TradersPost / PickMyTrade: Topstep / Apex)'),
+            ),
+          ),
+          h('label', { class: 'field' },
+            'בוט מאומת משויך לחשבון',
+            h('select', {
+              class: 'input',
+              value: pb.assignedBotId || '',
+              onchange: (e) => { pb.assignedBotId = e.target.value; store.save(); ui.rerender(); },
+            },
+              ...(passedBots.length ? passedBots : (bots || [])).map((b) =>
+                h('option', { value: b.id, selected: b.id === pb.assignedBotId }, `${b.name} (${b.symbol} · ${b.tf})`)
+              ),
+            ),
+          ),
+        ),
+
+        pb.provider === 'metaapi'
+          ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+              h('label', { class: 'field' },
+                'MetaApi Auth Token',
+                h('input', {
+                  type: 'password',
+                  class: 'input',
+                  placeholder: 'הדבק MetaApi API Token מ-app.metaapi.cloud',
+                  value: pb.metaApiToken || '',
+                  onchange: (e) => { pb.metaApiToken = e.target.value.trim(); store.save(); },
+                }),
+              ),
+              h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+                h('label', { class: 'field' },
+                  'MetaApi Account ID',
+                  h('input', {
+                    type: 'text',
+                    class: 'input',
+                    placeholder: 'למשל 8a1f2c3d-...',
+                    value: pb.metaApiAccountId || '',
+                    onchange: (e) => { pb.metaApiAccountId = e.target.value.trim(); store.save(); },
+                  }),
+                ),
+                h('label', { class: 'field' },
+                  'אזור שרת (Region)',
+                  h('select', {
+                    class: 'input',
+                    value: pb.metaApiRegion || 'london',
+                    onchange: (e) => { pb.metaApiRegion = e.target.value; store.save(); },
+                  },
+                    h('option', { value: 'london', selected: (pb.metaApiRegion || 'london') === 'london' }, 'london (אירופה / FTMO)'),
+                    h('option', { value: 'new-york', selected: pb.metaApiRegion === 'new-york' }, 'new-york (ארה״ב)'),
+                    h('option', { value: 'singapore', selected: pb.metaApiRegion === 'singapore' }, 'singapore (אסיה)'),
+                  ),
+                ),
+              ),
+            )
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+              h('label', { class: 'field' },
+                'כתובת HTTPS Webhook (TradersPost / PickMyTrade / PineConnector)',
+                h('input', {
+                  type: 'url',
+                  class: 'input',
+                  placeholder: 'https://webhooks.traderspost.io/trading/webhook/...',
+                  value: pb.webhookUrl || '',
+                  onchange: (e) => { pb.webhookUrl = e.target.value.trim(); store.save(); },
+                }),
+              ),
+              h('label', { class: 'field' },
+                'מפתח אימות אופציונלי (Webhook Secret / License ID)',
+                h('input', {
+                  type: 'password',
+                  class: 'input',
+                  placeholder: 'אופציונלי — נשלח בגוף הפקודה',
+                  value: pb.webhookSecret || '',
+                  onchange: (e) => { pb.webhookSecret = e.target.value.trim(); store.save(); },
+                }),
+              ),
+            ),
+
+        h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+          h('label', { class: 'field' },
+            'סיכון מקסימלי לעסקה (%)',
+            h('input', {
+              type: 'number', step: '0.05', min: '0.1', max: '1.0', class: 'input',
+              value: String(pb.maxRiskPerTradePct ?? 0.65),
+              onchange: (e) => { pb.maxRiskPerTradePct = Math.min(1.0, Math.max(0.1, Number(e.target.value) || 0.65)); store.save(); },
+            }),
+          ),
+          h('label', { class: 'field' },
+            'מגן הפסד יומי קשיח (%)',
+            h('input', {
+              type: 'number', step: '0.25', min: '1.0', max: '4.5', class: 'input',
+              value: String(pb.hardDailyLossPct ?? 4.0),
+              onchange: (e) => { pb.hardDailyLossPct = Math.min(4.5, Math.max(1.0, Number(e.target.value) || 4.0)); store.save(); },
+            }),
+          ),
+        ),
+
+        // Live Action Buttons
+        h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '4px' } },
+          h('button', {
+            class: 'btn btn-sm btn-primary',
+            onclick: async (e) => {
+              const btn = e.currentTarget;
+              btn.disabled = true;
+              btn.textContent = '⏳ בודק חיבור...';
+              try {
+                const res = await testPropBridgeConnection(store.state);
+                toast(res.ok ? `חיבור אומת! (${res.accountInfo?.broker || pb.provider})` : `שגיאת חיבור: ${res.error}`, res.ok ? 'ok' : 'bad');
+                ui.rerender();
+              } finally {
+                btn.disabled = false;
+                btn.textContent = '🔌 בדוק חיבור ושלוף יתרה חיה';
+              }
+            },
+          }, '🔌 בדוק חיבור ושלוף יתרה חיה'),
+          h('button', {
+            class: 'btn btn-sm',
+            onclick: async () => {
+              const px = Number(assignedBot?.lastPrice) || 50000;
+              const res = await dispatchPropBridgeOrder({
+                bot: assignedBot,
+                side: 'BUY',
+                entryPrice: px,
+                stopLoss: +(px * 0.99).toFixed(2),
+                takeProfit: +(px * 1.02).toFixed(2),
+                forceDryRun: true,
+              });
+              toast(res.ok ? res.message : `שגיאה: ${res.error}`, res.ok ? 'ok' : 'bad');
+              ui.rerender();
+            },
+          }, '🧪 שלח פקודת ניסיון (Dry-Run)'),
+          h('button', {
+            class: `btn btn-sm ${pb.armed ? 'btn-danger' : ''}`,
+            onclick: () => {
+              if (!pb.armed) {
+                if (!confirm('האם אתה בטוח שברצונך לחמש את הגשר למסחר חי (LIVE ARMED)? ודא קודם שבדיקת החיבור עברה על חשבון דמו/Trial!')) return;
+                pb.armed = true;
+                toast('🔴 הגשר חמוש למסחר חי (LIVE ARMED) עם מגני סיכון קשיחים', 'warn');
+              } else {
+                pb.armed = false;
+                toast('🛡️ הגשר חזר למצב Dry-Run בטוח', 'ok');
+              }
+              store.save(true);
+              ui.rerender();
+            },
+          }, pb.armed ? '🛡️ החזר למצב Dry-Run בטוח' : '🔓 חמש למסחר חי (LIVE)'),
+          h('button', {
+            class: 'btn btn-sm btn-danger',
+            onclick: async () => {
+              const res = await emergencyFlattenPropAccount(store.state);
+              toast(res.ok ? (res.message || 'Kill-Switch הופעל') : `שגיאה: ${res.error}`, res.ok ? 'ok' : 'bad');
+              ui.rerender();
+            },
+          }, '🚨 Kill-Switch — סגור הכל'),
+        ),
+
+        // Live Account Info / Error Strip
+        pb.lastError
+          ? h('div', { class: 'notice bad', style: { fontSize: '12px', margin: '4px 0 0' }, text: `שגיאה אחרונה: ${pb.lastError}` })
+          : pb.accountInfo
+            ? h('div', { class: 'grid cols-3', style: { gap: '6px', marginTop: '4px' } },
+                h('div', { class: 'metric' }, h('span', { text: 'ברוקר / שרת' }), h('b', { class: 'small', text: `${pb.accountInfo.broker} · ${pb.accountInfo.server || ''}` })),
+                h('div', { class: 'metric' }, h('span', { text: 'יתרה (Balance)' }), h('b', { class: 'mono green', text: pb.accountInfo.balance != null ? money(pb.accountInfo.balance) : 'מחובר' })),
+                h('div', { class: 'metric' }, h('span', { text: 'הון חי (Equity)' }), h('b', { class: 'mono', text: pb.accountInfo.equity != null ? money(pb.accountInfo.equity) : 'Webhook OK' })),
+              )
+            : null,
+      ),
+
+      // RIGHT/END: Step-by-Step Registration & Setup Guide for Selected Prop Firm
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.28)' } },
+        h('div', { class: 'row between wrap', style: { gap: '6px', alignItems: 'center' } },
+          h('strong', { style: { fontSize: '14px', color: '#34d399' }, text: `📝 מדריך הרשמה ופתיחת חשבון: ${onboarding.name}` }),
+          tag(onboarding.recommendedConnector === 'metaapi' ? 'חיבור ישיר MT5' : 'חיבור Webhook', 'live'),
+        ),
+        h('div', { class: 'small', style: { color: '#e2e8f0' } },
+          h('strong', { text: 'חשבון מומלץ: ' }), onboarding.recommendedAccount,
+        ),
+        h('div', { class: 'tiny muted', text: `עלות מבחן משוערת: ${onboarding.challengeCost}` }),
+        h('ol', { style: { margin: '4px 0', paddingInlineStart: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', lineHeight: '1.5', color: '#cbd5e1' } },
+          ...onboarding.registrationSteps.map((step) => h('li', { text: step.replace(/\*\*/g, '') })),
+        ),
+        h('div', { class: 'row wrap', style: { gap: '8px', marginTop: 'auto', paddingTop: '6px' } },
+          h('a', { class: 'btn btn-sm btn-primary', href: onboarding.signupUrl, target: '_blank', rel: 'noopener' }, `↗ הירשם ל-${onboarding.name}`),
+          h('a', { class: 'btn btn-sm', href: onboarding.bridgeSignupUrl, target: '_blank', rel: 'noopener' }, onboarding.recommendedConnector === 'metaapi' ? '↗ פתח חשבון MetaApi.cloud' : '↗ פתח חשבון TradersPost'),
+        ),
+      ),
+    ),
+
+    // Bridge Order Audit Log
+    (pb.orderLog || []).length > 0
+      ? h('div', { style: { marginTop: '12px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '10px' } },
+          h('strong', { style: { fontSize: '12.5px', color: '#94a3b8' }, text: `📋 יומן פקודות הגשר החי (${pb.orderLog.length})` }),
+          h('div', { class: 'table-wrap', style: { marginTop: '6px', maxHeight: '170px', overflowY: 'auto' } },
+            h('table', {},
+              h('thead', {}, h('tr', {}, h('th', { text: 'זמן' }), h('th', { text: 'מצב' }), h('th', { text: 'נכס' }), h('th', { text: 'כיוון' }), h('th', { text: 'SL' }), h('th', { text: 'סטטוס ותגובת ברוקר' }))),
+              h('tbody', {}, (pb.orderLog || []).slice(0, 10).map((o) => h('tr', {},
+                h('td', { class: 'tiny muted', text: timeAgo(o.at) }),
+                h('td', {}, tag(o.dryRun ? 'Dry-Run' : 'LIVE', o.dryRun ? 'dry' : 'paused')),
+                h('td', { class: 'mono tiny', text: o.symbol }),
+                h('td', { class: 'tiny', text: o.side }),
+                h('td', { class: 'mono tiny', text: o.stopLoss ?? '—' }),
+                h('td', { class: 'tiny ' + (o.ok ? 'green' : 'red'), text: o.message }),
+              ))),
+            ),
+          ),
+        )
+      : null,
+  );
+}
+
 

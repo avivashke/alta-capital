@@ -127,6 +127,10 @@ export default {
     if (pathname === '/api/ai-research/run' && request.method === 'POST') {
       return jsonResponse(await runResearchPassCf(env));
     }
+    // Direct Prop-Firm Live Execution Bridge: /api/prop-bridge
+    if (pathname === '/api/prop-bridge') {
+      return handlePropBridgeRequest(request, env);
+    }
     // Static Assets (Cloudflare Workers Assets or Pages)
     if (env.ASSETS) {
       try {

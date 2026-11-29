@@ -1,0 +1,238 @@
+// Client-Side Direct Prop-Firm Live Integration Controller & Onboarding Guide
+// Connects verified Alta Capital bots to real prop-firm accounts via /api/prop-bridge
+// with hard Pre-Trade Risk Guards, Dry-Run safety default, Kill-Switch, and step-by-step registration guides.
+
+import { store } from './store.js';
+import { scheduleDatabasePush } from './db.js';
+import { mapSymbolForFirm } from './nostro_connect.js';
+
+export const PROP_FIRM_ONBOARDING = [
+  {
+    id: 'ftmo',
+    name: 'FTMO',
+    recommendedConnector: 'metaapi',
+    signupUrl: 'https://ftmo.com/en/',
+    bridgeSignupUrl: 'https://app.metaapi.cloud/',
+    recommendedAccount: 'FTMO Challenge · Swing Account · MetaTrader 5 (MT5)',
+    challengeCost: '~$540 לתיק $100,000 (מוחזר במשיכה הראשונה)',
+    registrationSteps: [
+      'היכנס לאתר הרשמי של FTMO ופתח חשבון חינמי (ניתן להתחיל גם ב-Free Trial של 14 יום לבדיקת החיבור לפני שמשלמים!).',
+      'בבחירת סוג החשבון בחר **FTMO Swing** ופלטפורמת **MetaTrader 5 (MT5)** — חשבון Swing מאפשר החזקת עסקאות בלילה, בסופ״ש ובזמן חדשות ללא פסילה.',
+      'קבל במייל מ-FTMO את פרטי ה-MT5 שלך: מספר חשבון (Login), סיסמת מסחר (Password) ושם השרת (Server).',
+      'פתח חשבון חינמי ב-MetaApi.cloud (מאפשר חיבור חשבון MT5 אחד בחינם/בעלות מינימלית), הוסף את חשבון ה-MT5 של FTMO והעתק את ה-**Auth Token** וה-**Account ID**.',
+      'הדבק את ה-Token וה-Account ID בטופס החיבור הישיר כאן למטה ולחץ **"🔌 בדוק חיבור ושלוף יתרה חיה"**.',
+    ],
+  },
+  {
+    id: 'the5ers',
+    name: 'The5ers',
+    recommendedConnector: 'metaapi',
+    signupUrl: 'https://the5ers.com/high-stakes/',
+    bridgeSignupUrl: 'https://app.metaapi.cloud/',
+    recommendedAccount: 'The5ers High Stakes 2-Step · MetaTrader 5 (MT5)',
+    challengeCost: '~$495 לתיק $100,000 (או $39 לתיק $5,000 להתחלה)',
+    registrationSteps: [
+      'הירשם לתוכנית **High Stakes 2-Step** באתר הרשמי של The5ers (ניתן להתחיל בתיק $5,000 ב-$39 כדי לאמת את הזרימה החיה בעלות נמוכה).',
+      'קבל את פרטי ה-MetaTrader 5 (Login, Password, Server) מאזור הלקוחות של The5ers.',
+      'חבר את חשבון ה-MT5 ב-MetaApi.cloud והעתק את ה-**Auth Token** ו-**Account ID** לטופס החיבור הישיר כאן למטה.',
+      'השאר את המערכת במצב **Dry-Run** ל-24 שעות, ודא שהיתרה נמשכת בזמן אמת ושמגן ההפסד היומי מכוון ל-4.0% (מתחת ל-5% של החברה), ורק אז העבר ל-**LIVE ARMED**.',
+    ],
+  },
+  {
+    id: 'fundednext',
+    name: 'FundedNext',
+    recommendedConnector: 'metaapi',
+    signupUrl: 'https://fundednext.com/stellar-challenge',
+    bridgeSignupUrl: 'https://app.metaapi.cloud/',
+    recommendedAccount: 'Stellar 2-Step Challenge · MetaTrader 5 (MT5)',
+    challengeCost: '~$549 לתיק $100,000 (תמיכה מלאה ב-EA ובוטים)',
+    registrationSteps: [
+      'פתח חשבון באתר FundedNext ובחר **Stellar 2-Step** עם פלטפורמת **MetaTrader 5 (MT5)**.',
+      'קבל את פרטי הגישה ל-MT5 וחבר אותם דרך MetaApi.cloud.',
+      'הזן את ה-Token וה-Account ID כאן למטה, שייך את אחד הבוטים שעברו (`Nostro Pro · BTCUSDT 1d` או `NVDA 1h`), ובדוק חיבור.',
+    ],
+  },
+  {
+    id: 'topstep',
+    name: 'Topstep',
+    recommendedConnector: 'webhook',
+    signupUrl: 'https://www.topstep.com/trading-combine/',
+    bridgeSignupUrl: 'https://traderspost.io/',
+    recommendedAccount: 'Trading Combine ($50K / $100K) · Tradovate / TopstepX',
+    challengeCost: '$49–$99/חודש במנוי (ללא תשלום גדול מראש)',
+    registrationSteps: [
+      'פתח חשבון **Topstep Trading Combine** ובחר בפלטפורמת **Tradovate** או **TopstepX (ProjectX)**.',
+      'פתח חשבון בגשר האוטומציה **TradersPost** (או **PickMyTrade**) וחבר אותו לחשבון ה-Tradovate/TopstepX שלך בקליק.',
+      'צור אסטרטגיה ב-TradersPost (על חוזה Micro כגון `MES` ל-SPY) והעתק את כתובת ה-**Webhook URL**.',
+      'בחר כאן למטה בסוג חיבור **HTTPS Webhook (TradersPost / PickMyTrade)**, הדבק את כתובת ה-Webhook, והפעל Auto-Flatten ב-15:05 CT.',
+    ],
+  },
+  {
+    id: 'apex',
+    name: 'Apex Trader Funding',
+    recommendedConnector: 'webhook',
+    signupUrl: 'https://apextraderfunding.com/',
+    bridgeSignupUrl: 'https://traderspost.io/',
+    recommendedAccount: 'Apex 1-Step Evaluation · Tradovate (50K / 100K)',
+    challengeCost: 'מבצעים קבועים ~$35–$50 לתיק $50K/$100K',
+    registrationSteps: [
+      'הירשם באתר Apex Trader Funding ובחר **Tradovate Account** (מתחבר חלק לאוטומציית Webhooks).',
+      'חבר את חשבון ה-Tradovate לגשר **TradersPost** או **PickMyTrade** והעתק את כתובת ה-**Webhook URL**.',
+      'הדבק את ה-Webhook כאן למטה, שייך את הבוט `Nostro Pro · SPY` (ממופה ל-`MES`), וודא הגדרת Auto-Flatten לפני 15:55 ET וכלל עקביות 30%.',
+    ],
+  },
+];
+
+export function ensurePropBridgeState(state = store.state) {
+  if (!state.propBridge || typeof state.propBridge !== 'object') {
+    state.propBridge = {
+      firmId: 'ftmo',
+      provider: 'metaapi', // 'metaapi' | 'webhook'
+      metaApiToken: '',
+      metaApiAccountId: '',
+      metaApiRegion: 'london',
+      webhookUrl: '',
+      webhookSecret: '',
+      assignedBotId: '',
+      armed: false, // STRICT SAFETY DEFAULT: Dry-Run until explicitly armed!
+      maxRiskPerTradePct: 0.65,
+      hardDailyLossPct: 4.0,
+      lastConnectedAt: null,
+      lastError: null,
+      accountInfo: null,
+      orderLog: [],
+    };
+  }
+  if (!Array.isArray(state.propBridge.orderLog)) state.propBridge.orderLog = [];
+  return state.propBridge;
+}
+
+async function callPropBridgeApi(body) {
+  const endpoints = ['/api/prop-bridge', 'http://localhost:8181/api/prop-bridge'];
+  let lastErr = null;
+  for (const ep of endpoints) {
+    try {
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+      return data;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  return { ok: false, error: lastErr?.message || 'שרת הגשר (/api/prop-bridge) אינו זמין כרגע' };
+}
+
+export async function testPropBridgeConnection(state = store.state) {
+  const pb = ensurePropBridgeState(state);
+  const res = await callPropBridgeApi({
+    action: 'test',
+    provider: pb.provider,
+    token: pb.metaApiToken,
+    accountId: pb.metaApiAccountId,
+    region: pb.metaApiRegion || 'london',
+    webhookUrl: pb.webhookUrl,
+    webhookSecret: pb.webhookSecret,
+  });
+
+  if (res.ok) {
+    pb.lastConnectedAt = Date.now();
+    pb.lastError = null;
+    pb.accountInfo = res.accountInfo || pb.accountInfo;
+    store.log('ok', 'גשר נוסטרו חי', `חיבור אומת בהצלחה (${pb.provider} · ${pb.accountInfo?.broker || pb.firmId})`);
+  } else {
+    pb.lastError = res.error || 'החיבור נכשל';
+    store.log('warn', 'גשר נוסטרו חי', `בדיקת חיבור נכשלה: ${pb.lastError}`);
+  }
+  store.save(true);
+  scheduleDatabasePush(1000);
+  return res;
+}
+
+export async function dispatchPropBridgeOrder({ bot, side = 'BUY', entryPrice, stopLoss, takeProfit, forceDryRun = false, state = store.state } = {}) {
+  const pb = ensurePropBridgeState(state);
+  const isDryRun = forceDryRun || !pb.armed;
+
+  // Hard Pre-Trade Prop-Firm Safety Gate
+  if (!stopLoss || !Number.isFinite(Number(stopLoss)) || Number(stopLoss) <= 0) {
+    return { ok: false, error: 'נחסם ע״י מגן הסיכונים: אסור לשלוח פקודת נוסטרו ללא Stop Loss קשיח' };
+  }
+  const riskPct = Math.min(1.0, Math.max(0.1, Number(pb.maxRiskPerTradePct) || 0.65));
+  const accountEquity = Number(pb.accountInfo?.equity || pb.accountInfo?.balance || state.nostro?.rules?.accountSize || 100000);
+  const riskUsd = +(accountEquity * (riskPct / 100)).toFixed(2);
+  const brokerSymbol = mapSymbolForFirm(bot?.symbol || 'BTCUSDT', pb.firmId).split(' ')[0];
+  const stopDist = Math.abs((Number(entryPrice) || 100) - Number(stopLoss));
+  const estVolume = stopDist > 0 ? Math.max(0.01, +(riskUsd / (stopDist * 10)).toFixed(2)) : 0.01;
+
+  const res = await callPropBridgeApi({
+    action: 'order',
+    provider: pb.provider,
+    token: pb.metaApiToken,
+    accountId: pb.metaApiAccountId,
+    region: pb.metaApiRegion || 'london',
+    webhookUrl: pb.webhookUrl,
+    webhookSecret: pb.webhookSecret,
+    dryRun: isDryRun,
+    order: {
+      symbol: brokerSymbol,
+      side,
+      volume: Math.min(5, estVolume),
+      riskUsd,
+      stopLoss: Number(stopLoss),
+      takeProfit: takeProfit ? Number(takeProfit) : undefined,
+      comment: `Alta_${bot?.id?.slice(-10) || 'Nostro'}`,
+    },
+  });
+
+  const entry = {
+    id: `ord_${Date.now().toString(36)}`,
+    at: Date.now(),
+    firmId: pb.firmId,
+    provider: pb.provider,
+    symbol: brokerSymbol,
+    side,
+    stopLoss: Number(stopLoss),
+    takeProfit: takeProfit ? Number(takeProfit) : null,
+    riskUsd,
+    dryRun: isDryRun,
+    ok: !!res.ok,
+    message: res.message || res.error || (res.ok ? 'נשלח לברוקר בהצלחה' : 'נכשל'),
+  };
+  pb.orderLog.unshift(entry);
+  if (pb.orderLog.length > 40) pb.orderLog.length = 40;
+  store.save(true);
+  scheduleDatabasePush(1000);
+  return { ...res, logEntry: entry };
+}
+
+export async function emergencyFlattenPropAccount(state = store.state) {
+  const pb = ensurePropBridgeState(state);
+  const res = await callPropBridgeApi({
+    action: 'close_all',
+    provider: pb.provider,
+    token: pb.metaApiToken,
+    accountId: pb.metaApiAccountId,
+    region: pb.metaApiRegion || 'london',
+    webhookUrl: pb.webhookUrl,
+    webhookSecret: pb.webhookSecret,
+    dryRun: !pb.armed,
+  });
+  pb.orderLog.unshift({
+    id: `kill_${Date.now().toString(36)}`,
+    at: Date.now(),
+    firmId: pb.firmId,
+    provider: pb.provider,
+    symbol: 'ALL',
+    side: 'KILL_SWITCH',
+    dryRun: !pb.armed,
+    ok: !!res.ok,
+    message: res.message || res.error || `נסגרו ${res.closedCount ?? 0} פוזיציות`,
+  });
+  store.log('warn', 'Kill-Switch נוסטרו', `הופעל Kill-Switch על חשבון ${pb.firmId} (${!pb.armed ? 'Dry-Run' : 'LIVE'})`);
+  store.save(true);
+  scheduleDatabasePush(1000);
+  return res;
+}
