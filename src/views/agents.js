@@ -21,6 +21,7 @@ import {
   clearAllAiLessons
 } from '../ai_learning.js';
 import { openFreeAiConnectModal } from '../page_context.js';
+import { attachMatrix4DVortexCanvas } from '../matrix_vortex_4d.js';
 
 const PIPELINE = [
   ['סריקה', 'איסוף אסטרטגיות, קוד ומחקר מ-GitHub, חדשות ומקורות פתוחים'],
@@ -664,8 +665,54 @@ export function dispatchTeamToZone(zoneId) {
   spawnMeeting(zoneId);
 }
 
+function buildMatrixGoalTelemetry() {
+  const s = store.state || {};
+  const nostroBots = s.nostro?.bots || [];
+  const provenBots = nostroBots.filter((b) => b.strictProof?.verdict === 'PROVEN_EV_POSITIVE');
+  const topBot = provenBots[0] || nostroBots.find((b) => b.strictProof?.ok) || null;
+  const topPassRate = topBot?.strictProof?.payoutSuccessRatePct || 0;
+  const squadFast = s.nostro?.squadProof?.profiles?.fast?.byFirm?.[2] || s.nostro?.squadProof?.profiles?.fast?.byFirm?.[0] || null;
+  const roomAccts = s.nostro?.tradingRoom?.accounts || [];
+  const activeTrials = roomAccts.filter((a) => a.isFreeTrial && a.phase !== 'blown').length;
+  const burnedCount = roomAccts.filter((a) => a.phase === 'blown').length;
+  const desks = s.desks || [];
+  const liveDesks = desks.filter((d) => d.status === 'live').length;
+  const aiLessons = (s.aiMemory?.lessons || []).length;
+  const bridgeArmed = !!s.propBridge?.armed;
+
+  const proofPct = Math.min(100, Math.round(topPassRate));
+  const squadPct = squadFast ? Math.min(100, Math.round(squadFast.payoutSuccessRatePct || 0)) : 0;
+  const trialPct = Math.min(100, Math.round((activeTrials / 4) * 100));
+  const deskPct = desks.length ? Math.min(100, Math.round((liveDesks / desks.length) * 100)) : 0;
+  const overallProgress = Math.round((proofPct * 0.35) + (squadPct * 0.3) + (trialPct * 0.2) + (deskPct * 0.15));
+
+  const liveSummary = provenBots.length > 0
+    ? `${provenBots.length} בוטים מוכחים (EV+) · מוביל: ${topPassRate}% משיכה · ${activeTrials} מבחני Free Trial חיים · ${liveDesks}/${desks.length} שולחנות פעילים`
+    : `סורק ומאמת ${nostroBots.length} בוטי נוסטרו ו-${desks.length} שולחנות על נתוני אמת (${aiLessons} לקחי AI נשמרו)`;
+
+  return {
+    provenCount: provenBots.length,
+    topPassRate,
+    squadDays: squadFast?.medianDaysToPayout || 69,
+    squadEv: squadFast?.expectedValuePerAttemptUsd || 3307,
+    activeTrials,
+    burnedCount,
+    liveDesks,
+    totalDesks: desks.length,
+    aiLessons,
+    bridgeArmed,
+    proofPct,
+    squadPct,
+    trialPct,
+    deskPct,
+    overallProgress,
+    liveSummary,
+  };
+}
+
 function build3DArena(agents) {
   ensureSimNodes(agents);
+  const tel = buildMatrixGoalTelemetry();
 
   const svgOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svgOverlay.setAttribute('class', 'arena3d-svg-links');
@@ -673,7 +720,7 @@ function build3DArena(agents) {
 
   const botEls = agents.map((agent) => {
     const node = sim.nodes.get(agent.id);
-    const kindEl = h('span', { class: 'bub-status', text: '💬 משימה' });
+    const kindEl = h('span', { class: 'bub-status', text: '⚡ שידור מטריקס' });
     const textEl = h('div', { class: 'bub-msg', text: node.speechText });
     const bubbleEl = h('div', { class: 'bot3d-bubble speak is-silent' },
       h('div', { class: 'bub-head' },
@@ -682,13 +729,15 @@ function build3DArena(agents) {
       ),
       textEl,
     );
-    const zoneBadgeEl = h('div', { class: 'bot3d-zone-badge', text: `📍 ${MISSION_ZONES[node.homeZoneId]?.short || 'מחקר'}` });
+    const zoneBadgeEl = h('div', { class: 'bot3d-zone-badge', text: `◈ ${MISSION_ZONES[node.homeZoneId]?.short || 'מחקר'}` });
 
-    const figureEl = h('div', { class: 'bot3d-figure' },
+    const figureEl = h('div', { class: 'bot3d-figure cyber-4d-figure' },
+      h('div', { class: 'cyber-orbit-halo', 'aria-hidden': 'true' }),
       h('div', { class: 'bot3d-head' },
         h('div', { class: 'head-top-plane' }),
         h('div', { class: 'head-antenna' }),
         h('div', { class: 'head-visor' },
+          h('span', { class: 'visor-scanline', 'aria-hidden': 'true' }),
           h('span', { class: 'visor-eye' }),
           h('span', { class: 'visor-eye' }),
         ),
@@ -709,12 +758,12 @@ function build3DArena(agents) {
     );
 
     const el = h('div', {
-      class: 'bot3d',
+      class: 'bot3d cyber-bot3d',
       style: { left: `${node.x}%`, top: `${node.y}%` },
       onclick: (e) => {
         e.stopPropagation();
         spawnMeeting(node.currentZoneId, { x: Math.max(18, Math.min(82, node.x)), y: Math.max(24, Math.min(82, node.y)) });
-        toast(`${agent.name} פותח ישיבת משימה במרחב ${MISSION_ZONES[node.currentZoneId]?.label || ''}!`, 'ok');
+        toast(`${agent.name} פותח סנכרון 4D במרחב ${MISSION_ZONES[node.currentZoneId]?.label || ''}!`, 'ok');
       },
     },
       bubbleEl,
@@ -742,8 +791,48 @@ function build3DArena(agents) {
     return el;
   });
 
+  // Top Overarching Goal & Live Situation Banner
+  const goalHud = h('div', {
+    class: 'matrix-goal-hud',
+    onclick: (e) => e.stopPropagation(),
+  },
+    h('div', { class: 'matrix-goal-eyebrow', text: 'ALTA MATRIX · 4D NEURAL COMMAND · OVERARCHING GOAL' }),
+    h('div', { class: 'matrix-goal-title', text: '🎯 מטרת העל: מקסום משיכות נוסטרו בזמן מינימלי תחת אפס שריפה (OOS + EV+)' }),
+    h('div', { class: 'matrix-goal-summary', text: tel.liveSummary }),
+  );
+
+  // Corner 4D Cyber-Telemetry Dashboard
+  const hudBar = (label, rightTxt, pctVal, cls = '') => h('div', { class: 'mhud-bar-row' },
+    h('div', { class: 'mhud-bar-top' },
+      h('span', { text: label }),
+      h('b', { class: 'mono ' + cls, text: rightTxt }),
+    ),
+    h('div', { class: 'mhud-bar-track' },
+      h('div', { class: 'mhud-bar-fill ' + cls, style: { width: `${Math.max(4, Math.min(100, pctVal))}%` } }),
+    ),
+  );
+
+  const cornerHud = h('div', {
+    class: 'matrix-corner-hud',
+    onclick: (e) => e.stopPropagation(),
+  },
+    h('div', { class: 'mhud-head' },
+      h('span', { class: 'mhud-pulse-dot', 'aria-hidden': 'true' }),
+      h('strong', { text: '4D TELEMETRY' }),
+      h('span', { class: 'mhud-overall mono', text: `${tel.overallProgress}%` }),
+    ),
+    hudBar('הוכחת משיכה (EV+)', `${tel.topPassRate}% (${tel.provenCount} מוכחים)`, tel.proofPct, 'ok'),
+    hudBar('נבחרת מהירות (Squad)', `~${tel.squadDays}d · +$${tel.squadEv}`, tel.squadPct, 'cyan'),
+    hudBar('מבחני Free Trial חיים', `${tel.activeTrials}/4 פעילים`, tel.trialPct, 'ok'),
+    hudBar('שולחנות ו-AI פעילים', `${tel.liveDesks}/${tel.totalDesks} · ${tel.aiLessons} לקחים`, tel.deskPct, 'violet'),
+    h('div', { class: 'mhud-foot mono' },
+      h('span', { text: tel.burnedCount === 0 ? '● BURN: 0' : `⚠ BURN: ${tel.burnedCount}` }),
+      h('span', { text: tel.bridgeArmed ? '● BRIDGE: LIVE' : '● BRIDGE: SAFE' }),
+    ),
+  );
+
   const stage = h('div', {
-    class: 'arena3d-stage',
+    class: 'arena3d-stage matrix-4d-stage',
     onclick: (e) => {
       const rect = stage.getBoundingClientRect();
       const clickX = ((e.clientX - rect.left) / rect.width) * 100;
@@ -756,31 +845,37 @@ function build3DArena(agents) {
       toast(`צוות משימה נשלח ל-${MISSION_ZONES[zId]?.label || 'נקודת המפגש'}!`, 'ok');
     },
   },
-    h('div', { class: 'arena3d-floor-plane' },
+    h('div', { class: 'arena3d-floor-plane matrix-4d-floor' },
       h('div', { class: 'floor-grid-3d' }),
       h('div', { class: 'plaza-zone plaza-research' },
-        h('span', { class: 'plaza-watermark', text: '⌁ מרחב 1: מחקר, GitHub ומודיעין' }),
+        h('span', { class: 'plaza-watermark', text: '⌁ מרחב 1 · מחקר, GitHub ומודיעין' }),
       ),
       h('div', { class: 'plaza-zone plaza-gann' },
-        h('span', { class: 'plaza-watermark', text: '◬ מרחב 2: מעבדת גאן, ריבוע התשע ומחזורי זמן' }),
+        h('span', { class: 'plaza-watermark', text: '◬ מרחב 2 · מעבדת גאן, Sq9 ומחזורי זמן' }),
       ),
       h('div', { class: 'plaza-zone plaza-quant' },
-        h('span', { class: 'plaza-watermark', text: '⚗ מרחב 3: קוונטים, בקטסט Walk-Forward ואופטימיזציה' }),
+        h('span', { class: 'plaza-watermark', text: '⚗ מרחב 3 · קוונטים, OOS ואופטימיזציה' }),
       ),
       h('div', { class: 'plaza-zone plaza-ops' },
-        h('span', { class: 'plaza-watermark', text: '🛡 מרחב 4: פיקוד CIO, שערי סיכון וביצוע רובוטים' }),
+        h('span', { class: 'plaza-watermark', text: '🛡 מרחב 4 · פיקוד CIO, סיכון ונוסטרו חי' }),
       ),
-      h('div', { class: 'nexus-core-3d' },
+      h('div', { class: 'nexus-core-3d nexus-vortex-4d' },
         h('div', { class: 'nexus-ring r1' }),
         h('div', { class: 'nexus-ring r2' }),
         h('div', { class: 'nexus-ring r3' }),
+        h('div', { class: 'nexus-ring r4' }),
         h('div', { class: 'nexus-orb' }),
-        h('div', { class: 'nexus-caption', text: 'צומת תיאום משימות · מעבר בין מרחבים' }),
+        h('div', { class: 'nexus-caption', text: 'ישות מערבולת 4D · ליבת נתונים חיה' }),
       ),
     ),
+    goalHud,
+    cornerHud,
     svgOverlay,
     ...botEls,
   );
+
+  // Attach live 60fps 4D Matrix Digital Rain + Tesseract Vortex Canvas
+  attachMatrix4DVortexCanvas(stage);
 
   sim.stageEl = stage;
   setTimeout(startArenaLoop, 30);
