@@ -3,7 +3,11 @@
 // learning, diagnostic, and parameter-tuning powerhouse for the firm's trading agents.
 
 import { store } from './store.js';
-import { STRATEGIES, STRATEGY_IDS } from './strategies.js';
+import { BACKTEST_HISTORY, GANN_DEEP_HISTORY, BARS_PER_YEAR } from './config.js';
+import { STRATEGIES, STRATEGY_IDS, defaultsFor } from './strategies.js';
+import { getCandles } from './market.js';
+import { runBacktest } from './backtest.js';
+import { optimize, detectMarketRegime } from './optimizer.js';
 import { chatDetailed, hasModelKey } from './llm.js';
 import { parseJsonReply, sanitizePlan } from './ai.js';
 import { toast } from './ui.js';
@@ -14,6 +18,9 @@ import { toast } from './ui.js';
 export function ensureFirmMemory(state = store.state) {
   if (!state.aiLessons || !Array.isArray(state.aiLessons)) {
     state.aiLessons = [];
+  }
+  if (!state.aiConsultations || !Array.isArray(state.aiConsultations)) {
+    state.aiConsultations = [];
   }
   if (!state.aiLearningMetrics || typeof state.aiLearningMetrics !== 'object') {
     state.aiLearningMetrics = {
@@ -308,3 +315,211 @@ export function clearAllAiLessons(state = store.state) {
   state.aiLessons = [];
   store.save();
 }
+
+/**
+ * Closed-Loop Free AI Consultation + Multi-Year Historical Backtest Verification:
+ * 1. Pulls deep multi-year (or multi-decade for Gann) real historical candles.
+ * 2. Runs baseline BEFORE backtest on the underperforming bot & builds a full performance report.
+ * 3. Sends the report to the free web AI chat (Gemini / Groq / Claude / Pollinations) asking for concrete improvements.
+ * 4. IMMEDIATELY tests the AI's advice on the SAME deep historical data (optimize + backtest).
+ * 5. Compares BEFORE vs AFTER mathematically and only adopts the improvement if proven better on historical data!
+ */
+export async function consultFreeAiAndBacktestImprovement(desk, state = store.state) {
+  if (!desk) return { ok: false, reason: 'no-desk' };
+  ensureFirmMemory(state);
+
+  const isGannStrat = /gann/i.test(desk.strategyId || '');
+  const limit = isGannStrat
+    ? (GANN_DEEP_HISTORY[desk.tf] || 5000)
+    : (BACKTEST_HISTORY[desk.tf] || 4000);
+
+  const candles = await getCandles(desk.symbol, desk.tf, { limit, force: false });
+  if (!candles?.length || candles.length < 100) {
+    return { ok: false, reason: 'אין מספיק נתוני עבר לבדיקה' };
+  }
+
+  const fromDate = candles[0]?.t ? new Date(candles[0].t).toISOString().slice(0, 10) : '—';
+  const toDate = candles[candles.length - 1]?.t ? new Date(candles[candles.length - 1].t).toISOString().slice(0, 10) : '—';
+  const yearsSpan = candles[0]?.t && candles[candles.length - 1]?.t
+    ? +((candles[candles.length - 1].t - candles[0].t) / (365.25 * 86400 * 1000)).toFixed(1)
+    : 0;
+
+  const s = state.settings || {};
+  const cfg = {
+    capital: Number(s.capital) || 100000,
+    riskPerTrade: Number(s.riskPerTrade) || 0.01,
+    feeRate: Number(s.feeRate) || 0.0004,
+    makerFee: Number(s.makerFee) || 0.00025,
+    takerFee: Number(s.takerFee) || 0.0004,
+    spread: Number(s.spread) || 0.001,
+    minTrades: Number(s.minTrades) || 8,
+    barsPerYear: BARS_PER_YEAR[desk.tf] || 8760,
+  };
+
+  const curStratId = STRATEGIES[desk.strategyId] ? desk.strategyId : 'ema_trend';
+  const curParams = desk.params || defaultsFor(curStratId);
+  const regime = detectMarketRegime(candles);
+
+  // 1. BEFORE baseline backtest on deep historical data
+  const beforeBt = runBacktest(candles, curStratId, curParams, cfg);
+  const bm = beforeBt.metrics || {};
+  const beforeSnap = {
+    strategyId: curStratId,
+    strategyLabel: STRATEGIES[curStratId]?.label || curStratId,
+    returnPct: +(bm.returnPct || 0).toFixed(2),
+    profitFactor: +(bm.profitFactor || 0).toFixed(2),
+    maxDrawdownPct: +(bm.maxDrawdownPct || 0).toFixed(2),
+    winRatePct: +((bm.winRate || 0) * 100).toFixed(1),
+    trades: bm.trades || 0,
+    sharpe: +(bm.sharpe || 0).toFixed(2),
+  };
+
+  // Attach latest baseline metrics to desk before consulting AI
+  const deskSnapshot = {
+    ...desk,
+    metrics: bm,
+    marketRegime: regime,
+    dataWindow: { bars: candles.length, from: fromDate, to: toDate, yearsSpan, provider: candles.__provider || 'Live' },
+  };
+
+  // 2. Consult Free Web AI Chat with the full performance report
+  const aiRes = await analyzeDeskWithFreeAi(deskSnapshot, state);
+  const advice = aiRes?.lesson || {};
+  const advisedStrategy = (!desk.lockedStrategy && STRATEGY_IDS.includes(advice.strategyId))
+    ? advice.strategyId
+    : curStratId;
+  const advisedBias = (advice.paramBias && Object.keys(advice.paramBias).length) ? advice.paramBias : null;
+
+  // 3. IMMEDIATELY test the AI's advice on the SAME deep multi-year historical data
+  const opt = await optimize({
+    candles,
+    strategyId: advisedStrategy,
+    cfg,
+    seed: advisedStrategy === curStratId ? curParams : null,
+    spaceOverride: advisedBias,
+    regime,
+    rounds: 24,
+    climb: 10,
+  });
+
+  const bestCand = opt?.best;
+  const afterBt = bestCand
+    ? runBacktest(candles, advisedStrategy, bestCand.params, cfg)
+    : null;
+  const am = afterBt?.metrics || {};
+  const afterOosRet = bestCand?.evaluation?.oos?.returnPct ?? am.returnPct ?? 0;
+
+  const afterSnap = {
+    strategyId: advisedStrategy,
+    strategyLabel: STRATEGIES[advisedStrategy]?.label || advisedStrategy,
+    returnPct: +(am.returnPct || 0).toFixed(2),
+    oosReturnPct: +(afterOosRet || 0).toFixed(2),
+    profitFactor: +(am.profitFactor || 0).toFixed(2),
+    maxDrawdownPct: +(am.maxDrawdownPct || 0).toFixed(2),
+    winRatePct: +((am.winRate || 0) * 100).toFixed(1),
+    trades: am.trades || 0,
+    sharpe: +(am.sharpe || 0).toFixed(2),
+    params: bestCand?.params || null,
+  };
+
+  // 4. Objective proof check: only adopt if multi-year backtest genuinely improved!
+  const improved = !!bestCand
+    && afterSnap.trades >= Math.max(6, Math.floor((cfg.minTrades || 8) * 0.75))
+    && afterSnap.returnPct > beforeSnap.returnPct + 0.5
+    && afterSnap.profitFactor >= Math.max(1.05, beforeSnap.profitFactor)
+    && afterSnap.maxDrawdownPct <= Math.max(beforeSnap.maxDrawdownPct + 3, 18);
+
+  if (improved) {
+    desk.strategyId = advisedStrategy;
+    desk.params = bestCand.params;
+    desk.metrics = am;
+    if (bestCand.evaluation?.oos) desk.oosMetrics = bestCand.evaluation.oos;
+    if (bestCand.evaluation?.is) desk.isMetrics = bestCand.evaluation.is;
+    desk.bestReturn = +(bestCand.evaluation?.oos?.returnPct ?? am.returnPct).toFixed(2);
+    desk.aiPlan = {
+      strategyId: advisedStrategy,
+      paramBias: advisedBias || {},
+      rationale: advice.diagnostic || 'שיפור שאומת בבקטסט היסטורי רב-שנתי',
+      lessonLearned: advice.lessonLearned || '',
+      at: Date.now(),
+      consumed: true,
+      appliedAt: Date.now(),
+      provider: advice.provider || aiRes.provider || 'Free Web AI',
+    };
+  }
+
+  const record = {
+    id: `consult_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    at: Date.now(),
+    deskId: desk.id,
+    deskLabel: desk.label,
+    symbol: desk.symbol,
+    tf: desk.tf,
+    provider: advice.provider || aiRes.provider || 'Free Web AI',
+    dataProvider: candles.__provider || 'Live',
+    isSynthetic: !!candles.__synthetic,
+    candlesCount: candles.length,
+    fromDate,
+    toDate,
+    yearsSpan,
+    aiDiagnostic: advice.diagnostic || 'אבחון כמותי',
+    aiLesson: advice.lessonLearned || '',
+    paramBias: advisedBias || {},
+    before: beforeSnap,
+    after: afterSnap,
+    improved,
+    verdictLabel: improved
+      ? `✅ אומץ! שיפור מוכח על ${yearsSpan} שנות נתוני עבר (${beforeSnap.returnPct}% → ${afterSnap.returnPct}%)`
+      : `🛡️ נדחה — עצת ה-AI לא גברה על הבוט הנוכחי על ${yearsSpan} שנות היסטוריה`,
+  };
+
+  state.aiConsultations.unshift(record);
+  if (state.aiConsultations.length > 20) state.aiConsultations.length = 20;
+
+  store.log(
+    improved ? 'ok' : 'info',
+    'אוריה · ייעוץ AI + בקטסט',
+    `${desk.label} (${candles.length} נרות · ${yearsSpan} שנים): ${record.verdictLabel} [${record.provider}]`
+  );
+  store.save();
+  return { ok: true, consultation: record };
+}
+
+/**
+ * Finds the worst-performing bots in the firm, sends their performance reports to the
+ * free AI chat, and backtests every AI improvement suggestion on multi-year historical data.
+ */
+export async function runUnderperformingBotsAiImprovementLoop(state = store.state, { maxBots = 3 } = {}) {
+  ensureFirmMemory(state);
+  const desks = state.desks || [];
+  if (!desks.length) return { ok: false, reason: 'אין בוטים פעילים לבדיקה' };
+
+  // Prioritize losing / underperforming desks
+  const weakDesks = [...desks]
+    .sort((a, b) => {
+      const scoreA = (a.lastAudit?.vetoed ? -50 : 0) + (a.oosMetrics?.returnPct ?? a.metrics?.returnPct ?? a.bestReturn ?? -10);
+      const scoreB = (b.lastAudit?.vetoed ? -50 : 0) + (b.oosMetrics?.returnPct ?? b.metrics?.returnPct ?? b.bestReturn ?? -10);
+      return scoreA - scoreB;
+    })
+    .slice(0, maxBots);
+
+  const consultations = [];
+  let improvedCount = 0;
+
+  for (const desk of weakDesks) {
+    const res = await consultFreeAiAndBacktestImprovement(desk, state);
+    if (res.ok && res.consultation) {
+      consultations.push(res.consultation);
+      if (res.consultation.improved) improvedCount++;
+    }
+  }
+
+  store.save();
+  return {
+    ok: consultations.length > 0,
+    testedCount: consultations.length,
+    improvedCount,
+    consultations,
+  };
+}
+

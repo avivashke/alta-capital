@@ -185,7 +185,7 @@ async function fromYahoo(symbol, tf, limit, endTime = null) {
   }
   const intervalMap = { '5m': '5m', '15m': '15m', '1h': '60m', '1d': '1d', '1w': '1wk' };
   // Yahoo hard limits: 5m/15m ~60d, 60m ~730d, 1d/1wk can span a decade or more.
-  const rangeMap = { '5m': '3mo', '15m': '3mo', '1h': '1y', '1d': '10y', '1w': '10y' };
+  const rangeMap = { '5m': '60d', '15m': '60d', '1h': '2y', '1d': 'max', '1w': 'max' };
   const periodParam = endTime
     ? `&period2=${Math.floor(endTime / 1000)}&period1=${Math.floor(endTime / 1000) - 86400 * 365 * 2}`
     : `&range=${rangeMap[tf] || '2y'}`;

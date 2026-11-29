@@ -15,6 +15,8 @@ import {
   ensureFirmMemory,
   analyzeDeskWithFreeAi,
   runFullTeamLearningCycle,
+  consultFreeAiAndBacktestImprovement,
+  runUnderperformingBotsAiImprovementLoop,
   deleteAiLesson,
   clearAllAiLessons
 } from '../ai_learning.js';
@@ -1200,10 +1202,34 @@ function renderAiTeamLearningLab(state, ui) {
         }, '⚡ חבר מנועי AI (חינם)'),
         h('button', {
           class: 'btn btn-sm btn-primary',
+          style: { background: 'linear-gradient(135deg, #0ea5e9, #10b981)', color: '#04131d', border: 'none', fontWeight: '700' },
           onclick: async (e) => {
             const btn = e.currentTarget;
             btn.disabled = true;
-            btn.textContent = '⏳ מריץ למידה ומיטוב AI...';
+            btn.textContent = '⏳ מתייעץ עם AI ומריץ בקטסט רב-שנתי...';
+            try {
+              toast('שולח דוחות ביצועים של בוטים חלשים לצ׳אט ה-AI החינמי ובודק את העצות על שנים של נתוני עבר...', 'info');
+              const res = await runUnderperformingBotsAiImprovementLoop(state, { maxBots: 3 });
+              if (res.ok) {
+                toast(`נבדקו ${res.testedCount} בוטים על היסטוריה רב-שנתית · ${res.improvedCount} שופרו ואומצו בהוכחה!`, res.improvedCount > 0 ? 'ok' : 'info');
+              } else {
+                toast(res.reason || 'לא נמצאו בוטים לבדיקה', 'warn');
+              }
+              ui.rerender();
+            } catch (err) {
+              toast(`שגיאה בתהליך: ${err.message}`, 'bad');
+            } finally {
+              btn.disabled = false;
+              btn.textContent = '🧪 ייעוץ AI לבוטים חלשים + בקטסט רב-שנתי';
+            }
+          },
+        }, '🧪 ייעוץ AI לבוטים חלשים + בקטסט רב-שנתי'),
+        h('button', {
+          class: 'btn btn-sm',
+          onclick: async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            btn.textContent = '⏳ מריץ למידה...';
             try {
               toast('הצוות מנתח את השולחנות ומחלץ לקחי אופטימיזציה באמצעות AI חינמי...', 'info');
               const res = await runFullTeamLearningCycle(state, { maxDesks: 4 });
@@ -1217,10 +1243,10 @@ function renderAiTeamLearningLab(state, ui) {
               toast(`שגיאה בלמידת AI: ${err.message}`, 'bad');
             } finally {
               btn.disabled = false;
-              btn.textContent = '⚡ הרץ סבב למידה ומיטוב לכל השולחנות';
+              btn.textContent = '⚡ סבב למידה מהיר';
             }
           },
-        }, '⚡ הרץ סבב למידה ומיטוב לכל השולחנות'),
+        }, '⚡ סבב למידה מהיר'),
         lessons.length > 0
           ? h('button', {
               class: 'btn btn-sm btn-ghost',
@@ -1236,6 +1262,46 @@ function renderAiTeamLearningLab(state, ui) {
           : null,
       ),
     ),
+
+    // Closed-Loop AI Consultation -> Multi-Year Backtest Proof Log (Before vs After)
+    (state.aiConsultations || []).length > 0
+      ? h('div', { style: { marginTop: '12px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.3)' } },
+          h('div', { class: 'row between wrap', style: { marginBottom: '8px', gap: '6px' } },
+            h('strong', { style: { fontSize: '13px', color: '#34d399' }, text: `🧪 יומן ייעוץ AI חינמי + אימות בקטסט על שנים אחורה (${state.aiConsultations.length})` }),
+            h('span', { class: 'tiny muted', text: 'כל עצה מה-AI נבדקת מיד מול נתוני עבר אמיתיים ומאומצת רק אם הוכיחה שיפור' }),
+          ),
+          h('div', { class: 'grid cols-1', style: { gap: '8px', maxHeight: '300px', overflowY: 'auto' } },
+            ...(state.aiConsultations || []).slice(0, 8).map((c) => h('div', {
+              style: {
+                padding: '9px 11px',
+                borderRadius: '8px',
+                background: 'rgba(8, 14, 24, 0.9)',
+                border: `1px solid ${c.improved ? 'rgba(52, 211, 153, 0.45)' : 'rgba(148, 163, 184, 0.22)'}`,
+              },
+            },
+              h('div', { class: 'row between wrap', style: { gap: '6px', marginBottom: '4px' } },
+                h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+                  h('strong', { style: { color: '#f8fafc', fontSize: '13px' }, text: `${c.deskLabel} (${c.symbol} · ${c.tf})` }),
+                  tag(`${c.candlesCount} נרות · ${c.yearsSpan} שנים (${c.fromDate}→${c.toDate})`, 'dry'),
+                  tag(c.provider || 'Free AI', 'opt'),
+                ),
+                tag(c.improved ? '✅ שיפור הוכח ואומץ' : '🛡️ נדחה (לא שיפר)', c.improved ? 'live' : 'paused'),
+              ),
+              h('div', { class: 'small', style: { color: '#7dd3fc', marginBottom: '4px' }, text: `עצת ה-AI: ${c.aiDiagnostic}` }),
+              h('div', { class: 'grid cols-2', style: { gap: '8px', fontSize: '11.5px' } },
+                h('div', { style: { padding: '6px 8px', borderRadius: '6px', background: 'rgba(255,255,255,0.03)' } },
+                  h('div', { class: 'tiny muted', text: `לפני (${c.before?.strategyLabel || '—'})` }),
+                  h('div', { class: 'mono', text: `תשואה ${c.before?.returnPct}% · PF ${c.before?.profitFactor} · DD ${c.before?.maxDrawdownPct}% · ${c.before?.trades} עסקאות` }),
+                ),
+                h('div', { style: { padding: '6px 8px', borderRadius: '6px', background: c.improved ? 'rgba(16,185,129,0.1)' : 'rgba(255,255,255,0.03)' } },
+                  h('div', { class: 'tiny muted', text: `אחרי עצת ה-AI (${c.after?.strategyLabel || '—'})` }),
+                  h('div', { class: 'mono ' + (c.improved ? 'green' : ''), text: `תשואה ${c.after?.returnPct}% · PF ${c.after?.profitFactor} · DD ${c.after?.maxDrawdownPct}% · ${c.after?.trades} עסקאות` }),
+                ),
+              ),
+            )),
+          ),
+        )
+      : null,
 
     // Active Desks Diagnostics Panel
     h('div', { style: { marginTop: '12px' } },
@@ -1269,21 +1335,21 @@ function renderAiTeamLearningLab(state, ui) {
                   onclick: async (e) => {
                     const b = e.currentTarget;
                     b.disabled = true;
-                    b.textContent = '⏳ מנתח...';
+                    b.textContent = '⏳ מייעץ ובודק...';
                     try {
-                      const res = await analyzeDeskWithFreeAi(desk, state);
-                      if (res.ok) {
-                        toast(`שולחן ${desk.label} אובחן בהצלחה ע"י ${res.provider}!`, 'ok');
+                      const res = await consultFreeAiAndBacktestImprovement(desk, state);
+                      if (res.ok && res.consultation) {
+                        toast(`${desk.label}: ${res.consultation.verdictLabel}`, res.consultation.improved ? 'ok' : 'info');
                       } else {
-                        toast(`שגיאה באבחון: ${res.reason}`, 'bad');
+                        toast(`שגיאה בבדיקה: ${res.reason}`, 'bad');
                       }
                       ui.rerender();
                     } finally {
                       b.disabled = false;
-                      b.textContent = '🔬 אבחן עם AI';
+                      b.textContent = '🧪 התייעץ + בדוק בעבר';
                     }
                   },
-                }, '🔬 אבחן עם AI'),
+                }, '🧪 התייעץ + בדוק בעבר'),
               ),
             ),
             plan

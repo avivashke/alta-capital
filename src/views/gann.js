@@ -3,6 +3,7 @@
 // Multi-Asset Proof Scanner, and Gann vs. Fundamental Events Historical Proof.
 
 import { store } from '../store.js';
+import { GANN_DEEP_HISTORY } from '../config.js';
 import { h, mount, num, pct, tag, notice, empty, toast, openModal, timeAgo, downloadFile, copyText } from '../ui.js';
 import { getCandles, marketState, ASSET_CATALOG } from '../market.js';
 import { scheduleDatabasePush } from '../db.js';
@@ -561,7 +562,8 @@ async function loadGannData(ui, { force = false } = {}) {
     ui.rerender();
   }
   try {
-    const candles = await getCandles(gannViewState.symbol, gannViewState.tf, { limit: 700, force });
+    const deepLimit = GANN_DEEP_HISTORY[gannViewState.tf] || 5000;
+    const candles = await getCandles(gannViewState.symbol, gannViewState.tf, { limit: deepLimit, force });
     const lookback = gannViewState.tf === '1w' ? 5 : 10;
     const analysis = analyzeGannHistoryAndForecast(candles, {
       lookback,

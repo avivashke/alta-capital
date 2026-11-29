@@ -7,14 +7,14 @@
 // Yahoo hard limits: 5m/15m ~60d, 60m ~730d, 1d/1wk can span a decade or more.
 // Deep history is what lets the backtests look years back instead of months.
 const TF_MAP = {
-  '5m':  { interval: '5m',  range: '3mo' },
-  '15m': { interval: '15m', range: '3mo' },
-  '1h':  { interval: '60m', range: '1y' },
-  '1d':  { interval: '1d',  range: '10y' },
-  '1w':  { interval: '1wk', range: '10y' },
+  '5m':  { interval: '5m',  range: '60d' },
+  '15m': { interval: '15m', range: '60d' },
+  '1h':  { interval: '60m', range: '2y' },
+  '1d':  { interval: '1d',  range: 'max' },
+  '1w':  { interval: '1wk', range: 'max' },
 };
 
-const MAX_CANDLES = 6000;
+const MAX_CANDLES = 15000;
 
 const SEC_CIKS = {
   NVDA: '0001045810',
