@@ -2239,16 +2239,16 @@ function renderGannIntegralProofWindow(ui) {
         }, hd.label)),
       ),
 
-      // Projected Gann Price Targets Strip
-      ip.priceTargets
+      // Projected Gann Price Targets Strip (bounded to the selected forecast horizon)
+      (forecastData?.priceTargets || ip.priceTargets)
         ? h('div', { class: 'grid cols-2', style: { gap: '8px' } },
             h('div', { class: 'metric' },
-              h('span', { text: '📈 יעדי התנגדות / שיא גאן (מעל המחיר הנוכחי)' }),
-              h('b', { class: 'mono green', style: { fontSize: '12px' }, text: (ip.priceTargets.upTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
+              h('span', { text: `📈 יעדי התנגדות / שיא גאן (מעל המחיר הנוכחי · ${horizonDefs.find((d) => d.key === activeHorizon)?.label || activeHorizon})` }),
+              h('b', { class: 'mono green', style: { fontSize: '12px' }, text: ((forecastData?.priceTargets || ip.priceTargets).upTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
             ),
             h('div', { class: 'metric' },
               h('span', { text: '📉 אזורי תמיכה / שפל גאן (מתחת למחיר הנוכחי)' }),
-              h('b', { class: 'mono red', style: { fontSize: '12px' }, text: (ip.priceTargets.downTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
+              h('b', { class: 'mono red', style: { fontSize: '12px' }, text: ((forecastData?.priceTargets || ip.priceTargets).downTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
             ),
           )
         : null,

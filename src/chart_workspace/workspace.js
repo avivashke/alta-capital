@@ -15,6 +15,7 @@ import {
   renderGannBoxOnSvg,
 } from './gann_primitives.js';
 import { GannInteractiveManager } from './gann_interactive.js';
+import { renderQuickToolsOverlay, QUICK_TOOL_DEFAULTS } from './quick_tools.js';
 import { DrawingManager, DRAWING_NAMES } from './drawings.js';
 import { bidiText, formatPrice, formatPercent, I18N } from './i18n.js';
 import { getSavedTemplates, saveTemplate, defaultTemplates } from './templates.js';
@@ -32,6 +33,8 @@ export function createChartWorkspace({
   onAiExplain = null,
   onPivotClick = null,
   compact = false,
+  quickTools = null,
+  indicatorLayers = null,
 } = {}) {
   const currentGannCfg = gannConfig || store.state.gannConfig || {};
 
@@ -47,21 +50,22 @@ export function createChartWorkspace({
     rightDrawerOpen: false,
     activeDrawerTab: 'layers', // 'layers' | 'indicators' | 'drawings'
     swingStrengthThreshold: 0,
+    quick: { ...QUICK_TOOL_DEFAULTS, ...(quickTools || {}) },
     layers: {
       gannFan: currentGannCfg.showFanOnChart !== false,
       dualFans: !!currentGannCfg.showDualFans,
       gannBox: !!currentGannCfg.showBoxOnChart,
       gannEighths: currentGannCfg.showEighthsOnChart !== false,
       swings: currentGannCfg.showSubTrendSignals !== false,
-      volume: true,
-      ema20: false,
-      ema50: false,
-      ema200: false,
-      sma20: false,
-      sma50: false,
-      vwap: false,
-      bollinger: false,
-      rsi: false,
+      volume: indicatorLayers?.volume !== false,
+      ema20: !!indicatorLayers?.ema20,
+      ema50: !!indicatorLayers?.ema50,
+      ema200: !!indicatorLayers?.ema200,
+      sma20: !!indicatorLayers?.sma20,
+      sma50: !!indicatorLayers?.sma50,
+      vwap: !!indicatorLayers?.vwap,
+      bollinger: !!indicatorLayers?.bollinger,
+      rsi: !!indicatorLayers?.rsi,
     },
   };
 
@@ -96,6 +100,17 @@ export function createChartWorkspace({
   // 1. Slim Dismissible Trend Alert Strip (Above Chart) with Bidi Isolation
   const subTrend = state.analysis?.subTrendSignals?.currentSubTrend || 'bearish';
   const isBull = subTrend === 'bullish';
+
+  // Gann eighths of the recent trading range (dynamic — these used to be hard-coded
+  // Bitcoin levels from an old price zone, which made the whole panel look wrong).
+  const eighthRange = (() => {
+    const win = (state.candles || []).slice(-120);
+    if (!win.length) return null;
+    const hi = Math.max(...win.map((c) => Number(c.h ?? c.c)));
+    const lo = Math.min(...win.map((c) => Number(c.l ?? c.c)));
+    if (!Number.isFinite(hi) || !Number.isFinite(lo) || hi <= lo) return null;
+    return { half: lo + (hi - lo) * 0.5, quarter: lo + (hi - lo) * 0.25 };
+  })();
   const alertStrip = h('div', {
     class: 'tv-alert-strip',
     style: {
@@ -119,9 +134,9 @@ export function createChartWorkspace({
       h('span', { style: { color: '#e2e8f0' } }, [
         bidiText(state.symbol, { className: 'mono' }),
         document.createTextNode(' שוהה ביחס לשמיניות גאן '),
-        bidiText('4/8 ($87,500)'),
+        bidiText(eighthRange ? `4/8 ($${formatPrice(eighthRange.half)})` : '4/8 (—)'),
         document.createTextNode(' · תמיכה קרובה '),
-        bidiText('2/8 ($84,200)'),
+        bidiText(eighthRange ? `2/8 ($${formatPrice(eighthRange.quarter)})` : '2/8 (—)'),
       ]),
     ),
     h('div', { class: 'row', style: { gap: '8px' } },
@@ -224,6 +239,7 @@ export function createChartWorkspace({
       style: { fontSize: '12px' },
       onclick: () => {
         state.overlaysHidden = !state.overlaysHidden;
+        applyQuickEngineIndicators();
         syncGannOverlays();
         toast(state.overlaysHidden ? 'גרף נקי (כל השכבות הוסתרו)' : 'שכבות גאן הוצגו מחדש', 'ok');
       },
@@ -531,9 +547,28 @@ export function createChartWorkspace({
     }
   }
 
+  // Quick Analysis Tools — vwap/bollinger are native chart series;
+  // Fibonacci, Gann fan, trendlines, R:R, SuperTrend and order blocks are SVG overlays.
+  function applyQuickEngineIndicators() {
+    if (!tvEngine?.chart) return;
+    const hidden = state.overlaysHidden;
+    try {
+      tvEngine.setIndicator('vwap', !hidden && !!state.quick.vwap);
+      tvEngine.setIndicator('bollinger', !hidden && !!state.quick.bollinger);
+    } catch (err) {
+      console.warn('[workspace] quick indicator error:', err.message);
+    }
+  }
+
+  function syncQuickOverlays() {
+    if (!tvEngine?.chart || !tvEngine?.mainSeries) return;
+    renderQuickToolsOverlay(tvEngine, overlaySvg, state.candles, state.overlaysHidden ? {} : state.quick);
+  }
+
   // Master Synchronizer for All Gann Overlays onto Lightweight Charts
   function syncGannOverlays() {
     if (!tvEngine?.chart || !tvEngine?.mainSeries) return;
+    syncQuickOverlays();
 
     if (state.overlaysHidden) {
       applyGannEighthsToChart(tvEngine, [], { visible: false });
@@ -1143,6 +1178,7 @@ export function createChartWorkspace({
       }
 
       // Sync All Gann Overlays (including Interactive Eighths & Pivot Handles)
+      applyQuickEngineIndicators();
       syncGannOverlays();
 
       // Listen to Pan and Zoom to smoothly reposition SVG Gann overlays AND auto-backfill history when scrolling left
@@ -1181,6 +1217,11 @@ export function createChartWorkspace({
         tvEngine.setData(newCandles);
         syncGannOverlays();
       }
+    },
+    setQuickTools: (next = {}) => {
+      state.quick = { ...state.quick, ...next };
+      applyQuickEngineIndicators();
+      syncQuickOverlays();
     },
     destroy: () => {
       hideOverlayPopover();

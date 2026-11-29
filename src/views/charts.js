@@ -58,6 +58,46 @@ let chartState = {
   hoverIdx: null,
 };
 
+// The live Lightweight-Charts workspace instance (so quick-tool toggles update the
+// visible chart instantly instead of silently flipping state on a full re-render).
+let activeWorkspace = null;
+
+function quickFlags() {
+  return {
+    fibonacci: !!chartState.tools.fibonacci,
+    riskReward: !!chartState.tools.riskReward,
+    trendlines: !!chartState.tools.trendlines,
+    gannFan: !!chartState.indicators.gannFan,
+    vwap: !!chartState.indicators.vwap,
+    supertrend: !!chartState.indicators.supertrend,
+    bollinger: !!chartState.indicators.bollinger,
+    orderBlocks: !!chartState.indicators.orderBlocks,
+  };
+}
+
+function syncQuickToolButtons() {
+  const flags = quickFlags();
+  document.querySelectorAll('[data-quick-key]').forEach((btn) => {
+    const active = !!flags[btn.getAttribute('data-quick-key')];
+    btn.classList.toggle('btn-primary', active);
+    btn.classList.toggle('btn-ghost', !active);
+  });
+}
+
+function toggleQuickTool(key, ui) {
+  if (Object.prototype.hasOwnProperty.call(chartState.tools, key)) {
+    chartState.tools[key] = !chartState.tools[key];
+  } else {
+    chartState.indicators[key] = !chartState.indicators[key];
+  }
+  if (chartState.engineMode === 'classic' || !activeWorkspace) {
+    ui.rerender();
+    return;
+  }
+  activeWorkspace.setQuickTools(quickFlags());
+  syncQuickToolButtons();
+}
+
 function safe(fn, fallback) {
   try { return fn(); } catch { return fallback; }
 }
@@ -1081,6 +1121,10 @@ function signalSummary(candles) {
 }
 
 export function renderCharts(root, ui) {
+  if (activeWorkspace) {
+    try { activeWorkspace.destroy(); } catch { /* ignore */ }
+    activeWorkspace = null;
+  }
   const state = store.state;
   const deskId = ui.selectedDesk || (state.desks[0] && state.desks[0].id) || null;
   const desk = deskId ? state.desks.find((d) => d.id === deskId) : state.desks[0];
@@ -1245,46 +1289,21 @@ export function renderCharts(root, ui) {
         style: { gap: '6px', marginBottom: '8px', alignItems: 'center' },
       },
         h('span', { class: 'small muted', style: { marginInlineEnd: '4px' }, text: 'כלי ניתוח מהירים:' }),
-        h('button', {
-          class: `btn btn-sm ${chartState.tools.fibonacci ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'הצג/הסתר סרגל פיבונאצ׳י וכיס הזהב (Golden Pocket 61.8%-65%)',
-          onclick: () => { chartState.tools.fibonacci = !chartState.tools.fibonacci; ui.rerender(); },
-        }, '🌀 פיבונאצ׳י (Golden Pocket)'),
-        h('button', {
-          class: `btn btn-sm ${chartState.tools.riskReward ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'הצג/הסתר כלי הדמיית יחס סיכוי/סיכון (R:R Box)',
-          onclick: () => { chartState.tools.riskReward = !chartState.tools.riskReward; ui.rerender(); },
-        }, '🎯 יחס סיכוי/סיכון (R:R)'),
-        h('button', {
-          class: `btn btn-sm ${chartState.indicators.gannFan ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'הצג מניפת גאן 9 זוויות (כולל קו איזון 1x1)',
-          onclick: () => { chartState.indicators.gannFan = !chartState.indicators.gannFan; ui.rerender(); },
-        }, '📐 מניפת גאן'),
-        h('button', {
-          class: `btn btn-sm ${chartState.indicators.vwap ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'מחיר ממוצע משוקלל נפח (עוגן מוסדי)',
-          onclick: () => { chartState.indicators.vwap = !chartState.indicators.vwap; ui.rerender(); },
-        }, '🌊 VWAP'),
-        h('button', {
-          class: `btn btn-sm ${chartState.indicators.supertrend ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'SuperTrend מבוסס תנודתיות ATR',
-          onclick: () => { chartState.indicators.supertrend = !chartState.indicators.supertrend; ui.rerender(); },
-        }, '⚡ SuperTrend'),
-        h('button', {
-          class: `btn btn-sm ${chartState.indicators.bollinger ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'רצועות בולינגר (20, 2)',
-          onclick: () => { chartState.indicators.bollinger = !chartState.indicators.bollinger; ui.rerender(); },
-        }, '📊 בולינגר'),
-        h('button', {
-          class: `btn btn-sm ${chartState.indicators.orderBlocks ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'בלוקי פקודות מוסדיים ו-FVG',
-          onclick: () => { chartState.indicators.orderBlocks = !chartState.indicators.orderBlocks; ui.rerender(); },
-        }, '🏛️ Order Blocks (SMC)'),
-        h('button', {
-          class: `btn btn-sm ${chartState.tools.trendlines ? 'btn-primary' : 'btn-ghost'}`,
-          title: 'קווי מגמה אוטומטיים בין שיאים ושפלים',
-          onclick: () => { chartState.tools.trendlines = !chartState.tools.trendlines; ui.rerender(); },
-        }, '📉 קווי מגמה'),
+        ...[
+          ['fibonacci', '🌀 פיבונאצ׳י (Golden Pocket)', 'הצג/הסתר סרגל פיבונאצ׳י וכיס הזהב (Golden Pocket 61.8%-65%)'],
+          ['riskReward', '🎯 יחס סיכוי/סיכון (R:R)', 'הצג/הסתר כלי הדמיית יחס סיכוי/סיכון (R:R Box)'],
+          ['gannFan', '📐 מניפת גאן', 'הצג מניפת גאן 9 זוויות (כולל קו איזון 1x1)'],
+          ['vwap', '🌊 VWAP', 'מחיר ממוצע משוקלל נפח (עוגן מוסדי)'],
+          ['supertrend', '⚡ SuperTrend', 'SuperTrend מבוסס תנודתיות ATR'],
+          ['bollinger', '📊 בולינגר', 'רצועות בולינגר (20, 2)'],
+          ['orderBlocks', '🏛️ Order Blocks (SMC)', 'בלוקי פקודות מוסדיים ו-FVG'],
+          ['trendlines', '📉 קווי מגמה', 'קווי מגמה אוטומטיים בין שיאים ושפלים'],
+        ].map(([key, label, title]) => h('button', {
+          class: `btn btn-sm ${quickFlags()[key] ? 'btn-primary' : 'btn-ghost'}`,
+          title,
+          'data-quick-key': key,
+          onclick: () => toggleQuickTool(key, ui),
+        }, label)),
       ),
 
       // Dynamic Interactive HUD Header (shows Open, High, Low, Close, Volume, and active indicators on hover)
@@ -1310,10 +1329,22 @@ export function renderCharts(root, ui) {
 
       // Main Chart Canvas (TradingView Lightweight Charts 60fps canvas or classic SVG)
       chartState.engineMode !== 'classic'
-        ? createChartWorkspace({
+        ? (() => {
+            const ws = createChartWorkspace({
             symbol,
             tf,
             candles,
+            quickTools: quickFlags(),
+            indicatorLayers: {
+              ema20: chartState.indicators.ema20,
+              ema50: chartState.indicators.ema50,
+              ema200: chartState.indicators.ema200,
+              sma20: chartState.indicators.sma20,
+              sma50: chartState.indicators.sma50,
+              vwap: chartState.indicators.vwap,
+              bollinger: chartState.indicators.bollinger,
+              volume: chartState.indicators.volume,
+            },
             onSymbolChange: (newSym) => {
               ui.customChartSymbol = newSym;
               chartState = { ...chartState, key: null, loading: false, error: null, candles: null };
@@ -1324,7 +1355,10 @@ export function renderCharts(root, ui) {
               chartState = { ...chartState, key: null, loading: false, error: null, candles: null };
               ui.rerender();
             },
-          }).element
+            });
+            activeWorkspace = ws;
+            return ws.element;
+          })()
         : safe(() => renderMainTradingViewSvg(candles, ui), h('div', { class: 'empty', text: 'שגיאה ברינדור הגרף' })),
     ),
 

@@ -582,34 +582,52 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
   const configs = CONFIG_SPECS.map(auditConfig).sort((a, b) => b.proofStrength - a.proofStrength);
   const topProvenConfigs = configs.slice(0, 3);
 
-  // Build projected Gann Price Targets from the most recent major high & low
-  const recentMajors = majorPivots.slice(-8);
-  const latestMajor = recentMajors[recentMajors.length - 1] || allPivots[allPivots.length - 1];
-  const recentHigh = Math.max(...recentMajors.map((p) => p.price), currentPrice);
-  const recentLow = Math.min(...recentMajors.map((p) => p.price), currentPrice);
+  // Build projected Gann Price Targets from the CURRENT price and the recent trading range.
+  // Anchoring on the last historical major pivot (the previous behaviour) mixed decade-old
+  // highs into short-horizon forecasts, e.g. $80k+ "1-month" targets for an asset trading
+  // near $50k. Eighths are likewise taken from the recent window instead of the whole history.
+  const recentWindow = candles.slice(-260);
+  const recentHigh = Math.max(...recentWindow.map((c) => c.h), currentPrice);
+  const recentLow = Math.min(...recentWindow.map((c) => c.l), currentPrice);
+  const range = Math.max(recentHigh - recentLow, currentPrice * 0.01, 1e-9);
+
+  // Keep target lists readable: nearby Sq9 steps on a $50k asset differ by <1%,
+  // so only keep targets that are meaningfully apart.
+  const pickSpread = (list, minGapPct = 1.2, max = 4) => {
+    const out = [];
+    for (const t of list) {
+      if (out.length >= max) break;
+      const prev = out[out.length - 1];
+      if (!prev || Math.abs((t.price - prev.price) / prev.price) * 100 >= minGapPct) out.push(t);
+    }
+    return out;
+  };
 
   const buildPriceTargets = (anchorPrice) => {
-    const upTargets = [
+    const upTargets = pickSpread([
       { label: 'Sq9 +90°', price: +gannSq9Price(anchorPrice, 90, 1).toFixed(2) },
       { label: 'Sq9 +180°', price: +gannSq9Price(anchorPrice, 180, 1).toFixed(2) },
       { label: 'Sq9 +270°', price: +gannSq9Price(anchorPrice, 270, 1).toFixed(2) },
       { label: 'Sq9 +360°', price: +gannSq9Price(anchorPrice, 360, 1).toFixed(2) },
       { label: 'Hex +120°', price: +Math.pow(Math.sqrt(anchorPrice) + 120 / 180, 2).toFixed(2) },
-      { label: 'שמינית 6/8', price: +(recentLow + (recentHigh - recentLow) * 0.75).toFixed(2) },
-      { label: 'שמינית 8/8', price: +recentHigh.toFixed(2) },
-    ].filter((t) => t.price > currentPrice * 1.015).sort((a, b) => a.price - b.price).slice(0, 4);
+      { label: 'שמינית 6/8', price: +(recentLow + range * 0.75).toFixed(2) },
+      { label: 'שמינית 8/8 (שיא הטווח)', price: +recentHigh.toFixed(2) },
+    ].filter((t) => Number.isFinite(t.price) && t.price > currentPrice * 1.004 && t.price <= currentPrice * 1.45)
+      .sort((a, b) => a.price - b.price));
 
-    const downTargets = [
+    const downTargets = pickSpread([
       { label: 'Sq9 -90°', price: +gannSq9Price(anchorPrice, 90, -1).toFixed(2) },
       { label: 'Sq9 -180°', price: +gannSq9Price(anchorPrice, 180, -1).toFixed(2) },
-      { label: 'שמינית 4/8 (50%)', price: +(recentLow + (recentHigh - recentLow) * 0.5).toFixed(2) },
-      { label: 'שמינית 2/8', price: +(recentLow + (recentHigh - recentLow) * 0.25).toFixed(2) },
-    ].filter((t) => t.price > 0 && t.price < currentPrice * 0.985).sort((a, b) => b.price - a.price).slice(0, 4);
+      { label: 'שמינית 4/8 (50%)', price: +(recentLow + range * 0.5).toFixed(2) },
+      { label: 'שמינית 2/8', price: +(recentLow + range * 0.25).toFixed(2) },
+      { label: 'שמינית 0/8 (שפל הטווח)', price: +recentLow.toFixed(2) },
+    ].filter((t) => Number.isFinite(t.price) && t.price > 0 && t.price < currentPrice * 0.996 && t.price >= currentPrice * 0.55)
+      .sort((a, b) => b.price - a.price));
 
-    return { upTargets, downTargets };
+    return { upTargets, downTargets, anchorPrice: +anchorPrice.toFixed(2), rangeHigh: +recentHigh.toFixed(2), rangeLow: +recentLow.toFixed(2) };
   };
 
-  const priceTargets = buildPriceTargets(latestMajor?.price || currentPrice);
+  const priceTargets = buildPriceTargets(currentPrice);
 
   /**
    * Generate future turning-point forecast windows for a chosen horizon:
@@ -728,6 +746,12 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
       }
     }
 
+    // Keep each horizon's resistance/support inside a realistic band around the
+    // CURRENT price so a 1-month window can never quote a multi-year-high target.
+    const capPct = horizonKey === '1M' ? 18 : horizonKey === '6M' ? 45 : horizonKey === '1Y' ? 80 : 300;
+    const capUp = currentPrice * (1 + capPct / 100);
+    const capDown = Math.max(currentPrice * 0.2, currentPrice * (1 - capPct / 100));
+
     const maxItems = horizonKey === '1M' ? 5 : horizonKey === '6M' ? 7 : horizonKey === '1Y' ? 8 : 10;
     const formatted = clusters
       .map((cl) => {
@@ -737,10 +761,12 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
         const isMajor = cl.majorVotes >= 2 || (cl.majorVotes >= 1 && uniqueConfigs.length >= 2) || cl.totalWeight >= 130;
         const confidencePct = Math.min(96, Math.round(42 + Math.min(35, cl.totalWeight / 6) + uniqueConfigs.length * 8));
         const topReasons = [...new Set(cl.signals.map((s) => s.label))].slice(0, 3);
+        const upsWithinCap = priceTargets.upTargets.filter((t) => t.price <= capUp);
+        const downsWithinCap = priceTargets.downTargets.filter((t) => t.price >= capDown);
         const priceZone = isMajor
-          ? (priceTargets.upTargets[1]?.price || priceTargets.upTargets[0]?.price || +(currentPrice * 1.12).toFixed(2))
-          : (priceTargets.upTargets[0]?.price || +(currentPrice * 1.05).toFixed(2));
-        const altSupport = priceTargets.downTargets[0]?.price || +(currentPrice * 0.93).toFixed(2);
+          ? (upsWithinCap[1]?.price || upsWithinCap[0]?.price || +Math.min(capUp, currentPrice * 1.12).toFixed(2))
+          : (upsWithinCap[0]?.price || +Math.min(capUp, currentPrice * 1.05).toFixed(2));
+        const altSupport = downsWithinCap[0]?.price || +Math.max(capDown, currentPrice * 0.93).toFixed(2);
         return {
           date: fmtDate(midTs),
           windowRange: cl.startTs === cl.endTs ? fmtDate(midTs) : `${fmtDate(cl.startTs)} → ${fmtDate(cl.endTs)}`,
@@ -764,7 +790,13 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
       horizonKey,
       configId,
       windows: formatted,
-      priceTargets,
+      priceTargets: {
+        ...priceTargets,
+        upTargets: priceTargets.upTargets.filter((t) => t.price <= capUp),
+        downTargets: priceTargets.downTargets.filter((t) => t.price >= capDown),
+        horizonKey,
+        capPct,
+      },
     };
   };
 
