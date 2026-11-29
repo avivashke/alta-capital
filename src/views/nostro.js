@@ -17,6 +17,7 @@ import {
 } from '../nostro_report.js';
 import {
   PROP_FIRM_ONBOARDING,
+  NOSTRO_NO_BS_RULES,
   ensurePropBridgeState,
   testPropBridgeConnection,
   dispatchPropBridgeOrder,
@@ -1812,6 +1813,68 @@ function renderLivePropFirmBridgeHub(bots, rules, ui) {
           h('a', { class: 'btn btn-sm btn-primary', href: onboarding.signupUrl, target: '_blank', rel: 'noopener' }, `↗ הירשם ל-${onboarding.name}`),
           h('a', { class: 'btn btn-sm', href: onboarding.bridgeSignupUrl, target: '_blank', rel: 'noopener' }, onboarding.recommendedConnector === 'metaapi' ? '↗ פתח חשבון MetaApi.cloud' : '↗ פתח חשבון TradersPost'),
         ),
+      ),
+    ),
+
+    // Firm-Specific Payout Days & Traps (No-BS)
+    onboarding.payoutAndRules
+      ? h('div', {
+          style: {
+            marginTop: '14px',
+            padding: '12px',
+            borderRadius: '10px',
+            background: 'rgba(245, 158, 11, 0.06)',
+            border: '1px solid rgba(245, 158, 11, 0.32)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          },
+        },
+          h('div', { class: 'row between wrap', style: { gap: '6px', alignItems: 'center' } },
+            h('strong', { style: { fontSize: '14px', color: '#fbbf24' }, text: `📅 ימי משיכה ומוקשים ספציפיים — ${onboarding.name} (תכל׳ס)` }),
+            tag(`איפוס יומי: ${onboarding.payoutAndRules.serverReset}`, 'opt'),
+          ),
+          h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+            h('div', { class: 'metric' }, h('span', { text: 'משיכה ראשונה' }), h('b', { style: { fontSize: '12.5px', fontWeight: '600', color: '#f8fafc', lineHeight: '1.4' }, text: onboarding.payoutAndRules.firstPayout })),
+            h('div', { class: 'metric' }, h('span', { text: 'משיכות המשך' }), h('b', { style: { fontSize: '12.5px', fontWeight: '600', color: '#f8fafc', lineHeight: '1.4' }, text: onboarding.payoutAndRules.recurringPayout })),
+            h('div', { class: 'metric' }, h('span', { text: 'חלוקת רווחים והחזר' }), h('b', { style: { fontSize: '12.5px', fontWeight: '600', color: '#4ade80', lineHeight: '1.4' }, text: onboarding.payoutAndRules.profitSplit })),
+            h('div', { class: 'metric' }, h('span', { text: 'איך הכסף עובר אליך' }), h('b', { style: { fontSize: '12.5px', fontWeight: '600', color: '#e2e8f0', lineHeight: '1.4' }, text: onboarding.payoutAndRules.payoutMethods })),
+          ),
+          h('div', { style: { marginTop: '4px' } },
+            h('strong', { style: { fontSize: '12.5px', color: '#f87171', display: 'block', marginBottom: '4px' }, text: `⚠️ ממה חובה להיזהר ב-${onboarding.name}:` }),
+            h('ul', { style: { margin: '0', paddingInlineStart: '18px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', lineHeight: '1.48', color: '#e2e8f0' } },
+              ...(onboarding.payoutAndRules.watchOut || []).map((w) => h('li', { text: w })),
+            ),
+          ),
+        )
+      : null,
+
+    // Universal No-BS Prop-Firm Playbook (Applies to ALL firms)
+    h('div', {
+      style: {
+        marginTop: '14px',
+        padding: '12px',
+        borderRadius: '10px',
+        background: 'rgba(15, 23, 42, 0.84)',
+        border: '1px solid rgba(148, 163, 184, 0.25)',
+      },
+    },
+      h('div', { style: { marginBottom: '10px' } },
+        h('strong', { style: { fontSize: '14px', color: '#f8fafc' }, text: '🎯 6 חוקי ברזל לעבודה עם נוסטרו — בלי בלבולי שכל' }),
+        h('div', { class: 'tiny muted', text: 'מה שמפיל 90% מהסוחרים גם כשהאסטרטגיה רווחית — לקרוא לפני שמחברים חשבון אמיתי או מבקשים משיכה.' }),
+      ),
+      h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+        ...NOSTRO_NO_BS_RULES.map((rule) => h('div', {
+          style: {
+            padding: '10px 12px',
+            borderRadius: '8px',
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.07)',
+          },
+        },
+          h('div', { style: { fontWeight: '700', fontSize: '12.8px', color: '#f8fafc', marginBottom: '4px' }, text: `${rule.icon} ${rule.title}` }),
+          h('div', { style: { fontSize: '12px', lineHeight: '1.5', color: '#cbd5e1' }, text: rule.text }),
+        )),
       ),
     ),
 

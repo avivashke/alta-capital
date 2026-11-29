@@ -15,6 +15,18 @@ export const PROP_FIRM_ONBOARDING = [
     bridgeSignupUrl: 'https://app.metaapi.cloud/',
     recommendedAccount: 'FTMO Challenge · Swing Account · MetaTrader 5 (MT5)',
     challengeCost: '~$540 לתיק $100,000 (מוחזר במשיכה הראשונה)',
+    payoutAndRules: {
+      firstPayout: '14 יום קלנדריים מהעסקה הראשונה בחשבון ה-Funded (אין מינימום רווח, גם $100+ ניתן למשוך)',
+      recurringPayout: 'כל 14 יום (או לפי בקשה — On-Demand לאחר 14 יום)',
+      profitSplit: '80% לך (עולה ל-90% ב-Scaling Plan) + החזר מלא של דמי המבחן במשיכה הראשונה',
+      payoutMethods: 'העברה בנקאית / Skrill / קריפטו (USDC/USDT)',
+      serverReset: '00:00 CE(S)T (שעון פראג — 01:00 שעון ישראל)',
+      watchOut: [
+        'חובה לבחור חשבון Swing — בחשבון רגיל אסור להחזיק פוזיציות בסופ״ש ואסור לפתוח/לסגור עסקאות ±2 דקות מחדשות אדומות (CPI/NFP/FOMC).',
+        'הפסד יומי (5%) מחושב כולל עסקאות פתוחות (Floating Equity) ועמלות/Swap — שים מגן ב-4.0%.',
+        'שלב 1 + שלב 2 דורשים מינימום 4 ימי מסחר בכל שלב (גם אם הגעת ליעד ביום אחד, חייבים לפתוח עסקאות קטנות בעוד 3 ימים).',
+      ],
+    },
     registrationSteps: [
       'היכנס לאתר הרשמי של FTMO ופתח חשבון חינמי (ניתן להתחיל גם ב-Free Trial של 14 יום לבדיקת החיבור לפני שמשלמים!).',
       'בבחירת סוג החשבון בחר **FTMO Swing** ופלטפורמת **MetaTrader 5 (MT5)** — חשבון Swing מאפשר החזקת עסקאות בלילה, בסופ״ש ובזמן חדשות ללא פסילה.',
@@ -31,6 +43,18 @@ export const PROP_FIRM_ONBOARDING = [
     bridgeSignupUrl: 'https://app.metaapi.cloud/',
     recommendedAccount: 'The5ers High Stakes 2-Step · MetaTrader 5 (MT5)',
     challengeCost: '~$495 לתיק $100,000 (או $39 לתיק $5,000 להתחלה)',
+    payoutAndRules: {
+      firstPayout: '14 יום קלנדריים מקבלת חשבון ה-Funded',
+      recurringPayout: 'כל 14 יום',
+      profitSplit: '80% לך (עולה עד 100% ב-Scaling) + החזר דמי מבחן במשיכה הראשונה',
+      payoutMethods: 'Riseworks (Rise) / העברה בנקאית / קריפטו',
+      serverReset: '00:00 GMT+2/+3 (זמן שרת MT5 — זהה לשעון ישראל)',
+      watchOut: [
+        'ב-High Stakes חובה להשלים לפחות 3 ימים רווחיים של +0.5% ומעלה בכל שלב מבחן.',
+        'חובה לשים Stop-Loss על כל עסקה! פתיחת עסקאות בלי SL או סיכון מעל 2% בעסקה נחשבים להפרת ניהול סיכונים.',
+        'אסור להשתמש בבוטים ציבוריים שנמכרים לאלפי סוחרים — רק אסטרטגיה אישית שלך (כמו הבוטים של Alta Capital).',
+      ],
+    },
     registrationSteps: [
       'הירשם לתוכנית **High Stakes 2-Step** באתר הרשמי של The5ers (ניתן להתחיל בתיק $5,000 ב-$39 כדי לאמת את הזרימה החיה בעלות נמוכה).',
       'קבל את פרטי ה-MetaTrader 5 (Login, Password, Server) מאזור הלקוחות של The5ers.',
@@ -46,6 +70,18 @@ export const PROP_FIRM_ONBOARDING = [
     bridgeSignupUrl: 'https://app.metaapi.cloud/',
     recommendedAccount: 'Stellar 2-Step Challenge · MetaTrader 5 (MT5)',
     challengeCost: '~$549 לתיק $100,000 (תמיכה מלאה ב-EA ובוטים)',
+    payoutAndRules: {
+      firstPayout: '21 יום מהעסקה הראשונה ב-Funded (משיכה שנייה ואילך כל 14 יום)',
+      recurringPayout: 'כל 14 יום (התחייבות תשלום תוך 24 שעות)',
+      profitSplit: '80% לך (עד 95% ב-Add-on) + 15% בונוס רווח משלב המבחן לאחר משיכה ראשונה',
+      payoutMethods: 'Riseworks (Rise) / קריפטו (USDC/USDT) / העברה בנקאית',
+      serverReset: '00:00 GMT+2/+3 (זמן שרת MT5)',
+      watchOut: [
+        'מינימום 5 ימי מסחר בכל שלב — אל תנסה לסיים מבחן ביום-יומיים.',
+        'שים לב לחוק העקביות (Consistency) ולחדשות אדומות בשלב ה-Funded (ללא פתיחה/סגירה ±5 דקות מחדשות High-Impact).',
+        'תמיכה מלאה ב-EA אישי, אבל HFT / ארביטראז׳ / העתקת עסקאות מאנשים אחרים פוסלים משיכה מיידית.',
+      ],
+    },
     registrationSteps: [
       'פתח חשבון באתר FundedNext ובחר **Stellar 2-Step** עם פלטפורמת **MetaTrader 5 (MT5)**.',
       'קבל את פרטי הגישה ל-MT5 וחבר אותם דרך MetaApi.cloud.',
@@ -59,7 +95,19 @@ export const PROP_FIRM_ONBOARDING = [
     signupUrl: 'https://www.topstep.com/trading-combine/',
     bridgeSignupUrl: 'https://traderspost.io/',
     recommendedAccount: 'Trading Combine ($50K / $100K) · Tradovate / TopstepX',
-    challengeCost: '$49–$99/חודש במנוי (ללא תשלום גדול מראש)',
+    challengeCost: '$49–$99/חודש במנוי (ללא תשלום גדול מראש) + דמי הפעלה $149 במעבר ל-XFA',
+    payoutAndRules: {
+      firstPayout: 'אחרי 5 ימי מסחר רווחיים של $200+ בכל יום (לא חייבים להיות רצופים)',
+      recurringPayout: 'כל 5 ימי מסחר רווחיים של $200+ — ניתן למשוך עד 50% מהיתרה (מקס׳ $5,000 למשיכה)',
+      profitSplit: '100% על $10,000 הרווח הראשונים, ואח״כ 90% לך',
+      payoutMethods: 'Wise / ACH / העברה בנקאית בינלאומית',
+      serverReset: '17:00 CT (01:00 שעון ישראל) — סגירת פוזיציות חובה ב-15:10 CT (23:10 ישראל)!',
+      watchOut: [
+        'מלכודת המשיכה (קריטי!): במשיכה הראשונה קו ה-Trailing Drawdown מתאפס ל-$0. אם תמשוך יותר מדי, לא תישאר לך כרית להפסד אחד! השאר לפחות $2,000–$3,000 בחשבון.',
+        'חובה Auto-Flatten לפני 15:10 CT (23:10 שעון ישראל) — החזקת חוזה עתידי דקה אחרי שורפת את החשבון אוטומטית.',
+        'חוק עקביות 50% במבחן: יום אחד לא יכול להיות יותר מ-50% מיעד הרווח (בתיק $100K מקס׳ ~$3,000 רווח ביום).',
+      ],
+    },
     registrationSteps: [
       'פתח חשבון **Topstep Trading Combine** ובחר בפלטפורמת **Tradovate** או **TopstepX (ProjectX)**.',
       'פתח חשבון בגשר האוטומציה **TradersPost** (או **PickMyTrade**) וחבר אותו לחשבון ה-Tradovate/TopstepX שלך בקליק.',
@@ -74,12 +122,58 @@ export const PROP_FIRM_ONBOARDING = [
     signupUrl: 'https://apextraderfunding.com/',
     bridgeSignupUrl: 'https://traderspost.io/',
     recommendedAccount: 'Apex 1-Step Evaluation · Tradovate (50K / 100K)',
-    challengeCost: 'מבצעים קבועים ~$35–$50 לתיק $50K/$100K',
+    challengeCost: 'מבצעים קבועים ~$35–$50/חודש לתיק $50K/$100K + דמי הפעלה PA במעבר',
+    payoutAndRules: {
+      firstPayout: 'אחרי 8 ימי מסחר (מתוכם לפחות 5 ימים עם רווח $50+) + מעבר רף ה-Safety Net',
+      recurringPayout: 'כל 8 ימי מסחר (עד $2,000–$2,500 למשיכה ב-3 המשיכות הראשונות, ללא תקרה מ-6 ואילך)',
+      profitSplit: '100% על $25,000 הראשונים, ואח״כ 90% לך',
+      payoutMethods: 'Plane / Wise / העברה בנקאית בינלאומית',
+      serverReset: '18:00 ET (01:00 שעון ישראל) — חובה לסגור הכל עד 15:59 ET (22:59 ישראל)!',
+      watchOut: [
+        'Intraday Trailing Drawdown (המוקש הכי גדול ב-Apex!): הקו נגרר למעלה גם על רווח פתוח שלא מומש! אם עלית +$1,500 באמצע עסקה ונסגרת ב-0, הפסדת $1,500 מה-Drawdown.',
+        'חוק עקביות 30% בשלב PA (ממומן): אף יום בודד לא יכול להוות מעל 30% מהרווח הכולל בעת בקשת משיכה — שים Daily Profit Cap.',
+        'חובה Safety Net: במשיכות הראשונות חייבים להשאיר כרית מעל רף ה-Trailing ($2,600 בתיק $50K, $3,100 בתיק $100K).',
+      ],
+    },
     registrationSteps: [
       'הירשם באתר Apex Trader Funding ובחר **Tradovate Account** (מתחבר חלק לאוטומציית Webhooks).',
       'חבר את חשבון ה-Tradovate לגשר **TradersPost** או **PickMyTrade** והעתק את כתובת ה-**Webhook URL**.',
       'הדבק את ה-Webhook כאן למטה, שייך את הבוט `Nostro Pro · SPY` (ממופה ל-`MES`), וודא הגדרת Auto-Flatten לפני 15:55 ET וכלל עקביות 30%.',
     ],
+  },
+];
+
+// Concise, no-BS operational rules every Nostro trader MUST know before risking real challenge fees or requesting payouts
+export const NOSTRO_NO_BS_RULES = [
+  {
+    icon: '💰',
+    title: 'ימי משיכה ומלכודת הבאפר (אל תמשוך 100%!)',
+    text: 'משיכה ראשונה נפתחת לרוב אחרי 14–21 יום (CFD) או 5–8 ימים רווחיים (חוזים). בחברות עם Trailing DD משיכת כל הרווח מאפסת את קו השריפה ל-$0 — תמיד השאר כרית של 3%–5% בחשבון כדי שיום הפסד אחד לא ישרוף אותך.',
+  },
+  {
+    icon: '⏰',
+    title: 'הפסד יומי = Equity פתוח + שעון שרת (לא שעון ישראל)',
+    text: 'גם עסקה פתוחה שירדה לרגע שורפת את החשבון (Floating Equity), כולל עמלות ו-Swap. איפוס היום קורה לפי שרת החברה (לרוב 01:00 שעון ישראל). שים מגן יומי קשיח 1% מתחת למגבלת החברה (למשל 4% במקום 5%).',
+  },
+  {
+    icon: '📰',
+    title: 'חדשות אדומות, סופ״ש ומעבר יום (Rollover 00:00 ישראל)',
+    text: 'ב-00:00 שעון ישראל (17:00 NY) הספרדים מתרחבים פי 5–10 ויכולים להעיף סטופים. בחשבון שאינו Swing אסור לפתוח/לסגור עסקאות ±2–5 דקות מחדשות CPI/NFP/FOMC או להחזיק בסופ״ש. בחוזים עתידיים חובה Auto-Flatten לפני נעילה.',
+  },
+  {
+    icon: '⚖️',
+    title: 'חוק עקביות (Consistency) — בלי "יום מכה"',
+    text: 'בחלק מהחברות (Apex 30%, FundedNext 45%, Topstep 50%) יום אחד עם רווח ענק עוצר לך את המשיכה עד שתייצר עוד רווח בימים אחרים. עבוד בסיכון קבוע של 0.4%–0.65% לעסקה ואל תגדיל מינוף אחרי הפסד.',
+  },
+  {
+    icon: '🚫',
+    title: 'מה פוסל משיכה מיידית (קווים אדומים)',
+    text: 'שימוש באותו בוט/סיגנל של זרים (Copy Trading חיצוני), HFT / ארביטראז׳ טיקים / Martingale / Grid, פתיחת עסקאות בלי Stop-Loss, או עסקאות של שניות בודדות (Tick Scalping). תמיד SL קשיח על השרת.',
+  },
+  {
+    icon: '🪪',
+    title: 'KYC, כתובת IP ומשיכת כסף בפועל',
+    text: 'לפני קבלת חשבון Funded תתבקש לשלוח תעודה מזהה + הוכחת כתובת. פתח חשבון רק על שמך, אל תיתן לאף אחד להתחבר מ-IP אחר ואל תסחור עם VPN ציבורי. משיכות עוברות לרוב דרך Rise / Wise / בנק — שמור קבלות לצורכי מס.',
   },
 ];
 
