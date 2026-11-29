@@ -808,6 +808,7 @@ function renderGannForecastSvg(candles, analysis, cfg = DEFAULT_GANNZILLA_CONFIG
     const endGlobal = candles.length - 1 + futureBars;
     const fxEnd = xAtGlobal(endGlobal);
 
+    const fanLabelYs = [];
     for (const ray of fan.rays) {
       const fyEnd = yAt(ray.projectedFuture);
       gFan.appendChild(svgEl('line', {
@@ -818,13 +819,32 @@ function renderGannForecastSvg(candles, analysis, cfg = DEFAULT_GANNZILLA_CONFIG
         'stroke-dasharray': ray.id === '1x1' ? '0' : '4,3',
       }));
       const fyNow = yAt(ray.projectedNow);
-      if (fyNow >= padT + 10 && fyNow <= padT + chartH - 8) {
+      if (fyNow >= padT + 10 && fyNow <= padT + chartH - 8) fanLabelYs.push({ ray, y: fyNow });
+    }
+
+    // Fan labels are right-aligned inside the plot area (never over the Sq9 price column on
+    // the right) and stacked apart vertically so converging rays stay readable.
+    if (fanLabelYs.length) {
+      const minGap = 11;
+      const ordered = fanLabelYs.slice().sort((a, b) => a.y - b.y);
+      const ys = ordered.reduce((acc, entry) => {
+        const prev = acc.length ? acc[acc.length - 1] : null;
+        acc.push(prev ? Math.max(entry.y - 3, prev + minGap) : Math.max(padT + 10, entry.y - 3));
+        return acc;
+      }, []);
+      const overflow = (ys[ys.length - 1] || 0) - (padT + chartH - 8);
+      if (overflow > 0) ys.forEach((y, i) => { ys[i] = y - overflow; });
+      const topOverflow = (padT + 10) - (ys[0] || 0);
+      if (topOverflow > 0) ys.forEach((y, i) => { ys[i] = y + topOverflow; });
+      ordered.forEach(({ ray }, i) => {
         gFan.appendChild(svgEl('text', {
-          x: padL + chartW - 32, y: fyNow - 3,
+          x: padL + chartW - 8, y: ys[i],
+          'text-anchor': 'end',
           fill: ray.color, 'font-size': ray.id === '1x1' ? '10' : '8.5',
           'font-weight': ray.id === '1x1' ? '800' : '600',
+          'paint-order': 'stroke', stroke: 'rgba(7, 12, 20, 0.85)', 'stroke-width': '2.5',
         }, ray.id));
-      }
+      });
     }
     // Fan Origin Marker
     gFan.appendChild(svgEl('circle', {

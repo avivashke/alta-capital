@@ -169,7 +169,8 @@ export function renderGannFanOnSvg(tvEngine, overlaySvg, gannFan, candles, { vis
   gFan.id = 'tv-gann-fan-layer';
   gFan.setAttribute('data-overlay-type', 'gann_fan');
 
-  // Render rays
+  // Render rays (labels are collected first, then de-collided below)
+  const fanLabels = [];
   for (const ray of gannFan.rays) {
     const fyEnd = series.priceToCoordinate(ray.projectedFuture);
     if (fyEnd == null) continue;
@@ -192,15 +193,47 @@ export function renderGannFanOnSvg(tvEngine, overlaySvg, gannFan, candles, { vis
     });
     gFan.appendChild(line);
 
-    // Angle label tag at end of ray
-    if (fyEnd >= 10 && fyEnd <= svgHeight - 10) {
+    if (fyEnd >= 10 && fyEnd <= svgHeight - 10) fanLabels.push({ ray, y: fyEnd, fyEnd });
+  }
+
+  // Angle labels at the end of each ray.
+  // The overlay SVG spans the whole chart container, including the right price scale, so
+  // labels must be right-aligned inside the plot area (ts.width()) or they print on top of
+  // the price column. They are also stacked apart vertically so 9 converging rays stay legible.
+  if (fanLabels.length) {
+    const plotWidth = typeof ts.width === 'function' ? ts.width() : null;
+    const plotRight = plotWidth && plotWidth > 60 ? Math.min(plotWidth, svgWidth) : svgWidth - 76;
+    const minGap = 13;
+    const labelY = fanLabels
+      .slice()
+      .sort((a, b) => a.y - b.y)
+      .reduce((acc, entry) => {
+        const prev = acc.length ? acc[acc.length - 1] : null;
+        const y = prev ? Math.max(entry.y - 3, prev + minGap) : Math.max(12, entry.y - 3);
+        acc.push(y);
+        return acc;
+      }, []);
+    const sorted = fanLabels.slice().sort((a, b) => a.y - b.y);
+
+    // Keep the whole stack inside the chart vertically
+    const maxY = svgHeight - 10;
+    const overflow = (labelY[labelY.length - 1] || 0) - maxY;
+    if (overflow > 0) labelY.forEach((y, i) => { labelY[i] = y - overflow; });
+    const topOverflow = 12 - (labelY[0] || 12);
+    if (topOverflow > 0) labelY.forEach((y, i) => { labelY[i] = y + topOverflow; });
+
+    sorted.forEach(({ ray, fyEnd }, i) => {
       const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      lbl.setAttribute('x', String(Math.min(fxEnd - 6, svgWidth - 55)));
-      lbl.setAttribute('y', String(fyEnd - 3));
+      lbl.setAttribute('x', String(Math.max(60, plotRight - 8)));
+      lbl.setAttribute('y', String(labelY[i]));
+      lbl.setAttribute('text-anchor', 'end');
       lbl.setAttribute('fill', ray.color);
       lbl.setAttribute('font-size', ray.id === '1x1' ? '11' : '9.5');
       lbl.setAttribute('font-weight', ray.id === '1x1' ? '800' : '600');
       lbl.setAttribute('font-family', 'monospace');
+      lbl.setAttribute('paint-order', 'stroke');
+      lbl.setAttribute('stroke', 'rgba(9, 15, 26, 0.85)');
+      lbl.setAttribute('stroke-width', '2.5');
       lbl.textContent = `${ray.id} (${ray.degLabel || ''})`;
       lbl.style.cursor = 'pointer';
       lbl.style.pointerEvents = 'auto';
@@ -209,7 +242,7 @@ export function renderGannFanOnSvg(tvEngine, overlaySvg, gannFan, candles, { vis
         if (onSelect) onSelect({ type: 'gann_fan', ray, ax, ay, fxEnd, fyEnd, anchorPrice: gannFan.anchorPrice });
       });
       gFan.appendChild(lbl);
-    }
+    });
   }
 
   // Anchor Pivot Marker
