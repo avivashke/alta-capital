@@ -13,6 +13,8 @@ import { atr } from './indicators.js';
 import { STRATEGIES, defaultsFor } from './strategies.js';
 import { scheduleDatabasePush } from './db.js';
 import { createPaperPortfolio } from './paper_portfolio.js';
+import { runStrictNostroPayoutProof } from './nostro_proof.js';
+import { ensurePropBridgeState, dispatchPropBridgeOrder } from './prop_bridge.js';
 
 export const PROP_FIRM_PROFILES = [
   {
@@ -614,6 +616,20 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
       : `תאימות אמת מלאה (${dataProvider} · ${candles.length} נרות · ${verifiedFillsCount}/${fullVerifiedLedger.length} פקודות מאומתות בתוך נרות השוק)`,
   };
 
+  const primaryFirmId = readyFirms[0]?.firmId || firmEvaluations.find((fe) => fe.supported)?.firmId || 'ftmo';
+  const primaryFirmProfile = PROP_FIRM_PROFILES.find((f) => f.id === primaryFirmId) || PROP_FIRM_PROFILES[0];
+  const strictProof = isSynthetic
+    ? { ok: false, verdict: 'NOT_PROVEN_HIGH_RISK', verdictLabel: '❌ נחסם: נתוני הדגמה', trialsTotal: 0 }
+    : runStrictNostroPayoutProof({
+        candles,
+        strategyId: botTemplate.strategyId,
+        params,
+        cfg,
+        firmProfile: primaryFirmProfile,
+        accountSize: rules.accountSize,
+        numWindows: 24,
+      });
+
   return {
     ...botTemplate,
     riskPerTrade: chosenRisk,
@@ -629,6 +645,7 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     firmEvaluations,
     readyFirms,
     realityParity,
+    strictProof,
     tradeProofSample,
     ...evalRes,
     testedAt: Date.now(),
@@ -1435,6 +1452,26 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
           acct.equity = +(acct.balance + acct.openTrade.unrealizedUsd).toFixed(2);
           tradesMoved++;
           pushAcctEvent(acct, 'info', `פתיחת ${dir > 0 ? 'LONG' : 'SHORT'} על ${acct.symbol} @ ${entryPrice.toFixed(2)} (כולל ספרד/החלקה · סיכון $${riskUsd.toFixed(0)})`);
+
+          // Nested Prop-Firm Bridge Auto-Forwarder (sends live closed-bar order to connected FTMO Free Trial / MT5 / Webhook)
+          try {
+            const pb = ensurePropBridgeState(store.state);
+            const hasCreds = pb.provider === 'metaapi'
+              ? !!(pb.metaApiToken && pb.metaApiAccountId)
+              : !!pb.webhookUrl;
+            if (pb.autoForwardSignals && hasCreds && pb.assignedBotId === acct.botId) {
+              const fwd = await dispatchPropBridgeOrder({
+                bot: { id: acct.botId, symbol: acct.symbol, tf: acct.tf, name: acct.botName },
+                side: dir > 0 ? 'BUY' : 'SELL',
+                entryPrice,
+                stopLoss: acct.openTrade.stop,
+                takeProfit: acct.openTrade.target,
+                forceDryRun: !pb.armed,
+                state: store.state,
+              });
+              pushAcctEvent(acct, fwd.ok ? 'ok' : 'warn', `🔌 שודר לגשר (${pb.armed ? 'LIVE' : 'Dry-Run'}): ${fwd.message || fwd.error || 'נשלח'}`);
+            }
+          } catch { /* never interrupt trading room tick if bridge is unreachable */ }
         }
       }
 
@@ -1630,3 +1667,83 @@ export function buildNostroExcelXml(nostroState) {
  <Worksheet ss:Name="יומן עסקאות הוכחה"><Table>${sheet3Rows}</Table></Worksheet>
 </Workbook>`;
 }
+
+/**
+ * Launches a strict 14-day Free Trial Demo Challenge (mirroring FTMO Free Trial: 5% target,
+ * 5% daily floating equity limit, 10% static total DD, 4 minimum active trading days, 14 calendar days)
+ * right inside the Live Nostro Trading Room on real market data — zero external payment required.
+ */
+export function enrollFreeTrialDemoAccount(state = store.state, bot, firmId = 'ftmo') {
+  if (!bot) return null;
+  const room = ensureNostroTradingRoom(state);
+  const trialId = `trial_${bot.id}_${firmId}`;
+  const existing = room.accounts.find((a) => a.id === trialId && a.phase !== 'blown');
+  if (existing) return existing;
+
+  const firm = PROP_FIRM_PROFILES.find((f) => f.id === firmId) || PROP_FIRM_PROFILES[0];
+  const accountSize = 100000;
+  const now = Date.now();
+  const today = new Date(now).toISOString().slice(0, 10);
+
+  const acct = {
+    id: trialId,
+    botId: bot.id,
+    botName: `🧪 Free Trial 14d · ${bot.name}`,
+    strategyId: bot.strategyId,
+    params: JSON.parse(JSON.stringify(bot.params || defaultsFor(bot.strategyId))),
+    symbol: bot.symbol,
+    tf: bot.tf,
+    riskPerTrade: Math.min(0.0055, Number(bot.riskPerTrade) || 0.0055),
+    firmId: firm.id,
+    firmName: `${firm.name} Free Trial (14 ימים)`,
+    program: 'FTMO 14-Day Free Trial (Strict Live Demo)',
+    isFreeTrial: true,
+    trialExpiresAt: now + 14 * 86400000,
+    rules: {
+      accountSize,
+      phase1TargetPct: 5, // FTMO 14-day Free Trial official target is 5%
+      phase2TargetPct: 0,
+      maxDailyLossPct: firm.maxDailyLossPct || 5,
+      maxTotalDdPct: firm.maxTotalDdPct || 10,
+      minTradingDays: firm.minTradingDays || 4,
+      trailingDd: !!firm.trailingDd,
+      payoutCycleDays: 14,
+      profitSplitPct: firm.profitSplitPct || 80,
+      spreadBps: firm.spreadBps || 6,
+      stopSlippageBps: firm.stopSlippageBps || 4,
+      commissionBps: firm.commissionBps || 3.5,
+      overnightSwapBps: firm.overnightSwapBps || 1.5,
+    },
+    phase: 'phase1',
+    initialBalance: accountSize,
+    balance: accountSize,
+    equity: accountSize,
+    highWaterMark: accountSize,
+    dayKey: today,
+    dayStartEquity: accountSize,
+    dailyLockedKey: null,
+    startedAt: now,
+    phaseStartedAt: now,
+    fundedAt: null,
+    breached: false,
+    breachedAt: null,
+    breachReason: null,
+    tradingDays: [],
+    phaseTradingDays: [],
+    openTrade: null,
+    trades: [],
+    equityHistory: [{ t: now, v: accountSize }],
+    events: [{ t: now, kind: 'ok', text: `🧪 נפתח מבחן Free Trial קשיח ל-14 יום ($100K · יעד +5% · הפסד יומי 5% · DD 10%) על נתוני אמת` }],
+    lastBarTime: 0,
+    lastPrice: bot.lastPrice || null,
+    dataProvider: bot.dataProvider || 'Live',
+    totalFees: 0,
+  };
+
+  room.accounts = room.accounts.filter((a) => a.id !== trialId);
+  room.accounts.unshift(acct);
+  store.save(true);
+  scheduleDatabasePush(1000);
+  return acct;
+}
+

@@ -19,6 +19,7 @@ import {
   PROP_FIRM_ONBOARDING,
   NOSTRO_NO_BS_RULES,
   ensurePropBridgeState,
+  activateFtmoFreeTrialPreset,
   testPropBridgeConnection,
   dispatchPropBridgeOrder,
   emergencyFlattenPropAccount,
@@ -37,6 +38,7 @@ import {
   buildNostroExcelXml,
   ensureNostroTradingRoom,
   enrollBotInNostroRoom,
+  enrollFreeTrialDemoAccount,
   autoEnrollPassedNostroBots,
   computeNostroAccountHealth,
   tickNostroTradingRoom,
@@ -1071,6 +1073,7 @@ export function renderNostro(root, ui) {
   mount(root, renderNostroRealityAndConnectSection(bots, rules));
 
   // DIRECT LIVE PROP-FIRM INTEGRATION BRIDGE + REGISTRATION GUIDE
+  mount(root, renderStrictPayoutProofSection(bots, ui));
   mount(root, renderLivePropFirmBridgeHub(bots, rules, ui));
 
   // LIVE NOSTRO PROP-FIRM PAPER TRADING ROOM (prominent above exam fleet!)
@@ -1574,6 +1577,112 @@ function renderNostroRealityAndConnectSection(bots, rules) {
   );
 }
 
+function renderStrictPayoutProofSection(bots, ui) {
+  const withProof = (bots || []).filter((b) => b.strictProof && b.strictProof.ok)
+    .sort((a, b) => (b.strictProof.payoutSuccessRatePct || 0) - (a.strictProof.payoutSuccessRatePct || 0));
+
+  const provenCount = withProof.filter((b) => b.strictProof.verdict === 'PROVEN_EV_POSITIVE').length;
+  const marginalCount = withProof.filter((b) => b.strictProof.verdict === 'MARGINAL_NEEDS_TRIAL').length;
+
+  return h('div', {
+    class: 'card',
+    style: {
+      marginTop: '16px',
+      borderColor: provenCount > 0 ? 'rgba(52, 211, 153, 0.55)' : marginalCount > 0 ? 'rgba(245, 158, 11, 0.5)' : 'rgba(248, 113, 113, 0.45)',
+      background: 'linear-gradient(180deg, rgba(12, 20, 36, 0.97), rgba(8, 13, 24, 0.97))',
+    },
+  },
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+      h('div', {},
+        h('h2', { text: '🔬 הוכחת משיכה אמיתית וקשיחה (Rolling Challenges + איפוס שלבים + OOS + תוחלת EV)' }),
+        h('div', { class: 'card-sub', text: 'בדיקה אכזרית ללא אשליות: מדמה פתיחת 24 מבחנים חדשים בתאריכי התחלה שונים בהיסטוריה, עם איפוס הון מלא בין שלב 1→שלב 2→Funded, בדיקת DD תוך-נר (Low/High), המתנת משיכה של 14 יום, Out-of-Sample על 30% האחרונים, ותוחלת רווח נקי אחרי עלות מבחנים שנשרפו.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        tag(`🏆 מוכחים (EV+): ${provenCount}`, provenCount > 0 ? 'live' : 'dry'),
+        tag(`⚠️ גבוליים (דרוש Trial): ${marginalCount}`, marginalCount > 0 ? 'opt' : 'dry'),
+      ),
+    ),
+
+    !withProof.length
+      ? notice('הרץ "⚡ הפעל מחדש על נתוני אמת" כדי לחשב את הוכחת המשיכה הקשיחה (24 חלונות מתגלגלים + OOS + EV) לכל הבוטים.', 'blue')
+      : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+          ...withProof.slice(0, 6).map((bot) => {
+            const sp = bot.strictProof;
+            const isProven = sp.verdict === 'PROVEN_EV_POSITIVE';
+            const isMarginal = sp.verdict === 'MARGINAL_NEEDS_TRIAL';
+            const borderCol = isProven ? 'rgba(52, 211, 153, 0.45)' : isMarginal ? 'rgba(245, 158, 11, 0.42)' : 'rgba(248, 113, 113, 0.35)';
+
+            return h('div', {
+              style: {
+                padding: '12px',
+                borderRadius: '10px',
+                background: 'rgba(15, 23, 42, 0.78)',
+                border: `1px solid ${borderCol}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              },
+            },
+              h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+                h('div', {},
+                  h('strong', { style: { fontSize: '14px', color: '#f8fafc' }, text: `${bot.name} (${bot.symbol} · ${bot.tf})` }),
+                  h('div', { class: 'tiny muted', text: `נבחן לפי חוקי ${sp.firmName} · ${sp.trialsTotal} מבחנים מתגלגלים מתאריכי התחלה שונים · עלות מבחן: $${sp.challengeCostUsd}` }),
+                ),
+                tag(sp.verdictLabel, isProven ? 'live' : isMarginal ? 'opt' : 'red'),
+              ),
+
+              h('div', { class: 'grid cols-4', style: { gap: '6px' } },
+                h('div', { class: 'metric' },
+                  h('span', { text: 'הסתברות הגעה למשיכה' }),
+                  h('b', { class: 'mono ' + (sp.payoutSuccessRatePct >= 45 ? 'green' : sp.payoutSuccessRatePct >= 20 ? 'gold' : 'red'), text: `${sp.payoutSuccessRatePct}% (${sp.payoutCount}/${sp.trialsTotal})` }),
+                ),
+                h('div', { class: 'metric' },
+                  h('span', { text: 'אחוז שריפה (Blown)' }),
+                  h('b', { class: 'mono ' + (sp.blownRatePct <= 25 ? 'green' : sp.blownRatePct <= 50 ? 'gold' : 'red'), text: `${sp.blownRatePct}% (${sp.blownCount}/${sp.trialsTotal})` }),
+                ),
+                h('div', { class: 'metric' },
+                  h('span', { text: 'תוחלת נקייה למבחן (EV)' }),
+                  h('b', { class: 'mono ' + (sp.expectedValuePerAttemptUsd > 0 ? 'green' : 'red'), text: `${sp.expectedValuePerAttemptUsd >= 0 ? '+' : ''}${money(sp.expectedValuePerAttemptUsd)}` }),
+                ),
+                h('div', { class: 'metric' },
+                  h('span', { text: 'Out-of-Sample (30% אחרון)' }),
+                  h('b', { class: 'mono ' + (sp.oosReturnPct > 0 && sp.oosOutcome !== 'blown' ? 'green' : 'red'), text: `${pct(sp.oosReturnPct)} · DD ${sp.oosMaxDdPct}%` }),
+                ),
+              ),
+
+              h('div', {
+                style: {
+                  fontSize: '12.2px',
+                  lineHeight: '1.5',
+                  color: '#cbd5e1',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  background: 'rgba(255,255,255,0.03)',
+                },
+                text: sp.conclusion,
+              }),
+
+              h('div', { class: 'row wrap', style: { gap: '6px' } },
+                h('button', {
+                  class: 'btn btn-sm btn-primary',
+                  onclick: async () => {
+                    const acct = enrollFreeTrialDemoAccount(store.state, bot, sp.firmId || 'ftmo');
+                    activateFtmoFreeTrialPreset(store.state, bot.id);
+                    toast(`🧪 נפתח מבחן Free Trial קשיח ל-14 יום עבור ${bot.name} על נתוני אמת!`, 'ok');
+                    try { await tickNostroTradingRoom({ force: true }); } catch {}
+                    ui.rerender();
+                  },
+                }, '🧪 פתח מבחן Free Trial קשיח (14 יום על נתוני אמת)'),
+                sp.medianDaysToPayout
+                  ? tag(`⏱ חציון ימים למשיכה: ${sp.medianDaysToPayout} ימים · משיכה ממוצעת: ${money(sp.avgFirstPayoutUsd)}`, 'dry')
+                  : null,
+              ),
+            );
+          }),
+        ),
+  );
+}
+
 function renderLivePropFirmBridgeHub(bots, rules, ui) {
   const pb = ensurePropBridgeState(store.state);
   const onboarding = PROP_FIRM_ONBOARDING.find((x) => x.id === pb.firmId) || PROP_FIRM_ONBOARDING[0];
@@ -1593,12 +1702,65 @@ function renderLivePropFirmBridgeHub(bots, rules, ui) {
   },
     h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
       h('div', {},
-        h('h2', { text: '🔌 תשתית חיבור ישיר לחשבון נוסטרו אמיתי + מדריך הרשמה (Direct Live Prop Bridge)' }),
-        h('div', { class: 'card-sub', text: 'חבר את Alta Capital ישירות לחשבון הנוסטרו האמיתי שלך דרך MetaApi (MT5: FTMO / The5ers / FundedNext) או Webhook (Topstep / Apex) עם מגני סיכון קשיחים ומצב Dry-Run בטוח.' }),
+        h('h2', { text: '🔌 תשתית חיבור ישיר לחשבון נוסטרו אמיתי + Free Trial חינמי (Direct Live Prop Bridge)' }),
+        h('div', { class: 'card-sub', text: 'חבר את Alta Capital ישירות לחשבון FTMO Free Trial חינמי (14 יום דמו אמיתי של החברה) או לחשבון נוסטרו אמיתי דרך MetaApi (MT5) / Webhook (Topstep / Apex) עם שידור אותות אוטומטי מהחדר החי ומגני סיכון קשיחים.' }),
       ),
       h('div', { class: 'row wrap', style: { gap: '6px' } },
         tag(isConnected ? `● מחובר (${pb.accountInfo.broker})` : '○ ממתין לחיבור', isConnected ? 'live' : 'dry'),
-        tag(pb.armed ? '🔴 LIVE ARMED (מסחר חי פעיל)' : '🛡️ מצב Dry-Run בטוח (ללא שליחה חיה)', pb.armed ? 'paused' : 'live'),
+        tag(pb.armed ? '🔴 LIVE ARMED (שידור פקודות פעיל)' : '🛡️ מצב Dry-Run בטוח (ללא שליחה חיה)', pb.armed ? 'paused' : 'live'),
+      ),
+    ),
+
+    // Nested Free Trial Demo Quick-Launch Banner (100% Free Real Broker Demo + Built-in Strict 14-Day Trial)
+    h('div', {
+      style: {
+        marginBottom: '12px',
+        padding: '10px 12px',
+        borderRadius: '10px',
+        background: 'rgba(16, 185, 129, 0.08)',
+        border: '1px solid rgba(16, 185, 129, 0.35)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px',
+      },
+    },
+      h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+        h('div', {},
+          h('strong', { style: { fontSize: '13.5px', color: '#34d399' }, text: '🧪 מסלול הוכחה חינמי לפני שמשלמים דמי מבחן — FTMO Free Trial (14 יום · $0)' }),
+          h('div', { class: 'tiny muted', text: 'FTMO נותנת חשבון MT5 דמו אמיתי ל-14 יום בחינם (עם ספרדים, Swap ו-Account MetriX רשמיים). חבר אותו כאן דרך MetaApi או הפעל מבחן 14 יום קשיח מובנה בתוך המערכת.' }),
+        ),
+        tag(pb.autoForwardSignals ? '📡 שידור אוטומטי פעיל' : '📡 שידור אוטומטי כבוי', pb.autoForwardSignals ? 'live' : 'dry'),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        h('a', { class: 'btn btn-sm btn-primary', href: 'https://trader.ftmo.com/free-trial', target: '_blank', rel: 'noopener' }, '↗ פתח FTMO Free Trial חינמי (14 יום)'),
+        h('button', {
+          class: 'btn btn-sm',
+          onclick: () => {
+            activateFtmoFreeTrialPreset(store.state, assignedBot?.id || '');
+            toast('🧪 הופעל מצב FTMO Free Trial חינמי (MT5 · 0.55% סיכון · 4% מגן יומי · שידור אוטומטי)', 'ok');
+            ui.rerender();
+          },
+        }, '⚙️ כוון גשר ל-FTMO Free Trial'),
+        h('button', {
+          class: `btn btn-sm ${pb.autoForwardSignals ? 'btn-primary' : ''}`,
+          onclick: () => {
+            pb.autoForwardSignals = !pb.autoForwardSignals;
+            store.save(true);
+            toast(pb.autoForwardSignals ? '📡 שידור אותות אוטומטי מהחדר החי לגשר הופעל' : '📡 שידור אותות אוטומטי כובה', 'ok');
+            ui.rerender();
+          },
+        }, pb.autoForwardSignals ? '● שידור אותות אוטומטי פעיל' : '○ הפעל שידור אותות אוטומטי'),
+        assignedBot
+          ? h('button', {
+              class: 'btn btn-sm',
+              onclick: async () => {
+                enrollFreeTrialDemoAccount(store.state, assignedBot, pb.firmId || 'ftmo');
+                toast(`🚀 נפתח מבחן Free Trial קשיח ל-14 יום עבור ${assignedBot.name} בחדר המסחר החי!`, 'ok');
+                try { await tickNostroTradingRoom({ force: true }); } catch {}
+                ui.rerender();
+              },
+            }, `🚀 פתח Free Trial מובנה (14 יום · ${assignedBot.symbol})`)
+          : null,
       ),
     ),
 

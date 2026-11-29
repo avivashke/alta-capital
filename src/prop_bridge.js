@@ -188,8 +188,10 @@ export function ensurePropBridgeState(state = store.state) {
       webhookUrl: '',
       webhookSecret: '',
       assignedBotId: '',
-      armed: false, // STRICT SAFETY DEFAULT: Dry-Run until explicitly armed!
-      maxRiskPerTradePct: 0.65,
+      trialMode: true,            // Nested FTMO 14-day Free Trial Demo preset
+      autoForwardSignals: true,   // Forward closed-bar signals from Nostro Room to bridge
+      armed: false,               // STRICT SAFETY DEFAULT: Dry-Run until explicitly armed!
+      maxRiskPerTradePct: 0.55,
       hardDailyLossPct: 4.0,
       lastConnectedAt: null,
       lastError: null,
@@ -197,8 +199,25 @@ export function ensurePropBridgeState(state = store.state) {
       orderLog: [],
     };
   }
+  if (typeof state.propBridge.trialMode !== 'boolean') state.propBridge.trialMode = true;
+  if (typeof state.propBridge.autoForwardSignals !== 'boolean') state.propBridge.autoForwardSignals = true;
   if (!Array.isArray(state.propBridge.orderLog)) state.propBridge.orderLog = [];
   return state.propBridge;
+}
+
+export function activateFtmoFreeTrialPreset(state = store.state, botId = '') {
+  const pb = ensurePropBridgeState(state);
+  pb.firmId = 'ftmo';
+  pb.provider = 'metaapi';
+  pb.metaApiRegion = pb.metaApiRegion || 'london';
+  pb.trialMode = true;
+  pb.autoForwardSignals = true;
+  pb.maxRiskPerTradePct = 0.55;
+  pb.hardDailyLossPct = 4.0;
+  if (botId) pb.assignedBotId = botId;
+  store.save(true);
+  scheduleDatabasePush(1000);
+  return pb;
 }
 
 async function callPropBridgeApi(body) {

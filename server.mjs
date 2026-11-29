@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { handlePropBridgeRequest } from './cloudflare/prop-bridge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 process.chdir(ROOT);
@@ -679,6 +680,25 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify(out));
     } catch (err) {
       res.writeHead(502, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/prop-bridge') {
+    try {
+      const rawBody = await readBody(req);
+      const webReq = new Request(`http://localhost:${PORT}/api/prop-bridge`, {
+        method: req.method || 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: req.method === 'POST' ? rawBody : undefined,
+      });
+      const resp = await handlePropBridgeRequest(webReq);
+      const txt = await resp.text();
+      res.writeHead(resp.status || 200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(txt);
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     }
     return;
