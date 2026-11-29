@@ -157,7 +157,11 @@ async function fetchMacroSnapshot() {
 
 async function fetchYahooChart(symbol, tf = '1d', limit = 500) {
   const spec = TF_MAP[tf] || TF_MAP['1d'];
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${spec.interval}&range=${spec.range}`;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const timeParam = (tf === '1d' || tf === '1w')
+    ? `period1=0&period2=${nowSec}`
+    : `range=${spec.range}`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${spec.interval}&${timeParam}`;
   const res = await fetch(url, {
     headers: {
       'User-Agent': 'Mozilla/5.0 (compatible; AltaCapital/2.0)',

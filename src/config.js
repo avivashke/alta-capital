@@ -9,11 +9,11 @@ export const BARS_PER_YEAR = { '5m': 105120, '15m': 35040, '1h': 8760, '4h': 219
 // and GitHub Actions keep the light window so pages never freeze and edge CPU/time limits are respected.
 const IS_LOCAL_BASE_SERVER = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
 export const BACKTEST_HISTORY = IS_LOCAL_BASE_SERVER
-  ? { '5m': 8000, '15m': 9000, '1h': 12000, '1d': 6000, '1w': 2500 }
-  : { '5m': 2500, '15m': 3500, '1h': 5000, '1d': 5000, '1w': 2500 };
+  ? { '5m': 8000, '15m': 9000, '1h': 12000, '1d': 12000, '1w': 3000 }
+  : { '5m': 2500, '15m': 3500, '1h': 5000, '1d': 12000, '1w': 3000 };
 
-// Multi-decade history depth for W.D. Gann cycles, Master Time Cycles & proven historical angles (up to 30–50 years on 1d/1w)
-export const GANN_DEEP_HISTORY = { '5m': 2000, '15m': 3000, '1h': 4500, '1d': 7500, '1w': 3000 };
+// Multi-decade history depth for W.D. Gann cycles, Master Time Cycles & proven historical angles (up to 45+ years on 1d/1w)
+export const GANN_DEEP_HISTORY = { '5m': 2500, '15m': 3500, '1h': 5000, '1d': 12000, '1w': 3000 };
 
 // Symbols each desk's winning strategy is cross-tested on, so the team can see
 // which stock (or coin) the strategy actually works best on.

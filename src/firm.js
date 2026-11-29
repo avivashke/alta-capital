@@ -512,6 +512,41 @@ export async function runDeskCycle(desk, opts = {}) {
       });
     }
 
+    // Multi-Decade Dry-Run Strategy Proof: verify the strategy across all available years/decades
+    // of true daily market history (up to 12,000 daily bars = 25-45+ years on stocks/indices, 9+ years on crypto)
+    const decadeDue = opts.focus || !desk.decadeProof || Date.now() - (desk.decadeProof.at || 0) > 60 * 60_000;
+    if (decadeDue && winner?.params) {
+      try {
+        const dailyCandles = desk.tf === '1d'
+          ? candles
+          : await getCandles(desk.symbol, '1d', { limit: LIMITS['1d'] || 12000, force: false });
+        if (dailyCandles?.length >= 200 && !dailyCandles.__synthetic) {
+          const dCfg = { ...cfg, barsPerYear: BARS_PER_YEAR['1d'] || 252 };
+          const dBt = runBacktest(dailyCandles, candStrategyId, winner.params, dCfg);
+          const dm = dBt.metrics || {};
+          const fromIso = new Date(dailyCandles[0].t).toISOString().slice(0, 10);
+          const toIso = new Date(dailyCandles[dailyCandles.length - 1].t).toISOString().slice(0, 10);
+          const years = +((dailyCandles[dailyCandles.length - 1].t - dailyCandles[0].t) / (365.25 * 86400 * 1000)).toFixed(1);
+          desk.decadeProof = {
+            at: Date.now(),
+            symbol: desk.symbol,
+            tf: '1d',
+            provider: dailyCandles.__provider || 'Live',
+            bars: dailyCandles.length,
+            fromDate: fromIso,
+            toDate: toIso,
+            years,
+            returnPct: +(dm.returnPct || 0).toFixed(2),
+            profitFactor: +(dm.profitFactor || 0).toFixed(2),
+            maxDrawdownPct: +(dm.maxDrawdownPct || 0).toFixed(2),
+            trades: dm.trades || 0,
+            winRatePct: +((dm.winRate || 0) * 100).toFixed(1),
+            passed: (dm.returnPct || 0) > 0 && (dm.profitFactor || 0) >= 1.05 && (dm.trades || 0) >= 10,
+          };
+        }
+      } catch { /* non-blocking multi-decade proof */ }
+    }
+
     // Cross-market depth: run the winning strategy + parameters over a whole
     // universe, so the team sees which stock (or coin) it actually works best on.
     const scanDue = opts.focus || !desk.universeScan || Date.now() - (desk.universeScan.at || 0) > 20 * 60_000;

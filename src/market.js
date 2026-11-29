@@ -184,11 +184,15 @@ async function fromYahoo(symbol, tf, limit, endTime = null) {
     throw lastErr || new Error('yahoo: empty');
   }
   const intervalMap = { '5m': '5m', '15m': '15m', '1h': '60m', '1d': '1d', '1w': '1wk' };
-  // Yahoo hard limits: 5m/15m ~60d, 60m ~730d, 1d/1wk can span a decade or more.
-  const rangeMap = { '5m': '60d', '15m': '60d', '1h': '2y', '1d': 'max', '1w': 'max' };
+  // Yahoo hard limits: 5m/15m ~60d, 60m ~730d. For 1d/1wk, range=max silently downsamples to monthly,
+  // whereas explicit period1=0&period2=now returns TRUE daily/weekly bars across 20-45+ years!
+  const rangeMap = { '5m': '60d', '15m': '60d', '1h': '2y' };
+  const nowSec = Math.floor(Date.now() / 1000);
   const periodParam = endTime
-    ? `&period2=${Math.floor(endTime / 1000)}&period1=${Math.floor(endTime / 1000) - 86400 * 365 * 2}`
-    : `&range=${rangeMap[tf] || '2y'}`;
+    ? `&period2=${Math.floor(endTime / 1000)}&period1=${Math.max(0, Math.floor(endTime / 1000) - 86400 * 365 * 10)}`
+    : (tf === '1d' || tf === '1w')
+      ? `&period1=0&period2=${nowSec}`
+      : `&range=${rangeMap[tf] || '2y'}`;
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${intervalMap[tf] || '1d'}${periodParam}`;
   const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
   if (!res.ok) throw new Error('yahoo HTTP ' + res.status);
