@@ -11,6 +11,7 @@ import { dbState, pushStateToDatabase, checkBaseServerHealth } from './db.js';
 import { discoverLocalAiModels, syncLocalModelsToPool } from './local_ai.js';
 import { mountPageChat } from './page_chat.js';
 import { registerPwaServiceWorker, initPwaInstallButton, initMobileShell } from './pwa.js';
+import { applyModuleSubnav } from './module_subnav.js';
 import { h, timeAgo, num, toast } from './ui.js';
 
 import { renderOverview } from './views/overview.js';
@@ -258,6 +259,7 @@ function render({ force = false, resetScroll = false } = {}) {
     frag.appendChild(errorBox(err));
   }
   view.replaceChildren(frag);
+  try { applyModuleSubnav(view, ui.route); } catch (err) { console.warn('[subnav]', err); }
   lastRenderAt = Date.now();
 
   if (prevSnap) {

@@ -2487,3 +2487,107 @@ html, body {
 
 
 
+
+/* ============================================================================
+   UNIVERSAL INTERNAL MODULE SUB-NAVIGATION (Sticky Tab Bar · Desktop & Mobile)
+   ============================================================================ */
+.alta-subnav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 14px 0 16px;
+  border-radius: 12px;
+  background: rgba(11, 17, 30, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.alta-subnav-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.alta-subnav-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.alta-subnav-tab:hover {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #f8fafc;
+}
+
+.alta-subnav-tab.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(16, 185, 129, 0.2));
+  border-color: rgba(56, 189, 248, 0.7);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25), 0 4px 12px rgba(14, 165, 233, 0.22);
+}
+
+.alta-subnav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.alta-subnav-tab.active .alta-subnav-count {
+  background: rgba(56, 189, 248, 0.35);
+  color: #ffffff;
+}
+
+.alta-sec-hidden {
+  display: none !important;
+}
+
+.alta-sec-enter {
+  animation: altaSecFadeIn 0.2s ease-out;
+}
+
+@keyframes altaSecFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+  .alta-subnav-bar {
+    padding: 8px 10px;
+    gap: 6px;
+    margin: 10px 0 12px;
+    border-radius: 10px;
+  }
+
+  .alta-subnav-tab {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+}

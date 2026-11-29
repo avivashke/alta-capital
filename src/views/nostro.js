@@ -1670,7 +1670,7 @@ function renderStrictPayoutProofSection(bots, ui) {
                 toast(`🚀 הושקו כל ${launched.length} רגלי הנבחרת במבחן Free Trial חי! גולל לחדר המסחר החי...`, 'ok');
                 try { await tickNostroTradingRoom({ force: true }); } catch {}
                 ui.rerender();
-                setTimeout(() => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                setTimeout(() => (window.altaSwitchToElement?.('nostro-trading-room') || document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' })), 80);
               },
             }, `🚀 הפעל את כל 4 רגלי הנבחרת ב-Free Trial חי (${(activeTier.riskPerLeg * 100).toFixed(2)}% לרגל)`),
             (() => {
@@ -1679,7 +1679,7 @@ function renderStrictPayoutProofSection(bots, ui) {
                 ? h('button', {
                     class: 'btn btn-sm',
                     style: { borderColor: 'rgba(52, 211, 153, 0.55)', color: '#34d399' },
-                    onclick: () => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                    onclick: () => (window.altaSwitchToElement?.('nostro-trading-room') || document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' })),
                   }, `👇 צפה בתוצאות ${activeTrials} מבחני Free Trial פעילים בחדר המסחר`)
                 : null;
             })(),
@@ -1755,7 +1755,7 @@ function renderStrictPayoutProofSection(bots, ui) {
                     toast(`🧪 נפתח מבחן Free Trial קשיח ל-14 יום עבור ${bot.name} על נתוני אמת!`, 'ok');
                     try { await tickNostroTradingRoom({ force: true }); } catch {}
                     ui.rerender();
-                    setTimeout(() => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                    setTimeout(() => (window.altaSwitchToElement?.('nostro-trading-room') || document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' })), 80);
                   },
                 }, '🧪 פתח מבחן Free Trial קשיח (14 יום על נתוני אמת)'),
                 sp.medianDaysToPayout
@@ -1843,7 +1843,7 @@ function renderLivePropFirmBridgeHub(bots, rules, ui) {
                 toast(`🚀 נפתח מבחן Free Trial קשיח ל-14 יום עבור ${assignedBot.name} בחדר המסחר החי!`, 'ok');
                 try { await tickNostroTradingRoom({ force: true }); } catch {}
                 ui.rerender();
-                setTimeout(() => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                setTimeout(() => (window.altaSwitchToElement?.('nostro-trading-room') || document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' })), 80);
               },
             }, `🚀 פתח Free Trial מובנה (14 יום · ${assignedBot.symbol})`)
           : null,
