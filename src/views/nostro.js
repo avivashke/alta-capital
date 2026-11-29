@@ -39,6 +39,7 @@ import {
   ensureNostroTradingRoom,
   enrollBotInNostroRoom,
   enrollFreeTrialDemoAccount,
+  launchAlphaSquadFreeTrial,
   autoEnrollPassedNostroBots,
   computeNostroAccountHealth,
   tickNostroTradingRoom,
@@ -54,6 +55,7 @@ let tickingRoom = false;
 let showInfographic = false;
 let showDetailedReport = true;
 let autoTimer = null;
+let squadSpeedTier = 'fast';
 
 function gaugeBar(label, rightText, pctVal, color) {
   const clamped = Math.max(0, Math.min(100, Number(pctVal) || 0));
@@ -1583,6 +1585,8 @@ function renderStrictPayoutProofSection(bots, ui) {
 
   const provenCount = withProof.filter((b) => b.strictProof.verdict === 'PROVEN_EV_POSITIVE').length;
   const marginalCount = withProof.filter((b) => b.strictProof.verdict === 'MARGINAL_NEEDS_TRIAL').length;
+  const squad = store.state.nostro?.squadProof;
+  const activeTier = squad?.profiles?.[squadSpeedTier] || squad?.profiles?.fast || squad?.profiles?.balanced || null;
 
   return h('div', {
     class: 'card',
@@ -1602,6 +1606,71 @@ function renderStrictPayoutProofSection(bots, ui) {
         tag(`⚠️ גבוליים (דרוש Trial): ${marginalCount}`, marginalCount > 0 ? 'opt' : 'dry'),
       ),
     ),
+
+    // FASTEST PATH TO PAYOUT: 4-Bot Multi-Asset Alpha Squad on ONE Prop Account
+    squad?.ok && activeTier
+      ? h('div', {
+          style: {
+            marginBottom: '14px',
+            padding: '12px',
+            borderRadius: '10px',
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(56, 189, 248, 0.08))',
+            border: '1px solid rgba(52, 211, 153, 0.5)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          },
+        },
+          h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+            h('div', {},
+              h('strong', { style: { fontSize: '14.5px', color: '#34d399' }, text: '⚡ הדרך המהירה ביותר למשיכה — נבחרת 4 בוטים משולבת (Multi-Asset Alpha Squad) על חשבון נוסטרו אחד' }),
+              h('div', { class: 'tiny muted', text: `מריץ במקביל 4 אסטרטגיות OOS מאומתות על נכסים שונים (${(squad.legs || []).map((l) => `${l.symbol} ${l.tf}`).join(' + ')}) · פי 2–3 יותר עסקאות בלי להעלות סיכון לעסקה בודדת (${squad.overlapDays} ימי חפיפה אמיתיים · ${activeTier.totalTrades} עסקאות).` }),
+            ),
+            tag(`סיכון לרגל: ${(activeTier.riskPerLeg * 100).toFixed(2)}%`, 'live'),
+          ),
+
+          // Speed Tier Selector
+          h('div', { class: 'row wrap', style: { gap: '6px' } },
+            ...Object.values(squad.profiles || {}).map((prof) => h('button', {
+              class: `btn btn-sm ${prof.id === activeTier.id ? 'btn-primary' : 'btn-ghost'}`,
+              onclick: () => { squadSpeedTier = prof.id; ui.rerender(); },
+            }, prof.label)),
+          ),
+
+          // Firm-by-Firm Payout Speed & EV Cards (The5ers / FTMO / 1-Step)
+          h('div', { class: 'grid cols-3', style: { gap: '8px' } },
+            ...(activeTier.byFirm || []).map((fr) => h('div', {
+              style: {
+                padding: '10px',
+                borderRadius: '8px',
+                background: 'rgba(15, 23, 42, 0.86)',
+                border: '1px solid rgba(52, 211, 153, 0.3)',
+              },
+            },
+              h('div', { class: 'row between wrap', style: { gap: '4px', marginBottom: '6px' } },
+                h('strong', { style: { fontSize: '13px', color: '#f8fafc' }, text: fr.firmName }),
+                tag(fr.medianDaysToPayout ? `⏱ ${fr.medianDaysToPayout} יום למשיכה` : '—', fr.medianDaysToPayout && fr.medianDaysToPayout <= 95 ? 'live' : 'opt'),
+              ),
+              h('div', { class: 'tiny', style: { display: 'flex', flexDirection: 'column', gap: '3px', color: '#cbd5e1' } },
+                h('div', { text: `הסתברות משיכה: ${fr.payoutSuccessRatePct}% (${fr.payoutCount}/${fr.trialsTotal}) · שריפה: ${fr.blownRatePct}%` }),
+                h('div', { style: { color: '#4ade80', fontWeight: '700' }, text: `תוחלת נקייה למבחן (EV): +${money(fr.expectedValuePerAttemptUsd)} · משיכה ממוצעת: ${money(fr.avgFirstPayoutUsd)}` }),
+              ),
+            )),
+          ),
+
+          h('div', { class: 'row wrap', style: { gap: '6px' } },
+            h('button', {
+              class: 'btn btn-sm btn-primary',
+              onclick: async () => {
+                const launched = launchAlphaSquadFreeTrial(store.state, activeTier.riskPerLeg, 'ftmo');
+                toast(`🚀 הושקו כל ${launched.length} רגלי הנבחרת במבחן Free Trial חי (סיכון ${(activeTier.riskPerLeg * 100).toFixed(2)}% לרגל)!`, 'ok');
+                try { await tickNostroTradingRoom({ force: true }); } catch {}
+                ui.rerender();
+              },
+            }, `🚀 הפעל את כל 4 רגלי הנבחרת ב-Free Trial חי (${(activeTier.riskPerLeg * 100).toFixed(2)}% לרגל)`),
+          ),
+        )
+      : null,
 
     !withProof.length
       ? notice('הרץ "⚡ הפעל מחדש על נתוני אמת" כדי לחשב את הוכחת המשיכה הקשיחה (24 חלונות מתגלגלים + OOS + EV) לכל הבוטים.', 'blue')

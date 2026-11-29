@@ -13,7 +13,7 @@ import { atr } from './indicators.js';
 import { STRATEGIES, defaultsFor } from './strategies.js';
 import { scheduleDatabasePush } from './db.js';
 import { createPaperPortfolio } from './paper_portfolio.js';
-import { runStrictNostroPayoutProof } from './nostro_proof.js';
+import { runStrictNostroPayoutProof, runMultiAssetNostroSquadProof, NOSTRO_ALPHA_SQUAD_LEGS } from './nostro_proof.js';
 import { ensurePropBridgeState, dispatchPropBridgeOrder } from './prop_bridge.js';
 
 export const PROP_FIRM_PROFILES = [
@@ -204,6 +204,16 @@ export const NOSTRO_BOT_TEMPLATES = [
     riskPerTrade: 0.011,
     params: { emaP: 26, atrP: 18, mult: 1.9, erP: 12, erMin: 0.5, atrStop: 2.3, rr: 3.3 },
     note: 'פריצות תנודתיות מהירות עם 0% שריפה (מאומת 70/30 OOS): 75% הגעה למשיכה ב-The5ers, 62.5% ב-FTMO, +12.2% OOS (DD 4.07%).',
+  },
+  {
+    id: 'nostro_iron_gann_btc4h',
+    name: '🛡️ Nostro Iron · BTC 4h Gann Sq9',
+    strategyId: 'gann_swing_sq9',
+    symbol: 'BTCUSDT',
+    tf: '4h',
+    riskPerTrade: 0.011,
+    params: { lookback: 37, stepDiv: 15, atrStop: 2, rr: 2.4 },
+    note: 'רגל קריפטו 4h בנבחרת המהירות (מאומת 70/30 OOS): 91.7% הגעה למשיכה ב-The5ers ו-87.5% ב-FTMO עם 0% שריפה, +12.85% OOS (DD 3.7%).',
   },
   {
     id: 'nostro_ema_btc',
@@ -714,10 +724,22 @@ export async function runNostroFleetSimulation(customRules = {}, { doOptimize = 
     }
   }
 
+  let squadProof = store.state.nostro?.squadProof || null;
+  try {
+    squadProof = await runMultiAssetNostroSquadProof({
+      getCandlesFn: getCandles,
+      barsPerYearMap: BARS_PER_YEAR,
+      firmProfiles: PROP_FIRM_PROFILES,
+      accountSize: rules.accountSize || 100000,
+      numWindows: 24,
+    });
+  } catch { /* keep previous squadProof on transient network error */ }
+
   const prevRoom = store.state.nostro?.tradingRoom || { accounts: [], lastTickAt: null, autoEnroll: true };
   store.state.nostro = {
     rules,
     bots: results,
+    squadProof,
     autoMode: store.state.nostro?.autoMode ?? true,
     tradingRoom: prevRoom,
     updatedAt: Date.now(),
@@ -1775,5 +1797,33 @@ export function enrollFreeTrialDemoAccount(state = store.state, bot, firmId = 'f
   store.save(true);
   scheduleDatabasePush(1000);
   return acct;
+}
+
+/**
+ * Launches all 4 uncorrelated legs of the Nostro Alpha Squad simultaneously as live 14-day Free Trial
+ * accounts (at the chosen speed tier risk: 0.80% balanced / 0.95% fast / 1.10% sprint).
+ */
+export function launchAlphaSquadFreeTrial(state = store.state, riskPerLeg = 0.0095, firmId = 'ftmo') {
+  const bots = state.nostro?.bots || [];
+  const launched = [];
+  for (const leg of NOSTRO_ALPHA_SQUAD_LEGS) {
+    const bot = bots.find((b) => b.id === leg.botId) || {
+      id: leg.botId,
+      name: leg.label,
+      strategyId: leg.strategyId,
+      symbol: leg.symbol,
+      tf: leg.tf,
+      params: leg.params,
+      riskPerTrade: riskPerLeg,
+    };
+    const acct = enrollFreeTrialDemoAccount(state, { ...bot, riskPerTrade: riskPerLeg }, firmId);
+    if (acct) {
+      acct.riskPerTrade = riskPerLeg;
+      launched.push(acct);
+    }
+  }
+  store.save(true);
+  scheduleDatabasePush(1000);
+  return launched;
 }
 

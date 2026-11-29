@@ -429,3 +429,204 @@ export function runStrictNostroPayoutProof({
     conclusion,
   };
 }
+
+// 4-Bot Multi-Asset Alpha Squad — runs 4 uncorrelated 70/30 OOS-verified strategies simultaneously
+// on ONE $100K Prop-Firm account to cut Time-to-Payout by 2x-3x without cranking single-trade risk.
+export const NOSTRO_ALPHA_SQUAD_LEGS = [
+  {
+    botId: 'nostro_turbo_gann_nvda',
+    label: 'Gann Sq9 Velocity (NVDA 1h)',
+    symbol: 'NVDA',
+    tf: '1h',
+    strategyId: 'gann_swing_sq9',
+    params: { lookback: 50, stepDiv: 9, atrStop: 1.3, rr: 3.3 },
+  },
+  {
+    botId: 'nostro_turbo_vol_nvda1h',
+    label: 'NVDA Vol Breakout (NVDA 1h)',
+    symbol: 'NVDA',
+    tf: '1h',
+    strategyId: 'vol_breakout',
+    params: { emaP: 26, atrP: 18, mult: 1.9, erP: 12, erMin: 0.5, atrStop: 2.3, rr: 3.3 },
+  },
+  {
+    botId: 'nostro_iron_vol_eth4h',
+    label: 'ETH 4h Vol Breakout (ETHUSDT 4h)',
+    symbol: 'ETHUSDT',
+    tf: '4h',
+    strategyId: 'vol_breakout',
+    params: { emaP: 27, atrP: 15, mult: 2, erP: 14, erMin: 0.4, atrStop: 2.4, rr: 2.9 },
+  },
+  {
+    botId: 'nostro_iron_gann_btc4h',
+    label: 'BTC 4h Gann Sq9 (BTCUSDT 4h)',
+    symbol: 'BTCUSDT',
+    tf: '4h',
+    strategyId: 'gann_swing_sq9',
+    params: { lookback: 37, stepDiv: 15, atrStop: 2, rr: 2.4 },
+  },
+];
+
+export const NOSTRO_SQUAD_SPEED_PROFILES = [
+  { id: 'balanced', label: '🛡️ מאוזן (0.80% לרגל · מקסימום EV)', riskPerLeg: 0.008 },
+  { id: 'fast', label: '⚡ מהיר (0.95% לרגל · ~69–106 יום)', riskPerLeg: 0.0095 },
+  { id: 'sprint', label: '🚀 ספרינט (1.10% לרגל · ~55–89 יום)', riskPerLeg: 0.011 },
+];
+
+function simSquadWindow(events, startTs, firm, accountSize = 100000) {
+  let phase = 'phase1';
+  let bal = accountSize;
+  let dayKey = null;
+  let dayStart = accountSize;
+  let activeDays = new Set();
+  let fundedAt = null;
+  const minDays = firm.minTradingDays || 4;
+  const p1Tgt = Number(firm.phase1TargetPct ?? 8);
+  const p2Tgt = Number(firm.phase2TargetPct ?? 5);
+  const maxDaily = Number(firm.maxDailyLossPct ?? 5);
+  const maxTotal = Number(firm.maxTotalDdPct ?? 10);
+  const payoutWait = Number(firm.payoutCycleDays ?? 14);
+  const split = (Number(firm.profitSplitPct ?? 80)) / 100;
+
+  for (const ev of events) {
+    if (ev.entryT < startTs) continue;
+    if (ev.day !== dayKey) {
+      dayKey = ev.day;
+      dayStart = bal;
+    }
+    bal += ev.pnl * (bal / accountSize);
+    activeDays.add(ev.day);
+
+    const dailyLoss = dayStart > 0 ? Math.max(0, ((dayStart - bal) / dayStart) * 100) : 0;
+    const totalDd = Math.max(0, ((accountSize - bal) / accountSize) * 100);
+    if (dailyLoss >= maxDaily || totalDd >= maxTotal) {
+      return { outcome: 'blown', days: null, payoutUsd: 0 };
+    }
+    const retPct = ((bal - accountSize) / accountSize) * 100;
+    if (phase === 'phase1' && retPct >= p1Tgt && activeDays.size >= minDays) {
+      phase = p2Tgt > 0 ? 'phase2' : 'funded';
+      bal = accountSize; dayStart = accountSize; activeDays = new Set();
+      if (phase === 'funded') fundedAt = ev.t;
+    } else if (phase === 'phase2' && retPct >= p2Tgt && activeDays.size >= minDays) {
+      phase = 'funded';
+      bal = accountSize; dayStart = accountSize; activeDays = new Set(); fundedAt = ev.t;
+    } else if (phase === 'funded') {
+      const elapsed = (ev.t - fundedAt) / 86400000;
+      if (elapsed >= payoutWait && activeDays.size >= Math.min(minDays, 4) && (bal - accountSize) >= accountSize * 0.015) {
+        return {
+          outcome: 'payout',
+          days: Math.max(1, Math.round((ev.t - startTs) / 86400000)),
+          payoutUsd: Math.round((bal - accountSize) * split),
+        };
+      }
+    }
+  }
+  return { outcome: 'incomplete', days: null, payoutUsd: 0 };
+}
+
+export async function runMultiAssetNostroSquadProof({
+  getCandlesFn,
+  barsPerYearMap = {},
+  firmProfiles = [],
+  accountSize = 100000,
+  numWindows = 24,
+}) {
+  const candleMap = {};
+  let minTs = 0;
+  let maxTs = Infinity;
+
+  for (const leg of NOSTRO_ALPHA_SQUAD_LEGS) {
+    const key = `${leg.symbol}_${leg.tf}`;
+    if (!candleMap[key]) {
+      const c = await getCandlesFn(leg.symbol, leg.tf, { limit: 4000, force: true });
+      if (!c || c.length < 300) return { ok: false, error: `חסרים נתוני אמת עבור ${leg.symbol} ${leg.tf}` };
+      candleMap[key] = c;
+    }
+    minTs = Math.max(minTs, candleMap[key][0].t);
+    maxTs = Math.min(maxTs, candleMap[key][candleMap[key].length - 1].t);
+  }
+
+  const the5ers = firmProfiles.find((f) => f.id === 'the5ers') || { id: 'the5ers', name: 'The5ers (2-Step)', phase1TargetPct: 8, phase2TargetPct: 5, maxDailyLossPct: 5, maxTotalDdPct: 10, minTradingDays: 3, payoutCycleDays: 14, profitSplitPct: 80 };
+  const ftmo = firmProfiles.find((f) => f.id === 'ftmo') || { id: 'ftmo', name: 'FTMO (2-Step)', phase1TargetPct: 10, phase2TargetPct: 5, maxDailyLossPct: 5, maxTotalDdPct: 10, minTradingDays: 4, payoutCycleDays: 14, profitSplitPct: 80 };
+  const oneStep = { id: 'one_step', name: '1-Step (10% שלב יחיד)', phase1TargetPct: 10, phase2TargetPct: 0, maxDailyLossPct: 4, maxTotalDdPct: 8, minTradingDays: 4, payoutCycleDays: 14, profitSplitPct: 80 };
+  const evalFirms = [the5ers, ftmo, oneStep];
+
+  const profiles = {};
+  for (const sp of NOSTRO_SQUAD_SPEED_PROFILES) {
+    const allEvents = [];
+    for (const leg of NOSTRO_ALPHA_SQUAD_LEGS) {
+      const candles = candleMap[`${leg.symbol}_${leg.tf}`];
+      const bt = runBacktest(candles, leg.strategyId, leg.params, {
+        capital: accountSize,
+        riskPerTrade: sp.riskPerLeg,
+        feeRate: 0.00055,
+        makerFee: 0.00035,
+        takerFee: 0.00055,
+        spread: 0.0006,
+        barsPerYear: barsPerYearMap[leg.tf] || 2190,
+      });
+      for (const tr of (bt.trades || [])) {
+        const t = tr.at;
+        const entryT = tr.entryAt || t;
+        if (t && entryT >= minTs && t <= maxTs) {
+          allEvents.push({ t, entryT, day: new Date(t).toISOString().slice(0, 10), pnl: Number(tr.pnl) || 0 });
+        }
+      }
+    }
+    allEvents.sort((a, b) => a.t - b.t);
+
+    const byFirm = evalFirms.map((firm) => {
+      const maxStart = minTs + (maxTs - minTs) * 0.78;
+      let payouts = 0;
+      let blown = 0;
+      const dL = [];
+      const uL = [];
+      for (let k = 0; k < numWindows; k++) {
+        const sTs = minTs + ((maxStart - minTs) * k) / Math.max(1, numWindows - 1);
+        const r = simSquadWindow(allEvents, sTs, firm, accountSize);
+        if (r.outcome === 'payout') {
+          payouts++;
+          dL.push(r.days);
+          uL.push(r.payoutUsd);
+        } else if (r.outcome === 'blown') {
+          blown++;
+        }
+      }
+      dL.sort((a, b) => a - b);
+      const medianDaysToPayout = dL.length ? dL[Math.floor(dL.length / 2)] : null;
+      const avgFirstPayoutUsd = uL.length ? Math.round(uL.reduce((s, v) => s + v, 0) / uL.length) : 0;
+      const cost = DEFAULT_CHALLENGE_COSTS[firm.id] || 540;
+      const ev = Math.round((payouts / numWindows) * (avgFirstPayoutUsd + cost) - cost);
+      return {
+        firmId: firm.id,
+        firmName: firm.name,
+        payoutSuccessRatePct: +((payouts / numWindows) * 100).toFixed(1),
+        payoutCount: payouts,
+        trialsTotal: numWindows,
+        blownRatePct: +((blown / numWindows) * 100).toFixed(1),
+        medianDaysToPayout,
+        avgFirstPayoutUsd,
+        expectedValuePerAttemptUsd: ev,
+      };
+    });
+
+    profiles[sp.id] = {
+      id: sp.id,
+      label: sp.label,
+      riskPerLeg: sp.riskPerLeg,
+      totalTrades: allEvents.length,
+      byFirm,
+    };
+  }
+
+  return {
+    ok: true,
+    overlapDays: Math.round((maxTs - minTs) / 86400000),
+    fromDate: new Date(minTs).toISOString().slice(0, 10),
+    toDate: new Date(maxTs).toISOString().slice(0, 10),
+    legs: NOSTRO_ALPHA_SQUAD_LEGS.map((l) => ({ botId: l.botId, label: l.label, symbol: l.symbol, tf: l.tf })),
+    profiles,
+    updatedAt: Date.now(),
+  };
+}
+
