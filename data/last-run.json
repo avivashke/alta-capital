@@ -1,70 +1,70 @@
 {
- "at": "2026-11-29T02:56:48.952Z",
+ "at": "2026-11-29T11:47:20.200Z",
  "summary": [
+  {
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "1h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 6.24,
+   "robustness": 42
+  },
+  {
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.4",
+   "oos": 29.31,
+   "robustness": 76
+  },
   {
    "desk": "yt_bot_poc_point_of_control_structure_pullba",
    "timeframe": "1h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 4.02,
+   "oos": 5.39,
+   "robustness": 41
+  },
+  {
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "1h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 3.22,
    "robustness": 39
   },
   {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "1h",
+   "desk": "desk_5m",
+   "timeframe": "5m",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": 2.1,
-   "robustness": 37
-  },
-  {
-   "desk": "desk_1w",
-   "timeframe": "1w",
-   "ok": true,
-   "published": false,
-   "version": "v1.13",
-   "oos": 20.39,
-   "robustness": 79
-  },
-  {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "1h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 5.05,
-   "robustness": 40
-  },
-  {
-   "desk": "desk_spy",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.5",
-   "oos": 21.22,
-   "robustness": 87
+   "version": "v1.3",
+   "oos": 0.77,
+   "robustness": 39
   }
  ],
  "stats": {
-  "cycles": 238,
-  "backtests": 54628,
+  "cycles": 243,
+  "backtests": 55724,
   "deployments": 72,
-  "scans": 324,
+  "scans": 332,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 28901,
+  "durationMs": 51547,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
   "strategyId": "gann_swing_sq9",
-  "rationale": "זהו שולחן חלש עם חוסן נמוך, PF מתחת ל־1, DD גבוה ו־OOS חיובי אך צנוע; כדאי לבדוק משפחת גאן פשוטה יותר, בלי להניח יתרון פונדמנטלי או טכני שלא נמסר.",
+  "rationale": "חוסן נמוך, PF חלש ו-DD גבוה; ה-OOS חיובי אך ה-IS שלילי, ולכן ננסה משפחת גאן פשוטה יותר עם סטופ רחב.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,

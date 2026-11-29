@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: תוך־יומי · 5 דקות · BTCUSDT · 5m
 # Version: v1.3 · Strategy family: rsi_reversion
-# Backtest: return 1.64% · PF 1.75 · DD 2.03% · trades 6
-# OOS: 0.77% · Sharpe 5.11
+# Backtest: return 0.12% · PF 1.02 · DD 2.3% · trades 16
+# OOS: 0.77% · Sharpe 0.34
 # Params: {"period":14,"oversold":18,"overbought":84,"atrStop":1.9,"rr":1.6}
 # Target platform: Freqtrade
-# Generated: 2026-11-29T02:56:48.620Z
+# Generated: 2026-11-29T11:47:20.187Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
