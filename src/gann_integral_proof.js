@@ -242,7 +242,20 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
           const tHit = hitsTimeCycle(days, SHORT_MED_CYCLES, 3);
           const pHit = hitsSq9(anc.price, pt.price, 1.8);
           if (tHit && pHit) {
-            return { hit: true, reason: `Sq9 ${pHit.deg}° (${pHit.targetPx}) + מחזור ${tHit.cycle} יום מ-${fmtDate(anc.t)}` };
+            return {
+              hit: true,
+              reason: `Sq9 ${pHit.deg}° (${pHit.targetPx}) + מחזור ${tHit.cycle} יום מ-${fmtDate(anc.t)}`,
+              detail: {
+                anchorT: anc.t,
+                anchorPrice: +anc.price.toFixed(2),
+                anchorType: anc.type,
+                cycleDays: tHit.cycle,
+                cycleDiffDays: tHit.diff,
+                sq9Deg: pHit.deg,
+                sq9TargetPx: pHit.targetPx,
+                sq9ErrPct: pHit.errPct,
+              },
+            };
           }
         }
         return { hit: false };
@@ -256,16 +269,32 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
       focusScale: 'major',
       evaluate: (pt, priorMajors) => {
         let hits = 0;
-        let detail = '';
+        let note = '';
+        let best = null;
         for (const anc of priorMajors.slice(-14)) {
           const days = (pt.t - anc.t) / DAY_MS;
           const tHit = hitsTimeCycle(days, MASTER_MACRO_CYCLES, 4);
           if (tHit) {
             hits++;
-            if (!detail) detail = `מחזור ${tHit.cycle} יום (${(tHit.cycle / 365).toFixed(1)} ש׳) מ-${anc.type === 'H' ? 'שיא' : 'שפל'} ${fmtDate(anc.t)}`;
+            if (!note) {
+              note = `מחזור ${tHit.cycle} יום (${(tHit.cycle / 365).toFixed(1)} ש׳) מ-${anc.type === 'H' ? 'שיא' : 'שפל'} ${fmtDate(anc.t)}`;
+              best = { anc, tHit };
+            }
           }
         }
-        return hits >= 1 ? { hit: true, reason: hits > 1 ? `${detail} (+${hits - 1} מחזורים נוספים)` : detail } : { hit: false };
+        if (hits < 1) return { hit: false };
+        return {
+          hit: true,
+          reason: hits > 1 ? `${note} (+${hits - 1} מחזורים נוספים)` : note,
+          detail: {
+            anchorT: best.anc.t,
+            anchorPrice: +best.anc.price.toFixed(2),
+            anchorType: best.anc.type,
+            cycleDays: best.tHit.cycle,
+            cycleDiffDays: best.tHit.diff,
+            extraCycles: hits - 1,
+          },
+        };
       },
     },
     {
@@ -283,8 +312,24 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
           for (const [ratio, rLabel] of [[1, '1x1'], [2, '2x1'], [0.5, '1x2']]) {
             const dir = anc.type === 'L' ? 1 : -1;
             const proj = anc.price + dir * bars * scalePx * ratio;
-            if (proj > 0 && Math.abs((pt.price - proj) / pt.price) * 100 <= 2.2) {
-              return { hit: true, reason: `שמינית ${eHit.label} (${eHit.lvl}) + זווית גאן ${rLabel} מ-${fmtDate(anc.t)}` };
+            const errPct = Math.abs((pt.price - proj) / pt.price) * 100;
+            if (proj > 0 && errPct <= 2.2) {
+              return {
+                hit: true,
+                reason: `שמינית ${eHit.label} (${eHit.lvl}) + זווית גאן ${rLabel} מ-${fmtDate(anc.t)}`,
+                detail: {
+                  anchorT: anc.t,
+                  anchorPrice: +anc.price.toFixed(2),
+                  anchorType: anc.type,
+                  angleLabel: rLabel,
+                  angleBars: bars,
+                  angleErrPct: +errPct.toFixed(2),
+                  angleProjectedPx: +proj.toFixed(2),
+                  eighthsLabel: eHit.label,
+                  eighthsPrice: eHit.lvl,
+                  eighthsErrPct: eHit.errPct,
+                },
+              };
             }
           }
         }
@@ -304,7 +349,19 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
           const aPlan = getPlanets(anc.t);
           const pHit = hitsPlanetaryReturn(aPlan, tPlan, ['jupiter', 'saturn', 'mars'], 2.5);
           if (pHit) {
-            return { hit: true, reason: `זווית ${PLANET_HEB[pHit.planet] || pHit.planet} ${pHit.aspect}° מ-${fmtDate(anc.t)}` };
+            return {
+              hit: true,
+              reason: `זווית ${PLANET_HEB[pHit.planet] || pHit.planet} ${pHit.aspect}° מ-${fmtDate(anc.t)}`,
+              detail: {
+                anchorT: anc.t,
+                anchorPrice: +anc.price.toFixed(2),
+                anchorType: anc.type,
+                planet: pHit.planet,
+                planetHe: PLANET_HEB[pHit.planet] || pHit.planet,
+                aspect: pHit.aspect,
+                errDeg: pHit.errDeg,
+              },
+            };
           }
         }
         return { hit: false };
@@ -326,7 +383,20 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
           const octs = computeMusicalOctaveHarmonics(anc.price, pt.price, 'just')?.levels || [];
           const oHit = octs.find((lv) => lv.price > 0 && Math.abs((pt.price - lv.price) / pt.price) * 100 <= 1.8);
           if (oHit) {
-            return { hit: true, reason: `√מחיר-זמן ג׳נקינס (${Math.round(tHit.cycle)}d) + אוקטבה ${oHit.note || oHit.ratio} (${oHit.price.toFixed(2)})` };
+            return {
+              hit: true,
+              reason: `√מחיר-זמן ג׳נקינס (${Math.round(tHit.cycle)}d) + אוקטבה ${oHit.note || oHit.ratio} (${oHit.price.toFixed(2)})`,
+              detail: {
+                anchorT: anc.t,
+                anchorPrice: +anc.price.toFixed(2),
+                anchorType: anc.type,
+                cycleDays: Math.round(tHit.cycle),
+                cycleDiffDays: tHit.diff,
+                jenkinsCycle: Math.round(tHit.cycle),
+                octaveNote: oHit.note || String(oHit.ratio),
+                octavePrice: +oHit.price.toFixed(2),
+              },
+            };
           }
         }
         return { hit: false };
@@ -343,7 +413,19 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
           const hHit = hitsHexagon(anc.price, pt.price, 1.4);
           const sHit = hitsSq9(anc.price, pt.price, 1.4);
           if (hHit && sHit) {
-            return { hit: true, reason: `רזוננס כפול: Hexagon ${hHit.deg}° + Sq9 ${sHit.deg}° מ-${anc.price.toFixed(2)} (${fmtDate(anc.t)})` };
+            return {
+              hit: true,
+              reason: `רזוננס כפול: Hexagon ${hHit.deg}° + Sq9 ${sHit.deg}° מ-${anc.price.toFixed(2)} (${fmtDate(anc.t)})`,
+              detail: {
+                anchorT: anc.t,
+                anchorPrice: +anc.price.toFixed(2),
+                anchorType: anc.type,
+                hexDeg: hHit.deg,
+                sq9Deg: sHit.deg,
+                sq9TargetPx: sHit.targetPx,
+                sq9ErrPct: sHit.errPct,
+              },
+            };
           }
         }
         return { hit: false };
@@ -369,6 +451,22 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
             return {
               hit: true,
               reason: `משולש מאומת: מחזור ${tHit.cycle}d + ${pHit ? `Sq9/Hex ${pHit.deg}°` : `שמינית ${eHit.label}`} + ${PLANET_HEB[aHit.planet]} ${aHit.aspect}° מ-${fmtDate(anc.t)}`,
+              detail: {
+                anchorT: anc.t,
+                anchorPrice: +anc.price.toFixed(2),
+                anchorType: anc.type,
+                cycleDays: tHit.cycle,
+                cycleDiffDays: tHit.diff,
+                sq9Deg: pHit?.deg ?? null,
+                sq9TargetPx: pHit?.targetPx ?? null,
+                sq9ErrPct: pHit?.errPct ?? null,
+                eighthsLabel: eHit?.label ?? null,
+                eighthsPrice: eHit?.lvl ?? null,
+                planet: aHit.planet,
+                planetHe: PLANET_HEB[aHit.planet] || aHit.planet,
+                aspect: aHit.aspect,
+                errDeg: aHit.errDeg,
+              },
             };
           }
         }
@@ -409,6 +507,8 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
           type: mp.type === 'H' ? 'שיא גדול (Major Top)' : 'שפל גדול (Major Bottom)',
           scale: 'major',
           reason: res.reason,
+          idx: mp.idx,
+          detail: res.detail || null,
         });
       }
     }
@@ -426,6 +526,8 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
             type: sp.type === 'H' ? 'שיא משני (Minor High)' : 'שפל משני (Minor Low)',
             scale: 'minor',
             reason: res.reason,
+            idx: sp.idx,
+            detail: res.detail || null,
           });
         }
       }

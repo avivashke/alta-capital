@@ -30,6 +30,7 @@ import { calculateJenkinsAnalysis, jenkinsSquareRootTargets, jenkinsMasterTimeCy
 import { createChartWorkspace } from '../chart_workspace/workspace.js';
 import { openFreeAiConnectModal } from '../page_context.js';
 import { runIntegralGannProof } from '../gann_integral_proof.js';
+import { openGannProofExampleModal } from '../gann_proof_example.js';
 
 let gannViewState = {
   symbol: 'BTCUSDT',
@@ -46,6 +47,7 @@ let gannViewState = {
   radarTab: 'ladder', // 'ladder' | 'confluences' | 'roadmap'
   integralProof: null,
   integralProofSymbol: null,
+  integralProofCandles: null,
   integralHorizon: '6M', // '1M' | '6M' | '1Y' | 'MULTI_Y'
   integralConfigId: 'TOP_PROVEN', // 'TOP_PROVEN' | specific config id
   calendarTab: 'zodiac12', // 'zodiac12' | 'planetary' | 'squares' | 'seasonal'
@@ -593,6 +595,7 @@ async function loadGannData(ui, { force = false } = {}) {
             : await getCandles(gannViewState.symbol, '1d', { limit: GANN_DEEP_HISTORY['1d'] || 12000, force }));
       if (dailyCandles && dailyCandles.length >= 120) {
         gannViewState.integralProof = runIntegralGannProof(dailyCandles, gannViewState.symbol);
+        gannViewState.integralProofCandles = dailyCandles;
         gannViewState.integralProofSymbol = gannViewState.symbol;
         gannViewState.integralConfigId = 'TOP_PROVEN';
       }
@@ -2147,18 +2150,35 @@ function renderGannIntegralProofWindow(ui) {
               }, isSelected ? '✓ נבחרה לתחזית למטה' : '🔮 הצג תחזית לקונפיגורציה זו'),
               cfg.examples?.length
                 ? h('details', { style: { width: '100%', marginTop: '4px' } },
-                    h('summary', { class: 'tiny muted', style: { cursor: 'pointer' }, text: `📜 ${cfg.examples.length} דוגמאות הוכחה אמיתיות מההיסטוריה` }),
+                    h('summary', { class: 'tiny muted', style: { cursor: 'pointer' }, text: `📜 ${cfg.examples.length} דוגמאות הוכחה אמיתיות מההיסטוריה — לכל אחת כפתור עם הגרף המלא` }),
                     h('div', { style: { marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '4px' } },
-                      ...cfg.examples.slice(0, 5).map((ex) => h('div', {
-                        class: 'tiny',
+                      ...cfg.examples.map((ex) => h('div', {
+                        class: 'row between wrap',
                         style: {
+                          gap: '6px',
                           padding: '5px 7px',
                           borderRadius: '6px',
                           background: 'rgba(255,255,255,0.03)',
                           color: '#e2e8f0',
+                          alignItems: 'center',
                         },
-                        text: `${ex.scale === 'major' ? '🔴' : '🟡'} ${ex.date} · $${ex.price} (${ex.type}) — ${ex.reason}`,
-                      })),
+                      },
+                        h('span', {
+                          class: 'tiny',
+                          style: { flex: '1 1 220px', lineHeight: '1.45' },
+                          text: `${ex.scale === 'major' ? '🔴' : '🟡'} ${ex.date} · $${ex.price} (${ex.type}) — ${ex.reason}`,
+                        }),
+                        h('button', {
+                          class: 'btn btn-sm',
+                          style: { borderColor: 'rgba(244, 114, 182, 0.5)', color: '#f9a8d4', whiteSpace: 'nowrap' },
+                          title: 'פתח את ההוכחה המלאה: גרף אמיתי עם זוויות גאן, מחזורי זמן, שמיניות Square of 9, הסבר היסטורי ומקורות',
+                          onclick: () => openGannProofExampleModal(ex, cfg, {
+                            symbol: ip.symbol,
+                            candles: gannViewState.integralProofCandles
+                              || (gannViewState.tf === '1d' ? gannViewState.candles : []),
+                          }),
+                        }, '🔍 הוכחה מלאה + גרף'),
+                      )),
                     ),
                   )
                 : null,
