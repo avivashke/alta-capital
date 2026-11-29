@@ -102,6 +102,7 @@ function renderNostroTradingRoomSection(nostro, rules, ui) {
   const totalPayout = enriched.reduce((s, x) => s + (x.health.estimatedPayoutUsd || 0), 0);
 
   return h('div', {
+    id: 'nostro-trading-room',
     class: 'card',
     style: {
       marginTop: '16px',
@@ -183,6 +184,9 @@ function renderNostroTradingRoomSection(nostro, rules, ui) {
                 h('div', { class: 'tiny muted', text: `${acct.firmName} (${acct.program}) · ${acct.symbol} ${acct.tf} · ${STRATEGIES[acct.strategyId]?.label || acct.strategyId} · מקור: ${acct.dataProvider || 'Live'}` }),
               ),
               h('div', { class: 'row wrap', style: { gap: '4px' } },
+                acct.isFreeTrial
+                  ? tag(`🧪 Free Trial · נותרו ${Math.max(0, Math.ceil(((acct.trialExpiresAt || (acct.startedAt + 14 * 86400000)) - Date.now()) / 86400000))} ימים`, 'live')
+                  : null,
                 tag(health.phaseLabel, acct.phase === 'funded' ? 'live' : acct.phase === 'blown' ? 'red' : 'opt'),
                 tag(health.healthLabel, healthTagCls),
               ),
@@ -1658,16 +1662,27 @@ function renderStrictPayoutProofSection(bots, ui) {
             )),
           ),
 
-          h('div', { class: 'row wrap', style: { gap: '6px' } },
+          h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
             h('button', {
               class: 'btn btn-sm btn-primary',
               onclick: async () => {
                 const launched = launchAlphaSquadFreeTrial(store.state, activeTier.riskPerLeg, 'ftmo');
-                toast(`🚀 הושקו כל ${launched.length} רגלי הנבחרת במבחן Free Trial חי (סיכון ${(activeTier.riskPerLeg * 100).toFixed(2)}% לרגל)!`, 'ok');
+                toast(`🚀 הושקו כל ${launched.length} רגלי הנבחרת במבחן Free Trial חי! גולל לחדר המסחר החי...`, 'ok');
                 try { await tickNostroTradingRoom({ force: true }); } catch {}
                 ui.rerender();
+                setTimeout(() => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
               },
             }, `🚀 הפעל את כל 4 רגלי הנבחרת ב-Free Trial חי (${(activeTier.riskPerLeg * 100).toFixed(2)}% לרגל)`),
+            (() => {
+              const activeTrials = (store.state.nostro?.tradingRoom?.accounts || []).filter((a) => a.isFreeTrial && a.phase !== 'blown').length;
+              return activeTrials > 0
+                ? h('button', {
+                    class: 'btn btn-sm',
+                    style: { borderColor: 'rgba(52, 211, 153, 0.55)', color: '#34d399' },
+                    onclick: () => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                  }, `👇 צפה בתוצאות ${activeTrials} מבחני Free Trial פעילים בחדר המסחר`)
+                : null;
+            })(),
           ),
         )
       : null,
@@ -1740,6 +1755,7 @@ function renderStrictPayoutProofSection(bots, ui) {
                     toast(`🧪 נפתח מבחן Free Trial קשיח ל-14 יום עבור ${bot.name} על נתוני אמת!`, 'ok');
                     try { await tickNostroTradingRoom({ force: true }); } catch {}
                     ui.rerender();
+                    setTimeout(() => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
                   },
                 }, '🧪 פתח מבחן Free Trial קשיח (14 יום על נתוני אמת)'),
                 sp.medianDaysToPayout
@@ -1827,6 +1843,7 @@ function renderLivePropFirmBridgeHub(bots, rules, ui) {
                 toast(`🚀 נפתח מבחן Free Trial קשיח ל-14 יום עבור ${assignedBot.name} בחדר המסחר החי!`, 'ok');
                 try { await tickNostroTradingRoom({ force: true }); } catch {}
                 ui.rerender();
+                setTimeout(() => document.getElementById('nostro-trading-room')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
               },
             }, `🚀 פתח Free Trial מובנה (14 יום · ${assignedBot.symbol})`)
           : null,
