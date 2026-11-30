@@ -288,6 +288,7 @@ export const store = {
   },
 
   ensureTeam() {
+    this.applyResearchTimeframes();
     if (!this.state.agents?.length) {
       this.state.agents = AGENT_ROSTER.map((a) => ({
         ...a, status: 'idle', task: 'ממתין למחזור הראשון', progress: 0, completed: 0,
@@ -348,6 +349,59 @@ export const store = {
           });
         }
       }
+    }
+  },
+
+  // Research migration: walk-forward tests on 8 majors × 15m/1h/4h/1d showed the
+  // short timeframes lose after fees (15m: -6.75% mean OOS, 1h: -3.96%) while 4h and
+  // 1d are profitable (4h: +2.42% with 59% of tests positive, 1d: +5.12% with 82%).
+  // Running desks are moved to a tested timeframe once and re-validated from scratch.
+  applyResearchTimeframes() {
+    const st = this.state;
+    if (!st) return;
+    st.researchTimeframesV1 = st.researchTimeframesV1 || { at: Date.now(), note: 'walk-forward 2026-11: 4h/1d only' };
+    const targets = {
+      desk_5m: { tf: '4h' },
+      desk_15m: { tf: '4h' },
+      desk_1h: { tf: '1d', symbol: 'ETHUSDT' },
+      desk_nvda: { tf: '1d' },
+    };
+    const moved = [];
+    for (const desk of st.desks || []) {
+      const target = targets[desk.id];
+      if (!target) continue;
+      const fromConfig = DESKS.find((d) => d.id === desk.id);
+      if (fromConfig && desk.researchTf) {
+        desk.label = fromConfig.label;
+        desk.short = fromConfig.short;
+        desk.mandate = fromConfig.mandate;
+        desk.kind = fromConfig.kind;
+        desk.horizon = fromConfig.horizon;
+      }
+      // Per-desk marker: survives state merges/snapshots, so the migration cannot
+      // be silently reverted, and it never re-applies after the desk was moved.
+      if (desk.researchTf) continue;
+      desk.researchTf = { from: `${desk.symbol}·${desk.tf}`, at: Date.now() };
+      if (desk.tf === target.tf && (!target.symbol || desk.symbol === target.symbol)) continue;
+      const from = `${desk.symbol}·${desk.tf}`;
+      desk.tf = target.tf;
+      if (target.symbol) desk.symbol = target.symbol;
+      desk.params = null;
+      desk.version = null;
+      desk.metrics = null;
+      desk.oosMetrics = null;
+      desk.assessment = null;
+      desk.bestReturn = null;
+      desk.baselineReturn = null;
+      desk.equity = [];
+      desk.openTrade = null;
+      desk.lastAudit = null;
+      desk.dryRunCycles = 0;
+      desk.status = 'research';
+      moved.push(`${desk.label} (${from} → ${desk.symbol}·${desk.tf})`);
+    }
+    if (moved.length) {
+      this.log('info', 'מחקר · אופטימיזציה', `הועברו לטווחי זמן שעברו מחקר OOS: ${moved.join(' · ')}`);
     }
   },
 

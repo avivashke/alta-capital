@@ -11,6 +11,7 @@ import { runBacktest } from './backtest.js';
 import { optimize } from './optimizer.js';
 import { atr } from './indicators.js';
 import { STRATEGIES, defaultsFor } from './strategies.js';
+import { buildSignals } from './signals.js';
 import { scheduleDatabasePush } from './db.js';
 import { createPaperPortfolio } from './paper_portfolio.js';
 import { runStrictNostroPayoutProof, runMultiAssetNostroSquadProof, NOSTRO_ALPHA_SQUAD_LEGS } from './nostro_proof.js';
@@ -1342,7 +1343,7 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
 
       const strat = STRATEGIES[acct.strategyId];
       if (!strat) continue;
-      const desired = strat.positions(candles, acct.params || defaultsFor(acct.strategyId));
+      const desired = buildSignals(acct.strategyId, candles, acct.params || defaultsFor(acct.strategyId));
       const lastBar = candles[candles.length - 1];
       // A bar-driven bot may only change direction on a closed bar. Acting on every
       // 4s tick against the forming candle produced intrabar churn that no real

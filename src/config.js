@@ -28,19 +28,19 @@ export function scanUniverseFor(symbol) {
 
 export const DESKS = [
   {
-    id: 'desk_5m', label: 'תוך־יומי · 5 דקות', short: '5m', tf: '5m', kind: 'intraday',
-    symbol: 'BTCUSDT', venue: 'Binance / Kraken', weight: 0.15, horizon: 'דקות עד שעות',
-    mandate: 'סקאלפינג מבוקר: פריצות ומומנטום קצר עם סטופ צמוד.',
+    id: 'desk_5m', label: 'מגמה · 4 שעות', short: '4h', tf: '4h', kind: 'swing',
+    symbol: 'BTCUSDT', venue: 'Binance / Kraken', weight: 0.15, horizon: 'ימים עד שבועות',
+    mandate: 'מגמה בין־יומית על נרות 4 שעות — טווח הזמן היחיד שעבר את מחקרי ה־OOS אחרי עמלות.',
   },
   {
-    id: 'desk_15m', label: 'תוך־יומי · 15 דקות', short: '15m', tf: '15m', kind: 'intraday',
-    symbol: 'ETHUSDT', venue: 'Binance / Kraken', weight: 0.2, horizon: 'שעות',
-    mandate: 'מסחר תוך־יומי עם פילטר מגמה וניהול סיכון לפי ATR.',
+    id: 'desk_15m', label: 'מומנטום · 4 שעות', short: '4h', tf: '4h', kind: 'swing',
+    symbol: 'ETHUSDT', venue: 'Binance / Kraken', weight: 0.2, horizon: 'ימים עד שבועות',
+    mandate: 'מומנטום ופריצות על 4 שעות עם פילטר מגמה, סינון יעילות וניהול סיכון ATR.',
   },
   {
-    id: 'desk_1h', label: 'תוך־יומי · נר שעה', short: '1h', tf: '1h', kind: 'intraday',
-    symbol: 'BTCUSDT', venue: 'Binance / Kraken', weight: 0.25, horizon: '1–3 ימים',
-    mandate: 'מגמה והמשכיות: אחזקות של שעות בודדות עם יעד רווח מוגדר.',
+    id: 'desk_1h', label: 'סווינג · יומי', short: '1d', tf: '1d', kind: 'swing',
+    symbol: 'ETHUSDT', venue: 'Binance / Kraken', weight: 0.25, horizon: 'שבועות',
+    mandate: 'מגמה והמשכיות על נרות יומיים: אחזקות של שבועות עם יעד רווח מוגדר.',
   },
   {
     id: 'desk_1d', label: 'סווינג · חודשי (יומי)', short: '1d', tf: '1d', kind: 'swing',
@@ -53,8 +53,8 @@ export const DESKS = [
     mandate: 'פוזיציות ארוכות טווח עם פילטר מומנטום רחב וסטופ רחב.',
   },
   {
-    id: 'desk_nvda', label: 'מניות · NVIDIA (שעתי)', short: 'NVDA', tf: '1h', kind: 'intraday',
-    symbol: 'NVDA', venue: 'Yahoo Finance · NASDAQ', weight: 0.12, horizon: 'תוך־יומי / סווינג',
+    id: 'desk_nvda', label: 'מניות · NVIDIA (יומי)', short: 'NVDA', tf: '1d', kind: 'swing',
+    symbol: 'NVDA', venue: 'Yahoo Finance · NASDAQ', weight: 0.12, horizon: 'סווינג רב־שבועי',
     mandate: 'בדיקת אסטרטגיות גאן ומומנטום על מניית NVDA מנתוני Yahoo Finance.',
   },
   {

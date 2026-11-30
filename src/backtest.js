@@ -2,6 +2,7 @@
 
 import { atr } from './indicators.js';
 import { STRATEGIES } from './strategies.js';
+import { buildSignals, resolveFilters } from './signals.js';
 
 const DEFAULT_CFG = {
   capital: 25000,
@@ -46,12 +47,27 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   if (!strat || !candles || candles.length < 80) {
     return { metrics: emptyMetrics(), curve: [], trades: [] };
   }
-  const desired = strat.positions(candles, params);
+  // One shared signal path for backtest, live desks and research.
+  let desired = buildSignals(strategyId, candles, params, conf);
+  // Research/live switch: crypto majors carry a positive drift, so shorts are
+  // optional. Enabling longOnly removes every short signal.
+  if (conf.longOnly) desired = desired.map((d) => (d < 0 ? 0 : d));
+  // Trade-management profile (defaults reproduce the original behaviour).
+  const manage = {
+    beAtR: conf.beAtR === undefined ? 1.0 : Number(conf.beAtR),
+    trailFromR: conf.trailFromR === undefined ? 1.5 : Number(conf.trailFromR),
+    trailAtr: conf.trailAtr === undefined ? 1.3 : Number(conf.trailAtr),
+    trailR: conf.trailR === undefined ? 0.75 : Number(conf.trailR),
+    timeStopBars: conf.timeStopBars === undefined ? 0 : Number(conf.timeStopBars),
+  };
   const atrArr = atr(candles, 14);
   const baseWarmup = Math.min(Math.max(strat.warmup || 60, 30), Math.floor(candles.length * 0.4));
   const startIdx = Number.isInteger(conf.startIdx) ? Math.max(baseWarmup, conf.startIdx) : baseWarmup;
   const stopMult = Number(params.atrStop) > 0 ? Number(params.atrStop) : 2;
   const rr = Math.max(1.0, Number(params.rr || 2));
+  const minHoldBars = resolveFilters(conf).minHoldBars || 0;
+  const volTarget = !!conf.volTarget;
+  const atrPctMedians = volTarget ? rollingMedian(candles.map((c, i) => (atrArr[i] && c.c > 0 ? (atrArr[i] / c.c) * 100 : null)), 60) : null;
 
   let cash = conf.capital;
   let pos = null;
@@ -101,31 +117,34 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
       } else if (hitTarget) {
         closePosition(i, pos.target, 'target', false);
         closedThisBar = true;
-      } else if (desired[i] !== pos.dir && desired[i] !== 0) {
+      } else if (desired[i] !== pos.dir && desired[i] !== 0 && i - pos.entryIdx >= minHoldBars) {
         closePosition(i, c.c, 'flip', true);
         closedThisBar = true;
-      } else if (desired[i] === 0 && i > pos.entryIdx + 1) {
+      } else if (desired[i] === 0 && i > pos.entryIdx + Math.max(1, minHoldBars)) {
         closePosition(i, c.c, 'signal', true);
         closedThisBar = true;
+      } else if (manage.timeStopBars > 0 && i - pos.entryIdx >= manage.timeStopBars) {
+        closePosition(i, c.c, 'time', true);
+        closedThisBar = true;
       } else {
-        // Institutional profit-lock: move stop to breakeven at +1R, then ATR Chandelier trail at >= +1.5R
+        // Profit-lock ladder: breakeven at +beAtR, ATR Chandelier trail from +trailFromR.
         if (pos.dir > 0) {
           pos.peak = Math.max(pos.peak, c.h);
           const gain = pos.peak - pos.entry;
-          if (gain >= pos.stopDist * 1.5 && barAtr > 0) {
-            const trail = pos.peak - Math.max(barAtr * 1.3, pos.stopDist * 0.75);
+          if (manage.trailFromR > 0 && gain >= pos.stopDist * manage.trailFromR && barAtr > 0) {
+            const trail = pos.peak - Math.max(barAtr * manage.trailAtr, pos.stopDist * manage.trailR);
             if (trail > pos.stop) { pos.stop = trail; pos.trailed = true; }
-          } else if (gain >= pos.stopDist * 1.0) {
+          } else if (manage.beAtR > 0 && gain >= pos.stopDist * manage.beAtR) {
             const be = pos.entry + pos.stopDist * 0.1;
             if (be > pos.stop) { pos.stop = be; pos.trailed = true; }
           }
         } else {
           pos.peak = Math.min(pos.peak, c.l);
           const gain = pos.entry - pos.peak;
-          if (gain >= pos.stopDist * 1.5 && barAtr > 0) {
-            const trail = pos.peak + Math.max(barAtr * 1.3, pos.stopDist * 0.75);
+          if (manage.trailFromR > 0 && gain >= pos.stopDist * manage.trailFromR && barAtr > 0) {
+            const trail = pos.peak + Math.max(barAtr * manage.trailAtr, pos.stopDist * manage.trailR);
             if (trail < pos.stop) { pos.stop = trail; pos.trailed = true; }
-          } else if (gain >= pos.stopDist * 1.0) {
+          } else if (manage.beAtR > 0 && gain >= pos.stopDist * manage.beAtR) {
             const be = pos.entry - pos.stopDist * 0.1;
             if (be < pos.stop) { pos.stop = be; pos.trailed = true; }
           }
@@ -137,7 +156,13 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
       const a = barAtr;
       if (a && Number.isFinite(a) && a > 0 && cash > 0) {
         const stopDist = stopMult * a;
-        const riskAmount = conf.riskPerTrade * cash;
+        let riskScale = 1;
+        if (volTarget && atrPctMedians) {
+          const curPct = c.c > 0 ? (a / c.c) * 100 : null;
+          const medPct = atrPctMedians[i];
+          if (curPct > 0 && medPct > 0) riskScale = Math.max(0.45, Math.min(1.5, medPct / curPct));
+        }
+        const riskAmount = conf.riskPerTrade * cash * riskScale;
         const byRisk = riskAmount / stopDist;
         const byCash = (cash * 0.99) / c.c;
         const units = Math.min(byRisk, byCash);
@@ -175,6 +200,24 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   metrics.exposurePct = +(100 * barsInMarket / evalBars).toFixed(1);
   metrics.totalFees = +totalFees.toFixed(4);
   return { metrics, curve, trades };
+}
+
+// Trailing median of a nullable series (used for volatility targeting).
+function rollingMedian(values, window) {
+  const out = new Array(values.length).fill(null);
+  const buf = [];
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (v != null && Number.isFinite(v)) {
+      buf.push(v);
+      if (buf.length > window) buf.shift();
+    }
+    if (buf.length >= Math.min(10, window)) {
+      const sorted = [...buf].sort((a, b) => a - b);
+      out[i] = sorted[Math.floor(sorted.length / 2)];
+    }
+  }
+  return out;
 }
 
 function emptyMetrics() {
@@ -244,10 +287,16 @@ export function evaluate(candles, strategyId, params, cfg = {}) {
   const split = Math.floor(n * 0.7);
   const isCandles = candles.slice(0, split);
   const is = runBacktest(isCandles, strategyId, params, cfg);
+  // Internal holdout: the last 30% of the in-sample period. Parameter selection
+  // grades on this slice, so the final out-of-sample window stays untouched.
+  const valStart = Math.floor(isCandles.length * 0.7);
+  const isVal = runBacktest(isCandles, strategyId, params, { ...cfg, startIdx: valStart });
   const oos = runBacktest(candles, strategyId, params, { ...cfg, startIdx: split });
   const full = runBacktest(candles, strategyId, params, cfg);
   return {
     is: is.metrics,
+    isVal: isVal.metrics,
+    isValStart: valStart,
     oos: oos.metrics,
     full: full.metrics,
     curve: full.curve,

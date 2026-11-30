@@ -215,24 +215,29 @@ export function mutateParams(strategyIdOrSpace, params, strength = 0.35) {
   return repairParams(space, out);
 }
 
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : lo));
+
 export function score(evaluation, recentMetrics = null) {
   if (!evaluation?.full) return -1e9;
-  const { is, full, oos } = evaluation;
+  const { is, isVal, full } = evaluation;
   if (!full.trades || full.trades < 6) return -1e9;
-  if (!oos || oos.trades < 2) return -1e9;
+  // Selection is graded on in-sample data + the internal holdout only. The final
+  // out-of-sample window is never part of the objective, so a promoted bot is
+  // not the one that happened to fit the test period.
+  if (!is || is.trades < 6) return -1e9;
+  if (!isVal || isVal.trades < 3) return -1e9;
 
-  // Risk-adjusted, anti-overfit objective: reward OOS + full consistency, Sharpe & PF, penalize DD & IS/OOS collapse
-  const oosRet = Math.max(-40, Math.min(120, oos.returnPct));
-  const fullRet = Math.max(-40, Math.min(180, full.returnPct));
-  const robust = oosRet * 0.55 + fullRet * 0.35 + (is ? Math.max(-25, Math.min(60, is.returnPct)) * 0.10 : 0);
-  const pfBonus = Math.min(full.profitFactor, 3.5) * 3.2 + Math.min(oos.profitFactor || 0, 3.5) * 1.8;
-  const sharpeBonus = Math.max(-2, Math.min(4, oos.sharpe || 0)) * 1.1;
-  const ddPenalty = full.maxDrawdownPct * 0.55 + (oos.maxDrawdownPct || 0) * 0.35;
-  const overfitPenalty = is && is.returnPct > 15 && oos.returnPct < is.returnPct * 0.2
-    ? Math.min(25, (is.returnPct - oos.returnPct) * 0.22)
+  const isRet = clamp(is.returnPct, -40, 180);
+  const valRet = clamp(isVal.returnPct, -40, 120);
+  const robust = valRet * 0.6 + isRet * 0.4;
+  const pfBonus = Math.min(clamp(isVal.profitFactor, 0, 3.5), 3.5) * 3.2 + Math.min(clamp(is.profitFactor, 0, 3.5), 3.5) * 1.6;
+  const sharpeBonus = clamp(isVal.sharpe || 0, -2, 4) * 1.2;
+  const ddPenalty = isVal.maxDrawdownPct * 0.6 + is.maxDrawdownPct * 0.35;
+  const overfitPenalty = isRet > 12 && valRet < isRet * 0.25
+    ? Math.min(25, (isRet - valRet) * 0.3)
     : 0;
-  const consistencyBonus = (oos.returnPct > 0 && full.returnPct > 0 && (!is || is.returnPct > 0)) ? 3.5 : 0;
-  const tradeDepthBonus = Math.min(full.trades, 24) * 0.12;
+  const consistencyBonus = (valRet > 0 && isRet > 0) ? 3.5 : 0;
+  const tradeDepthBonus = Math.min(isVal.trades, 24) * 0.15;
 
   let total = robust + pfBonus + sharpeBonus + consistencyBonus + tradeDepthBonus - ddPenalty - overfitPenalty;
 
@@ -275,7 +280,7 @@ export async function optimize({
     seen.add(key);
 
     const evaluation = evaluate(candles, strategyId, params, cfg);
-    const recentMetrics = evaluation?.oos?.trades >= 2 ? evaluateRecentWindow(candles, strategyId, params, cfg) : null;
+    const recentMetrics = evaluation?.isVal?.trades >= 2 ? evaluateRecentWindow(candles, strategyId, params, cfg) : null;
     const s = score(evaluation, recentMetrics);
     const cand = { strategyId, params, evaluation, recentMetrics, score: s };
     if (s > bestScore) {
@@ -303,7 +308,7 @@ export async function optimize({
   return {
     best,
     trials: done,
-    backtests: done * 4,
+    backtests: done * 5,
     viable: !!best && best.score > -1e8,
   };
 }

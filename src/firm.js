@@ -4,6 +4,7 @@ import { BARS_PER_YEAR, BACKTEST_HISTORY, DESKS, BINANCE_TESTNET, PAPER_TRADING,
 import { store } from './store.js';
 import { getCandles, lastPrice, startQuotes, marketState } from './market.js';
 import { STRATEGIES } from './strategies.js';
+import { buildSignals, resolveFilters } from './signals.js';
 import { optimize, detectMarketRegime } from './optimizer.js';
 import { auditDeskPromotion, auditSystemTruth } from './auditor.js';
 import { runBacktest, passesGates } from './backtest.js';
@@ -848,7 +849,7 @@ export async function analyzeManualClose(deskId) {
     if (!price) price = desk.openTrade.entry;
     let desired = 0;
     if (desk.strategyId && desk.params && STRATEGIES[desk.strategyId]) {
-      const pos = STRATEGIES[desk.strategyId].positions(candles, desk.params);
+      const pos = buildSignals(desk.strategyId, candles, desk.params);
       desired = pos[pos.length - 1] || 0;
     }
     const t = desk.openTrade;
@@ -923,7 +924,7 @@ export async function tickLive() {
       const price = candlePrice > 0 ? candlePrice : lastPrice(desk.symbol);
       if (price) livePrices[desk.symbol] = price;
       if (!desk.strategyId || !desk.params) continue;
-      const desired = STRATEGIES[desk.strategyId].positions(candles, desk.params);
+      const desired = buildSignals(desk.strategyId, candles, desk.params);
       const dir = desired[desired.length - 1] || 0;
       const atrSeries = atr(candles, 14).filter((v) => v != null);
       const a = atrSeries[atrSeries.length - 1] || price * 0.01;
@@ -939,7 +940,8 @@ export async function tickLive() {
         const timeInTrade = Date.now() - (t.at || 0);
         // Only exit on neutral (dir === 0) if at least 2 full bars elapsed in the trade
         // Prevents premature signal exits on candle ticks right after entry!
-        const canExitOnNeutral = dir === 0 && timeInTrade >= tfDuration * 2;
+        const minHold = Math.max(2, resolveFilters().minHoldBars || 0);
+        const canExitOnNeutral = dir === 0 && timeInTrade >= tfDuration * minHold;
 
         if (hitStop) {
           await closePaperTrade(desk, t.stop, t.trailed ? 'trail' : 'stop');
