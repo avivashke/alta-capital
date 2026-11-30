@@ -18,6 +18,12 @@ const arg = (name, fallback) => {
 
 const SAMPLES = Number(arg('samples', 24));
 const TAG = arg('tag', 'baseline');
+// Extra filter overrides for ablation runs (e.g. --slopeGate=0.15).
+const CONF = {};
+for (const key of ['slopeGate', 'slopeLookback', 'erGate', 'confirmBars', 'minHoldBars', 'adxGate']) {
+  const v = arg(key, null);
+  if (v != null) CONF[key] = Number(v);
+}
 
 function mulberry32(seed) {
   return function rng() {
@@ -100,9 +106,9 @@ async function main() {
         else baseParams[key] = +(((spec.min + spec.max) / 2)).toFixed(2);
       }
 
-      const oosOf = (params) => runBacktest(candles, id, params, { startIdx: split }).metrics;
+      const oosOf = (params) => runBacktest(candles, id, params, { startIdx: split, ...CONF }).metrics;
 
-      const defaultIs = runBacktest(isCandles, id, baseParams).metrics;
+      const defaultIs = runBacktest(isCandles, id, baseParams, CONF).metrics;
       const defaultOos = oosOf(baseParams);
 
       let best = null;
@@ -110,7 +116,7 @@ async function main() {
       if (bestScore > -Infinity) best = baseParams;
       for (let i = 0; i < SAMPLES; i++) {
         const params = repair(strat.space, sampleParams(strat.space, rng));
-        const m = runBacktest(isCandles, id, params).metrics;
+        const m = runBacktest(isCandles, id, params, CONF).metrics;
         const s = isScore(m);
         if (s > bestScore) { bestScore = s; best = params; }
       }

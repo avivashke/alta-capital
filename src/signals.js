@@ -25,6 +25,11 @@ export const SIGNAL_FILTERS = Object.freeze({
   adxGate: 0,
   atrPctBand: null,
   minHoldBars: 6,
+  // Slope of the long EMA over `slopeLookback` bars, in percent, required in the
+  // trade direction. Chosen on the research set only (mean OOS -0.83% → +0.75%,
+  // positive share 43% → 54%), then validated once on a fresh symbol set.
+  slopeGate: 0.3,
+  slopeLookback: 20,
 });
 
 export function resolveFilters(overrides = {}) {
@@ -92,13 +97,22 @@ export function buildSignals(strategyId, candles, params = {}, conf = {}) {
     });
   }
 
-  if (f.trendGate) {
+  if (f.trendGate || Number(f.slopeGate) > 0) {
     const gate = ema(closes, Number(f.trendEma) || 200);
+    const look = Math.max(2, Number(f.slopeLookback) || 20);
+    const minSlope = Number(f.slopeGate) || 0;
     desired = desired.map((d, i) => {
       const g = gate[i];
       if (g == null) return d;
-      if (d === 1 && closes[i] <= g) return 0;
-      if (d === -1 && closes[i] >= g) return 0;
+      if (f.trendGate && d === 1 && closes[i] <= g) return 0;
+      if (f.trendGate && d === -1 && closes[i] >= g) return 0;
+      if (minSlope > 0) {
+        const prev = i >= look ? gate[i - look] : null;
+        if (prev == null || prev <= 0) return d;
+        const slope = ((g - prev) / prev) * 100;
+        if (d === 1 && slope < minSlope) return 0;
+        if (d === -1 && slope > -minSlope) return 0;
+      }
       return d;
     });
   }

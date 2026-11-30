@@ -2,6 +2,19 @@
 
 export const BARS_PER_YEAR = { '5m': 105120, '15m': 35040, '1h': 8760, '4h': 2190, '1d': 365, '1w': 52 };
 
+// Walk-forward validation (out-of-sample, real Binance OHLCV) killed the short
+// timeframes: 15m and 1h lost money after fees across the board, while 4h and 1d
+// came out positive. No new bot, Nostro account or dedicated strategy bot may be
+// created on a rejected timeframe, and the migration moves existing ones.
+export const REJECTED_TFS = ['5m', '15m', '1h'];
+export const TRADABLE_TFS = ['4h', '1d', '1w'];
+
+export function safeTf(tf, fallback = '4h') {
+  const t = String(tf || '').toLowerCase();
+  if (TRADABLE_TFS.includes(t)) return t;
+  return fallback;
+}
+
 // How deep each backtest looks, in bars. 1d ≈ 10+ years, 1w ≈ 10 years, 1h ≈ a year.
 // Providers page back as far as they allow and the rest is sliced to these limits.
 // Deeper history = a more meaningful dry-run / walk-forward verdict (5m ~28d, 15m ~94d, 1h ~500d, 1d ~8y).

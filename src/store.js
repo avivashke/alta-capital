@@ -1,6 +1,6 @@
 // Persistent state in localStorage + a tiny pub/sub.
 
-import { AGENT_ROSTER, DESKS } from './config.js';
+import { AGENT_ROSTER, DESKS, REJECTED_TFS } from './config.js';
 import { POLLINATIONS_MODELS } from './providers.js';
 import { reviveEntries } from './keypool.js';
 
@@ -368,7 +368,9 @@ export const store = {
     };
     const moved = [];
     for (const desk of st.desks || []) {
-      const target = targets[desk.id];
+      // Every desk — including Nostro-promoted and YouTube bots — is moved off a
+      // timeframe that failed validation, not just the built-in ones.
+      const target = targets[desk.id] || (REJECTED_TFS.includes(String(desk.tf)) ? { tf: '4h' } : null);
       if (!target) continue;
       const fromConfig = DESKS.find((d) => d.id === desk.id);
       if (fromConfig && desk.researchTf) {

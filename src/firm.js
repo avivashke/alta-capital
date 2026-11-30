@@ -1,6 +1,6 @@
 // The firm: orchestration of desks, agents, optimization cycles, versioning and paper execution.
 
-import { BARS_PER_YEAR, BACKTEST_HISTORY, DESKS, BINANCE_TESTNET, PAPER_TRADING, scanUniverseFor } from './config.js';
+import { BARS_PER_YEAR, BACKTEST_HISTORY, DESKS, BINANCE_TESTNET, PAPER_TRADING, scanUniverseFor, safeTf } from './config.js';
 import { store } from './store.js';
 import { getCandles, lastPrice, startQuotes, marketState } from './market.js';
 import { STRATEGIES } from './strategies.js';
@@ -1236,13 +1236,14 @@ export async function promoteNostroWinnersToLive() {
 
     const m = bot.metrics || {};
     const isCrypto = String(bot.symbol || '').endsWith('USDT');
-    const kind = (bot.tf === '1d' || bot.tf === '1w') ? 'swing' : 'intraday';
+    const promotedTf = safeTf(bot.tf || '4h');
+    const kind = (promotedTf === '1d' || promotedTf === '1w') ? 'swing' : 'intraday';
     const risk = Number(bot.riskPerTrade) > 0 ? Math.min(0.01, Number(bot.riskPerTrade)) : 0.005;
     const desk = {
       id: deskId,
       label: `${bot.name || bot.id} · מסחר שוטף`,
       short: bot.symbol || bot.id,
-      tf: bot.tf || '1h',
+      tf: promotedTf,
       kind,
       symbol: bot.symbol || 'BTCUSDT',
       venue: isCrypto ? 'Binance / Kraken' : 'Yahoo Finance',
@@ -1524,7 +1525,7 @@ export async function spawnDedicatedStrategyBot(blueprint, { runNow = true, deep
 
   const stratId = STRATEGIES[blueprint.strategyId] ? blueprint.strategyId : 'structure_pullback';
   const symbol = blueprint.symbol || 'BTCUSDT';
-  const tf = blueprint.tf || '1h';
+  const tf = safeTf(blueprint.tf || '4h');
   const isCrypto = symbol.endsWith('USDT');
 
   let desk = state.desks.find((d) => d.id === blueprint.deskId);

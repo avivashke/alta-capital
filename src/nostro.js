@@ -4,7 +4,7 @@
 //  - Tracks exact pass dates, drawdown compliance, live data provider, and trade-level proof
 //  - Supports autonomous auto-refresh + multi-sheet Excel (.xls) report export
 
-import { BACKTEST_HISTORY, BARS_PER_YEAR } from './config.js';
+import { BACKTEST_HISTORY, BARS_PER_YEAR, safeTf } from './config.js';
 import { store } from './store.js';
 import { getCandles, marketState } from './market.js';
 import { runBacktest } from './backtest.js';
@@ -262,6 +262,12 @@ export const NOSTRO_BOT_TEMPLATES = [
     note: 'חזרה לממוצע סטטיסטית על מדד S&P 500 עם תנודתיות נמוכה ויציבות גבוהה.',
   },
 ];
+
+// Nostro accounts were provisioned on 15m/1h before validation. Those timeframes
+// lost money out-of-sample, so every template is pinned to a validated timeframe.
+for (const template of NOSTRO_BOT_TEMPLATES) {
+  template.tf = safeTf(template.tf, '4h');
+}
 
 export const DEFAULT_NOSTRO_RULES = {
   accountSize: 100000,
