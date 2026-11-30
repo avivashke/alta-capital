@@ -118,6 +118,12 @@ MSFT 10258 (40.7y), SPY 8517 (33.9y), NVDA 7007, QQQ 6975, GC=F 6588; crypto maj
 The old book clock was SOLUSDT with 2303 bars; the deep basket moves the clock to LINK 2876 (+25%
 history, +more judged windows).
 
+Known audit gap: `verify_leverage.mjs` reproduces the gate exactly for the three original books and
+for the stress control, but on `book-deep-15` it reports a 2.36x aggregate peak against the gate's
+2.44x (per-leg agreement at the gate's argmax is 0.0000). Both figures sit far below the 1:10 crypto
+/ 1:20 ETF caps and both show 0 leverage breaches, so the discrepancy is not decision-relevant, but
+it is unresolved and should be closed before any deeper book is trusted on a tighter cap.
+
 Why 15% and not 20%: on the training slice a 20% risk budget already pushes 16 legs to 15.4%
 breaches (over the 15% limit), while 15% completes every judged window. Unresolved windows were
 diagnosed as pure data truncation (all of them with under 365 days of remaining history and none
