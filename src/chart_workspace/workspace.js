@@ -3,7 +3,7 @@
 // drawing rail, indicator picker modal, layers drawer, templates, and clean RTL/LTR isolation.
 
 import { h, mount, tag, openModal, toast } from '../ui.js';
-import { getCandles, loadMoreHistory, quotes, ASSET_CATALOG } from '../market.js';
+import { getCandles, loadMoreHistory, quotes, ASSET_CATALOG, groupAssetCatalog } from '../market.js';
 import { store } from '../store.js';
 import { TVChartEngine } from './engine.js';
 import {
@@ -175,16 +175,17 @@ export function createChartWorkspace({
   const leftGroup = h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
     h('select', {
       class: 'input',
-      style: { padding: '4px 8px', fontSize: '13px', fontWeight: '700', color: '#38bdf8' },
+      style: { padding: '4px 8px', fontSize: '13px', fontWeight: '700', color: '#38bdf8', maxWidth: '230px' },
+      title: `בחר נכס (${ASSET_CATALOG.length} נכסים) — הגרף נטען מיד עם בחירה`,
       onchange: (e) => {
         state.symbol = e.target.value;
         if (drawingManager) drawingManager.setContext(state.symbol, state.tf);
         if (onSymbolChange) onSymbolChange(state.symbol);
       },
     },
-      ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'NVDA', 'AAPL', 'SPY', 'QQQ', 'GOLD'].map((sym) =>
-        h('option', { value: sym, selected: sym === state.symbol }, sym)
-      )
+      groupAssetCatalog().map(([groupLabel, items]) => h('optgroup', { label: groupLabel },
+        items.map((item) => h('option', { value: item.symbol, selected: item.symbol === state.symbol }, item.label)),
+      ))
     ),
 
     h('div', { class: 'row', style: { gap: '2px' } },

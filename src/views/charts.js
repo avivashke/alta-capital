@@ -7,7 +7,7 @@
 
 import { mount, h, num, pct, notice, tag, openModal, closeModal, toast } from '../ui.js';
 import { store } from '../store.js';
-import { marketState, getCandles, lastPrice, quotes, ASSET_CATALOG } from '../market.js';
+import { marketState, getCandles, lastPrice, quotes, ASSET_CATALOG, groupAssetCatalog } from '../market.js';
 import { ema, sma, rsi, macd, donchian, bollinger, atr, supertrend, vwap, stochastic } from '../indicators.js';
 import { createChartWorkspace } from '../chart_workspace/workspace.js';
 
@@ -1143,7 +1143,10 @@ export function renderCharts(root, ui) {
   const live = (quotes && quotes[symbol] && quotes[symbol].price)
     || (candles && candles.length ? candles[candles.length - 1].c : lastPrice(symbol));
 
-  const quickAssets = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'NVDA', 'TSLA', 'SPY', 'GC=F'];
+  const quickAssets = [
+    'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT', 'DOGEUSDT',
+    'NVDA', 'TSLA', 'AAPL', 'MSFT', 'SPY', 'QQQ', 'GC=F', '^TA125.TA',
+  ];
 
   // Top Page Header
   mount(root,
@@ -1157,14 +1160,17 @@ export function renderCharts(root, ui) {
         h('span', { class: marketState.synthetic ? 'pill pill-warn' : 'pill pill-sim', text: marketState.synthetic ? 'נתוני הדגמה' : `שוק חי · ${marketState.provider || 'Live'}` }),
         h('select', {
           class: 'input',
-          style: { width: '135px' },
+          style: { width: '205px' },
+          title: `בחר נכס לגרף (${ASSET_CATALOG.length} נכסים) — לחיצה פותחת את הגרף שלו`,
           value: symbol,
           onchange: (e) => {
             ui.customChartSymbol = e.target.value;
             chartState = { ...chartState, key: null, loading: false, error: null, candles: null };
             ui.rerender();
           },
-        }, ASSET_CATALOG.map((a) => h('option', { value: a.symbol, selected: symbol === a.symbol }, a.label))),
+        }, groupAssetCatalog().map(([groupLabel, items]) => h('optgroup', { label: groupLabel },
+          items.map((a) => h('option', { value: a.symbol, selected: symbol === a.symbol }, a.label)),
+        ))),
         h('select', {
           class: 'input',
           style: { width: '85px' },
@@ -1181,7 +1187,7 @@ export function renderCharts(root, ui) {
 
     // Quick Chips for popular assets
     h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '8px', alignItems: 'center' } },
-      h('span', { class: 'small muted', text: 'נכסים מובילים:' }),
+      h('span', { class: 'small muted', text: 'נכסים מובילים (לחיצה פותחת גרף):' }),
       ...quickAssets.map((sym) => h('button', {
         class: `btn btn-sm ${symbol === sym ? 'btn-primary' : 'btn-ghost'}`,
         style: { padding: '2px 8px', fontSize: '11.5px' },

@@ -47,43 +47,103 @@ const SYMBOLS = {
   'USDILS=X': { yahoo: 'USDILS=X', label: 'USD/ILS (שקל)',   base: 3.7,  kind: 'forex' },
 };
 
+// Full tradable universe for the asset pickers across the app (charts, Gann, fundamentals).
+// Crypto is served by the exchange APIs (Binance → Bybit → OKX → Kraken → Coinbase);
+// everything else is served through the Yahoo Finance proxy, which accepts any Yahoo ticker.
+const CRYPTO_GROUP = 'קריפטו (Binance · נתוני בורסה חיים)';
+const STOCK_GROUP = 'מניות ארה״ב (Yahoo Finance)';
+const TASE_GROUP = 'מניות תל אביב (בורסת ת״א · Yahoo .TA)';
+const ETF_GROUP = 'תעודות סל (ETF)';
+const INDEX_GROUP = 'מדדים עולמיים';
+const COMMODITY_GROUP = 'סחורות וחוזים עתידיים';
+const FOREX_GROUP = 'מט״ח (Forex)';
+
+const crypto = (symbol, label) => ({ symbol: `${symbol}USDT`, label: `${label} (${symbol}/USDT)`, group: CRYPTO_GROUP });
+const stock = (symbol, label) => ({ symbol, label: `${label} (${symbol} · מניה)`, group: STOCK_GROUP });
+const tase = (symbol, label) => ({ symbol, label: `${label} (${symbol.replace('.TA', '')} · ת״א)`, group: TASE_GROUP });
+const etf = (symbol, label) => ({ symbol, label: `${label} (${symbol} · ETF)`, group: ETF_GROUP });
+const index = (symbol, label) => ({ symbol, label: `${label} (${symbol})`, group: INDEX_GROUP });
+const commodity = (symbol, label) => ({ symbol, label: `${label} (${symbol})`, group: COMMODITY_GROUP });
+const forex = (symbol, label) => ({ symbol, label: `${label} (${symbol.replace('=X', '')} · מט״ח)`, group: FOREX_GROUP });
+
 export const ASSET_CATALOG = [
-  // קריפטו
-  { symbol: 'BTCUSDT',  label: 'Bitcoin (BTC/USDT)',          group: 'קריפטו (נתוני בורסה חיים)' },
-  { symbol: 'ETHUSDT',  label: 'Ethereum (ETH/USDT)',         group: 'קריפטו (נתוני בורסה חיים)' },
-  { symbol: 'SOLUSDT',  label: 'Solana (SOL/USDT)',           group: 'קריפטו (נתוני בורסה חיים)' },
-  { symbol: 'BNBUSDT',  label: 'BNB (BNB/USDT)',              group: 'קריפטו (נתוני בורסה חיים)' },
-  { symbol: 'XRPUSDT',  label: 'XRP (XRP/USDT)',              group: 'קריפטו (נתוני בורסה חיים)' },
-  { symbol: 'ADAUSDT',  label: 'Cardano (ADA/USDT)',          group: 'קריפטו (נתוני בורסה חיים)' },
-  { symbol: 'AVAXUSDT', label: 'Avalanche (AVAX/USDT)',       group: 'קריפטו (נתוני בורסה חיים)' },
-  { symbol: 'DOGEUSDT', label: 'Dogecoin (DOGE/USDT)',        group: 'קריפטו (נתוני בורסה חיים)' },
-  // מניות
-  { symbol: 'NVDA',  label: 'NVIDIA (NVDA · מניה)',           group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'AAPL',  label: 'Apple (AAPL · מניה)',            group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'MSFT',  label: 'Microsoft (MSFT · מניה)',        group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'TSLA',  label: 'Tesla (TSLA · מניה)',            group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'AMZN',  label: 'Amazon (AMZN · מניה)',           group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'GOOGL', label: 'Alphabet (GOOGL · מניה)',        group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'META',  label: 'Meta Platforms (META · מניה)',   group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'AMD',   label: 'AMD (AMD · מניה)',               group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'NFLX',  label: 'Netflix (NFLX · מניה)',          group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  { symbol: 'PLTR',  label: 'Palantir (PLTR · מניה)',         group: 'מניות ארה״ב (Yahoo / Stooq)' },
-  // מדדים
-  { symbol: 'SPY',   label: 'S&P 500 (SPY · מדד)',            group: 'מדדים ותעודות סל (ETFs)' },
-  { symbol: 'QQQ',   label: 'Nasdaq 100 (QQQ · מדד)',         group: 'מדדים ותעודות סל (ETFs)' },
-  { symbol: 'DIA',   label: 'Dow Jones (DIA · מדד)',          group: 'מדדים ותעודות סל (ETFs)' },
-  { symbol: 'IWM',   label: 'Russell 2000 (IWM · מדד)',       group: 'מדדים ותעודות סל (ETFs)' },
-  // סחורות
-  { symbol: 'GC=F',  label: 'זהב (GC=F · סחורה)',             group: 'סחורות וחוזים עתידיים' },
-  { symbol: 'SI=F',  label: 'כסף (SI=F · סחורה)',             group: 'סחורות וחוזים עתידיים' },
-  { symbol: 'CL=F',  label: 'נפט גולמי (CL=F · סחורה)',       group: 'סחורות וחוזים עתידיים' },
-  { symbol: 'NG=F',  label: 'גז טבעי (NG=F · סחורה)',         group: 'סחורות וחוזים עתידיים' },
-  // מט"ח
-  { symbol: 'EURUSD=X', label: 'אירו / דולר (EURUSD · מט"ח)', group: 'מט״ח (Forex)' },
-  { symbol: 'GBPUSD=X', label: 'ליש״ט / דולר (GBPUSD · מט"ח)', group: 'מט״ח (Forex)' },
-  { symbol: 'USDJPY=X', label: 'דולר / ין (USDJPY · מט"ח)',   group: 'מט״ח (Forex)' },
-  { symbol: 'USDILS=X', label: 'דולר / שקל (USDILS · מט"ח)',  group: 'מט״ח (Forex)' },
+  // Crypto — Binance spot USDT pairs
+  crypto('BTC', 'Bitcoin'), crypto('ETH', 'Ethereum'), crypto('SOL', 'Solana'), crypto('BNB', 'BNB'),
+  crypto('XRP', 'XRP'), crypto('ADA', 'Cardano'), crypto('AVAX', 'Avalanche'), crypto('DOGE', 'Dogecoin'),
+  crypto('DOT', 'Polkadot'), crypto('LINK', 'Chainlink'), crypto('LTC', 'Litecoin'), crypto('BCH', 'Bitcoin Cash'),
+  crypto('TRX', 'TRON'), crypto('TON', 'Toncoin'), crypto('SHIB', 'Shiba Inu'), crypto('NEAR', 'NEAR Protocol'),
+  crypto('APT', 'Aptos'), crypto('ARB', 'Arbitrum'), crypto('OP', 'Optimism'), crypto('ATOM', 'Cosmos'),
+  crypto('FIL', 'Filecoin'), crypto('ETC', 'Ethereum Classic'), crypto('XLM', 'Stellar'), crypto('HBAR', 'Hedera'),
+  crypto('SUI', 'Sui'), crypto('PEPE', 'Pepe'), crypto('INJ', 'Injective'), crypto('TIA', 'Celestia'),
+  crypto('SEI', 'Sei'), crypto('WIF', 'dogwifhat'),
+
+  // US equities
+  stock('NVDA', 'NVIDIA'), stock('AAPL', 'Apple'), stock('MSFT', 'Microsoft'), stock('TSLA', 'Tesla'),
+  stock('AMZN', 'Amazon'), stock('GOOGL', 'Alphabet'), stock('META', 'Meta Platforms'), stock('AMD', 'AMD'),
+  stock('NFLX', 'Netflix'), stock('PLTR', 'Palantir'), stock('AVGO', 'Broadcom'), stock('ORCL', 'Oracle'),
+  stock('CRM', 'Salesforce'), stock('ADBE', 'Adobe'), stock('INTC', 'Intel'), stock('MU', 'Micron'),
+  stock('QCOM', 'Qualcomm'), stock('TSM', 'TSMC'), stock('ARM', 'Arm Holdings'), stock('SMCI', 'Super Micro'),
+  stock('JPM', 'JPMorgan'), stock('BAC', 'Bank of America'), stock('GS', 'Goldman Sachs'), stock('V', 'Visa'),
+  stock('MA', 'Mastercard'), stock('WMT', 'Walmart'), stock('COST', 'Costco'), stock('KO', 'Coca-Cola'),
+  stock('PEP', 'PepsiCo'), stock('JNJ', 'Johnson & Johnson'), stock('PFE', 'Pfizer'), stock('UNH', 'UnitedHealth'),
+  stock('XOM', 'Exxon Mobil'), stock('CVX', 'Chevron'), stock('DIS', 'Disney'), stock('BA', 'Boeing'),
+  stock('CAT', 'Caterpillar'), stock('GE', 'GE Aerospace'), stock('UBER', 'Uber'), stock('COIN', 'Coinbase'),
+  stock('MSTR', 'Strategy (MicroStrategy)'), stock('SOFI', 'SoFi'), stock('SHOP', 'Shopify'), stock('RIVN', 'Rivian'),
+
+  // Tel Aviv Stock Exchange
+  tase('TEVA.TA', 'Teva'), tase('NICE.TA', 'NICE'), tase('POLI.TA', 'Bank Hapoalim'), tase('LUMI.TA', 'Bank Leumi'),
+  tase('ESLT.TA', 'Elbit Systems'), tase('ICL.TA', 'ICL Group'), tase('CHKP.TA', 'Check Point'),
+
+  // ETFs
+  etf('SPY', 'S&P 500'), etf('QQQ', 'Nasdaq 100'), etf('DIA', 'Dow Jones'), etf('IWM', 'Russell 2000'),
+  etf('VTI', 'Vanguard Total Market'), etf('VOO', 'Vanguard S&P 500'), etf('ARKK', 'ARK Innovation'),
+  etf('SMH', 'Semiconductors'), etf('XLE', 'Energy Select'), etf('XLF', 'Financials Select'), etf('XLK', 'Technology Select'),
+  etf('XLV', 'Health Care Select'), etf('GLD', 'SPDR Gold'), etf('SLV', 'iShares Silver'), etf('TLT', '20+ Year Treasury'),
+  etf('EEM', 'Emerging Markets'),
+
+  // Global indices
+  index('^GSPC', 'S&P 500 Index'), index('^IXIC', 'Nasdaq Composite'), index('^DJI', 'Dow Jones Index'),
+  index('^RUT', 'Russell 2000 Index'), index('^VIX', 'VIX Volatility'), index('^TNX', 'US 10Y Yield'),
+  index('^TA125.TA', 'מדד ת״א 125'), index('^GDAXI', 'DAX'), index('^N225', 'Nikkei 225'),
+
+  // Commodities
+  commodity('GC=F', 'זהב'), commodity('SI=F', 'כסף'), commodity('CL=F', 'נפט גולמי'), commodity('NG=F', 'גז טבעי'),
+  commodity('HG=F', 'נחושת'), commodity('PL=F', 'פלטינה'), commodity('ZC=F', 'תירס'), commodity('ZW=F', 'חיטה'),
+  commodity('KC=F', 'קפה'),
+
+  // Forex
+  forex('EURUSD=X', 'אירו / דולר'), forex('GBPUSD=X', 'ליש״ט / דולר'), forex('USDJPY=X', 'דולר / ין'),
+  forex('USDILS=X', 'דולר / שקל'), forex('AUDUSD=X', 'אוסטרלי / דולר'), forex('USDCAD=X', 'דולר / קנדי'),
+  forex('USDCHF=X', 'דולר / פרנק שוויצרי'), forex('EURILS=X', 'אירו / שקל'),
 ];
+
+/**
+ * Groups the catalog for <optgroup> selects, keeping the catalog order.
+ */
+export function groupAssetCatalog(catalog = ASSET_CATALOG) {
+  const groups = new Map();
+  for (const item of catalog) {
+    const key = item.group || 'נכסים נוספים';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  return [...groups.entries()];
+}
+
+export function assetLabel(symbol) {
+  return ASSET_CATALOG.find((a) => a.symbol === symbol)?.label || symbol;
+}
+
+// Synthetic-fallback base prices for the expanded crypto list (real quotes override these).
+const CRYPTO_BASE = {
+  DOTUSDT: 4.5, LINKUSDT: 15, LTCUSDT: 85, BCHUSDT: 450, TRXUSDT: 0.2, TONUSDT: 3.2,
+  SHIBUSDT: 0.00002, NEARUSDT: 4, APTUSDT: 8, ARBUSDT: 0.6, OPUSDT: 1.5, ATOMUSDT: 4.5,
+  FILUSDT: 4, ETCUSDT: 22, XLMUSDT: 0.35, HBARUSDT: 0.2, SUIUSDT: 3.2, PEPEUSDT: 0.00001,
+  INJUSDT: 20, TIAUSDT: 5, SEIUSDT: 0.4, WIFUSDT: 1.2,
+};
+for (const [sym, base] of Object.entries(CRYPTO_BASE)) {
+  if (!SYMBOLS[sym]) SYMBOLS[sym] = { base, kind: 'crypto' };
+}
 
 function isCryptoSymbol(symbol) {
   return /USDT$|USD$/i.test(symbol) && !symbol.includes('=');
