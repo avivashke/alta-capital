@@ -114,8 +114,14 @@ export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 
     const f0 = leg.factors[i0];
     const scale = (leg.weight / liveWeight) * accountSize / f0;
     const kindArr = byKind[leg.kind || 'crypto'];
+    let lastF = f0;
     for (let i = 0; i < n; i++) {
-      const f = leg.factors[i0 + i] || f0;
+      const raw = leg.factors[i0 + i];
+      // A missing bar is a market holiday, so the position is still open at its last known mark.
+      // Falling back to the window's opening price (the previous rule) moved equity and notional
+      // on gap bars for no reason.
+      if (Number.isFinite(raw) && raw > 0) lastF = raw;
+      const f = lastF;
       total[i] += scale * f;
       const notionalHere = scale * f * (leg.levRatio ? leg.levRatio[i0 + i] || 0 : 0);
       notional[i] += notionalHere;
@@ -208,6 +214,67 @@ export function firmCfgFor(firm, cfg) {
  * until it reaches its target or breaches; `days: 'unlimited'` mirrors FTMO/The5ers/FundedNext,
  * which put no clock on either phase, while a number imposes that finite horizon.
  */
+
+/** Leverage and free-margin extremes of one window, computed on flat arrays.
+ * The audit used to check only the first bar of an arbitrary start date, which silently missed the
+ * true peak inside phase 2. This mirrors bookWindow's accounting exactly but without building the
+ * equity curve, so every start can be scanned bar by bar. */
+export function windowExtremes({ legsPre, accountSize, startIdx, endIdx, volScale = 1, leverage = {} }) {
+  const clock = legsPre[0].times;
+  const i0 = Math.max(0, Math.min(startIdx, clock.length - 1));
+  const i1 = Math.max(i0, Math.min(endIdx, clock.length - 1));
+  const limits = leverage.limits || {};
+  const bufferPct = Number(leverage.bufferPct) || 0;
+  const live = legsPre.filter((leg) => Number.isFinite(leg.factors[i0]) && leg.factors[i0] > 0);
+  if (!live.length) return { max: 0, maxAt: null, minFreePct: 100, violation: null };
+  const liveWeight = live.reduce((s, leg) => s + leg.weight, 0) || 1;
+  const scale = live.map((leg) => (leg.weight / liveWeight) * (accountSize || 1) / leg.factors[i0]);
+  const lastF = live.map((leg) => leg.factors[i0]);
+  let max = 0;
+  let maxAt = null;
+  let minFreePct = 100;
+  let violation = null;
+  const nArr = new Float64Array(live.length);
+  for (let i = i0; i <= i1; i++) {
+    let gross = 0;
+    let totalN = 0;
+    for (let k = 0; k < live.length; k++) {
+      const leg = live[k];
+      const raw = leg.factors[i];
+      if (Number.isFinite(raw) && raw > 0) lastF[k] = raw;
+      const f = lastF[k];
+      gross += scale[k] * f;
+      nArr[k] = scale[k] * f * (leg.levRatio ? leg.levRatio[i] || 0 : 0);
+      totalN += nArr[k];
+    }
+    // The whole bar is measured before any per-class limit is applied: using a partial gross
+    // would make the equity look smaller than it is and invent breaches.
+    const eq = accountSize * (1 + volScale * (gross / (accountSize || 1) - 1));
+    if (!(eq > 0)) continue;
+    const lev = (volScale * totalN) / eq;
+    if (lev > max) { max = lev; maxAt = clock[i]; }
+    const byKind = {};
+    for (let k = 0; k < live.length; k++) {
+      const kind = live[k].kind || 'crypto';
+      byKind[kind] = (byKind[kind] || 0) + nArr[k];
+    }
+    let marginUsed = 0;
+    for (const [kind, n] of Object.entries(byKind)) {
+      const cap = Number(limits[kind]) || Number(limits.default) || 0;
+      if (!cap) continue;
+      const kindNotional = volScale * n;
+      marginUsed += kindNotional / cap;
+      const kindLev = kindNotional / eq;
+      if (!violation && kindLev > cap * (1 - bufferPct / 100)) {
+        violation = { kind, leverage: +kindLev.toFixed(2), limit: cap, bufferPct, at: clock[i] };
+      }
+    }
+    const free = 100 * (1 - marginUsed / eq);
+    if (free < minFreePct) minFreePct = free;
+  }
+  return { max: +max.toFixed(3), maxAt, minFreePct: +minFreePct.toFixed(2), violation };
+}
+
 export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDays = ['unlimited'], from = 0, to = null, volScale = 1, minRemainingDays = 0 }) {
   const empty = { windows: 0, passes: 0, breaches: 0, unresolved: 0, passRate: 0, breachRate: 0, medianMaxDd: 0, byHorizon: {}, sufficient: false };
   if (!firm || !Array.isArray(legsPre) || !legsPre.length) return empty;
@@ -323,13 +390,13 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
   // arbitrary bar with a reset balance. Every bar is therefore also checked as a fresh account,
   // which is strictly stricter than the sampled windows.
   for (let start = scanFrom; start + 30 <= scanTo; start += 1) {
-    const snap = bookWindow({ legsPre, accountSize, startIdx: start, endIdx: start + 1, volScale, leverage: leverageOpts });
-    if (!snap.curve.length) continue;
-    if (snap.leverage.max > maxLeverageUsed) { maxLeverageUsed = snap.leverage.max; maxLeverageAt = snap.leverage.maxAt; }
-    if (snap.leverage.minFreeMarginPct < minFreeMarginPct) minFreeMarginPct = snap.leverage.minFreeMarginPct;
-    if (snap.leverage.violation) {
+    const snap = windowExtremes({ legsPre, accountSize, startIdx: start, endIdx: scanTo, volScale, leverage: leverageOpts });
+    if (!snap.max) continue;
+    if (snap.max > maxLeverageUsed) { maxLeverageUsed = snap.max; maxLeverageAt = snap.maxAt; }
+    if (snap.minFreePct < minFreeMarginPct) minFreeMarginPct = snap.minFreePct;
+    if (snap.violation) {
       leverageBreaches += 1;
-      if (leverageViolations.length < 5) leverageViolations.push({ phase: 'any-start', ...snap.leverage.violation });
+      if (leverageViolations.length < 5) leverageViolations.push({ phase: 'any-start', ...snap.violation });
     }
   }
 

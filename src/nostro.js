@@ -1223,7 +1223,7 @@ export function autoEnrollPassedNostroBots(state = store.state) {
 // window, so the account trades several uncorrelated legs and is scaled to a volatility target.
 // The universe and the two-stage selection (legs on the training slice, volatility target on the
 // last 30% of training) are exactly the research configuration; the holdout only judges.
-export const NOSTRO_BOOKS_VERSION = 7;
+export const NOSTRO_BOOKS_VERSION = 8;
 export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'SPY', 'QQQ', 'NVDA'];
 
 /** Deep, low-correlation basket. Chosen by listing depth (each leg needs years of 1d history so

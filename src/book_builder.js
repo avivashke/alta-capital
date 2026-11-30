@@ -176,6 +176,7 @@ export function buildBook({
 
   const leverageSummary = {
     maxLeverageUsed: holdout.maxLeverageUsed,
+    maxLeverageAt: holdout.maxLeverageAt,
     minFreeMarginPct: holdout.minFreeMarginPct,
     leverageBreaches: holdout.leverageBreaches,
     violations: holdout.leverageViolations,

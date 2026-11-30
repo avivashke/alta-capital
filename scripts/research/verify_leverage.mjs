@@ -133,31 +133,39 @@ for (const book of books) {
   // real peak leverage. Every possible start index is therefore checked as a fresh account.
   for (let start = scanFrom; clock.length - start >= MIN_REMAINING; start += 1) {
     const liveWeight2 = legs.reduce((a, l, k) => (Number.isFinite(paths[k].factors[start]) ? a + l.weight : a), 0) || totalWeight;
-    let gross = 0;
-    const kindNotional = {};
-    for (const [k, leg] of legs.entries()) {
-      const f0 = paths[k].factors[start];
-      if (!Number.isFinite(f0) || f0 <= 0) continue;
-      const sleeve = (leg.weight / liveWeight2) * ACCOUNT;
-      gross += sleeve;
-      const n = sleeve * (paths[k].levRatio[start] || 0) * s;
-      kindNotional[leg.kind] = (kindNotional[leg.kind] || 0) + n;
+    // The peak of a phase-2 window is not on its first bar, so the whole runway is measured here
+    // too; checking only the opening bar was the audit's own blind spot.
+    const lastF2 = legs.map((l, k) => paths[k].factors[start]);
+    for (let i = start; i < clock.length; i++) {
+      let gross = 0;
+      const kindNotional = {};
+      for (const [k, leg] of legs.entries()) {
+        const f0 = paths[k].factors[start];
+        if (!Number.isFinite(f0) || f0 <= 0) continue;
+        if (Number.isFinite(paths[k].factors[i]) && paths[k].factors[i] > 0) lastF2[k] = paths[k].factors[i];
+        const f = lastF2[k];
+        if (!Number.isFinite(f)) continue;
+        const sleeve = (leg.weight / liveWeight2) * ACCOUNT * (f / f0);
+        gross += sleeve;
+        const n = sleeve * (paths[k].levRatio[i] || 0) * s;
+        kindNotional[leg.kind] = (kindNotional[leg.kind] || 0) + n;
+      }
+      const equity = ACCOUNT * (1 + s * (gross / ACCOUNT - 1));
+      if (!(equity > 0)) continue;
+      let totalN = 0;
+      let marginUsed = 0;
+      for (const [kind, n] of Object.entries(kindNotional)) {
+        totalN += n;
+        const lev = n / equity;
+        if (!maxByKind[kind] || lev > maxByKind[kind]) maxByKind[kind] = lev;
+        const cap = caps[kind] || 0;
+        if (cap > 0) marginUsed += n / cap;
+      }
+      const lev = totalN / equity;
+      if (lev > maxLev) { maxLev = lev; maxLevAt = clock[i]; maxLevDetail = { start, i, totalN, equity }; }
+      const free = 100 * (1 - marginUsed / equity);
+      if (free < minFree) minFree = free;
     }
-    const equity = ACCOUNT * (1 + s * (gross / ACCOUNT - 1));
-    if (!(equity > 0)) continue;
-    let totalN = 0;
-    let marginUsed = 0;
-    for (const [kind, n] of Object.entries(kindNotional)) {
-      totalN += n;
-      const lev = n / equity;
-      if (!maxByKind[kind] || lev > maxByKind[kind]) maxByKind[kind] = lev;
-      const cap = caps[kind] || 0;
-      if (cap > 0) marginUsed += n / cap;
-    }
-    const lev = totalN / equity;
-    if (lev > maxLev) { maxLev = lev; maxLevAt = clock[start]; maxLevDetail = { start, totalN, equity }; }
-    const free = 100 * (1 - marginUsed / equity);
-    if (free < minFree) minFree = free;
   }
 
   // Per-leg cross-check at the gate's argmax bar, from a fresh backtest.
@@ -195,7 +203,7 @@ for (const book of books) {
     `minFree ${minFree.toFixed(1)}% (gate ${reported.minFreeMarginPct}% ${okFree ? 'MATCH' : 'MISMATCH'}) · ` +
     `per-leg delta at gate argmax ${worstLegDelta.toFixed(4)} ${okLegs ? 'OK' : 'BAD'} · ` +
     `perKind ${JSON.stringify(Object.fromEntries(Object.entries(maxByKind).map(([k, v]) => [k, +v.toFixed(2)])))} capsOk ${capsOk} · ` +
-    `windows ${windows}/${reported.windows} · certified ${book.certified} → ${pass ? 'PASS' : 'FAIL'}`,
+    `windows ${windows}/${reported.windows} · argmax ${maxLevAt ? new Date(maxLevAt).toISOString().slice(0, 10) : '-'} vs gate ${reported.maxLeverageAt ? new Date(reported.maxLeverageAt).toISOString().slice(0, 10) : '-'} · scanFrom ${scanFrom} split ${book.split} · certified ${book.certified} → ${pass ? 'PASS' : 'FAIL'}`,
   );
 }
 console.log(allOk ? '\nALL BOOKS VERIFIED' : '\nVERIFICATION FAILED');
