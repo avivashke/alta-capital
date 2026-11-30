@@ -122,6 +122,7 @@ const summary = [];
 
 for (let i = 0; i < cycles; i++) {
   const desk = firm.nextDesk(store.state);
+  if (!desk) break;
   try {
     const result = await firm.runDeskCycle(desk, { deep: deep && i === 0 });
     store.state.stats.cycles = (store.state.stats.cycles || 0) + 1;
@@ -150,6 +151,22 @@ try {
   await firm.promoteDryRuns();
 } catch (err) {
   console.warn('[runner] promotion:', err.message);
+}
+
+// Bot lifecycle: winners keep trading, weak bots return to tuning, failures are retired.
+try {
+  const { runBotLifecycle } = await import('../src/bot_lifecycle.js');
+  const lc = await runBotLifecycle({ reason: 'firm-cron', useAi: true });
+  summary.push({
+    lifecycle: true,
+    champions: lc?.stats?.champions ?? 0,
+    retuning: lc?.stats?.retuning ?? 0,
+    retired: lc?.stats?.retired ?? 0,
+    aiProvider: lc?.ai?.provider || null,
+  });
+  console.log(`[runner] lifecycle: ${lc?.stats?.champions ?? 0} champions · ${lc?.stats?.retuning ?? 0} retuning · ${lc?.stats?.retired ?? 0} retired · AI ${lc?.ai?.provider || 'deterministic'}`);
+} catch (err) {
+  console.warn('[runner] lifecycle:', err.message);
 }
 try {
   firm.savePaperPortfolio();

@@ -3,6 +3,7 @@ import { h, pct, num, money, section, statusTag, chart, tag, notice, empty } fro
 import { metricsTable, gateList, strategyName, universeTable } from './shared.js';
 import { runDeskCycle, resetDesk, setDeskStatus, getPaperPortfolio, ensurePaperPortfolio, replaceLosingDeskWithNostroWinner } from '../firm.js';
 import { quotes } from '../market.js';
+import { runBotLifecycle, queueBotForRetune, retireDeskBot, reviveDeskBot, lifecycleSnapshot } from '../bot_lifecycle.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -50,6 +51,109 @@ export function renderDesks(root, ui) {
       h('div', { class: 'metric' }, h('span', { text: 'עמלות ששולמו' }), h('b', { class: 'mono', text: money(report.totalFees) })),
       h('div', { class: 'metric' }, h('span', { text: 'מס רווחי הון שנצבר' }), h('b', { class: 'mono', text: money(report.totalTax) })),
     ),
+  ));
+
+  // --- Bot lifecycle & continuous-improvement board -------------------------
+  const lifeSnap = lifecycleSnapshot(state);
+  const life = lifeSnap.life;
+  const actionLabel = {
+    'keep-trading': '🏆 ממשיך לסחור',
+    'keep-watch': '👀 במעקב',
+    'promote-candidate': '🚀 מועמד לקידום',
+    retune: '⚙️ לכוונון',
+    incubate: '🧪 בדיקה/אינקובציה',
+    retire: '⛔ להוצאה מהמשחק',
+    'stay-retired': '🗄️ בארכיון',
+    revived: '♻️ הוחזר',
+  };
+  const scoreColor = (score) => (score >= 62 ? 'green' : score >= 38 ? '#fbbf24' : 'red');
+
+  mount(root, h('div', { class: 'card', style: { marginBottom: '14px', borderColor: 'rgba(56, 189, 248, 0.3)' } },
+    h('div', { class: 'card-head' },
+      h('div', {},
+        h('h2', { text: '🧬 מחזור חיים חכם של הבוטים · AI + Ollama' }),
+        h('div', {
+          class: 'card-sub',
+          text: 'המוצלחים ממשיכים לסחור עם הקצאה מוגדלת · החלשים יורדים לכוונון ולשיפור · בוט שעובר רף כשלון יוצא מהמשחק ונשמר בארכיון. הציונים מחושבים מהנתונים האמיתיים, והוועדה (ענן + מודל מקומי) מסבירה את ההחלטות וכותבת לקח לזיכרון הצוות.',
+        }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        h('button', {
+          class: 'btn btn-sm btn-primary',
+          onclick: () => act(async () => { await runBotLifecycle({ reason: 'manual', useAi: true }); }, 'lifecycle'),
+        }, '🔄 הערכה מלאה (AI)'),
+        h('button', {
+          class: 'btn btn-sm btn-ghost',
+          title: 'הערכה מהירה לפי כללי הציונים בלבד, ללא קריאת מודל',
+          onclick: () => act(async () => { await runBotLifecycle({ reason: 'manual', useAi: false }); }, 'lifecycle-fast'),
+        }, '⚡ הערכה מהירה'),
+      ),
+    ),
+    h('div', { class: 'grid cols-4' },
+      h('div', { class: 'metric' }, h('span', { text: 'אלופים חיים' }), h('b', { class: 'green', text: String(life.stats?.champions ?? 0) })),
+      h('div', { class: 'metric' }, h('span', { text: 'בכוונון / בדיקה' }), h('b', { text: String(life.stats?.retuning ?? 0) })),
+      h('div', { class: 'metric' }, h('span', { text: 'בארכיון (הוצאו)' }), h('b', { class: 'red', text: String(life.stats?.retired ?? 0) })),
+      h('div', { class: 'metric' }, h('span', { text: 'בוטים שנבדקו' }), h('b', { text: `${life.stats?.evaluated ?? state.desks.length} · ${life.runs || 0} סבבים` })),
+    ),
+    h('div', { class: 'tiny muted', style: { marginTop: '8px' } },
+      `מועד הערכה אחרון: ${life.lastRunAt ? new Date(life.lastRunAt).toLocaleString('he-IL') : 'טרם הוערך'} · מנוע AI: ${life.ai ? (life.ai.ok ? `${life.ai.provider || 'AI'}${life.ai.model ? ` · ${life.ai.model}` : ''}` : `לא זמין כרגע — כללי הבקרה המספריים פעלו לבד (${String(life.ai.error || '').slice(0, 90)}…)`) : 'טרם הופעל'}`,
+    ),
+    h('div', { class: 'table-wrap', style: { marginTop: '10px' } }, h('table', {},
+      h('thead', {}, h('tr', {},
+        h('th', { text: 'בוט / נכס' }), h('th', { text: 'סטטוס' }), h('th', { class: 'num', text: 'ציון' }),
+        h('th', { text: 'החלטת מנוע' }), h('th', { text: 'נימוק' }), h('th', { text: 'פעולות' }),
+      )),
+      h('tbody', {}, lifeSnap.rows.map(({ desk, decision, lifecycle }) => h('tr', {},
+        h('td', {},
+          h('div', { class: 'small', style: { fontWeight: '600' }, text: `${desk.label} · ${desk.symbol}` }),
+          h('div', { class: 'tiny muted', text: `${desk.tf} · OOS ${pct(decision.oosReturn)} · PF ${decision.profitFactor || '—'} · PnL ${pct(decision.livePnl)}` }),
+        ),
+        h('td', {}, statusTag(desk.status)),
+        h('td', { class: 'num' }, h('b', { style: { color: scoreColor(decision.score) }, text: `${decision.score} · ${decision.grade}` })),
+        h('td', { class: 'small' }, h('span', { text: actionLabel[decision.action] || decision.action })),
+        h('td', { class: 'tiny muted', style: { maxWidth: '340px' } },
+          h('div', { text: lifecycle?.ai?.reason ? `${decision.reason} · 🤖 ${lifecycle.ai.reason}` : decision.reason }),
+          lifecycle?.notes?.length ? h('div', { style: { opacity: 0.8 }, text: lifecycle.notes.slice(0, 2).join(' · ') }) : null,
+        ),
+        h('td', {},
+          h('div', { class: 'row wrap', style: { gap: '4px' } },
+            desk.status === 'retired'
+              ? h('button', {
+                  class: 'btn btn-sm btn-ghost',
+                  style: { fontSize: '11px' },
+                  onclick: () => act(() => { const r = reviveDeskBot(desk.id); if (!r.ok) alert(r.error); }, 'revive'),
+                }, '♻️ החזר מהארכיון')
+              : h('button', {
+                  class: 'btn btn-sm btn-ghost',
+                  style: { fontSize: '11px' },
+                  title: 'החזר את הבוט לכוונון ולשיפור פרמטרים',
+                  onclick: () => act(() => { const r = queueBotForRetune(desk.id); if (!r.ok) alert(r.error); }, 'retune'),
+                }, '⚙️ כוונון'),
+            desk.status !== 'retired'
+              ? h('button', {
+                  class: 'btn btn-sm btn-ghost',
+                  style: { fontSize: '11px', color: '#f87171' },
+                  title: 'הוצא את הבוט מהמשחק ושמור אותו בארכיון',
+                  onclick: () => act(() => { const r = retireDeskBot(desk.id); if (!r.ok) alert(r.error); }, 'retire'),
+                }, '⛔ הוצא')
+              : null,
+          ),
+        ),
+      ))),
+    )),
+    (life.lessons || []).length
+      ? h('div', { style: { marginTop: '10px' } },
+          h('div', { class: 'small muted', style: { fontWeight: '700' } }, '📚 לקחים שנכתבו לזיכרון הצוות'),
+          h('ul', { style: { margin: '4px 0 0', paddingInlineStart: '18px', fontSize: '12px', lineHeight: '1.5' } },
+            ...(life.lessons || []).slice(0, 3).map((l) => h('li', { text: l.text })),
+          ),
+        )
+      : null,
+    (life.archive || []).length
+      ? h('div', { class: 'tiny muted', style: { marginTop: '8px' } },
+          `ארכיון אחרון: ${life.archive.slice(0, 4).map((a) => `${a.label} (${a.score})`).join(' · ')}`,
+        )
+      : null,
   ));
 
   state.desks.forEach((desk) => {

@@ -97,6 +97,15 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
   try { firm.enforceLiveRiskControls(); } catch { /* ignore */ }
   try { await firm.tickLive(); } catch { /* ignore */ }
   try { await firm.promoteDryRuns(); } catch { /* ignore */ }
+  // Bot lifecycle: promote the winners, demote the weak to re-optimization, retire failures.
+  // The AI committee (cloud models, local Ollama as fallback) reviews the marginal bots.
+  let lifecycle = null;
+  try {
+    const { runBotLifecycle } = await import('../../src/bot_lifecycle.js');
+    lifecycle = await runBotLifecycle({ reason: 'firm-cron', useAi: true });
+  } catch (err) {
+    lifecycle = { ok: false, error: err.message };
+  }
   try {
     const nostro = await import('../../src/nostro.js');
     // The base server can afford the full multi-year history; a 10s function cannot.
@@ -125,6 +134,7 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     ok: true,
     durationMs: Date.now() - started,
     ai: aiResult,
+    lifecycle,
     summary,
     stats: store.state.stats,
     counts: dbSave.counts,

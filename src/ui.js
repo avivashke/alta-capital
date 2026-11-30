@@ -138,6 +138,7 @@ export function statusTag(status) {
     optimizing: ['opt', 'בכיול'],
     research: ['', 'במחקר'],
     paused: ['paused', 'מושהה'],
+    retired: ['paused', 'הוצא מהמשחק'],
   };
   const [cls, label] = map[status] || ['', status || '—'];
   return h('span', { class: 'tag ' + cls }, label);

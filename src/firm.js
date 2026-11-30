@@ -21,6 +21,7 @@ import { createPaperPortfolio } from './paper_portfolio.js';
 import { recordVersionInDb, recordTradeInDb, recordCycleInDb, scheduleDatabasePush, pushStateToDatabase } from './db.js';
 import { runAiDirector } from './ai.js';
 import { getApplicableAiLessons, analyzeDeskWithFreeAi } from './ai_learning.js';
+import { runBotLifecycle } from './bot_lifecycle.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
 // backtest is not decided by a few weeks of one market regime.
@@ -285,7 +286,9 @@ export function ensureDeskFields() {
 }
 
 export function nextDesk(state) {
-  const desks = state.desks;
+  // Bots retired by the lifecycle engine stay in the archive and never get cycles.
+  const desks = (state.desks || []).filter((d) => d.status !== 'retired');
+  if (!desks.length) return null;
   const planned = desks.find((d) => d.aiPlan && !d.aiPlan.consumed);
   if (planned) return planned;
   const idx = (state.stats.cycles || 0) % desks.length;
@@ -295,6 +298,8 @@ export function nextDesk(state) {
 // --- one full agent cycle on one desk -------------------------------------
 
 export async function runDeskCycle(desk, opts = {}) {
+  if (!desk) return { ok: false, reason: 'no-desk' };
+  if (desk.status === 'retired') return { ok: false, reason: 'retired' };
   const state = store.state;
   const s = state.settings;
   const cfg = cfgFor(desk);
@@ -1404,11 +1409,18 @@ export async function tick({ reason = 'auto' } = {}) {
     const desk = nextDesk(state);
     state.stats.cycles = (state.stats.cycles || 0) + 1;
     state.lastTickAt = Date.now();
-    const result = await runDeskCycle(desk, { deep: (state.stats.cycles||0) % 4 === 0 });
+    const result = desk ? await runDeskCycle(desk, { deep: (state.stats.cycles||0) % 4 === 0 }) : { ok: false, reason: 'all-bots-retired' };
     enforceLiveRiskControls();
     await promoteNostroWinnersToLive();
     await tickLive();
     await promoteDryRuns();
+    // Lifecycle review every cycle: champions stay live, weak bots drop to tuning,
+    // repeated failures leave the book. The AI committee is consulted periodically.
+    try {
+      await runBotLifecycle({ reason: 'auto', useAi: (state.stats.cycles || 0) % 3 === 1 });
+    } catch (err) {
+      console.warn('[lifecycle]', err.message);
+    }
     savePaperPortfolio();
     import('./nostro.js').then(({ tickNostroTradingRoom }) => tickNostroTradingRoom()).catch((e) => console.warn('[nostro-room]', e));
     state.truthAudit = auditSystemTruth(state, marketState);
