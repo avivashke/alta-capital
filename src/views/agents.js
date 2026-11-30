@@ -1163,7 +1163,7 @@ function renderSquadHero() {
         borderTop: '1px solid rgba(255, 47, 208, 0.22)',
       },
     },
-      h('div', { style: { fontSize: '17px', fontWeight: '900', color: '#f4f8ff', letterSpacing: '0.4px', textShadow: '0 0 18px rgba(34, 211, 238, 0.55)' }, text: '⚔ הצוות הקרבי של המערכת' }),
+      h('div', { style: { fontSize: '17px', fontWeight: '900', color: '#f4f8ff', letterSpacing: '0.4px', textShadow: '0 0 18px rgba(34, 211, 238, 0.55)' }, text: 'הצוות הקרבי של המערכת' }),
       h('div', { class: 'tiny', style: { color: '#9fb4d4', marginTop: '3px' }, text: 'שישה תפקידי לחימה סביב אותו DNA סייברפאנק: כרום ושחור מט, הולוגרמה שקופה, חרבות נתונים — קר, דומיננטי, טורף. (הדמיית קונספט חזותית לצוות)' }),
       h('div', { class: 'row wrap', style: { gap: '5px', marginTop: '9px' } },
         ...SQUAD_ROLES.map((r) => h('span', {
