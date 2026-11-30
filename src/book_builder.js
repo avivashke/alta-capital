@@ -8,6 +8,16 @@ import { BARS_PER_YEAR } from './config.js';
 
 export const BOOK_TARGETS = { minPassRate: 50, maxBreachRate: 15, minWindows: 4 };
 
+/** Asset class drives the firm's leverage cap, so each leg has to carry it. */
+export function kindOf(symbol = '') {
+  const s = String(symbol).toUpperCase();
+  if (/USDT$|USD$/.test(s) && !s.includes('=')) return 'crypto';
+  if (['SPY', 'QQQ', 'DIA', 'IWM'].includes(s)) return 'etf';
+  if (s.endsWith('=F')) return 'commodity';
+  if (s.endsWith('=X')) return 'forex';
+  return 'stock';
+}
+
 export function annualisedVol(curve, tf) {
   if (!curve || curve.length < 10) return 0;
   const rets = [];
@@ -70,6 +80,7 @@ export function buildBook({
     if (!usable.includes(spec.symbol)) continue;
     allLegs.push({
       symbol: spec.symbol,
+      kind: kindOf(spec.symbol),
       tf,
       strategyId: spec.strategyId,
       params: spec.params || defaultsFor(spec.strategyId),
@@ -138,9 +149,19 @@ export function buildBook({
     holdout.passRate >= BOOK_TARGETS.minPassRate &&
     holdout.breachRate <= BOOK_TARGETS.maxBreachRate;
 
+  const leverageSummary = {
+    maxLeverageUsed: holdout.maxLeverageUsed,
+    minFreeMarginPct: holdout.minFreeMarginPct,
+    leverageBreaches: holdout.leverageBreaches,
+    violations: holdout.leverageViolations,
+    limits: firm.maxLeverageByKind || null,
+    bufferPct: firm.marginBufferPct || 0,
+  };
+
   return {
     ok: true,
     tf,
+    leverage: leverageSummary,
     volTargetPct,
     volScale: +volScale.toFixed(2),
     rawVolPct: +rawVol.toFixed(2),

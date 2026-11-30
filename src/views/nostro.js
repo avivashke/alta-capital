@@ -1635,6 +1635,7 @@ export function renderNostro(root, ui) {
                     h('th', { text: '30% נעול' }),
                     h('th', { text: 'חלונות' }),
                     h('th', { text: 'חריגה' }),
+                    h('th', { text: 'מינוף מקס׳ / מרווח פנוי' }),
                     h('th', { text: 'משיכה מדומה' }),
                     h('th', { text: 'הכרעה' }),
                   )),
@@ -1648,8 +1649,22 @@ export function renderNostro(root, ui) {
                     h('td', { class: 'mono' }, b.ok ? tag(`${b.holdout.passRate}%`, b.certified ? 'live' : 'dry') : tag('—', 'dry')),
                     h('td', { class: 'mono', text: b.ok ? b.holdout.windows : '—' }),
                     h('td', { class: 'mono', text: b.ok ? `${b.holdout.breachRate}%` : '—' }),
+                    h('td', { class: 'tiny mono' }, b.ok && b.leverage
+                      ? h('div', {},
+                        h('div', { text: `${b.leverage.maxLeverageUsed}x · ${b.leverage.minFreeMarginPct}%` }),
+                        h('div', { class: 'muted', text: `תקרה: ${Object.entries(b.leverage.limits || {}).map(([k, v]) => `${k} 1:${v}`).join(' · ')}` }),
+                        b.leverage.leverageBreaches ? h('div', { class: 'red', text: `חריגות מינוף: ${b.leverage.leverageBreaches}` }) : null,
+                      )
+                      : '—'),
                     h('td', { class: 'tiny', text: b.ok && b.payout ? `${b.payout.passed}/${b.payout.cycles} · חציון $${b.payout.medianPayoutUsd}` : '—' }),
-                    h('td', {}, b.certified ? tag('✓ מוסמך · holdout עובר', 'live') : tag('לא מוסמך', 'dry')),
+                    h('td', {}, b.certified
+                      ? tag('✓ מוסמך · holdout עובר', 'live')
+                      : h('div', {},
+                        tag('לא מוסמך', 'dry'),
+                        h('div', { class: 'tiny muted', text: b.ok && b.leverage && b.leverage.leverageBreaches
+                          ? `נפסל במינוף: ${b.leverage.leverageBreaches} חלונות חרגו (מקס׳ ${b.leverage.maxLeverageUsed}x)`
+                          : b.ok ? `הצלחה ${b.holdout.passRate}% · חריגה ${b.holdout.breachRate}%` : b.reason || '' }),
+                      )),
                   ))),
                 ),
               )

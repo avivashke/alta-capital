@@ -28,12 +28,17 @@ export function precomputeLegs({ legs, cfg, accountSize, clock = null }) {
       barsPerYear: cfg.barsPerYear,
     });
     const pts = res.curve || [];
+    const exp = res.exposure || [];
     const base = pts.length ? Number(pts[0].v) || subCapital : subCapital;
     const times = new Float64Array(pts.length);
     const factors = new Float64Array(pts.length);
+    // notional/equity of this leg, so the account's leverage can be reconstructed exactly.
+    const levRatio = new Float64Array(pts.length);
     for (let i = 0; i < pts.length; i++) {
       times[i] = pts[i].t;
-      factors[i] = base > 0 ? (Number(pts[i].v) || base) / base : 1;
+      const v = Number(pts[i].v) || base;
+      factors[i] = base > 0 ? v / base : 1;
+      levRatio[i] = v > 0 ? (Number(exp[i]) || 0) / v : 0;
     }
     return {
       symbol: leg.symbol,
@@ -43,6 +48,7 @@ export function precomputeLegs({ legs, cfg, accountSize, clock = null }) {
       subCapital,
       times,
       factors,
+      levRatio,
       trades: (res.trades || []).map((t) => ({ at: t.at || t.exitAt || 0, pnl: Number(t.pnl) || 0, win: (Number(t.pnl) || 0) > 0 })),
     };
   });
@@ -52,16 +58,20 @@ export function precomputeLegs({ legs, cfg, accountSize, clock = null }) {
   const times = clock;
   return raw.map((leg) => {
     const aligned = new Float64Array(times.length).fill(NaN);
+    const alignedLev = new Float64Array(times.length).fill(NaN);
     let j = 0;
     let last = NaN;
+    let lastLev = NaN;
     for (let i = 0; i < times.length; i++) {
       while (j < leg.times.length && leg.times[j] <= times[i]) {
         last = leg.factors[j];
+        lastLev = leg.levRatio ? leg.levRatio[j] : 0;
         j += 1;
       }
       aligned[i] = last;
+      alignedLev[i] = lastLev;
     }
-    return { ...leg, times, factors: aligned };
+    return { ...leg, times, factors: aligned, levRatio: alignedLev };
   });
 }
 
@@ -80,7 +90,7 @@ function indexAtOrAfter(times, t) {
  * `volScale` multiplies every leg's P&L: the book runs at unit exposure and the account is
  * levered or de-levered to a target volatility, which is what keeps a 10% drawdown limit
  * meaningful instead of being breached by raw crypto beta. */
-export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 1 }) {
+export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 1, leverage = {} }) {
   // The legs share 4h/1d timestamps, so any leg gives us the account clock.
   const clock = legsPre[0].times;
   const i0 = Math.max(0, Math.min(startIdx, clock.length - 1));
@@ -92,10 +102,24 @@ export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 
   // renormalised so an early window is not silently under-invested.
   const live = legsPre.filter((leg) => Number.isFinite(leg.factors[i0]) && leg.factors[i0] > 0);
   const liveWeight = live.reduce((s, leg) => s + leg.weight, 0) || 1;
+  // Account-level notional by asset class, in account currency, per bar.
+  const notional = new Float64Array(n);
+  const byKind = {};
+  for (const leg of live) {
+    const kind = leg.kind || 'crypto';
+    if (!byKind[kind]) byKind[kind] = new Float64Array(n);
+  }
   for (const leg of live) {
     const f0 = leg.factors[i0];
     const scale = (leg.weight / liveWeight) * accountSize / f0;
-    for (let i = 0; i < n; i++) total[i] += scale * (leg.factors[i0 + i] || f0);
+    const kindArr = byKind[leg.kind || 'crypto'];
+    for (let i = 0; i < n; i++) {
+      const f = leg.factors[i0 + i] || f0;
+      total[i] += scale * f;
+      const notionalHere = scale * f * (leg.levRatio ? leg.levRatio[i0 + i] || 0 : 0);
+      notional[i] += notionalHere;
+      kindArr[i] += notionalHere;
+    }
     for (const tr of leg.trades) {
       if (tr.at > clock[i0] && tr.at <= clock[i1]) {
         trades.push({ at: tr.at, pnl: tr.pnl * (f0 || 1), win: tr.win });
@@ -110,7 +134,47 @@ export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 
   }
   trades.sort((x, y) => x.at - y.at);
   if (s !== 1) for (const tr of trades) tr.pnl = tr.pnl * s;
-  return { curve, trades };
+
+  // Leverage and free margin, measured on every bar of the window.
+  const limits = leverage.limits || {};
+  const bufferPct = Number(leverage.bufferPct) || 0;
+  let maxLeverage = 0;
+  let maxLeverageByKind = {};
+  let minFreeMarginPct = 100;
+  let leverageViolation = null;
+  for (let i = 0; i < n; i++) {
+    const eq = curve[i].v;
+    if (!(eq > 0)) continue;
+    const grossNotional = s * notional[i];
+    const lev = grossNotional / eq;
+    if (lev > maxLeverage) maxLeverage = lev;
+    let marginUsed = 0;
+    for (const [kind, arr] of Object.entries(byKind)) {
+      const kindNotional = s * arr[i];
+      const kindLev = kindNotional / eq;
+      const cap = Number(limits[kind]) || Number(limits.default) || 0;
+      if (!maxLeverageByKind[kind] || kindLev > maxLeverageByKind[kind]) maxLeverageByKind[kind] = kindLev;
+      if (cap > 0) {
+        marginUsed += kindNotional / cap;
+        const allowed = cap * (1 - bufferPct / 100);
+        if (kindLev > allowed && !leverageViolation) {
+          leverageViolation = { kind, leverage: +kindLev.toFixed(2), limit: cap, bufferPct, at: curve[i].t };
+        }
+      }
+    }
+    const freePct = 100 * (1 - marginUsed / eq);
+    if (freePct < minFreeMarginPct) minFreeMarginPct = freePct;
+  }
+  return {
+    curve,
+    trades,
+    leverage: {
+      max: +maxLeverage.toFixed(2),
+      maxByKind: Object.fromEntries(Object.entries(maxLeverageByKind).map(([k, v]) => [k, +v.toFixed(2)])),
+      minFreeMarginPct: +minFreeMarginPct.toFixed(1),
+      violation: leverageViolation,
+    },
+  };
 }
 
 function firmRulesFor(firm, rules) {
@@ -159,12 +223,17 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
   const scanFrom = Math.max(60, Number(from) || 0, firstLive + 1);
   const firmCfg = firmCfgFor(firm, { ...cfg, capital: rules.accountSize });
   const firmRules = firmRulesFor(firm, rules);
+  const leverageOpts = { limits: firm.maxLeverageByKind || { default: 1 }, bufferPct: firm.marginBufferPct || 0 };
   const accountSize = rules.accountSize;
 
   let windows = 0;
   let passes = 0;
   let breaches = 0;
   let unresolved = 0;
+  let maxLeverageUsed = 0;
+  let minFreeMarginPct = Infinity;
+  let leverageBreaches = 0;
+  const leverageViolations = [];
   const dds = [];
   const byHorizon = {};
 
@@ -179,8 +248,20 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
     const span = unlimited ? 30 : bars;
     for (let start = scanFrom; start + span <= scanTo; start += step) {
       const end = unlimited ? scanTo : start + bars;
-      const phase1 = bookWindow({ legsPre, accountSize, startIdx: start, endIdx: end, volScale });
+      const phase1 = bookWindow({ legsPre, accountSize, startIdx: start, endIdx: end, volScale, leverage: leverageOpts });
       if (!phase1.curve.length) continue;
+      if (phase1.leverage.max > maxLeverageUsed) maxLeverageUsed = phase1.leverage.max;
+      if (phase1.leverage.minFreeMarginPct < minFreeMarginPct) minFreeMarginPct = phase1.leverage.minFreeMarginPct;
+      // A margin/leverage violation is a failed challenge, never a warning.
+      if (phase1.leverage.violation) {
+        hW += 1;
+        windows += 1;
+        dds.push(0);
+        breaches += 1;
+        leverageBreaches += 1;
+        leverageViolations.push({ phase: 1, ...phase1.leverage.violation });
+        continue;
+      }
       const ev = evaluateCurveAgainstNostro(phase1.curve, phase1.trades, { ...firmRules, phase2TargetPct: 0 });
       hW += 1;
       windows += 1;
@@ -203,11 +284,20 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
           passed = false;
           unresolved += 1;
         } else {
-          const phase2 = bookWindow({ legsPre, accountSize, startIdx: p2Start, endIdx: p2End, volScale });
-          ev2 = evaluateCurveAgainstNostro(phase2.curve, phase2.trades, { ...firmRules, phase1TargetPct: phase2Target, phase2TargetPct: 0 });
-          if (ev2.breached) breaches += 1;
-          passed = !ev2.breached && ev2.status === 'funded';
-          if (!passed && !ev2.breached) unresolved += 1;
+          const phase2 = bookWindow({ legsPre, accountSize, startIdx: p2Start, endIdx: p2End, volScale, leverage: leverageOpts });
+          if (phase2.leverage.max > maxLeverageUsed) maxLeverageUsed = phase2.leverage.max;
+          if (phase2.leverage.minFreeMarginPct < minFreeMarginPct) minFreeMarginPct = phase2.leverage.minFreeMarginPct;
+          if (phase2.leverage.violation) {
+            breaches += 1;
+            leverageBreaches += 1;
+            leverageViolations.push({ phase: 2, ...phase2.leverage.violation });
+            passed = false;
+          } else {
+            ev2 = evaluateCurveAgainstNostro(phase2.curve, phase2.trades, { ...firmRules, phase1TargetPct: phase2Target, phase2TargetPct: 0 });
+            if (ev2.breached) breaches += 1;
+            passed = !ev2.breached && ev2.status === 'funded';
+            if (!passed && !ev2.breached) unresolved += 1;
+          }
         }
       }
       const consistencyMax = firm.consistencyMaxPct;
@@ -231,6 +321,10 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
     passRate: windows ? +((passes / windows) * 100).toFixed(1) : 0,
     breachRate: windows ? +((breaches / windows) * 100).toFixed(1) : 0,
     medianMaxDd: sortedDd.length ? +sortedDd[Math.floor(sortedDd.length / 2)].toFixed(2) : 0,
+    maxLeverageUsed: +maxLeverageUsed.toFixed(2),
+    minFreeMarginPct: Number.isFinite(minFreeMarginPct) ? +minFreeMarginPct.toFixed(1) : null,
+    leverageBreaches,
+    leverageViolations: leverageViolations.slice(0, 5),
     byHorizon,
     sufficient: windows >= 4,
   };
@@ -248,7 +342,8 @@ export function simulatePayout({ legsPre, cfg = {}, firm, rules, from = 0, to = 
   const scanTo = Math.min(Number.isInteger(to) ? to : shortest, shortest);
   const start = Math.max(60, Number(from) || 0);
   if (start + cycleBars > scanTo) return null;
-  const { curve, trades } = bookWindow({ legsPre, accountSize: rules.accountSize, startIdx: start, endIdx: start + cycleBars, volScale });
+  const leverageOpts = { limits: firm.maxLeverageByKind || { default: 1 }, bufferPct: firm.marginBufferPct || 0 };
+  const { curve, trades, leverage } = bookWindow({ legsPre, accountSize: rules.accountSize, startIdx: start, endIdx: start + cycleBars, volScale, leverage: leverageOpts });
   if (curve.length < 2) return null;
   const startEq = rules.accountSize;
   const endEq = curve[curve.length - 1].v;
@@ -259,7 +354,7 @@ export function simulatePayout({ legsPre, cfg = {}, firm, rules, from = 0, to = 
   const consistencyPct = sumWins > 0 ? +((biggest / sumWins) * 100).toFixed(1) : 0;
   const limits = evaluateCurveAgainstNostro(curve, trades, { ...firmRulesFor(firm, rules), phase1TargetPct: 0, phase2TargetPct: 0 });
   const consistencyMax = firm.consistencyMaxPct || 45;
-  const ok = !limits.breached && profit > 0 && consistencyPct <= consistencyMax;
+  const ok = !limits.breached && profit > 0 && consistencyPct <= consistencyMax && !leverage.violation;
   return {
     cycleDays,
     from: curve[0].t,
@@ -272,6 +367,9 @@ export function simulatePayout({ legsPre, cfg = {}, firm, rules, from = 0, to = 
     maxTotalDdPct: limits.maxTotalDdPct,
     splitPct: firm.profitSplitPct,
     payoutUsd: ok ? +Math.max(0, profit * ((firm.profitSplitPct || 80) / 100)).toFixed(2) : 0,
+    maxLeverage: leverage.max,
+    minFreeMarginPct: leverage.minFreeMarginPct,
+    leverageViolation: leverage.violation,
     passed: ok,
   };
 }

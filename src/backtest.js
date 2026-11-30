@@ -78,6 +78,9 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   let barsInMarket = 0;
   const trades = [];
   const curve = [];
+  // Open notional per bar (units × close). A prop firm limits leverage and margin, not only
+  // losses, so the book engine needs the real exposure path to enforce it.
+  const exposure = [];
   let totalFees = 0;
 
   const closePosition = (i, price, reason, isTaker) => {
@@ -194,6 +197,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
 
     const mtm = cash + (pos ? pos.dir * (c.c - pos.entry) * pos.units : 0);
     curve.push({ t: c.t, v: +mtm.toFixed(2) });
+    exposure.push(pos ? Math.abs(pos.units * c.c) : 0);
   }
 
   if (pos) closePosition(endIdx - 1, candles[endIdx - 1].c, 'eod', true);
@@ -203,7 +207,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   metrics.barsInMarket = barsInMarket;
   metrics.exposurePct = +(100 * barsInMarket / evalBars).toFixed(1);
   metrics.totalFees = +totalFees.toFixed(4);
-  return { metrics, curve, trades };
+  return { metrics, curve, trades, exposure };
 }
 
 // Trailing median of a nullable series (used for volatility targeting).

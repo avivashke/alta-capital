@@ -110,6 +110,29 @@ slice (volatility target on its last 30%), and the holdout only judges.
 | `book-mid-10` | 10 | 20% | 87.5% | **62.5%** | 8 | 0% | 15/49 (median $1,771) |
 | `book-broad-15` | 15 | 20% | 81.3% | **62.5%** | 8 | 0% | 18/49 (median $1,958) |
 
+### Leverage and margin, enforced on every bar
+
+Certification used to check only losses. A prop firm also caps notional/equity per asset class
+and requires free margin to stay positive, so the backtest now records open notional per bar and
+the book engine aggregates it per asset class:
+
+| cap (FTMO) | crypto 1:10 | ETF 1:20 | stock 1:5 | commodity 1:10 | buffer 20% |
+|---|---|---|---|---|---|
+
+Every bar of every phase is checked. Exceeding the cap (or falling below the free-margin buffer)
+is a failed challenge, not a warning, and the window is counted as a breach.
+
+| book | max leverage used | min free margin | holdout pass | verdict |
+|---|---|---|---|---|
+| `book-core-6` | 1.29x | 87.1% | 50% | certified |
+| `book-mid-10` | 1.39x | 86.1% | 62.5% | certified |
+| `book-broad-15` | 1.63x | 83.7% | 62.5% | certified |
+
+Negative control: with the cap tightened to 1:1 (and a 20% buffer) the same three books fail —
+0%, 0% and 25% holdout pass with 3-6 leverage breaches each — so the constraint genuinely binds
+rather than being decorative. The earlier "x4.8-x5.7" figure was a scale relative to the book's
+unit exposure; the absolute notional/equity the account actually needed was 1.3-1.6x.
+
 Each phase runs with no time limit (FTMO/The5ers/FundedNext do not impose one) and the payout
 stage is a separate 14-day cycle judged by the same loss limits and the firm's consistency rule.
 The same book on 4h crypto is *not* certifiable (0-14% pass, 29-57% breach): the 4h edge is too
