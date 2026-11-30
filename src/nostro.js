@@ -1223,7 +1223,7 @@ export function autoEnrollPassedNostroBots(state = store.state) {
 // window, so the account trades several uncorrelated legs and is scaled to a volatility target.
 // The universe and the two-stage selection (legs on the training slice, volatility target on the
 // last 30% of training) are exactly the research configuration; the holdout only judges.
-export const NOSTRO_BOOKS_VERSION = 8;
+export const NOSTRO_BOOKS_VERSION = 9;
 export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'SPY', 'QQQ', 'NVDA'];
 
 /** Deep, low-correlation basket. Chosen by listing depth (each leg needs years of 1d history so
@@ -1245,7 +1245,7 @@ export const NOSTRO_BOOKS = [
   // Deep-history, low-correlation basket with a two-leg-per-symbol cap so the Sharpe ranking cannot
   // collapse the book into two tickers. Calibrated on the training slice only (legs, cap and risk
   // budget chosen there); the holdout is used once, under the original gate.
-  { id: 'book-deep-15', name: 'ספר עומק מגוון · 15 רגליים · 11 נכסים', legCount: 15, volTargetPct: 15, maxPerSymbol: 2, symbols: NOSTRO_DEEP_SYMBOLS, bars: 12000 },
+  { id: 'book-deep-15', name: 'ספר עומק מגוון · 15 רגליים · 11 נכסים', legCount: 15, volTargetPct: 15, maxPerSymbol: 2, symbols: NOSTRO_DEEP_SYMBOLS },
   { id: 'book-stress-6x', name: 'ספר בדיקת עומס · מינוף יתר (חייב להיפסל)', legCount: 6, volTargetPct: 120, stressTest: true },
 ];
 
