@@ -1133,49 +1133,28 @@ const SQUAD_ROLES = [
 ];
 
 function renderSquadHero() {
-  return h('div', {
-    style: {
-      position: 'relative', marginTop: '14px', borderRadius: '16px', overflow: 'hidden',
-      border: '1px solid rgba(255, 47, 208, 0.35)',
-      background: 'linear-gradient(180deg, #0a0616, #05070f)',
-      boxShadow: '0 0 40px rgba(255, 47, 208, 0.12), inset 0 0 60px rgba(34, 211, 238, 0.08)',
-    },
-  },
-    h('img', {
-      src: './assets/team-squad.jpg',
-      alt: 'הצוות הקרבי של מערכת המסחר: שישה סוכני AI בשריון כרום ושחור מט, עומדים במבנה התקפי בגשם ניאון, עם חרבות נתונים, הילות הולוגרפיות וזירת מט"ח זורמת ברקע',
-      loading: 'lazy',
-      decoding: 'async',
-      style: { width: '100%', height: 'auto', display: 'block' },
-    }),
-    h('div', {
-      class: 'tiny mono',
-      style: {
-        position: 'absolute', top: '10px', right: '12px', letterSpacing: '2.2px', fontWeight: '800',
-        color: '#7cf03b', border: '1px solid rgba(124, 240, 59, 0.5)', borderRadius: '999px',
-        padding: '3px 9px', background: 'rgba(4, 8, 12, 0.72)',
-      },
-      text: 'ELITE SQUAD · 6 ROLES · LIVE',
-    }),
-    h('div', {
-      style: {
-        padding: '12px 14px 14px',
-        background: 'linear-gradient(180deg, rgba(6, 10, 20, 0.98), rgba(4, 6, 13, 1))',
-        borderTop: '1px solid rgba(255, 47, 208, 0.22)',
-      },
-    },
-      h('div', { style: { fontSize: '17px', fontWeight: '900', color: '#f4f8ff', letterSpacing: '0.4px', textShadow: '0 0 18px rgba(34, 211, 238, 0.55)' }, text: 'הצוות הקרבי של המערכת' }),
-      h('div', { class: 'tiny', style: { color: '#9fb4d4', marginTop: '3px' }, text: 'שישה תפקידי לחימה סביב אותו DNA סייברפאנק: כרום ושחור מט, הולוגרמה שקופה, חרבות נתונים — קר, דומיננטי, טורף. (הדמיית קונספט חזותית לצוות)' }),
-      h('div', { class: 'row wrap', style: { gap: '5px', marginTop: '9px' } },
+  return h('div', { class: 'squad-hero' },
+    h('div', { class: 'squad-hero-media' },
+      h('img', {
+        src: './assets/team-squad.jpg',
+        alt: 'הצוות הקרבי של מערכת המסחר: שישה סוכני AI בשריון כרום ושחור מט, עומדים במבנה התקפי בגשם ניאון, עם חרבות נתונים, הילות הולוגרפיות וזירת מט"ח זורמת ברקע',
+        loading: 'lazy',
+        decoding: 'async',
+      }),
+      h('div', { class: 'squad-hero-corners', 'aria-hidden': 'true' }),
+      h('div', { class: 'squad-hero-scan', 'aria-hidden': 'true' }),
+      h('div', { class: 'squad-hero-tag', text: 'ELITE SQUAD · 6 ROLES · LIVE' }),
+      h('div', { class: 'squad-hero-threat' }, h('b', { text: 'THREAT' }), ' LETHAL · DEPLOYED'),
+    ),
+    h('div', { class: 'squad-hero-body' },
+      h('div', { class: 'squad-hero-title', text: 'הצוות הקרבי של המערכת' }),
+      h('div', { class: 'squad-hero-sub', text: 'שישה תפקידי לחימה סביב אותו DNA סייברפאנק: כרום ושחור מט, הולוגרמה שקופה, חרבות נתונים — קר, דומיננטי, טורף. (הדמיית קונספט חזותית לצוות)' }),
+      h('div', { class: 'squad-hero-roles' },
         ...SQUAD_ROLES.map((r) => h('span', {
-          class: 'tiny mono',
+          class: 'squad-chip',
           title: r.note,
-          style: {
-            padding: '3px 8px', borderRadius: '999px',
-            border: `1px solid ${r.color}66`, color: r.color,
-            background: 'rgba(4, 8, 16, 0.82)', whiteSpace: 'nowrap',
-          },
-        }, `${r.en} · ${r.he}`)),
+          style: { '--c': r.color },
+        }, h('i', { 'aria-hidden': 'true' }), `${r.en} · ${r.he}`)),
       ),
     ),
   );
