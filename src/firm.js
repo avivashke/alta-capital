@@ -298,9 +298,35 @@ export function nextDesk(state) {
 
 // --- one full agent cycle on one desk -------------------------------------
 
+// A desk can arrive from localStorage, a cloud snapshot or a Nostro promotion while
+// still carrying a timeframe that failed walk-forward validation. It is moved to a
+// validated timeframe before it trades, whatever the source says.
+function enforceTradableTf(desk) {
+  if (!desk) return false;
+  const tf = safeTf(desk.tf || '4h');
+  if (tf === desk.tf) return false;
+  const from = `${desk.symbol || ''}·${desk.tf}`;
+  desk.tf = tf;
+  desk.params = null;
+  desk.version = null;
+  desk.metrics = null;
+  desk.oosMetrics = null;
+  desk.assessment = null;
+  desk.lastAudit = null;
+  desk.equity = [];
+  desk.dryRunCycles = 0;
+  desk.openTrade = null;
+  desk.researchTf = desk.researchTf || { from, at: Date.now() };
+  desk.status = 'research';
+  store.log('warn', 'מחקר · אופטימיזציה', `${desk.label || desk.id}: ${from} נפסל מחוץ לדגימה — עובר ל־${tf} ומאומת מחדש`);
+  store.save();
+  return true;
+}
+
 export async function runDeskCycle(desk, opts = {}) {
   if (!desk) return { ok: false, reason: 'no-desk' };
   if (desk.status === 'retired') return { ok: false, reason: 'retired' };
+  enforceTradableTf(desk);
   const state = store.state;
   const s = state.settings;
   const cfg = cfgFor(desk);
@@ -918,6 +944,7 @@ export async function tickLive() {
 
   for (const desk of live) {
     try {
+      if (enforceTradableTf(desk)) continue;
       const candles = await getCandles(desk.symbol, desk.tf, { limit: 320 });
       if (candles.__synthetic) continue;
       const candlePrice = candles[candles.length - 1]?.c;
