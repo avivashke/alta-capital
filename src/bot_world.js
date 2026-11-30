@@ -70,6 +70,26 @@ function slotsFor(room, count) {
   return slots;
 }
 
+// Fixed work stations inside a room: patrol targets are meaningful spots, never
+// random wandering, so the scene stays calm instead of jittering.
+function stationsFor(room) {
+  const insetX = room.w / 2 - 1.1;
+  const insetZ = room.d / 2 - 1.0;
+  return [
+    { x: room.x - insetX * 0.55, z: room.z - insetZ * 0.5 },
+    { x: room.x + insetX * 0.55, z: room.z - insetZ * 0.5 },
+    { x: room.x - insetX * 0.55, z: room.z + insetZ * 0.45 },
+    { x: room.x + insetX * 0.55, z: room.z + insetZ * 0.45 },
+  ];
+}
+
+function roomAt(x, z) {
+  for (const room of ROOMS) {
+    if (Math.abs(x - room.x) <= room.w / 2 && Math.abs(z - room.z) <= room.d / 2) return room.id;
+  }
+  return 'nexus';
+}
+
 /**
  * Mounts the world card. Returns the card element; the render loop self-terminates
  * when the canvas leaves the document (view change / rerender).
@@ -112,15 +132,21 @@ export function renderBotWorld(state, ui) {
         bot.x = saved.x;
         bot.z = saved.z;
       } else {
-        bot.x = (Math.random() - 0.5) * 1.6;
-        bot.z = (Math.random() - 0.5) * 1.2;
+        // start already standing at the workstation — no opening stampede
+        bot.x = bot.tx + (Math.random() - 0.5) * 0.3;
+        bot.z = bot.tz + (Math.random() - 0.5) * 0.25;
       }
+      bot.path = [];
+      bot.speed = 0;
+      // only walk when the bot actually changed rooms; otherwise it keeps standing
+      if (!saved || roomAt(bot.x, bot.z) !== bot.room) goTo(bot, { x: bot.tx, z: bot.tz });
       bot.walkPhase = Math.random() * TAU;
       bot.pulse = Math.random() * TAU;
     });
   }
 
-  const cam = { yaw: -0.62, pitch: 0.6, dist: 25, auto: true, dragging: false, lastX: 0, lastY: 0 };
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const cam = { yaw: -0.62, pitch: 0.6, dist: 25, auto: false, dragging: false, lastX: 0, lastY: 0 };
 
   const canvas = h('canvas', {
     role: 'img',
@@ -175,7 +201,7 @@ export function renderBotWorld(state, ui) {
       h('div', { style: { minWidth: 0 } },
         h('div', { class: 'tiny', style: { color: '#67e8f9', letterSpacing: '2.4px', fontWeight: '800' }, text: 'ALTA NEURAL SPACE · CYBER DECK v1' }),
         h('h2', { text: `🛸 מרחב הבוטים התלת־ממדי · ${bots.length} סוכנים בין ${ROOMS.length} חדרי משימה` }),
-        h('div', { class: 'card-sub', text: 'כל בוט הוא דמות תלת־ממדית שהולכת לחדר שמתאים למשימה שלה: מסחר חי, אופטימיזציה, היכל אלופים או ארכיון. גרור לסיבוב המצלמה, גלגל לזום, ולחץ על בוט כדי לפתוח את המוח שלו.' }),
+        h('div', { class: 'card-sub', text: 'כל בוט הוא דמות תלת־ממדית שעומדת בעמדת העבודה שלה, ויוצאת לסיור ממוקד בין עמדות החדר רק כשמשהו משתנה — בלי ריצוד ובלי סיבוב אוטומטי. גרור לסיבוב המצלמה, גלגל לזום, ולחץ על בוט כדי לפתוח את המוח שלו.' }),
       ),
       h('div', { class: 'row wrap', style: { gap: '6px' } },
         h('button', {
@@ -342,12 +368,13 @@ export function renderBotWorld(state, ui) {
     }
 
     // scrolling scan beam over the floor
-    const beamZ = ((t * 2.4) % 15) - 7.5;
+    if (reduceMotion) return;
+    const beamZ = ((t * 0.55) % 15) - 7.5;
     const ba = project(-11.5, 0, beamZ);
     const bb = project(11.5, 0, beamZ);
     const lg = ctx.createLinearGradient(ba.x, ba.y, bb.x, bb.y);
     lg.addColorStop(0, 'rgba(34, 211, 238, 0)');
-    lg.addColorStop(0.5, 'rgba(34, 211, 238, 0.35)');
+    lg.addColorStop(0.5, 'rgba(34, 211, 238, 0.2)');
     lg.addColorStop(1, 'rgba(34, 211, 238, 0)');
     ctx.strokeStyle = lg;
     ctx.lineWidth = 2;
@@ -429,7 +456,7 @@ export function renderBotWorld(state, ui) {
   function drawBrainCore(t) {
     const base = project(0, 2.5, 0);
     const s = base.s;
-    const pulse = 0.5 + 0.5 * Math.sin(t * 2.1);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.3);
 
     // pedestal
     const ped = project(0, 0, 0);
@@ -472,7 +499,7 @@ export function renderBotWorld(state, ui) {
 
     // neural sparks
     for (let i = 0; i < 10; i++) {
-      const a = t * 1.7 + i * 0.63;
+      const a = t * 0.9 + i * 0.63;
       const rr = s * (0.9 + 0.35 * Math.sin(t + i));
       ctx.fillStyle = i % 3 ? 'rgba(103, 232, 249, 0.9)' : 'rgba(250, 204, 21, 0.85)';
       ctx.beginPath();
@@ -488,9 +515,8 @@ export function renderBotWorld(state, ui) {
   }
 
   function drawBot(bot, t) {
-    const walkSpeed = Math.hypot(bot.tx - bot.x, bot.tz - bot.z);
-    const walking = walkSpeed > 0.08;
-    const bob = walking ? Math.sin(bot.walkPhase * 2.2) * 0.06 : Math.sin(t * 1.6 + bot.pulse) * 0.03;
+    const walking = !!bot.walking;
+    const bob = walking ? Math.sin(bot.walkPhase * 2) * 0.035 : Math.sin(t * 0.9 + bot.pulse) * 0.012;
     const base = project(bot.x, bob, bot.z);
     const s = base.s;
     const hgt = s * 2.3;
@@ -572,7 +598,7 @@ export function renderBotWorld(state, ui) {
     ctx.fillStyle = '#0b1220';
     roundRect(x - headR * 0.72, headCy - headR * 0.28, headR * 1.44, headR * 0.62, headR * 0.3);
     ctx.fill();
-    const eyeGlow = 0.55 + 0.45 * Math.sin(t * 3 + bot.pulse);
+    const eyeGlow = 0.6 + 0.4 * Math.sin(t * 1.2 + bot.pulse);
     ctx.fillStyle = `rgba(34, 211, 238, ${0.5 + eyeGlow * 0.5})`;
     ctx.shadowColor = '#22d3ee';
     ctx.shadowBlur = 8;
@@ -589,7 +615,7 @@ export function renderBotWorld(state, ui) {
     ctx.moveTo(x, headCy - headR);
     ctx.lineTo(x, headCy - headR * 1.7);
     ctx.stroke();
-    const antPulse = 0.5 + 0.5 * Math.sin(t * 4 + bot.pulse);
+    const antPulse = 0.5 + 0.5 * Math.sin(t * 1.5 + bot.pulse);
     ctx.fillStyle = bot.color;
     ctx.shadowColor = bot.color;
     ctx.shadowBlur = 8 + antPulse * 8;
@@ -600,7 +626,7 @@ export function renderBotWorld(state, ui) {
 
     // thinking brain halo above the head
     const haloY = headCy - headR * 2.9;
-    const hp = 0.5 + 0.5 * Math.sin(t * 2.4 + bot.pulse);
+    const hp = 0.5 + 0.5 * Math.sin(t * 1.1 + bot.pulse);
     ctx.strokeStyle = `rgba(167, 139, 250, ${0.25 + hp * 0.45})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -642,8 +668,9 @@ export function renderBotWorld(state, ui) {
   }
 
   function drawMotes(t) {
+    if (reduceMotion) return;
     for (const m of motes) {
-      m.y += m.vy * 0.016;
+      m.y += m.vy * 0.012;
       if (m.y > 5) m.y = 0;
       const p = project(m.x, m.y, m.z);
       if (p.depth < 2) continue;
@@ -663,7 +690,7 @@ export function renderBotWorld(state, ui) {
       const b = project(room.x, 1.0, room.z);
       ctx.strokeStyle = `${room.color}2a`;
       ctx.setLineDash([6, 10]);
-      ctx.lineDashOffset = -t * 26;
+      ctx.lineDashOffset = -t * 8;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
@@ -692,7 +719,7 @@ export function renderBotWorld(state, ui) {
     bw += pad * 2;
     const bh = lines.length * lh + pad * 2;
     let bx = sb.x + sb.w * 0.5 - bw / 2;
-    let by = sb.y - bh - 10 + Math.sin(t * 2) * 2;
+    let by = sb.y - bh - 10 + Math.sin(t * 0.8) * 1.2;
     bx = clamp(bx, 6, W - bw - 6);
     by = clamp(by, 6, H - bh - 6);
 
@@ -710,26 +737,73 @@ export function renderBotWorld(state, ui) {
     });
   }
 
-  function stepBots(dt, t) {
+  // Distance from the core pillar to the straight walking line, so agents can
+  // route around it instead of clipping through the central brain.
+  function coreClearance(ax, az, bx, bz) {
+    const vx = bx - ax;
+    const vz = bz - az;
+    const len2 = vx * vx + vz * vz;
+    if (len2 < 0.0001) return Math.hypot(ax, az);
+    const t = Math.max(0, Math.min(1, -(ax * vx + az * vz) / len2));
+    return Math.hypot(ax + vx * t, az + vz * t);
+  }
+
+  function buildPath(bot, dest) {
+    const target = { x: dest.x, z: dest.z };
+    if (coreClearance(bot.x, bot.z, target.x, target.z) < 2.6) {
+      const ang = Math.atan2(bot.z + target.z, bot.x + target.x) + 0.85;
+      const wp = { x: Math.cos(ang) * 3.1, z: Math.sin(ang) * 3.1 };
+      return [wp, target];
+    }
+    return [target];
+  }
+
+  function goTo(bot, dest) {
+    bot.dest = { x: dest.x, z: dest.z };
+    bot.path = buildPath(bot, dest);
+    bot.speed = 0;
+  }
+
+  function stepBots(dt) {
+    const now = performance.now();
     for (const bot of bots) {
-      const dx = bot.tx - bot.x;
-      const dz = bot.tz - bot.z;
-      const dist = Math.hypot(dx, dz);
-      const speed = 1.35;
-      if (dist > 0.06) {
-        const stepLen = Math.min(dist, speed * dt);
-        bot.x += (dx / dist) * stepLen;
-        bot.z += (dz / dist) * stepLen;
-        bot.walkPhase += dt * 9;
+      if (bot.dest) {
+        if (!bot.path?.length) bot.path = buildPath(bot, bot.dest);
+        const next = bot.path[0];
+        const dx = next.x - bot.x;
+        const dz = next.z - bot.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.1) {
+          bot.path.shift();
+          if (!bot.path.length && Math.hypot(bot.dest.x - bot.x, bot.dest.z - bot.z) < 0.2) {
+            bot.dest = null;
+            bot.speed = 0;
+          }
+          continue;
+        }
+        // smooth ease-in / ease-out instead of constant sprinting
+        const targetSpeed = Math.min(0.95, 0.18 + d * 0.8);
+        bot.speed += (targetSpeed - bot.speed) * Math.min(1, dt * 1.8);
+        const stepLen = Math.min(d, Math.max(0.015, bot.speed) * dt);
+        bot.x += (dx / d) * stepLen;
+        bot.z += (dz / d) * stepLen;
+        bot.walkPhase += dt * 4.4;
+        bot.walking = true;
         savedPositions.set(bot.id, { x: bot.x, z: bot.z });
-      } else {
-        // idle wander inside the room
-        bot.idleTimer = (bot.idleTimer || 0) - dt;
-        if (bot.idleTimer <= 0) {
-          bot.idleTimer = 4 + Math.random() * 7;
-          const room = ROOM_BY_ID[bot.room];
-          bot.tx = room.x + (Math.random() - 0.5) * (room.w - 2.2);
-          bot.tz = room.z + (Math.random() - 0.5) * (room.d - 1.8);
+        continue;
+      }
+
+      bot.walking = false;
+      bot.speed = 0;
+      // Calm patrol: rare, slow, to a real workstation inside the room (and only
+      // sometimes) — no constant random wandering.
+      if (!bot.nextPatrolAt) bot.nextPatrolAt = now + 18000 + Math.random() * 30000;
+      if (now > bot.nextPatrolAt) {
+        bot.nextPatrolAt = now + 45000 + Math.random() * 50000;
+        const room = ROOM_BY_ID[bot.room];
+        if (room && Math.random() < 0.6) {
+          const options = stationsFor(room).filter((st) => Math.hypot(st.x - bot.x, st.z - bot.z) > 1.2);
+          if (options.length) goTo(bot, options[Math.floor(Math.random() * options.length)]);
         }
       }
     }
@@ -742,7 +816,7 @@ export function renderBotWorld(state, ui) {
     lastTs = ts;
     frame += 1;
     const t = ts / 1000;
-    if (cam.auto && !cam.dragging) cam.yaw += dt * 0.12;
+    if (cam.auto && !cam.dragging && !reduceMotion) cam.yaw += dt * 0.05;
 
     resizeIfNeeded();
     focal = Math.min(W / 30, H / 13) * cam.dist;
