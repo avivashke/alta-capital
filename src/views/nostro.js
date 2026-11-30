@@ -1191,7 +1191,10 @@ export function renderNostro(root, ui) {
       ui.rerender();
     }
   };
-  if (autoMode && !(nostro.books || []).length && !runningBooks) {
+  // Books saved by an older build have no leverage record, so they are rebuilt rather than shown
+  // as certified on a rule set that never checked margin.
+  const booksStale = (nostro.books || []).length > 0 && !(nostro.books || [])[0].leverage;
+  if (autoMode && (!(nostro.books || []).length || booksStale) && !runningBooks) {
     setTimeout(() => { runBooksOnce(); }, 350);
   }
 
