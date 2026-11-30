@@ -1670,6 +1670,9 @@ export function renderNostro(root, ui) {
                       ? h('div', {},
                         tag(`✓ מוסמך · holdout ${b.holdout.passRate}% · חריגה ${b.holdout.breachRate}%`, 'live'),
                         h('div', { class: 'tiny muted', text: `מינוף מקס׳ ${b.leverage.maxLeverageUsed}x · מרווח פנוי מינ׳ ${b.leverage.minFreeMarginPct}% · ${b.holdout.windows} חלונות · לא נפתרו ${b.holdout.unresolvedRate ?? 0}% · משיכה ${b.payout.passed}/${b.payout.cycles}` }),
+                        b.holdoutFiltered
+                          ? h('div', { class: 'tiny muted', text: `דיווח משני (רק חלונות עם ≥365 יום נתונים, לא בסיס הסמכה): ${b.holdoutFiltered.passRate}% · ${b.holdoutFiltered.unresolvedRate}% לא נפתרו · ${b.holdoutFiltered.windows} חלונות` })
+                          : null,
                       )
                       : h('div', {},
                         tag('לא מוסמך', 'dry'),

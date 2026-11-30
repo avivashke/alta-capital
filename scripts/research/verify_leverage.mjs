@@ -20,7 +20,7 @@ const STEP_BARS = 90; // the gate's independent start-date spacing (90 days on 1
 const MIN_WINDOW = 30;
 // The gate now only judges a window that still has a year of data ahead of it, so the audit must
 // scan exactly the same runways instead of every truncatable start.
-const MIN_REMAINING = 365;
+const MIN_REMAINING = 0; // the gate scans every start date; unresolved windows are still windows
 
 const candlesBySymbol = {};
 for (const symbol of NOSTRO_BOOK_SYMBOLS) {

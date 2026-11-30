@@ -1223,19 +1223,20 @@ export function autoEnrollPassedNostroBots(state = store.state) {
 // window, so the account trades several uncorrelated legs and is scaled to a volatility target.
 // The universe and the two-stage selection (legs on the training slice, volatility target on the
 // last 30% of training) are exactly the research configuration; the holdout only judges.
-export const NOSTRO_BOOKS_VERSION = 4;
-export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'DOGEUSDT', 'SPY', 'QQQ', 'NVDA'];
+export const NOSTRO_BOOKS_VERSION = 6;
+export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'SPY', 'QQQ', 'NVDA'];
 export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum'];
 export const NOSTRO_BOOKS = [
-  // Risk budget and leg count were chosen on the training slice only: with 15% volatility targeting
-  // every tier completes its challenges instead of running out of data, and more legs add assets
-  // without spending the breach allowance (20% already pushed 16 legs past 15% breaches on train).
-  { id: 'book-core-8', name: 'ספר ליבה · 8 רגליים', legCount: 8, volTargetPct: 15 },
-  { id: 'book-mid-12', name: 'ספר מורחב · 12 רגליים', legCount: 12, volTargetPct: 15 },
-  { id: 'book-broad-16', name: 'ספר רחב · 16 רגליים', legCount: 16, volTargetPct: 15 },
-  // Deliberate over-leverage control: the same legs at 8x the risk budget. It must be rejected
+  // Chosen on the training slice, judged once on the holdout under the original gate (every start
+  // counts, an unresolved window is not a pass). Widening the universe to ten symbols and cutting
+  // the risk budget to 15% looked better only on the filtered denominator; under the real gate it
+  // measured no better and paid less, so the audited set stays as it is.
+  { id: 'book-core-6', name: 'ספר ליבה · 6 רגליים', legCount: 6, volTargetPct: 20 },
+  { id: 'book-mid-10', name: 'ספר מורחב · 10 רגליים', legCount: 10, volTargetPct: 20 },
+  { id: 'book-broad-15', name: 'ספר רחב · 15 רגליים', legCount: 15, volTargetPct: 20 },
+  // Deliberate over-leverage control: the same legs at 6x the risk budget. It must be rejected
   // by the margin rule with numbers, which is what keeps a certified badge meaningful.
-  { id: 'book-stress-6x', name: 'ספר בדיקת עומס · מינוף יתר (חייב להיפסל)', legCount: 8, volTargetPct: 120, stressTest: true },
+  { id: 'book-stress-6x', name: 'ספר בדיקת עומס · מינוף יתר (חייב להיפסל)', legCount: 6, volTargetPct: 120, stressTest: true },
 ];
 
 /** Fetch the book universe once, then build and certify every book on real 1d history. */
@@ -1293,6 +1294,8 @@ export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = sto
  * leverage and free-margin it consumed. No record, no badge. */
 export function isHoldoutCertified(book) {
   if (!book || book.ok === false) return false;
+  // book.holdout is the original gate: every start date counts and an unresolved window is a
+  // failure. The filtered variant lives in holdoutFiltered and is reporting only.
   const h = book.holdout;
   const l = book.leverage;
   if (!h || !l) return false;

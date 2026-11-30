@@ -125,8 +125,14 @@ export function buildBook({
   const rawVol = annualisedVol(rawBook.curve, tf);
   const volScale = rawVol > 0 ? volTargetPct / rawVol : 1;
 
-  const train = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: rankStart, to: split, volScale, minRemainingDays: 365 });
-  const holdout = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: split, to: clock.length, volScale, minRemainingDays: 365 });
+  // Method (A) — the original gate: every start date is a window, an unresolved window counts as
+  // not passed. This is the only basis for certification.
+  const train = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: rankStart, to: split, volScale });
+  const holdout = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: split, to: clock.length, volScale });
+  // Method (B) — secondary reporting only: the same windows minus those that never had a year of
+  // data left. Never used to certify, and never shown as the headline.
+  const trainFiltered = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: rankStart, to: split, volScale, minRemainingDays: 365 });
+  const holdoutFiltered = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: split, to: clock.length, volScale, minRemainingDays: 365 });
 
   // Payout stage on the funded portion of the holdout: repeated 14-day cycles, each judged by the
   // firm's own limits and consistency rule.
@@ -176,6 +182,8 @@ export function buildBook({
     legStats: ranked.map((r) => ({ symbol: r.leg.symbol, strategyId: r.leg.strategyId, retPct: +r.ret.toFixed(1), volPct: +r.vol.toFixed(1), sharpe: +r.sharpe.toFixed(2), trades: r.trades })),
     train,
     holdout,
+    trainFiltered,
+    holdoutFiltered,
     payout,
     certified,
   };
