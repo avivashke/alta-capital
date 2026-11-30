@@ -1594,7 +1594,10 @@ export function renderNostro(root, ui) {
                 )),
               ...PROP_FIRM_PROFILES.map((f) => {
                 const fe = (b.firmEvaluations || []).find((x) => x.firmId === f.id);
-                if (fe?.passed) {
+                // A stored "passed" from the old single-path rule is not a certification: it has
+                // to come with a passing holdout record from the strict replay.
+                const verified = Number(b.challengeTestPassRate) >= 50 && Number(b.challengeTestBreachRate) <= 15;
+                if (fe?.passed && verified) {
                   return h('td', {}, h('button', {
                     class: 'btn btn-xs btn-primary',
                     style: { padding: '2px 7px', fontSize: '11px' },

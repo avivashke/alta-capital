@@ -1327,7 +1327,10 @@ export function autoEnrollPassedNostroBots(state = store.state) {
   const bots = state.nostro?.bots || [];
   let added = 0;
   for (const bot of bots) {
-    if ((bot.readyFirms || []).length > 0 && !bot.isSynthetic) {
+    // Legacy certifications were granted by the single-path rule that the strict replay
+    // disproved, so a bot without a passing holdout record is never auto-enrolled.
+    const verified = Number(bot.challengeTestPassRate) >= 50 && Number(bot.challengeTestBreachRate) <= 15;
+    if ((bot.readyFirms || []).length > 0 && !bot.isSynthetic && verified) {
       const res = enrollBotInNostroRoom(bot, { state });
       if (res?.added) added++;
     }
