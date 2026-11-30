@@ -63,6 +63,10 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   const atrArr = atr(candles, 14);
   const baseWarmup = Math.min(Math.max(strat.warmup || 60, 30), Math.floor(candles.length * 0.4));
   const startIdx = Number.isInteger(conf.startIdx) ? Math.max(baseWarmup, conf.startIdx) : baseWarmup;
+  // endIdx lets callers replay a bounded slice (prop-firm challenge windows).
+  const endIdx = Number.isInteger(conf.endIdx)
+    ? Math.min(candles.length, Math.max(startIdx + 1, conf.endIdx))
+    : candles.length;
   const stopMult = Number(params.atrStop) > 0 ? Number(params.atrStop) : 2;
   const rr = Math.max(1.0, Number(params.rr || 2));
   const minHoldBars = resolveFilters(conf).minHoldBars || 0;
@@ -102,7 +106,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
     pos = null;
   };
 
-  for (let i = startIdx; i < candles.length; i++) {
+  for (let i = startIdx; i < endIdx; i++) {
     const c = candles[i];
     const barAtr = atrArr[i] || 0;
     let closedThisBar = false;
@@ -192,7 +196,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
     curve.push({ t: c.t, v: +mtm.toFixed(2) });
   }
 
-  if (pos) closePosition(candles.length - 1, candles[candles.length - 1].c, 'eod', true);
+  if (pos) closePosition(endIdx - 1, candles[endIdx - 1].c, 'eod', true);
 
   const metrics = summarize(trades, curve, conf, totalFees);
   const evalBars = Math.max(1, candles.length - startIdx);

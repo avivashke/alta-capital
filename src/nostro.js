@@ -184,7 +184,7 @@ export const NOSTRO_BOT_TEMPLATES = [
     tf: '1h',
     riskPerTrade: 0.008,
     params: { lookback: 50, stepDiv: 9, atrStop: 1.3, rr: 3.3 },
-    note: 'אלוף מהירות למשיכה (מאומת 70/30 OOS): 91.7% הצלחה ב-24 מבחנים מתגלגלים (FTMO & The5ers), תוחלת +$2,800–$3,094 למבחן, +16.2% OOS.',
+    note: 'גאן Sq9 על NVDA. הסמכה דורשת מבחן מבחן מתגלגל על נתוני אמת: חשבון חדש בכל תאריך התחלה, יעדים ומגבלות של הפירמה, וטווח זמן סופי. אין הסמכה על עקומה רציפה של שנים.',
   },
   {
     id: 'nostro_iron_vol_eth4h',
@@ -194,7 +194,7 @@ export const NOSTRO_BOT_TEMPLATES = [
     tf: '4h',
     riskPerTrade: 0.0135,
     params: { emaP: 27, atrP: 15, mult: 2, erP: 14, erMin: 0.4, atrStop: 2.4, rr: 2.9 },
-    note: 'אפס שריפות (מאומת 70/30 OOS): 100% (24/24) הגעה למשיכה ב-FTMO ו-The5ers עם 0% שריפה, תוחלת +$3,080–$3,396 למבחן, +19.7% OOS (DD 3.69%).',
+    note: 'פריצות תנודתיות על ETH 4h. גודל הפוזיציה נבחר על 70% מההיסטוריה כדי שהיעד יהיה בר־השגה בחלון זמן סופי, וההצלחה נמדדת על 30% שלא שימשו לבחירה.',
   },
   {
     id: 'nostro_turbo_vol_nvda1h',
@@ -204,7 +204,7 @@ export const NOSTRO_BOT_TEMPLATES = [
     tf: '1h',
     riskPerTrade: 0.011,
     params: { emaP: 26, atrP: 18, mult: 1.9, erP: 12, erMin: 0.5, atrStop: 2.3, rr: 3.3 },
-    note: 'פריצות תנודתיות מהירות עם 0% שריפה (מאומת 70/30 OOS): 75% הגעה למשיכה ב-The5ers, 62.5% ב-FTMO, +12.2% OOS (DD 4.07%).',
+    note: 'פריצות תנודתיות על NVDA. אימות על נתוני אמת בלבד — נרות סינתטיים פוסלים הסמכה אוטומטית.',
   },
   {
     id: 'nostro_iron_gann_btc4h',
@@ -214,7 +214,7 @@ export const NOSTRO_BOT_TEMPLATES = [
     tf: '4h',
     riskPerTrade: 0.011,
     params: { lookback: 37, stepDiv: 15, atrStop: 2, rr: 2.4 },
-    note: 'רגל קריפטו 4h בנבחרת המהירות (מאומת 70/30 OOS): 91.7% הגעה למשיכה ב-The5ers ו-87.5% ב-FTMO עם 0% שריפה, +12.85% OOS (DD 3.7%).',
+    note: 'גאן Sq9 על BTC 4h. אחוז ההצלחה מוצג מהמבחן המתגלגל בפועל (לפי טווח זמן), לא מהצהרה קבועה.',
   },
   {
     id: 'nostro_ema_btc',
@@ -299,6 +299,8 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
   let breached = null;
   let phase1PassedAt = null;
   let phase2PassedAt = null;
+  let phase1PassedIndex = null;
+  let phase2PassedIndex = null;
   let tradingDays = 0;
   let marketDays = 0;
 
@@ -359,9 +361,9 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     // A phase is only passed once the challenge's minimum trading days are behind us,
     // even if the profit target was reached on day one.
     if (!breached && tradingDays >= minTradingDays) {
-      if (!phase1PassedAt && eq >= p1Target) phase1PassedAt = pt.t || i;
+      if (!phase1PassedAt && eq >= p1Target) { phase1PassedAt = pt.t || i; phase1PassedIndex = i; }
       if (phase1PassedAt && !phase2PassedAt) {
-        if ((Number(rules.phase2TargetPct) || 0) <= 0 || eq >= p2Target) phase2PassedAt = pt.t || i;
+        if ((Number(rules.phase2TargetPct) || 0) <= 0 || eq >= p2Target) { phase2PassedAt = pt.t || i; phase2PassedIndex = i; }
       }
     }
   }
@@ -413,12 +415,206 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     minTradingDays,
     trailingDd: trailing,
     phase1Passed: !!phase1PassedAt && !breached,
+    phase1PassedIndex,
+    phase2PassedIndex,
     phase2Passed: !!phase2PassedAt && !breached,
     phase1PassedDate: typeof phase1PassedAt === 'number' ? fmtDate(phase1PassedAt) : null,
     phase2PassedDate: typeof phase2PassedAt === 'number' ? fmtDate(phase2PassedAt) : null,
     bestTradeSharePct,
     fundedProfitUsd,
   };
+}
+
+const TF_MS = { '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000, '1w': 604800000 };
+
+/**
+ * Strict prop-firm audit. One continuous equity curve over 8 years can reach +13% by luck;
+ * a challenge starts on an arbitrary date with a fresh balance. This replays the challenge
+ * from many independent start dates on real candles — each with the firm's own costs, a
+ * fresh account, and the firm's daily/total limits — and reports how often it actually ends
+ * funded inside a 30- or 90-day horizon.
+ */
+export function auditRollingChallenges({
+  candles,
+  strategyId,
+  params,
+  cfg = {},
+  tf = '4h',
+  rules = DEFAULT_NOSTRO_RULES,
+  firm,
+  // A challenge horizon has to be finite: "at some point in eight years" is not a pass.
+  // 30/90 days are the common phase limits, 365 is a deliberately generous outer bound.
+  horizonsDays = [30, 90, 180, 365],
+  from = 0,
+  to = null,
+} = {}) {
+  const empty = { windows: 0, passes: 0, breaches: 0, passRate: 0, breachRate: 0, medianMaxDd: 0, byHorizon: {}, sufficient: false };
+  if (!Array.isArray(candles) || candles.length < 150 || !firm) return empty;
+  const scanTo = Number.isInteger(to) ? Math.min(candles.length, to) : candles.length;
+  const scanFrom = Math.max(0, Number(from) || 0);
+  const auditKey = cacheKey('roll', candles, { strategyId, params, tf, firmId: firm.id, risk: cfg.riskPerTrade, cap: cfg.capital, horizonsDays, scanFrom, scanTo, acc: rules.accountSize });
+  if (challengeCache.has(auditKey)) return challengeCache.get(auditKey);
+  const barMs = TF_MS[tf] || TF_MS['4h'];
+  const firmRules = {
+    accountSize: rules.accountSize,
+    phase1TargetPct: firm.phase1TargetPct,
+    phase2TargetPct: firm.phase2TargetPct,
+    maxDailyLossPct: firm.maxDailyLossPct,
+    maxTotalDdPct: firm.maxTotalDdPct,
+    minTrades: firm.minTrades,
+    minTradingDays: firm.minTradingDays || 0,
+    trailingDd: !!firm.trailingDd,
+    profitSplitPct: firm.profitSplitPct,
+  };
+  const firmCfg = {
+    ...cfg,
+    feeRate: ((firm.commissionBps || 3.5) + (firm.stopSlippageBps || 4) * 0.5) / 10000,
+    takerFee: ((firm.commissionBps || 3.5) + (firm.stopSlippageBps || 4) * 0.5) / 10000,
+    spread: (firm.spreadBps || 5) / 10000,
+  };
+
+  let windows = 0;
+  let passes = 0;
+  let breaches = 0;
+  const dds = [];
+  const byHorizon = {};
+
+  for (const days of horizonsDays) {
+    const bars = Math.round((days * 86400000) / barMs);
+    if (bars < 10) continue;
+    const step = Math.max(5, Math.floor(bars / 3));
+    let hW = 0;
+    let hP = 0;
+    for (let start = Math.max(60, scanFrom); start + bars <= scanTo; start += step) {
+      const end = start + bars;
+      // Phase 1 is its own challenge from a fresh balance. Firms do not cap the number of
+      // trades, so the app's statistical minTrades floor must not veto a real pass; the
+      // firm's minimum trading days still applies.
+      const phase1Rules = { ...firmRules, phase2TargetPct: 0, minTrades: 1 };
+      const res = runBacktest(candles, strategyId, params, { ...firmCfg, startIdx: start, endIdx: end });
+      if (!res.curve || res.curve.length < bars * 0.5) continue;
+      const ev = evaluateCurveAgainstNostro(res.curve, res.trades, phase1Rules);
+      hW += 1;
+      windows += 1;
+      dds.push(ev.maxTotalDdPct || 0);
+      if (ev.breached || ev.status !== 'funded') {
+        if (ev.breached) breaches += 1;
+        continue;
+      }
+
+      // Phase 2 starts afterwards on a RESET balance, like the real firms, not +5% stacked
+      // on the still-open phase-1 curve.
+      const phase2Target = Number(firm.phase2TargetPct) || 0;
+      let passed = true;
+      if (phase2Target > 0) {
+        // Each phase gets its own full horizon from a reset balance — a firm does not
+        // make phase 2 share phase 1's clock.
+        const phase2Start = start + (ev.phase1PassedIndex ?? Math.floor(bars / 2)) + 1;
+        const phase2End = Math.min(scanTo, phase2Start + bars);
+        if (phase2End - phase2Start < 30) {
+          passed = false;
+        } else {
+          const p2Rules = { ...firmRules, phase1TargetPct: phase2Target, phase2TargetPct: 0, minTrades: 1 };
+          const res2 = runBacktest(candles, strategyId, params, { ...firmCfg, startIdx: phase2Start, endIdx: phase2End });
+          const ev2 = res2.curve ? evaluateCurveAgainstNostro(res2.curve, res2.trades, p2Rules) : null;
+          passed = !!ev2 && !ev2.breached && ev2.status === 'funded';
+        }
+      }
+      const consistencyOk = !firm.consistencyMaxPct || (ev.bestTradeSharePct || 0) <= firm.consistencyMaxPct;
+      if (passed && consistencyOk) {
+        hP += 1;
+        passes += 1;
+      }
+    }
+    byHorizon[days] = { windows: hW, passes: hP, passRate: hW ? +((hP / hW) * 100).toFixed(1) : 0 };
+  }
+
+  const sortedDd = [...dds].sort((a, b) => a - b);
+  const auditResult = {
+    firmId: firm.id,
+    firmName: firm.name,
+    windows,
+    passes,
+    breaches,
+    passRate: windows ? +((passes / windows) * 100).toFixed(1) : 0,
+    breachRate: windows ? +((breaches / windows) * 100).toFixed(1) : 0,
+    medianMaxDd: sortedDd.length ? +sortedDd[Math.floor(sortedDd.length / 2)].toFixed(2) : 0,
+    byHorizon,
+    sufficient: windows >= 6,
+  };
+  challengeCache.set(auditKey, auditResult);
+  return auditResult;
+}
+
+// Risk sizing decides whether a prop challenge is reachable at all: the same strategy can
+// need years to make +10% at 1% risk. The tier is chosen on the first 70% of the history and
+// then measured on the last 30%, so the reported pass rate is not the one used to pick it.
+export const CHALLENGE_RISK_LADDER = [0.01, 0.015, 0.02, 0.025, 0.03];
+
+// The audit is thousands of small backtests, so results are memoised per candle set and
+// configuration. Without this a single fleet run froze the UI thread for ~40 seconds.
+const challengeCache = new Map();
+function cacheKey(prefix, candles, parts) {
+  const first = candles?.[0]?.t || 0;
+  const last = candles?.[candles.length - 1]?.t || 0;
+  return `${prefix}|${candles?.length}|${first}|${last}|${JSON.stringify(parts)}`;
+}
+
+export function clearChallengeCache() {
+  challengeCache.clear();
+}
+
+export function selectChallengeRisk({
+  candles,
+  strategyId,
+  params,
+  cfg = {},
+  tf = '4h',
+  firm,
+  rules = DEFAULT_NOSTRO_RULES,
+  horizonsDays = [90, 365],
+  maxBreachPct = 10,
+} = {}) {
+  if (!Array.isArray(candles) || candles.length < 400 || !firm) return null;
+  const planKey = cacheKey('plan', candles, { strategyId, params, tf, firmId: firm.id, risk: cfg.riskPerTrade, cap: cfg.capital, horizonsDays, maxBreachPct });
+  if (challengeCache.has(planKey)) return challengeCache.get(planKey);
+  const split = Math.floor(candles.length * 0.7);
+  const runRange = (risk, from, to) => auditRollingChallenges({
+    candles,
+    strategyId,
+    params,
+    cfg: { ...cfg, riskPerTrade: risk },
+    tf,
+    firm,
+    rules,
+    horizonsDays,
+    from,
+    to,
+  });
+
+  let best = null;
+  for (const risk of CHALLENGE_RISK_LADDER) {
+    const train = runRange(risk, 0, split);
+    if (!train.sufficient) continue;
+    const feasible = train.breachRate <= maxBreachPct;
+    const score = (feasible ? 1000 : 0) + train.passRate - train.breachRate * 0.5;
+    if (!best || score > best.score) best = { risk, score, train };
+  }
+  if (!best) return null;
+  const test = runRange(best.risk, split, candles.length);
+  const plan = {
+    risk: best.risk,
+    trainPassRate: best.train.passRate,
+    trainBreachRate: best.train.breachRate,
+    trainWindows: best.train.windows,
+    testPassRate: test.passRate,
+    testBreachRate: test.breachRate,
+    testWindows: test.windows,
+    testByHorizon: test.byHorizon,
+    sufficient: test.sufficient && test.windows >= 4,
+  };
+  challengeCache.set(planKey, plan);
+  return plan;
 }
 
 export function buildNostroBotsFromExistingDesks(desks = store.state.desks || []) {
@@ -461,8 +657,11 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
   // Deep history, not one month: a 700-bar sample let a bot look fundable on a lucky
   // week. This matches the firm-wide backtest depth and the Yahoo/Binance limits.
   const targetBars = BACKTEST_HISTORY[botTemplate.tf] || 700;
+  // A prop-firm verdict needs years, not months: the holdout third of a 4,000-bar 4h window
+  // is only ~200 days, which fits two challenge windows. Audit depth is therefore fixed.
+  const auditDepth = botTemplate.tf === '4h' || botTemplate.tf === '1d' ? 12000 : targetBars;
   const candles = await getCandles(botTemplate.symbol, botTemplate.tf, {
-    limit: maxBars > 0 ? Math.min(targetBars, maxBars) : targetBars,
+    limit: maxBars > 0 ? Math.min(auditDepth, maxBars) : auditDepth,
     force: forceLive,
   });
   const dataProvider = marketState.provider || 'Live';
@@ -510,6 +709,22 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
       }
     }
   }
+
+  // Prop-firm sizing: pick the risk tier on the first 70% of history so the challenge target
+  // is reachable inside a finite horizon, then verify that choice on the untouched last 30%.
+  const primaryFirm = PROP_FIRM_PROFILES.find((f) => isSymbolSupportedByFirm(botTemplate.symbol, f)) || PROP_FIRM_PROFILES[0];
+  const challengePlan = !isSynthetic && primaryFirm
+    ? selectChallengeRisk({
+      candles,
+      strategyId: botTemplate.strategyId,
+      params,
+      cfg: { ...baseCfg, riskPerTrade: chosenRisk },
+      tf: botTemplate.tf,
+      firm: primaryFirm,
+      rules,
+    })
+    : null;
+  if (challengePlan?.risk) chosenRisk = challengePlan.risk;
 
   const cfg = { ...baseCfg, riskPerTrade: chosenRisk };
   const bt = runBacktest(candles, botTemplate.strategyId, params, cfg);
@@ -560,7 +775,22 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     };
     const fEval = evaluateCurveAgainstNostro(firmBt.curve || [], firmBt.trades || [], firmRules);
     const consistencyOk = !firm.consistencyMaxPct || (fEval.bestTradeSharePct || 0) <= firm.consistencyMaxPct;
-    const trulyPassed = !isSynthetic && fEval.status === 'funded' && consistencyOk;
+    // A single lucky path is not a certification: the challenge must also be replayed from
+    // independent start dates on real data and pass repeatedly (>= 50% of windows).
+    const rolling = auditRollingChallenges({
+      candles,
+      strategyId: botTemplate.strategyId,
+      params,
+      cfg,
+      tf: botTemplate.tf,
+      firm,
+      rules,
+    });
+    const firmChallenge = primaryFirm && firm.id === primaryFirm.id ? challengePlan : null;
+    const rollingOk = firmChallenge
+      ? (firmChallenge.sufficient && firmChallenge.testPassRate >= 50 && firmChallenge.testBreachRate <= 15)
+      : (rolling.sufficient && rolling.passRate >= 50);
+    const trulyPassed = !isSynthetic && fEval.status === 'funded' && consistencyOk && rollingOk;
 
     return {
       firmId: firm.id,
@@ -578,6 +808,18 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
       maxTotalDdPct: fEval.maxTotalDdPct,
       totalReturnPct: fEval.totalReturnPct,
       consistencyOk,
+      rollingWindows: rolling.windows,
+      rollingPasses: rolling.passes,
+      rollingPassRate: rolling.passRate,
+      rollingBreachRate: rolling.breachRate,
+      rollingMedianDd: rolling.medianMaxDd,
+      rollingByHorizon: rolling.byHorizon,
+      rollingSufficient: rolling.sufficient,
+      challengeRisk: chosenRisk,
+      challengeTrainPassRate: firmChallenge?.trainPassRate ?? null,
+      challengeTestPassRate: firmChallenge?.testPassRate ?? null,
+      challengeTestBreachRate: firmChallenge?.testBreachRate ?? null,
+      challengeTestWindows: firmChallenge?.testWindows ?? null,
       frictionBps: +((firm.spreadBps || 5) + (firm.commissionBps || 3.5) + (firm.stopSlippageBps || 4)).toFixed(1),
       sourceUrl: firm.sourceUrl,
     };
@@ -691,6 +933,14 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     curve: (bt.curve || []).filter((_, idx, arr) => idx % Math.max(1, Math.floor(arr.length / 80)) === 0).map((p) => p.v),
     firmEvaluations,
     readyFirms,
+    // Headline evidence for the UI: the challenge replay result of the primary firm, on the
+    // part of history that was not used to choose the risk tier.
+    challengeRisk: chosenRisk,
+    challengeTestPassRate: challengePlan?.testPassRate ?? null,
+    challengeTestBreachRate: challengePlan?.testBreachRate ?? null,
+    challengeTestWindows: challengePlan?.testWindows ?? null,
+    challengeTrainPassRate: challengePlan?.trainPassRate ?? null,
+    challengeByHorizon: challengePlan?.testByHorizon ?? null,
     realityParity,
     strictProof,
     tradeProofSample,

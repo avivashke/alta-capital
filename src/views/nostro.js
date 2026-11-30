@@ -1580,11 +1580,18 @@ export function renderNostro(root, ui) {
             h('thead', {}, h('tr', {},
               h('th', { text: 'בוט (אסטרטגיה + נכס)' }),
               h('th', { text: 'מקור נתונים בזמן אמת' }),
+              h('th', { text: 'מבחן מתגלגל (30/90/180/365)' }),
               ...PROP_FIRM_PROFILES.map((f) => h('th', { text: f.name })),
             )),
             h('tbody', {}, bots.map((b) => h('tr', {},
               h('td', { class: 'small', text: `${b.name} (${b.symbol})` }),
               h('td', { class: 'tiny muted', text: `${b.dataProvider || 'Live'} · ${b.dataFromDate || ''}–${b.dataToDate || ''}` }),
+              h('td', { class: 'tiny' }, b.challengeTestPassRate == null
+                ? tag('אין נתוני אימות', 'dry')
+                : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } },
+                  tag(`אימות ${b.challengeTestPassRate}% · ${b.challengeTestWindows ?? 0} חלונות`, b.challengeTestPassRate >= 50 ? 'live' : 'dry'),
+                  h('span', { class: 'tiny muted', text: `סיכון ${((b.challengeRisk || 0) * 100).toFixed(2)}% · חריגה ${b.challengeTestBreachRate ?? 0}%` }),
+                )),
               ...PROP_FIRM_PROFILES.map((f) => {
                 const fe = (b.firmEvaluations || []).find((x) => x.firmId === f.id);
                 if (fe?.passed) {

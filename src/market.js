@@ -5,6 +5,9 @@ const TF = {
   '5m': { ms: 300000, binance: '5m', kraken: 5, coinbase: 300 },
   '15m': { ms: 900000, binance: '15m', kraken: 15, coinbase: 900 },
   '1h': { ms: 3600000, binance: '1h', kraken: 60, coinbase: 3600 },
+  // 4h is a first-class timeframe: every desk the walk-forward validation kept runs on it,
+  // so every provider has to serve it with real bars (no synthetic fallback).
+  '4h': { ms: 14400000, binance: '4h', kraken: 240, coinbase: 14400 },
   '1d': { ms: 86400000, binance: '1d', kraken: 1440, coinbase: 86400 },
   '1w': { ms: 604800000, binance: '1w', kraken: 10080, coinbase: null },
 };
@@ -149,10 +152,10 @@ function isCryptoSymbol(symbol) {
   return /USDT$|USD$/i.test(symbol) && !symbol.includes('=');
 }
 
-const VOL_PER_BAR = { '5m': 0.0019, '15m': 0.0033, '1h': 0.0062, '1d': 0.024, '1w': 0.055 };
+const VOL_PER_BAR = { '5m': 0.0019, '15m': 0.0033, '1h': 0.0062, '4h': 0.012, '1d': 0.024, '1w': 0.055 };
 
 const cache = new Map();
-const TTL = { '5m': 120000, '15m': 180000, '1h': 300000, '1d': 900000, '1w': 1800000 };
+const TTL = { '5m': 120000, '15m': 180000, '1h': 300000, '4h': 600000, '1d': 900000, '1w': 1800000 };
 
 export const marketState = { provider: '—', synthetic: false, fetchedAt: null, error: null };
 
@@ -221,11 +224,32 @@ async function fromCoinbase(symbol, tf, limit) {
   return [...map.values()].sort((a, b) => a.t - b.t).slice(-limit);
 }
 
+// Yahoo serves no native 4h bars, so 1h bars are aggregated in groups of four.
+function aggregateCandles(candles, group) {
+  if (group <= 1) return candles;
+  const out = [];
+  for (let i = 0; i < candles.length; i += group) {
+    const chunk = candles.slice(i, i + group);
+    if (!chunk.length) continue;
+    out.push({
+      t: chunk[0].t,
+      o: chunk[0].o,
+      h: Math.max(...chunk.map((c) => c.h)),
+      l: Math.min(...chunk.map((c) => c.l)),
+      c: chunk[chunk.length - 1].c,
+      v: chunk.reduce((s, c) => s + (c.v || 0), 0),
+    });
+  }
+  return out;
+}
+
 async function fromYahoo(symbol, tf, limit, endTime = null) {
   const yahooSym = SYMBOLS[symbol]?.yahoo || symbol;
+  const sourceTf = tf === '4h' ? '1h' : tf;
+  const group = tf === '4h' ? 4 : 1;
   if (typeof window !== 'undefined') {
     const endParam = endTime ? `&endTime=${endTime}` : '';
-    const qs = `symbol=${encodeURIComponent(yahooSym)}&tf=${encodeURIComponent(tf)}&limit=${limit}${endParam}`;
+    const qs = `symbol=${encodeURIComponent(yahooSym)}&tf=${encodeURIComponent(sourceTf)}&limit=${limit * group}${endParam}`;
     const endpoints = [`/api/market?${qs}`, `http://localhost:8181/api/market?${qs}`];
     let lastErr = null;
     for (const ep of endpoints) {
@@ -235,7 +259,7 @@ async function fromYahoo(symbol, tf, limit, endTime = null) {
           if (data.price != null) {
             quotes[symbol] = { price: data.price, changePct: data.changePct || 0, at: Date.now(), provider: data.provider || 'Yahoo Finance' };
           }
-          return data.candles;
+          return aggregateCandles(data.candles, group).slice(-limit);
         }
       } catch (err) {
         lastErr = err;
@@ -243,7 +267,7 @@ async function fromYahoo(symbol, tf, limit, endTime = null) {
     }
     throw lastErr || new Error('yahoo: empty');
   }
-  const intervalMap = { '5m': '5m', '15m': '15m', '1h': '60m', '1d': '1d', '1w': '1wk' };
+  const intervalMap = { '5m': '5m', '15m': '15m', '1h': '60m', '4h': '60m', '1d': '1d', '1w': '1wk' };
   // Yahoo hard limits: 5m/15m ~60d, 60m ~730d. For 1d/1wk, range=max silently downsamples to monthly,
   // whereas explicit period1=0&period2=now returns TRUE daily/weekly bars across 20-45+ years!
   const rangeMap = { '5m': '60d', '15m': '60d', '1h': '2y' };
@@ -252,8 +276,8 @@ async function fromYahoo(symbol, tf, limit, endTime = null) {
     ? `&period2=${Math.floor(endTime / 1000)}&period1=${Math.max(0, Math.floor(endTime / 1000) - 86400 * 365 * 10)}`
     : (tf === '1d' || tf === '1w')
       ? `&period1=0&period2=${nowSec}`
-      : `&range=${rangeMap[tf] || '2y'}`;
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${intervalMap[tf] || '1d'}${periodParam}`;
+      : `&range=${rangeMap[sourceTf] || '2y'}`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${intervalMap[sourceTf] || '1d'}${periodParam}`;
   const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' } });
   if (!res.ok) throw new Error('yahoo HTTP ' + res.status);
   const json = await res.json();
@@ -267,7 +291,7 @@ async function fromYahoo(symbol, tf, limit, endTime = null) {
     candles.push({ t: ts[i] * 1000, o: +o, h: +h, l: +l, c: +c, v: +(q.volume?.[i] || 0) });
   }
   if (candles.length < 30) throw new Error('yahoo: thin');
-  return candles.slice(-limit);
+  return aggregateCandles(candles, group).slice(-limit);
 }
 
 function hash(str) {
@@ -405,7 +429,7 @@ export function lastPrice(symbol) {
 }
 
 async function fromBybit(symbol, tf, limit, endTime = null) {
-  const bybitMap = { '5m': '5', '15m': '15', '1h': '60', '1d': 'D', '1w': 'W' };
+  const bybitMap = { '5m': '5', '15m': '15', '1h': '60', '4h': '240', '1d': 'D', '1w': 'W' };
   const endParam = endTime ? `&end=${endTime}` : '';
   const url = `https://api.bybit.com/v5/market/kline?category=spot&symbol=${symbol}&interval=${bybitMap[tf] || 'D'}&limit=${Math.min(1000, limit)}${endParam}`;
   const json = await fetchJson(url);
@@ -415,7 +439,7 @@ async function fromBybit(symbol, tf, limit, endTime = null) {
 }
 
 async function fromOkx(symbol, tf, limit, endTime = null) {
-  const okxMap = { '5m': '5m', '15m': '15m', '1h': '1H', '1d': '1D', '1w': '1W' };
+  const okxMap = { '5m': '5m', '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1D', '1w': '1W' };
   const inst = symbol.replace(/USDT$/i, '-USDT');
   const bar = okxMap[tf] || '1D';
   const collected = [];

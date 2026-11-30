@@ -67,6 +67,34 @@ no edge looks like over ~640 out-of-sample trades. The slope gate improved the r
 (mean -0.83% → +0.75%, positive share 43% → 54%) but that gain did not replicate on the fresh
 4h slices; it did not hurt 1d.
 
+## Nostro prop-firm audit (`nostro_audit.mjs`)
+
+Prop-firm certification was a single continuous equity curve over the whole history: it said
+"funded" if the curve ever reached +10% then +5% at any point in eight years. That is a
+lucky-path test, not a challenge. The audit replays the challenge properly on real candles:
+a fresh account on many independent start dates, the firm's own spread/commission/slippage and
+daily/total loss limits, each phase inside its own finite horizon (30/90/180/365 days), and the
+risk tier chosen on the first 70% of history and then measured on the last 30%.
+
+Result on 9 templates × real Binance/Yahoo history (up to 12,000 bars per instrument):
+
+| template | tf | risk (holdout-chosen) | train pass | **holdout pass** | verdict |
+|---|---|---|---|---|---|
+| ETHUSDT vol_breakout | 4h | 2.0% | 5.7% | **10%** (20 windows) | not certified |
+| BTCUSDT gann_sq9 | 4h | 2.0% | 13.2% | **0%** (20) | not certified |
+| BTCUSDT ema_trend | 4h | 2.0% | 24.5% | **0%** (20, breach 15%) | not certified |
+| SOLUSDT vol_breakout | 4h | 2.0% | 5.7% | **10%** (20) | not certified |
+| ETHUSDT supertrend_adx | 4h | 1.0% | 0% | **0%** (20) | not certified |
+| SPY zscore (1d) | 1d | 1.0% | 0% | **0%** (102) | not certified |
+| NVDA templates (4h) | 4h | — | — | no holdout windows | not certified (insufficient history) |
+
+Four of these templates were being reported as "funded" by the old single-path rule. Under the
+strict replay none of them completes both phases on unseen start dates. The strategies do carry
+expectancy over years (PF 1.18–1.49 on 5.5 years of 4h data), but reaching +10% then +5%
+inside a challenge horizon happens rarely enough that no honest pass rate above 50% exists.
+The app now requires this audit (holdout pass rate >= 50%, breach <= 15%, at least 4 windows)
+before a bot can be called certified or enrolled into a Nostro account.
+
 ## What this does not prove
 
 Walk-forward on 2–9 years of crypto data is evidence, not a guarantee. Costs are modelled
