@@ -13,6 +13,7 @@ import {
   formatCompactUsd,
 } from '../fundamentals.js';
 import { renderFundamentalSources, cite, METHOD_CITES } from '../fundamental_sources.js';
+import { renderPredictionMarketsCard, predictionContextLines } from '../prediction_markets.js';
 import {
   fetchXAgentStatus,
   launchXAgentLogin,
@@ -97,6 +98,8 @@ function buildAssetContext(symbol, item, macro, methods, news) {
   if (methods?.length) lines.push('מתודולוגיות: ' + methods.map((m) => `${m.name}=${m.score}/100`).join('; '));
   if (macro?.ok) lines.push(`מאקרו: משטר ${macro.regime}, VIX ${macro.vix ?? '—'}, תשואת 10Y ${macro.us10yYield ?? '—'}%, DXY ${macro.dxy ?? '—'}`);
   if (news?.length) lines.push('כותרות חדשות אחרונות:\n' + news.slice(0, 6).map((n, i) => `${i + 1}. ${n.title}`).join('\n'));
+  const predLines = predictionContextLines(symbol);
+  if (predLines.length) lines.push('הימורי שוקי חיזוי (Polymarket/Kalshi/Manifold):\n' + predLines.join('\n'));
   return lines.join('\n');
 }
 
@@ -655,6 +658,9 @@ export function renderFundamentals(root, ui) {
       )),
     ),
   );
+
+  // Prediction markets: what bettors and top holders are pricing in
+  mount(root, renderPredictionMarketsCard(fundViewState.symbol, ui, { limit: 6 }));
 
   // Live Financial News with Fundamental Impact Explanations
   mount(root,

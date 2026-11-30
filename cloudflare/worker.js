@@ -11,6 +11,7 @@
 import { handleCloudflareDbRequest } from './db.js';
 import { handleCloudflareLlmRequest } from './llm.js';
 import { handleMarketRequest } from './market.js';
+import { handlePredictionsRequest } from './predictions.js';
 import { runFirmCronJob } from './cron.js';
 import { runResearchPassCf, getResearchNotesCf } from './research.js';
 
@@ -97,6 +98,17 @@ export default {
       try {
         const query = Object.fromEntries(url.searchParams.entries());
         const result = await handleMarketRequest(query);
+        return jsonResponse(result);
+      } catch (err) {
+        return jsonResponse({ ok: false, error: err.message }, 502);
+      }
+    }
+
+    // Prediction-Market Intelligence API: /api/predictions
+    if (pathname === '/api/predictions' || pathname === '/.netlify/functions/predictions') {
+      try {
+        const query = Object.fromEntries(url.searchParams.entries());
+        const result = await handlePredictionsRequest(query);
         return jsonResponse(result);
       } catch (err) {
         return jsonResponse({ ok: false, error: err.message }, 502);

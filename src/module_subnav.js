@@ -31,6 +31,7 @@ const CURATED_GROUPS = {
   ],
   gann: [
     { key: 'integral', label: '🔬 הוכחה ותחזיות (1M–5Y)', match: /מערכת הוכחה אינטגרלית|תקציר תחזית|Executive|שורה תחתונה/i },
+    { key: 'feed', label: '📰 Gann Times', match: /Gann Times|פיד תחזיות/i },
     { key: 'chart', label: '📈 גרף גאן ומפה', match: /מפת חיזוי|מפת גאן|אכלוס חכם|גרף|TradingView|Smart Auto/i },
     { key: 'tools', label: '🧭 מחשבונים, רדאר וגלגלים', match: /רדאר|מחשבון|גאן|ג׳נקינס|Gannzilla|Square of 9|אוקטבות|מחזורים|שעון|גלגל/i },
     { key: 'intel', label: '📡 קבוצות, יוטיוב וספרייה', match: /וואטסאפ|WhatsApp|YouTube|יוטיוב|ספריית|סריקת|אירועים פונדמנטליים/i },

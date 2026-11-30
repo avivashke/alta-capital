@@ -30,6 +30,7 @@ import { calculateJenkinsAnalysis, jenkinsSquareRootTargets, jenkinsMasterTimeCy
 import { createChartWorkspace } from '../chart_workspace/workspace.js';
 import { openFreeAiConnectModal } from '../page_context.js';
 import { runIntegralGannProof } from '../gann_integral_proof.js';
+import { renderGannForecastFeed } from '../gann_news_feed.js';
 import { openGannProofExampleModal } from '../gann_proof_example.js';
 
 let gannViewState = {
@@ -2549,6 +2550,15 @@ export function renderGann(root, ui) {
 
   // Unified All-Data Executive Forecast Summary (Gann 1x1 + Swing 50% + Sq9 + Time Windows + Fundamentals + Sentiment + Roni X + WhatsApp)
   mount(root, renderGannExecutiveForecastCard(a, cfg, gannViewState.symbol, store.state));
+
+  // Gann Times — news-style forecast feed for the selected asset (technical context + tentative fundamental hooks)
+  mount(root, renderGannForecastFeed({
+    symbol: gannViewState.symbol,
+    ip: gannViewState.integralProof,
+    currentPrice: a.currentPrice,
+    ui,
+    onSelectAsset: (sym) => selectGannAsset(sym, ui),
+  }));
   mount(root, renderGannIntegralProofWindow(ui));
 
   // WhatsApp Group Live Intelligence Card (Single Whitelisted Group -> Gann + Signals + Macro + Source/Context Modal)

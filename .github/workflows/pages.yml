@@ -25,16 +25,40 @@ jobs:
         uses: actions/checkout@v4
 
       # Turns Pages on and switches its source to GitHub Actions if needed.
+      # The workflow token cannot CREATE a Pages site (GitHub requires repo-admin
+      # rights for that API), so optionally provide a PAGES_TOKEN secret with
+      # Pages + Administration write access. Without it, a repo admin has to enable
+      # Pages once in Settings -> Pages -> Source: GitHub Actions.
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@v5
+        continue-on-error: true
         with:
           enablement: true
+          token: ${{ secrets.PAGES_TOKEN || github.token }}
+
+      - name: Explain disabled Pages
+        if: steps.pages.outcome != 'success'
+        run: |
+          echo "::warning::GitHub Pages is not enabled for this repository. Enable it once: Settings -> Pages -> Source: GitHub Actions (repo admin), or add a PAGES_TOKEN secret with Pages + Administration write access. Production hosting on Cloudflare is unaffected."
+          {
+            echo "### GitHub Pages is not enabled"
+            echo ""
+            echo "The \`Configure Pages\` step failed, so this run skipped the Pages upload/deploy."
+            echo "The production site on Cloudflare (\`alta-capital.pages.dev\`) is deployed by the separate workflow and is unaffected."
+            echo ""
+            echo "Fix it once, either way:"
+            echo "1. **Repo admin, one click:** Settings → Pages → Source: **GitHub Actions**."
+            echo "2. **Token:** add a repository secret \`PAGES_TOKEN\` (fine-grained PAT with *Pages: read/write* and *Administration: read/write*)."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifact
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
 
       - name: Deploy
+        if: steps.pages.outcome == 'success'
         id: deployment
         uses: actions/deploy-pages@v4
