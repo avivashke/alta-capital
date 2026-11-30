@@ -22,17 +22,17 @@ const MIN_WINDOW = 30;
 // scan exactly the same runways instead of every truncatable start.
 const MIN_REMAINING = 0; // the gate scans every start date; unresolved windows are still windows
 
+// Every book may use its own universe and depth, so all symbols any book trades are fetched at
+// the deepest limit and each book is audited on its own clock.
+const booksPre = await runNostroBooks({ firmId: 'ftmo', bars: 4000 });
+const symbolsNeeded = [...new Set(booksPre.flatMap((b) => [...(b.legs || []).map((l) => l.symbol), b.clockSymbol]).filter(Boolean))];
 const candlesBySymbol = {};
-for (const symbol of NOSTRO_BOOK_SYMBOLS) {
+for (const symbol of symbolsNeeded) {
   try {
-    const c = await getCandles(symbol, '1d', { limit: 4000 });
+    const c = await getCandles(symbol, '1d', { limit: 12000 });
     if (Array.isArray(c) && c.length > 200) candlesBySymbol[symbol] = c;
   } catch { /* skip */ }
 }
-// The gate reports which series it used as the account clock; use the same one.
-const booksPre = await runNostroBooks({ firmId: 'ftmo', bars: 4000 });
-const clockSymbol = booksPre[0]?.clockSymbol || Object.keys(candlesBySymbol).sort((a, b) => candlesBySymbol[a].length - candlesBySymbol[b].length)[0];
-const clock = candlesBySymbol[clockSymbol].map((c) => c.t);
 const baseCfg = { capital: ACCOUNT, feeRate: 0.0004, makerFee: 0.00025, takerFee: 0.0004, spread: 0.001, impactFactor: 1, exchangeFee: 0, barsPerYear: 365 };
 const cfg = { ...baseCfg, ...firmCfgFor(firm, baseCfg) };
 const simWeight = 1 / (Object.keys(candlesBySymbol).length * NOSTRO_BOOK_STRATEGIES.length);
@@ -44,6 +44,9 @@ let allOk = true;
 for (const book of books) {
   if (!book.ok) { console.log(`${book.id}: not built`); continue; }
   const s = book.volScale;
+  // Each book is aligned to the clock the gate reported for it.
+  const clock = (candlesBySymbol[book.clockSymbol] || []).map((c) => c.t);
+  if (!clock.length) { console.log(`${book.id}: clock series unavailable → FAIL`); allOk = false; continue; }
   const legs = book.legs.map((l) => ({
     symbol: l.symbol,
     kind: kindOf(l.symbol),
@@ -82,14 +85,19 @@ for (const book of books) {
     // Only legs already live at the window start share the account, renormalised — the same rule
     // the gate applies, so an early window cannot be silently under-invested in this audit either.
     const liveWeight = legs.reduce((a, l, k) => (Number.isFinite(paths[k].factors[start]) ? a + l.weight : a), 0) || totalWeight;
+    // The gate carries the last known factor through a holiday gap instead of dropping the leg,
+    // so the audit has to do the same or it understates notional on mixed calendars.
+    const lastF = legs.map((l, k) => paths[k].factors[start]);
     for (let i = start; i < clock.length; i++) {
       let gross = 0;
       const kindNotional = {};
       for (const [k, leg] of legs.entries()) {
         const p = paths[k];
         const f0 = p.factors[start];
-        const f = p.factors[i];
-        if (!Number.isFinite(f0) || !Number.isFinite(f) || f0 <= 0) continue;
+        if (!Number.isFinite(f0) || f0 <= 0) continue;
+        if (Number.isFinite(p.factors[i]) && p.factors[i] > 0) lastF[k] = p.factors[i];
+        const f = lastF[k];
+        if (!Number.isFinite(f)) continue;
         const sleeve = (leg.weight / liveWeight) * ACCOUNT * (f / f0);
         gross += sleeve;
         const levRatio = p.levRatio[i] || 0;

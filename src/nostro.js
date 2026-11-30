@@ -1223,8 +1223,14 @@ export function autoEnrollPassedNostroBots(state = store.state) {
 // window, so the account trades several uncorrelated legs and is scaled to a volatility target.
 // The universe and the two-stage selection (legs on the training slice, volatility target on the
 // last 30% of training) are exactly the research configuration; the holdout only judges.
-export const NOSTRO_BOOKS_VERSION = 6;
+export const NOSTRO_BOOKS_VERSION = 7;
 export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'SPY', 'QQQ', 'NVDA'];
+
+/** Deep, low-correlation basket. Chosen by listing depth (each leg needs years of 1d history so
+ * the account clock is not capped by a 2020-listed coin) plus one hedge (gold) and index ETFs.
+ * 1d depth measured: crypto majors 2017-2019 (2876-3393 bars), SPY 8517, NVDA 7007, QQQ 6975,
+ * GC=F 6588 — versus SOL at 2303, which was the old clock. */
+export const NOSTRO_DEEP_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'LTCUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'SPY', 'QQQ', 'NVDA', 'GC=F'];
 export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum'];
 export const NOSTRO_BOOKS = [
   // Chosen on the training slice, judged once on the holdout under the original gate (every start
@@ -1236,6 +1242,10 @@ export const NOSTRO_BOOKS = [
   { id: 'book-broad-15', name: 'ספר רחב · 15 רגליים', legCount: 15, volTargetPct: 20 },
   // Deliberate over-leverage control: the same legs at 6x the risk budget. It must be rejected
   // by the margin rule with numbers, which is what keeps a certified badge meaningful.
+  // Deep-history, low-correlation basket with a two-leg-per-symbol cap so the Sharpe ranking cannot
+  // collapse the book into two tickers. Calibrated on the training slice only (legs, cap and risk
+  // budget chosen there); the holdout is used once, under the original gate.
+  { id: 'book-deep-15', name: 'ספר עומק מגוון · 15 רגליים · 11 נכסים', legCount: 15, volTargetPct: 15, maxPerSymbol: 2, symbols: NOSTRO_DEEP_SYMBOLS, bars: 12000 },
   { id: 'book-stress-6x', name: 'ספר בדיקת עומס · מינוף יתר (חייב להיפסל)', legCount: 6, volTargetPct: 120, stressTest: true },
 ];
 
@@ -1244,20 +1254,25 @@ export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = sto
   const firm = PROP_FIRM_PROFILES.find((f) => f.id === firmId) || PROP_FIRM_PROFILES[0];
   const rules = { ...DEFAULT_NOSTRO_RULES, ...(state.nostro?.rules || {}) };
   const candlesBySymbol = {};
-  for (const symbol of NOSTRO_BOOK_SYMBOLS) {
+  // A book may carry its own deeper universe; every symbol needed by any book is fetched once.
+  const needed = [...new Set(NOSTRO_BOOKS.flatMap((b) => b.symbols || NOSTRO_BOOK_SYMBOLS))];
+  const depthFor = Math.max(bars, ...NOSTRO_BOOKS.map((b) => b.bars || 0));
+  for (const symbol of needed) {
     try {
-      const candles = await getCandles(symbol, '1d', { limit: bars });
+      const candles = await getCandles(symbol, '1d', { limit: depthFor });
       if (Array.isArray(candles) && candles.length > 200) candlesBySymbol[symbol] = candles;
     } catch { /* a missing symbol is simply not part of the book */ }
   }
-  const symbolSpecs = [];
-  for (const symbol of Object.keys(candlesBySymbol)) {
-    for (const strategyId of NOSTRO_BOOK_STRATEGIES) {
-      symbolSpecs.push({ symbol, strategyId, candles: candlesBySymbol[symbol] });
-    }
-  }
   const books = NOSTRO_BOOKS.map((def) => {
-    const res = buildBook({ symbolSpecs, tf: '1d', legCount: def.legCount, volTargetPct: def.volTargetPct, bars, firm, rules });
+    const bookSymbols = def.symbols || NOSTRO_BOOK_SYMBOLS;
+    const symbolSpecs = [];
+    for (const symbol of bookSymbols) {
+      if (!candlesBySymbol[symbol]) continue;
+      for (const strategyId of NOSTRO_BOOK_STRATEGIES) {
+        symbolSpecs.push({ symbol, strategyId, candles: candlesBySymbol[symbol] });
+      }
+    }
+    const res = buildBook({ symbolSpecs, tf: '1d', legCount: def.legCount, volTargetPct: def.volTargetPct, bars: def.bars || bars, maxPerSymbol: def.maxPerSymbol || 0, firm, rules });
     return {
       ...def,
       ...res,
@@ -1282,7 +1297,7 @@ export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = sto
     stockHistory,
     universe: Object.keys(candlesBySymbol),
     strategies: NOSTRO_BOOK_STRATEGIES,
-    bars,
+    bars: depthFor,
     certified: books.filter((b) => b.certified).length,
     updatedAt: Date.now(),
   };

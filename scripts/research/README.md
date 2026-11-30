@@ -109,7 +109,14 @@ slice (volatility target on its last 30%), and the holdout only judges.
 | `book-core-8` (8 legs, 15% vol) | 1.04x | 82.7% | 50% holdout / 50% unresolved | certified |
 | `book-mid-12` (12 legs, 15% vol) | 1.10x | 82.7% | 100% holdout / 0% unresolved | certified |
 | `book-broad-16` (16 legs, 15% vol) | 1.18x | 82.7% | 100% holdout / 0% unresolved | certified |
-| `book-stress-6x` (8x risk budget) | 8.31x | -38.6% | 0% holdout, 52 leverage breaches | rejected by design |
+| `book-deep-15` (11 deep-history assets, 15 legs, 2 per symbol, 15% vol) | 2.44x | 81.3% | 70% holdout / 20% unresolved / 10% breach, 10 windows | certified |
+| `book-stress-6x` (6x risk budget) | 8.27x | -38.0% | 0% holdout, 44 leverage breaches | rejected by design |
+
+Measured 1d depth (`scripts/research/data_depth.mjs`): AMD 11772 bars (46.7y), AAPL 11584 (46y),
+MSFT 10258 (40.7y), SPY 8517 (33.9y), NVDA 7007, QQQ 6975, GC=F 6588; crypto majors 3393 (BTC/ETH
+2017-08) down to LINK 2876 (2019-01). 4h is unusable: Yahoo returns 872 bars, crypto 4000 (~1.8y).
+The old book clock was SOLUSDT with 2303 bars; the deep basket moves the clock to LINK 2876 (+25%
+history, +more judged windows).
 
 Why 15% and not 20%: on the training slice a 20% risk budget already pushes 16 legs to 15.4%
 breaches (over the 15% limit), while 15% completes every judged window. Unresolved windows were

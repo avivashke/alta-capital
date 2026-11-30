@@ -49,6 +49,7 @@ export function buildBook({
   legCount = 6,
   volTargetPct = 20,
   bars = 4000,
+  maxPerSymbol = 0,
   firm,
   rules,
 }) {
@@ -106,7 +107,7 @@ export function buildBook({
   if (split - rankStart < 120) return { ok: false, reason: 'היסטוריה קצרה מדי לחלון אימון' };
 
   // Ranking happens on the training slice only.
-  const ranked = preAll
+  const scored = preAll
     .map((leg) => {
       const w = bookWindow({ legsPre: [leg], accountSize: rules.accountSize, startIdx: rankStart, endIdx: split });
       const { ret } = legStats(w.curve);
@@ -114,8 +115,22 @@ export function buildBook({
       return { leg, ret, vol, sharpe: vol > 0 ? ret / vol : 0, trades: w.trades.length };
     })
     .filter((r) => r.trades >= 5)
-    .sort((a, b) => b.sharpe - a.sharpe)
-    .slice(0, legCount);
+    .sort((a, b) => b.sharpe - a.sharpe);
+  // Optional per-symbol cap: the Sharpe ranking alone keeps buying the same two tickers, which is
+  // concentration, not a portfolio. The cap is a design choice fixed on the training slice.
+  const ranked = [];
+  if (maxPerSymbol > 0) {
+    const perSymbol = {};
+    for (const row of scored) {
+      const sym = row.leg.symbol;
+      if ((perSymbol[sym] || 0) >= maxPerSymbol) continue;
+      perSymbol[sym] = (perSymbol[sym] || 0) + 1;
+      ranked.push(row);
+      if (ranked.length >= legCount) break;
+    }
+  } else {
+    ranked.push(...scored.slice(0, legCount));
+  }
 
   if (ranked.length < Math.min(3, legCount)) return { ok: false, reason: 'אין מספיק רגליים בעלות תוחלת' };
 
