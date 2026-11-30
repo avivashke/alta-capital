@@ -17,9 +17,8 @@ const ROOMS = [
 
 const ROOM_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
 
-// Positions survive the frequent full-view re-renders, so agents keep walking
-// instead of teleporting back to the core each time the desk data refreshes.
-const savedPositions = new Map();
+// The map is a static snapshot: each agent is drawn once on its workstation
+// slot, the camera is fixed, and only clicking a bot changes anything.
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
@@ -70,26 +69,6 @@ function slotsFor(room, count) {
   return slots;
 }
 
-// Fixed work stations inside a room: patrol targets are meaningful spots, never
-// random wandering, so the scene stays calm instead of jittering.
-function stationsFor(room) {
-  const insetX = room.w / 2 - 1.1;
-  const insetZ = room.d / 2 - 1.0;
-  return [
-    { x: room.x - insetX * 0.55, z: room.z - insetZ * 0.5 },
-    { x: room.x + insetX * 0.55, z: room.z - insetZ * 0.5 },
-    { x: room.x - insetX * 0.55, z: room.z + insetZ * 0.45 },
-    { x: room.x + insetX * 0.55, z: room.z + insetZ * 0.45 },
-  ];
-}
-
-function roomAt(x, z) {
-  for (const room of ROOMS) {
-    if (Math.abs(x - room.x) <= room.w / 2 && Math.abs(z - room.z) <= room.d / 2) return room.id;
-  }
-  return 'nexus';
-}
-
 /**
  * Mounts the world card. Returns the card element; the render loop self-terminates
  * when the canvas leaves the document (view change / rerender).
@@ -127,19 +106,10 @@ export function renderBotWorld(state, ui) {
     list.forEach((bot, i) => {
       bot.tx = slots[i].x;
       bot.tz = slots[i].z;
-      const saved = savedPositions.get(bot.id);
-      if (saved) {
-        bot.x = saved.x;
-        bot.z = saved.z;
-      } else {
-        // start already standing at the workstation — no opening stampede
-        bot.x = bot.tx + (Math.random() - 0.5) * 0.3;
-        bot.z = bot.tz + (Math.random() - 0.5) * 0.25;
-      }
-      bot.path = [];
-      bot.speed = 0;
-      // only walk when the bot actually changed rooms; otherwise it keeps standing
-      if (!saved || roomAt(bot.x, bot.z) !== bot.room) goTo(bot, { x: bot.tx, z: bot.tz });
+      // static map: every bot stands exactly on its workstation slot
+      bot.x = bot.tx;
+      bot.z = bot.tz;
+      bot.walking = false;
       bot.walkPhase = Math.random() * TAU;
       bot.pulse = Math.random() * TAU;
     });
@@ -150,8 +120,8 @@ export function renderBotWorld(state, ui) {
 
   const canvas = h('canvas', {
     role: 'img',
-    'aria-label': 'מרחב תלת־ממדי של בוטים מהלכים בין חדרי משימה',
-    style: { width: '100%', height: '100%', display: 'block', touchAction: 'none', cursor: 'grab' },
+    'aria-label': 'מפה סטטית תלת־ממדית של הבוטים בעמדות העבודה שלהם בין חדרי המשימה',
+    style: { width: '100%', height: '100%', display: 'block' },
   });
 
   const stage = h('div', {
@@ -199,24 +169,11 @@ export function renderBotWorld(state, ui) {
   },
     h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '10px' } },
       h('div', { style: { minWidth: 0 } },
-        h('div', { class: 'tiny', style: { color: '#67e8f9', letterSpacing: '2.4px', fontWeight: '800' }, text: 'ALTA NEURAL SPACE · CYBER DECK v1' }),
-        h('h2', { text: `🛸 מרחב הבוטים התלת־ממדי · ${bots.length} סוכנים בין ${ROOMS.length} חדרי משימה` }),
-        h('div', { class: 'card-sub', text: 'כל בוט הוא דמות תלת־ממדית שעומדת בעמדת העבודה שלה, ויוצאת לסיור ממוקד בין עמדות החדר רק כשמשהו משתנה — בלי ריצוד ובלי סיבוב אוטומטי. גרור לסיבוב המצלמה, גלגל לזום, ולחץ על בוט כדי לפתוח את המוח שלו.' }),
+        h('div', { class: 'tiny', style: { color: '#67e8f9', letterSpacing: '2.4px', fontWeight: '800' }, text: 'ALTA NEURAL SPACE · 3D MAP' }),
+        h('h2', { text: `🌐 מרחב תלת־ממדי · ${bots.length} סוכנים בין ${ROOMS.length} חדרי משימה` }),
+        h('div', { class: 'card-sub', text: 'מפה סטטית תלת־ממדית: כל בוט עומד בעמדת העבודה שלו בחדר המתאים למשימה שלו, ואין תנועה של המצלמה או של הסוכנים. לחץ על בוט כדי לפתוח את המוח שלו.' }),
       ),
-      h('div', { class: 'row wrap', style: { gap: '6px' } },
-        h('button', {
-          class: 'btn btn-sm btn-ghost',
-          onclick: () => { cam.yaw -= 0.35; },
-        }, '⟲ סובב'),
-        h('button', {
-          class: 'btn btn-sm btn-ghost',
-          onclick: () => { cam.yaw += 0.35; },
-        }, '⟳ סובב'),
-        h('button', {
-          class: 'btn btn-sm btn-ghost',
-          onclick: () => { cam.auto = !cam.auto; ui.rerender(); },
-        }, cam.auto ? '⏸ עצור סיבוב' : '▶ סיבוב אוטומטי'),
-      ),
+      h('div', { class: 'tiny mono', style: { color: '#67e8f9', border: '1px solid rgba(103, 232, 249, 0.35)', borderRadius: '999px', padding: '4px 10px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }, text: '3D · סטטי' }),
     ),
 
     stage,
@@ -237,8 +194,6 @@ export function renderBotWorld(state, ui) {
   let dpr = Math.min(2, window.devicePixelRatio || 1);
   
   let selected = null;
-  let frame = 0;
-  let lastTs = 0;
   const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.3, tw: Math.random() * TAU }));
   const motes = Array.from({ length: 46 }, () => ({ x: (Math.random() - 0.5) * 22, z: (Math.random() - 0.5) * 15, y: Math.random() * 4, vy: 0.2 + Math.random() * 0.5, ph: Math.random() * TAU }));
   const ctx = canvas.getContext('2d');
@@ -737,91 +692,15 @@ export function renderBotWorld(state, ui) {
     });
   }
 
-  // Distance from the core pillar to the straight walking line, so agents can
-  // route around it instead of clipping through the central brain.
-  function coreClearance(ax, az, bx, bz) {
-    const vx = bx - ax;
-    const vz = bz - az;
-    const len2 = vx * vx + vz * vz;
-    if (len2 < 0.0001) return Math.hypot(ax, az);
-    const t = Math.max(0, Math.min(1, -(ax * vx + az * vz) / len2));
-    return Math.hypot(ax + vx * t, az + vz * t);
-  }
-
-  function buildPath(bot, dest) {
-    const target = { x: dest.x, z: dest.z };
-    if (coreClearance(bot.x, bot.z, target.x, target.z) < 2.6) {
-      const ang = Math.atan2(bot.z + target.z, bot.x + target.x) + 0.85;
-      const wp = { x: Math.cos(ang) * 3.1, z: Math.sin(ang) * 3.1 };
-      return [wp, target];
-    }
-    return [target];
-  }
-
-  function goTo(bot, dest) {
-    bot.dest = { x: dest.x, z: dest.z };
-    bot.path = buildPath(bot, dest);
-    bot.speed = 0;
-  }
-
-  function stepBots(dt) {
-    const now = performance.now();
-    for (const bot of bots) {
-      if (bot.dest) {
-        if (!bot.path?.length) bot.path = buildPath(bot, bot.dest);
-        const next = bot.path[0];
-        const dx = next.x - bot.x;
-        const dz = next.z - bot.z;
-        const d = Math.hypot(dx, dz);
-        if (d < 0.1) {
-          bot.path.shift();
-          if (!bot.path.length && Math.hypot(bot.dest.x - bot.x, bot.dest.z - bot.z) < 0.2) {
-            bot.dest = null;
-            bot.speed = 0;
-          }
-          continue;
-        }
-        // smooth ease-in / ease-out instead of constant sprinting
-        const targetSpeed = Math.min(0.95, 0.18 + d * 0.8);
-        bot.speed += (targetSpeed - bot.speed) * Math.min(1, dt * 1.8);
-        const stepLen = Math.min(d, Math.max(0.015, bot.speed) * dt);
-        bot.x += (dx / d) * stepLen;
-        bot.z += (dz / d) * stepLen;
-        bot.walkPhase += dt * 4.4;
-        bot.walking = true;
-        savedPositions.set(bot.id, { x: bot.x, z: bot.z });
-        continue;
-      }
-
-      bot.walking = false;
-      bot.speed = 0;
-      // Calm patrol: rare, slow, to a real workstation inside the room (and only
-      // sometimes) — no constant random wandering.
-      if (!bot.nextPatrolAt) bot.nextPatrolAt = now + 18000 + Math.random() * 30000;
-      if (now > bot.nextPatrolAt) {
-        bot.nextPatrolAt = now + 45000 + Math.random() * 50000;
-        const room = ROOM_BY_ID[bot.room];
-        if (room && Math.random() < 0.6) {
-          const options = stationsFor(room).filter((st) => Math.hypot(st.x - bot.x, st.z - bot.z) > 1.2);
-          if (options.length) goTo(bot, options[Math.floor(Math.random() * options.length)]);
-        }
-      }
-    }
-  }
-
-  function renderFrame(ts) {
+  // The map is a static snapshot: agents never walk, the camera never moves.
+  // Selection is the only interaction.
+  function drawScene() {
     if (!canvas.isConnected) return;
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.05, (ts - lastTs) / 1000);
-    lastTs = ts;
-    frame += 1;
-    const t = ts / 1000;
-    if (cam.auto && !cam.dragging && !reduceMotion) cam.yaw += dt * 0.05;
+    const t = 0;
 
     resizeIfNeeded();
     focal = Math.min(W / 30, H / 13) * cam.dist;
     fitWorld();
-    stepBots(dt, t);
 
     ctx.clearRect(0, 0, W, H);
     drawBackground(t);
@@ -852,13 +731,11 @@ export function renderBotWorld(state, ui) {
     // HUD
     ctx.font = '600 10px "Segoe UI", Arial, sans-serif';
     ctx.fillStyle = 'rgba(103, 232, 249, 0.75)';
-    ctx.fillText(`CAM ${(cam.yaw * 57.3).toFixed(0)}° · ZOOM ${cam.dist.toFixed(1)} · ${bots.length} AGENTS`, 10, H - 12);
+    ctx.fillText(`3D MAP · ${ROOMS.length} ROOMS · ${bots.length} AGENTS`, 10, H - 12);
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
-    ctx.fillText('גרור לסיבוב · גלגלת לזום · לחץ על בוט', W - 10, H - 12);
+    ctx.fillText('לחץ על בוט כדי לפתוח את המוח שלו', W - 10, H - 12);
     ctx.textAlign = 'left';
-
-    requestAnimationFrame(renderFrame);
   }
 
   let lastW = 0;
@@ -872,41 +749,20 @@ export function renderBotWorld(state, ui) {
     }
   }
 
-  // ---------- interaction ----------
-  canvas.addEventListener('pointerdown', (e) => {
-    cam.dragging = true;
-    cam.lastX = e.clientX;
-    cam.lastY = e.clientY;
-    canvas.style.cursor = 'grabbing';
-    canvas.setPointerCapture?.(e.pointerId);
-  });
+  // ---------- interaction: click a bot to inspect it, nothing moves ----------
+  function hitTest(e) {
+    const r = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    const my = e.clientY - r.top;
+    return screenBots.find((s) => mx >= s.x && mx <= s.x + s.w && my >= s.y && my <= s.y + s.h) || null;
+  }
   canvas.addEventListener('pointermove', (e) => {
-    if (cam.dragging) {
-      cam.yaw -= (e.clientX - cam.lastX) * 0.006;
-      cam.pitch = clamp(cam.pitch + (e.clientY - cam.lastY) * 0.004, 0.25, 1.15);
-      cam.lastX = e.clientX;
-      cam.lastY = e.clientY;
-      return;
-    }
-    const r = canvas.getBoundingClientRect();
-    const mx = e.clientX - r.left;
-    const my = e.clientY - r.top;
-    const hit = screenBots.find((s) => mx >= s.x && mx <= s.x + s.w && my >= s.y && my <= s.y + s.h);
-    canvas.style.cursor = hit ? 'pointer' : cam.dragging ? 'grabbing' : 'grab';
+    canvas.style.cursor = hitTest(e) ? 'pointer' : 'default';
   });
-  canvas.addEventListener('pointerup', (e) => {
-    cam.dragging = false;
-    canvas.style.cursor = 'grab';
-    const r = canvas.getBoundingClientRect();
-    const mx = e.clientX - r.left;
-    const my = e.clientY - r.top;
-    const hit = screenBots.find((s) => mx >= s.x && mx <= s.x + s.w && my >= s.y && my <= s.y + s.h);
+  canvas.addEventListener('click', (e) => {
+    const hit = hitTest(e);
     if (hit) selectBot(hit.bot, ui);
   });
-  canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    cam.dist = clamp(cam.dist + e.deltaY * 0.02, 14, 42);
-  }, { passive: false });
 
   function selectBot(bot, uiRef) {
     selected = bot;
@@ -994,8 +850,18 @@ export function renderBotWorld(state, ui) {
     lastW = 0;
     lastH = 0;
     resizeIfNeeded();
-    requestAnimationFrame(renderFrame);
+    drawScene();
   }, 30);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (!canvas.isConnected) { ro.disconnect(); return; }
+      lastW = 0;
+      lastH = 0;
+      resizeIfNeeded();
+      drawScene();
+    });
+    ro.observe(stage);
+  }
 
   return card;
 }
