@@ -1,70 +1,70 @@
 {
- "at": "2026-11-29T20:22:35.701Z",
+ "at": "2026-11-30T02:09:36.016Z",
  "summary": [
   {
-   "desk": "desk_5m",
-   "timeframe": "5m",
+   "desk": "desk_15m",
+   "timeframe": "15m",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 1.29,
+   "robustness": 45
+  },
+  {
+   "desk": "desk_aapl",
+   "timeframe": "1d",
    "ok": true,
    "published": true,
+   "version": "v1.6",
+   "oos": 48.88,
+   "robustness": 72
+  },
+  {
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
    "version": "v1.4",
-   "oos": 0.57,
-   "robustness": 53
+   "oos": 29.31,
+   "robustness": 75
   },
   {
    "desk": "yt_bot_poc_point_of_control_structure_pullba",
    "timeframe": "1h",
    "ok": true,
-   "published": true,
+   "published": false,
    "version": "v1.0",
    "oos": 1.65,
-   "robustness": 67
+   "robustness": 34
   },
   {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "desk": "yt_bot_poc_point_of_control_structure_pullba",
    "timeframe": "1h",
    "ok": true,
-   "published": true,
+   "published": false,
    "version": "v1.0",
-   "oos": 0.31,
-   "robustness": 66
-  },
-  {
-   "desk": "desk_1w",
-   "timeframe": "1w",
-   "ok": true,
-   "published": true,
-   "version": "v1.14",
-   "oos": 23.5,
-   "robustness": 95
-  },
-  {
-   "desk": "desk_nvda",
-   "timeframe": "1h",
-   "ok": true,
-   "published": true,
-   "version": "v1.9",
-   "oos": 44.3,
-   "robustness": 81
+   "oos": 1.65,
+   "robustness": 36
   }
  ],
  "stats": {
-  "cycles": 248,
-  "backtests": 56816,
-  "deployments": 77,
-  "scans": 340,
+  "cycles": 253,
+  "backtests": 58020,
+  "deployments": 78,
+  "scans": 348,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 88146,
+  "durationMs": 68325,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
-  "strategyId": "ema_trend",
-  "rationale": "זהו שולחן חלש עם חוסן נמוך, PF מתחת ל-1 ו-DD גבוה; ה-OOS חיובי אך החלונות חלשים, ולכן כדאי לבדוק משפחת מגמה פשוטה יותר עם פחות פרמטרים.",
+  "focusDesk": "desk_15m",
+  "strategyId": "gann_swing_sq9",
+  "rationale": "חוסן בינוני ותוצאות IS שליליות לצד OOS חיובי ומספר עסקאות קטן מצדיקים בדיקת משפחה אחרת ופשוטה יחסית; נתוני גאן ומאקרו לא סופקו.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,

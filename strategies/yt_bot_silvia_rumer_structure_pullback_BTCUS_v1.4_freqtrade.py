@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: בוט ייעודי · Doug & Silvia (BTCUSDT 1d) · BTCUSDT · 1d
 # Version: v1.4 · Strategy family: structure_pullback
-# Backtest: return 99.51% · PF 1.6 · DD 9.63% · trades 217
+# Backtest: return 99.06% · PF 1.59 · DD 9.63% · trades 217
 # OOS: 29.31% · Sharpe 0.94
 # Params: {"fast":12,"slow":45,"pullbackBars":3,"rsiMid":52,"atrStop":1.8,"rr":2.9}
 # Target platform: Freqtrade
-# Generated: 2026-11-29T20:22:35.691Z
+# Generated: 2026-11-30T02:09:36.000Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
