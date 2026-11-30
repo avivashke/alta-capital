@@ -1,6 +1,15 @@
 {
- "at": "2026-11-30T02:09:36.016Z",
+ "at": "2026-11-30T11:45:02.478Z",
  "summary": [
+  {
+   "desk": "yt_bot_poc_point_of_control_structure_pullba",
+   "timeframe": "1h",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 1.65,
+   "robustness": 28
+  },
   {
    "desk": "desk_15m",
    "timeframe": "15m",
@@ -8,63 +17,54 @@
    "published": false,
    "version": null,
    "oos": 1.29,
-   "robustness": 45
+   "robustness": 40
   },
   {
-   "desk": "desk_aapl",
+   "desk": "desk_15m",
+   "timeframe": "15m",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 3.77,
+   "robustness": 49
+  },
+  {
+   "desk": "desk_1d",
    "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.7",
+   "oos": 26.43,
+   "robustness": 82
+  },
+  {
+   "desk": "desk_15m",
+   "timeframe": "15m",
    "ok": true,
    "published": true,
-   "version": "v1.6",
-   "oos": 48.88,
-   "robustness": 72
-  },
-  {
-   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.4",
-   "oos": 29.31,
-   "robustness": 75
-  },
-  {
-   "desk": "yt_bot_poc_point_of_control_structure_pullba",
-   "timeframe": "1h",
-   "ok": true,
-   "published": false,
    "version": "v1.0",
-   "oos": 1.65,
-   "robustness": 34
-  },
-  {
-   "desk": "yt_bot_poc_point_of_control_structure_pullba",
-   "timeframe": "1h",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 1.65,
-   "robustness": 36
+   "oos": 3.23,
+   "robustness": 61
   }
  ],
  "stats": {
-  "cycles": 253,
-  "backtests": 58020,
-  "deployments": 78,
-  "scans": 348,
+  "cycles": 258,
+  "backtests": 59736,
+  "deployments": 79,
+  "scans": 356,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 68325,
+  "durationMs": 100747,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_15m",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "חוסן בינוני ותוצאות IS שליליות לצד OOS חיובי ומספר עסקאות קטן מצדיקים בדיקת משפחה אחרת ופשוטה יחסית; נתוני גאן ומאקרו לא סופקו.",
+  "focusDesk": "yt_bot_poc_point_of_control_structure_pullba",
+  "strategyId": "ema_trend",
+  "rationale": "השולחן חלש במיוחד: חוסן נמוך, OOS כמעט אפסי, PF נמוך ו-DD גבוה; מעבר למעקב מגמה מצמצם מורכבות ומתרחק ממשפחת המבנה שנכשלה.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,

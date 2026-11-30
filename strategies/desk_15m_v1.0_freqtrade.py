@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
 # Desk: תוך־יומי · 15 דקות · ETHUSDT · 15m
-# Version: v1.0 · Strategy family: momentum
-# Backtest: return -7.69% · PF 0.28 · DD 9.97% · trades 24
-# OOS: 4.07% · Sharpe -14.93
-# Params: {"period":21,"threshold":0.8,"atrStop":3.6,"rr":2.2}
+# Version: v1.0 · Strategy family: rsi_reversion
+# Backtest: return 1.25% · PF 1.16 · DD 4.5% · trades 15
+# OOS: 3.23% · Sharpe 0.87
+# Params: {"period":22,"oversold":19,"overbought":71,"atrStop":1.8,"rr":1.2}
 # Target platform: Freqtrade
-# Generated: 2026-11-19T22:16:06.796Z
+# Generated: 2026-11-30T11:45:02.468Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altadesk_15m(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.043
-    minimal_roi = {"0": 1.98, "240": 0.01, "720": 0}
+    stoploss = -0.022
+    minimal_roi = {"0": 1.08, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
@@ -34,21 +34,23 @@ class Altadesk_15m(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        dataframe['roc'] = ta.ROC(dataframe, timeperiod=21)
+        dataframe['rsi'] = ta.RSI(dataframe, timeperiod=22)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)
         return dataframe
 
     def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         dataframe.loc[
             (
-        & (dataframe['roc'] > 0.80)
+        & (dataframe['rsi'] <= 19)
+        & (dataframe['rsi'].shift(1) > 19)
                 & (dataframe['volume'] > 0)
             ),
             'enter_long',
         ] = 1
         dataframe.loc[
             (
-        & (dataframe['roc'] < -0.80)
+        & (dataframe['rsi'] >= 71)
+        & (dataframe['rsi'].shift(1) < 71)
                 & (dataframe['volume'] > 0)
             ),
             'enter_short',
@@ -59,13 +61,15 @@ class Altadesk_15m(IStrategy):
         # Risk-managed exits: ATR stop + fixed R multiple handled by the engine.
         dataframe.loc[
             (
-        & (dataframe['roc'] > 0.80)
+        & (dataframe['rsi'] <= 19)
+        & (dataframe['rsi'].shift(1) > 19)
             ),
             'exit_short',
         ] = 1
         dataframe.loc[
             (
-        & (dataframe['roc'] < -0.80)
+        & (dataframe['rsi'] >= 71)
+        & (dataframe['rsi'].shift(1) < 71)
             ),
             'exit_long',
         ] = 1
