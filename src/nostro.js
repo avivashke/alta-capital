@@ -1229,6 +1229,9 @@ export const NOSTRO_BOOKS = [
   { id: 'book-core-6', name: 'ספר ליבה · 6 רגליים', legCount: 6, volTargetPct: 20 },
   { id: 'book-mid-10', name: 'ספר מורחב · 10 רגליים', legCount: 10, volTargetPct: 20 },
   { id: 'book-broad-15', name: 'ספר רחב · 15 רגליים', legCount: 15, volTargetPct: 20 },
+  // Deliberate over-leverage control: the same legs at 6x the risk budget. It must be rejected
+  // by the margin rule with numbers, which is what keeps a certified badge meaningful.
+  { id: 'book-stress-6x', name: 'ספר בדיקת עומס · מינוף יתר (חייב להיפסל)', legCount: 6, volTargetPct: 120, stressTest: true },
 ];
 
 /** Fetch the book universe once, then build and certify every book on real 1d history. */
@@ -1260,7 +1263,8 @@ export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = sto
       challengeTestBreachRate: res.ok ? res.holdout.breachRate : 0,
       challengeTestWindows: res.ok ? res.holdout.windows : 0,
       challengeTestSource: 'book-holdout',
-      readyFirms: res.ok && res.certified ? [firm.id] : [],
+      certified: res.ok ? isHoldoutCertified({ ...res, ok: true }) : false,
+      readyFirms: res.ok && isHoldoutCertified({ ...res, ok: true }) ? [firm.id] : [],
     };
   });
   state.nostro = state.nostro || {};
@@ -1278,6 +1282,22 @@ export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = sto
   };
   try { scheduleDatabasePush(); } catch { /* offline is fine */ }
   return books;
+}
+
+/** A book may show a certified badge only when a full holdout record backs it, including the
+ * leverage and free-margin it consumed. No record, no badge. */
+export function isHoldoutCertified(book) {
+  if (!book || book.ok === false) return false;
+  const h = book.holdout;
+  const l = book.leverage;
+  if (!h || !l) return false;
+  if (!(Number(h.windows) >= 4)) return false;
+  if (!(Number(h.passRate) >= 50)) return false;
+  if (!(Number(h.breachRate) <= 15)) return false;
+  if (!(Number(l.leverageBreaches) === 0)) return false;
+  if (!Number.isFinite(Number(l.maxLeverageUsed))) return false;
+  if (!Number.isFinite(Number(l.minFreeMarginPct))) return false;
+  return true;
 }
 
 /** Stocks have no deep intraday history at our providers; say so instead of hiding it. */

@@ -93,6 +93,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
     const riskAmount = pos.risk;
     trades.push({
       dir: pos.dir,
+      units: +pos.units.toFixed(8),
       entryIdx: pos.entryIdx,
       exitIdx: i,
       entry: +pos.entry.toFixed(6),

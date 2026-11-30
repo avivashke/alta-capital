@@ -1661,7 +1661,10 @@ export function renderNostro(root, ui) {
                       : '—'),
                     h('td', { class: 'tiny', text: b.ok && b.payout ? `${b.payout.passed}/${b.payout.cycles} · חציון $${b.payout.medianPayoutUsd}` : '—' }),
                     h('td', {}, b.certified
-                      ? tag('✓ מוסמך · holdout עובר', 'live')
+                      ? h('div', {},
+                        tag(`✓ מוסמך · holdout ${b.holdout.passRate}% · חריגה ${b.holdout.breachRate}%`, 'live'),
+                        h('div', { class: 'tiny muted', text: `מינוף מקס׳ ${b.leverage.maxLeverageUsed}x · מרווח פנוי מינ׳ ${b.leverage.minFreeMarginPct}% · ${b.holdout.windows} חלונות · משיכה ${b.payout.passed}/${b.payout.cycles}` }),
+                      )
                       : h('div', {},
                         tag('לא מוסמך', 'dry'),
                         h('div', { class: 'tiny muted', text: b.ok && b.leverage && b.leverage.leverageBreaches

@@ -42,6 +42,7 @@ export function precomputeLegs({ legs, cfg, accountSize, clock = null }) {
     }
     return {
       symbol: leg.symbol,
+      kind: leg.kind || 'crypto',
       tf: leg.tf,
       strategyId: leg.strategyId,
       weight,
@@ -139,6 +140,7 @@ export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 
   const limits = leverage.limits || {};
   const bufferPct = Number(leverage.bufferPct) || 0;
   let maxLeverage = 0;
+  let maxLeverageAt = null;
   let maxLeverageByKind = {};
   let minFreeMarginPct = 100;
   let leverageViolation = null;
@@ -147,7 +149,7 @@ export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 
     if (!(eq > 0)) continue;
     const grossNotional = s * notional[i];
     const lev = grossNotional / eq;
-    if (lev > maxLeverage) maxLeverage = lev;
+    if (lev > maxLeverage) { maxLeverage = lev; maxLeverageAt = curve[i].t; }
     let marginUsed = 0;
     for (const [kind, arr] of Object.entries(byKind)) {
       const kindNotional = s * arr[i];
@@ -170,6 +172,7 @@ export function bookWindow({ legsPre, accountSize, startIdx, endIdx, volScale = 
     trades,
     leverage: {
       max: +maxLeverage.toFixed(2),
+      maxAt: maxLeverageAt,
       maxByKind: Object.fromEntries(Object.entries(maxLeverageByKind).map(([k, v]) => [k, +v.toFixed(2)])),
       minFreeMarginPct: +minFreeMarginPct.toFixed(1),
       violation: leverageViolation,
@@ -231,6 +234,7 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
   let breaches = 0;
   let unresolved = 0;
   let maxLeverageUsed = 0;
+  let maxLeverageAt = null;
   let minFreeMarginPct = Infinity;
   let leverageBreaches = 0;
   const leverageViolations = [];
@@ -250,7 +254,7 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
       const end = unlimited ? scanTo : start + bars;
       const phase1 = bookWindow({ legsPre, accountSize, startIdx: start, endIdx: end, volScale, leverage: leverageOpts });
       if (!phase1.curve.length) continue;
-      if (phase1.leverage.max > maxLeverageUsed) maxLeverageUsed = phase1.leverage.max;
+      if (phase1.leverage.max > maxLeverageUsed) { maxLeverageUsed = phase1.leverage.max; maxLeverageAt = phase1.leverage.maxAt; }
       if (phase1.leverage.minFreeMarginPct < minFreeMarginPct) minFreeMarginPct = phase1.leverage.minFreeMarginPct;
       // A margin/leverage violation is a failed challenge, never a warning.
       if (phase1.leverage.violation) {
@@ -285,7 +289,7 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
           unresolved += 1;
         } else {
           const phase2 = bookWindow({ legsPre, accountSize, startIdx: p2Start, endIdx: p2End, volScale, leverage: leverageOpts });
-          if (phase2.leverage.max > maxLeverageUsed) maxLeverageUsed = phase2.leverage.max;
+          if (phase2.leverage.max > maxLeverageUsed) { maxLeverageUsed = phase2.leverage.max; maxLeverageAt = phase2.leverage.maxAt; }
           if (phase2.leverage.minFreeMarginPct < minFreeMarginPct) minFreeMarginPct = phase2.leverage.minFreeMarginPct;
           if (phase2.leverage.violation) {
             breaches += 1;
@@ -310,6 +314,20 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
     byHorizon[String(days)] = { windows: hW, passes: hP, passRate: hW ? +((hP / hW) * 100).toFixed(1) : 0 };
   }
 
+  // A challenge can start on any date, not only on the sampled grid, and phase 2 starts on an
+  // arbitrary bar with a reset balance. Every bar is therefore also checked as a fresh account,
+  // which is strictly stricter than the sampled windows.
+  for (let start = scanFrom; start + 30 <= scanTo; start += 1) {
+    const snap = bookWindow({ legsPre, accountSize, startIdx: start, endIdx: start + 1, volScale, leverage: leverageOpts });
+    if (!snap.curve.length) continue;
+    if (snap.leverage.max > maxLeverageUsed) { maxLeverageUsed = snap.leverage.max; maxLeverageAt = snap.leverage.maxAt; }
+    if (snap.leverage.minFreeMarginPct < minFreeMarginPct) minFreeMarginPct = snap.leverage.minFreeMarginPct;
+    if (snap.leverage.violation) {
+      leverageBreaches += 1;
+      if (leverageViolations.length < 5) leverageViolations.push({ phase: 'any-start', ...snap.leverage.violation });
+    }
+  }
+
   const sortedDd = [...dds].sort((a, b) => a - b);
   return {
     firmId: firm.id,
@@ -322,6 +340,7 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
     breachRate: windows ? +((breaches / windows) * 100).toFixed(1) : 0,
     medianMaxDd: sortedDd.length ? +sortedDd[Math.floor(sortedDd.length / 2)].toFixed(2) : 0,
     maxLeverageUsed: +maxLeverageUsed.toFixed(2),
+    maxLeverageAt,
     minFreeMarginPct: Number.isFinite(minFreeMarginPct) ? +minFreeMarginPct.toFixed(1) : null,
     leverageBreaches,
     leverageViolations: leverageViolations.slice(0, 5),

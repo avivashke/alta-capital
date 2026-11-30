@@ -60,7 +60,11 @@ export function buildBook({
   const usable = symbols.filter((s) => (candlesBySymbol[s]?.length || 0) > 200);
   if (usable.length < 2) return { ok: false, reason: 'אין מספיק היסטוריה אמיתית' };
   // The account clock is the shortest usable series, so every leg is alive on it.
-  const clockSymbol = usable.slice().sort((a, b) => candlesBySymbol[a].length - candlesBySymbol[b].length)[0];
+  // Deterministic account clock: the series that starts last (so every leg is alive on it),
+  // ties broken by symbol name. Picking by bar count alone was not stable when two symbols had
+  // nearly the same length and silently moved every window anchor.
+  const startOf = (sym) => candlesBySymbol[sym][0]?.t ?? 0;
+  const clockSymbol = usable.slice().sort((a, b) => (startOf(b) - startOf(a)) || a.localeCompare(b))[0];
   const clock = candlesBySymbol[clockSymbol].map((c) => c.t);
   const cfg = {
     capital: rules.accountSize,

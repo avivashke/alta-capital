@@ -124,14 +124,19 @@ is a failed challenge, not a warning, and the window is counted as a breach.
 
 | book | max leverage used | min free margin | holdout pass | verdict |
 |---|---|---|---|---|
-| `book-core-6` | 1.29x | 87.1% | 50% | certified |
-| `book-mid-10` | 1.39x | 86.1% | 62.5% | certified |
-| `book-broad-15` | 1.63x | 83.7% | 62.5% | certified |
+| `book-core-6` | 1.38x | 77.0% | 50% | certified |
+| `book-mid-10` | 1.40x | 76.5% | 62.5% | certified |
+| `book-broad-15` | 1.67x | 74.6% | 62.5% | certified |
+| `book-stress-6x` (6x risk budget) | 8.27x | -38% | 0% | rejected: 44 leverage breaches |
 
-Negative control: with the cap tightened to 1:1 (and a 20% buffer) the same three books fail —
-0%, 0% and 25% holdout pass with 3-6 leverage breaches each — so the constraint genuinely binds
-rather than being decorative. The earlier "x4.8-x5.7" figure was a scale relative to the book's
-unit exposure; the absolute notional/equity the account actually needed was 1.3-1.6x.
+Three independent audits back these numbers: `scripts/research/verify_leverage.mjs` rebuilds every
+leg from raw candles, recomputes notional/equity per bar with its own aggregation, scans every bar
+as a possible challenge start (a phase 2 resets the balance on an arbitrary date) and reproduces
+the gate's maxima exactly (1.38 / 1.40 / 1.67 and 77.0 / 76.5 / 74.6%). The deliberate over-leverage
+control (`book-stress-6x`, same legs at 6x the risk budget) reaches 8.27x, runs -38% free margin and
+is rejected with 44 leverage breaches — it ships in the app as a control that must never certify.
+The earlier "x4.8-x5.7" figure was a scale relative to the book's unit exposure; the absolute
+notional/equity the account actually needs is 1.4-1.7x.
 
 Each phase runs with no time limit (FTMO/The5ers/FundedNext do not impose one) and the payout
 stage is a separate 14-day cycle judged by the same loss limits and the firm's consistency rule.
