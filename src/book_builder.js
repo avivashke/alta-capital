@@ -1,0 +1,157 @@
+// Builds a prop-account book the same way the research does, so the numbers in the app are the
+// numbers the study measured: legs ranked on the training slice only, volatility target and leg
+// count fixed before the holdout, certification decided on the holdout alone.
+
+import { defaultsFor } from './strategies.js';
+import { precomputeLegs, firmCfgFor, bookWindow, auditBookChallenges, simulatePayout } from './book_challenge.js';
+import { BARS_PER_YEAR } from './config.js';
+
+export const BOOK_TARGETS = { minPassRate: 50, maxBreachRate: 15, minWindows: 4 };
+
+export function annualisedVol(curve, tf) {
+  if (!curve || curve.length < 10) return 0;
+  const rets = [];
+  for (let i = 1; i < curve.length; i++) {
+    const a = curve[i - 1].v;
+    const b = curve[i].v;
+    if (a > 0 && b > 0) rets.push(Math.log(b / a));
+  }
+  if (!rets.length) return 0;
+  const mean = rets.reduce((s, r) => s + r, 0) / rets.length;
+  const varr = rets.reduce((s, r) => s + (r - mean) ** 2, 0) / rets.length;
+  return Math.sqrt(varr * (BARS_PER_YEAR[tf] || 2190)) * 100;
+}
+
+function legStats(curve) {
+  const firstv = curve[0]?.v || 0;
+  const lastv = curve[curve.length - 1]?.v || firstv;
+  const ret = firstv > 0 ? (lastv / firstv - 1) * 100 : 0;
+  return { ret };
+}
+
+/**
+ * candlesBySymbol: { SYMBOL: candles }. Everything else mirrors the research configuration.
+ * Returns the selected legs, the volatility scale and the train/holdout/payout numbers.
+ */
+export function buildBook({
+  symbolSpecs,
+  tf = '1d',
+  legCount = 6,
+  volTargetPct = 20,
+  bars = 4000,
+  firm,
+  rules,
+}) {
+  const symbols = [...new Set(symbolSpecs.map((s) => s.symbol))];
+  const candlesBySymbol = {};
+  for (const s of symbolSpecs) {
+    if (!candlesBySymbol[s.symbol]) candlesBySymbol[s.symbol] = s.candles;
+  }
+  const usable = symbols.filter((s) => (candlesBySymbol[s]?.length || 0) > 200);
+  if (usable.length < 2) return { ok: false, reason: 'אין מספיק היסטוריה אמיתית' };
+  // The account clock is the shortest usable series, so every leg is alive on it.
+  const clockSymbol = usable.slice().sort((a, b) => candlesBySymbol[a].length - candlesBySymbol[b].length)[0];
+  const clock = candlesBySymbol[clockSymbol].map((c) => c.t);
+  const cfg = {
+    capital: rules.accountSize,
+    feeRate: 0.0004,
+    makerFee: 0.00025,
+    takerFee: 0.0004,
+    spread: 0.001,
+    impactFactor: 1,
+    exchangeFee: 0,
+    barsPerYear: BARS_PER_YEAR[tf] || 365,
+    ...firmCfgFor(firm, { capital: rules.accountSize, barsPerYear: BARS_PER_YEAR[tf] || 365 }),
+  };
+
+  const allLegs = [];
+  const weightHint = 1 / symbolSpecs.length;
+  for (const spec of symbolSpecs) {
+    if (!usable.includes(spec.symbol)) continue;
+    allLegs.push({
+      symbol: spec.symbol,
+      tf,
+      strategyId: spec.strategyId,
+      params: spec.params || defaultsFor(spec.strategyId),
+      weight: weightHint,
+      risk: 0.02,
+      candles: candlesBySymbol[spec.symbol],
+    });
+  }
+  const preAll = precomputeLegs({ legs: allLegs, cfg, accountSize: rules.accountSize, clock });
+
+  let rankStart = 60;
+  for (const leg of preAll) {
+    let i = 0;
+    while (i < leg.factors.length && !Number.isFinite(leg.factors[i])) i += 1;
+    if (i >= leg.factors.length) continue;
+    if (i + 1 > rankStart) rankStart = i + 1;
+  }
+  const split = Math.floor(clock.length * 0.7);
+  if (split - rankStart < 120) return { ok: false, reason: 'היסטוריה קצרה מדי לחלון אימון' };
+
+  // Ranking happens on the training slice only.
+  const ranked = preAll
+    .map((leg) => {
+      const w = bookWindow({ legsPre: [leg], accountSize: rules.accountSize, startIdx: rankStart, endIdx: split });
+      const { ret } = legStats(w.curve);
+      const vol = annualisedVol(w.curve, tf);
+      return { leg, ret, vol, sharpe: vol > 0 ? ret / vol : 0, trades: w.trades.length };
+    })
+    .filter((r) => r.trades >= 5)
+    .sort((a, b) => b.sharpe - a.sharpe)
+    .slice(0, legCount);
+
+  if (ranked.length < Math.min(3, legCount)) return { ok: false, reason: 'אין מספיק רגליים בעלות תוחלת' };
+
+  const weight = 1 / ranked.length;
+  const legs = ranked.map((r) => ({ ...r.leg, weight }));
+  const rawBook = bookWindow({ legsPre: legs, accountSize: rules.accountSize, startIdx: rankStart, endIdx: split });
+  const rawVol = annualisedVol(rawBook.curve, tf);
+  const volScale = rawVol > 0 ? volTargetPct / rawVol : 1;
+
+  const train = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: rankStart, to: split, volScale });
+  const holdout = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: split, to: clock.length, volScale });
+
+  // Payout stage on the funded portion of the holdout: repeated 14-day cycles, each judged by the
+  // firm's own limits and consistency rule.
+  const payout = { cycles: 0, passed: 0, payouts: [], medianPayoutUsd: 0, last: null };
+  const cycleBars = Math.round((firm.payoutCycleDays || 14) * 86400000 / ((clock[1] || 0) - (clock[0] || 1) || 86400000));
+  if (holdout.passes > 0 && cycleBars > 2) {
+    for (let start = split; start + cycleBars < clock.length; start += cycleBars) {
+      const res = simulatePayout({ legsPre: legs, cfg, firm, rules, from: start, to: start + cycleBars, cycleDays: firm.payoutCycleDays || 14, volScale });
+      if (!res) continue;
+      payout.cycles += 1;
+      if (res.passed) {
+        payout.passed += 1;
+        payout.payouts.push(res.payoutUsd);
+      }
+      payout.last = res;
+    }
+    const sorted = [...payout.payouts].sort((a, b) => a - b);
+    payout.medianPayoutUsd = sorted.length ? Math.round(sorted[Math.floor(sorted.length / 2)]) : 0;
+  }
+
+  const certified =
+    holdout.sufficient &&
+    holdout.windows >= BOOK_TARGETS.minWindows &&
+    holdout.passRate >= BOOK_TARGETS.minPassRate &&
+    holdout.breachRate <= BOOK_TARGETS.maxBreachRate;
+
+  return {
+    ok: true,
+    tf,
+    volTargetPct,
+    volScale: +volScale.toFixed(2),
+    rawVolPct: +rawVol.toFixed(2),
+    rankStart,
+    split,
+    clockSymbol,
+    legs: legs.map((l) => ({ symbol: l.symbol, strategyId: l.strategyId, weight: +l.weight.toFixed(4) })),
+    legStats: ranked.map((r) => ({ symbol: r.leg.symbol, strategyId: r.leg.strategyId, retPct: +r.ret.toFixed(1), volPct: +r.vol.toFixed(1), sharpe: +r.sharpe.toFixed(2), trades: r.trades })),
+    train,
+    holdout,
+    payout,
+    certified,
+  };
+}

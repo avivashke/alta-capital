@@ -95,6 +95,26 @@ inside a challenge horizon happens rarely enough that no honest pass rate above 
 The app now requires this audit (holdout pass rate >= 50%, breach <= 15%, at least 4 windows)
 before a bot can be called certified or enrolled into a Nostro account.
 
+## Portfolio books: how the challenge was actually passed
+
+A single bot on one symbol needs years to make +10%, so it cannot pass a challenge. A prop
+account trades a book: several uncorrelated legs on one balance. Legs are ranked by their own
+training-slice Sharpe, the surviving legs share the account, and the account is scaled to a
+target volatility (10-25% a year) so the 10% drawdown limit constrains instead of being
+breached by raw crypto beta. The leg count and the volatility target are chosen on the training
+slice (volatility target on its last 30%), and the holdout only judges.
+
+| book | legs | vol target | train pass | **holdout pass** | windows | breach | payout cycles |
+|---|---|---|---|---|---|---|---|
+| `book-core-6` | 6 | 20% | 87.5% | **50%** | 8 | 0% | 12/49 (median $1,761) |
+| `book-mid-10` | 10 | 20% | 87.5% | **62.5%** | 8 | 0% | 15/49 (median $1,771) |
+| `book-broad-15` | 15 | 20% | 81.3% | **62.5%** | 8 | 0% | 18/49 (median $1,958) |
+
+Each phase runs with no time limit (FTMO/The5ers/FundedNext do not impose one) and the payout
+stage is a separate 14-day cycle judged by the same loss limits and the firm's consistency rule.
+The same book on 4h crypto is *not* certifiable (0-14% pass, 29-57% breach): the 4h edge is too
+thin once firm costs are applied, which is why only 1d books are certified.
+
 ## What this does not prove
 
 Walk-forward on 2–9 years of crypto data is evidence, not a guarantee. Costs are modelled

@@ -35,6 +35,7 @@ import {
   PROP_FIRM_PROFILES,
   runNostroBot,
   runNostroFleetSimulation,
+  runNostroBooks,
   buildNostroExcelXml,
   ensureNostroTradingRoom,
   enrollBotInNostroRoom,
@@ -51,6 +52,7 @@ import {
 } from '../nostro.js';
 
 let runningFleet = false;
+let runningBooks = false;
 let tickingRoom = false;
 let showInfographic = false;
 let showDetailedReport = true;
@@ -1177,6 +1179,22 @@ export function renderNostro(root, ui) {
     }
   };
 
+  // Books are verified once per visit when they have never been built.
+  const runBooksOnce = async () => {
+    if (runningBooks) return;
+    runningBooks = true;
+    ui.rerender();
+    try {
+      await runNostroBooks({ firmId: (PROP_FIRM_PROFILES[0] || {}).id });
+    } catch { /* leave the section empty and let the user retry */ } finally {
+      runningBooks = false;
+      ui.rerender();
+    }
+  };
+  if (autoMode && !(nostro.books || []).length && !runningBooks) {
+    setTimeout(() => { runBooksOnce(); }, 350);
+  }
+
   // Autonomous Auto-Run on page visit if empty or stale (> 3 minutes)
   const isStale = !nostro.updatedAt || (Date.now() - nostro.updatedAt > 180_000);
   if (autoMode && (!bots.length || isStale) && !runningFleet) {
@@ -1575,6 +1593,73 @@ export function renderNostro(root, ui) {
             ))),
           ),
         ),
+        (() => {
+          const books = nostro.books || [];
+          const meta = nostro.booksMeta || null;
+          const stockRows = meta?.stockHistory || [];
+          return h('div', { class: 'card', style: { marginBottom: '14px' } },
+            h('div', { class: 'card-head' },
+              h('div', {},
+                h('div', { class: 'card-title', text: '📚 ספרי פורטפוליו · מבחן נוסטרו על 30% נעול' }),
+                h('div', { class: 'card-sub', text: meta
+                  ? `אוניברסיטה: ${(meta.universe || []).join(', ')} · ${meta.bars} נרות 1d אמת · עודכן ${new Date(meta.updatedAt).toLocaleString('he-IL')}`
+                  : 'טרם נבדקו ספרים על נתוני אמת' }),
+              ),
+              h('button', {
+                class: 'btn btn-sm btn-primary',
+                disabled: !!runningBooks,
+                onclick: async () => {
+                  if (runningBooks) return;
+                  runningBooks = true;
+                  ui.rerender();
+                  try {
+                    const res = await runNostroBooks({ firmId: (PROP_FIRM_PROFILES[0] || {}).id });
+                    const ok = res.filter((b) => b.certified).length;
+                    toast(`אימות ספרים הושלם: ${ok} מוסמכים על 30% נעול`, ok ? 'ok' : 'bad');
+                  } catch (err) {
+                    toast('שגיאה באימות ספרים: ' + err.message, 'bad');
+                  } finally {
+                    runningBooks = false;
+                    ui.rerender();
+                  }
+                },
+              }, runningBooks ? 'בודק ספרים (נתוני אמת)…' : '▶ אמת ספרים על נתוני אמת'),
+            ),
+            books.length
+              ? h('div', { class: 'table-wrap' },
+                h('table', {},
+                  h('thead', {}, h('tr', {},
+                    h('th', { text: 'ספר (רגליים)' }),
+                    h('th', { text: 'מיקוד תנודה' }),
+                    h('th', { text: 'אימון 70%' }),
+                    h('th', { text: '30% נעול' }),
+                    h('th', { text: 'חלונות' }),
+                    h('th', { text: 'חריגה' }),
+                    h('th', { text: 'משיכה מדומה' }),
+                    h('th', { text: 'הכרעה' }),
+                  )),
+                  h('tbody', {}, books.map((b) => h('tr', {},
+                    h('td', { class: 'small' },
+                      h('div', { text: b.name }),
+                      h('div', { class: 'tiny muted', text: (b.legs || []).map((l) => `${l.symbol.replace('USDT', '')}:${l.strategyId}`).join(' · ') }),
+                    ),
+                    h('td', { class: 'tiny mono', text: b.ok ? `${b.volTargetPct}% · x${b.volScale}` : '—' }),
+                    h('td', { class: 'tiny mono', text: b.ok ? `${b.train.passRate}% / ${b.train.breachRate}%` : b.reason || '—' }),
+                    h('td', { class: 'mono' }, b.ok ? tag(`${b.holdout.passRate}%`, b.certified ? 'live' : 'dry') : tag('—', 'dry')),
+                    h('td', { class: 'mono', text: b.ok ? b.holdout.windows : '—' }),
+                    h('td', { class: 'mono', text: b.ok ? `${b.holdout.breachRate}%` : '—' }),
+                    h('td', { class: 'tiny', text: b.ok && b.payout ? `${b.payout.passed}/${b.payout.cycles} · חציון $${b.payout.medianPayoutUsd}` : '—' }),
+                    h('td', {}, b.certified ? tag('✓ מוסמך · holdout עובר', 'live') : tag('לא מוסמך', 'dry')),
+                  ))),
+                ),
+              )
+              : h('div', { class: 'muted small', text: 'לחץ "אמת ספרים על נתוני אמת" כדי להריץ את המבחן (1d, 4,000 נרות, 3 ספרים).' }),
+            stockRows.length
+              ? h('div', { class: 'tiny muted', style: { marginTop: '8px' } },
+                stockRows.map((r) => h('div', { text: `${r.symbol}: 4h ${r.tf4h} נרות → ${r.intradayVerifiable ? 'ניתן לאימות' : 'לא ניתן לאימות'} · 1d ${r.tf1d} נרות → ${r.dailyVerifiable ? 'ניתן לאימות' : 'לא ניתן לאימות'}` })))
+              : null,
+          );
+        })(),
         h('div', { class: 'table-wrap' },
           h('table', {},
             h('thead', {}, h('tr', {},

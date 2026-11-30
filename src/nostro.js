@@ -8,6 +8,7 @@ import { BACKTEST_HISTORY, BARS_PER_YEAR, safeTf } from './config.js';
 import { store } from './store.js';
 import { getCandles, marketState } from './market.js';
 import { runBacktest } from './backtest.js';
+import { evaluateCurveAgainstNostro } from './nostro_limits.js';
 import { optimize } from './optimizer.js';
 import { atr } from './indicators.js';
 import { STRATEGIES, defaultsFor } from './strategies.js';
@@ -15,6 +16,7 @@ import { buildSignals } from './signals.js';
 import { scheduleDatabasePush } from './db.js';
 import { createPaperPortfolio } from './paper_portfolio.js';
 import { runStrictNostroPayoutProof, runMultiAssetNostroSquadProof, NOSTRO_ALPHA_SQUAD_LEGS } from './nostro_proof.js';
+import { buildBook } from './book_builder.js';
 import { ensurePropBridgeState, dispatchPropBridgeOrder } from './prop_bridge.js';
 
 export const PROP_FIRM_PROFILES = [
@@ -286,144 +288,7 @@ function fmtDate(ts) {
   try { return new Date(ts).toISOString().slice(0, 10); } catch { return '—'; }
 }
 
-export function evaluateCurveAgainstNostro(curve, trades, rules) {
-  const startCap = Number(rules.accountSize) || 100000;
-  const minTradingDays = Math.max(0, Number(rules.minTradingDays) || 0);
-  const dailyLimitPct = Number(rules.maxDailyLossPct) || 0;
-  const totalLimitPct = Number(rules.maxTotalDdPct) || 0;
-  const trailing = !!rules.trailingDd;
-  let peak = startCap;
-  let maxTotalDdPct = 0;
-  let maxDailyLossPct = 0;
-  let worstDailyLossDate = null;
-  let breached = null;
-  let phase1PassedAt = null;
-  let phase2PassedAt = null;
-  let phase1PassedIndex = null;
-  let phase2PassedIndex = null;
-  let tradingDays = 0;
-  let marketDays = 0;
-
-  // Prop firms count a "trading day" ONLY when a trade was actually opened/executed on that date,
-  // NOT every passive market day in the historical backtest window.
-  const activeTradeDays = new Set();
-  for (const tr of (trades || [])) {
-    const entryTs = tr.entryAt || tr.entryTime;
-    const exitTs = tr.at || tr.exitTime;
-    if (entryTs) activeTradeDays.add(new Date(entryTs).toISOString().slice(0, 10));
-    else if (exitTs) activeTradeDays.add(new Date(exitTs).toISOString().slice(0, 10));
-  }
-
-  const p1Target = startCap * (1 + (Number(rules.phase1TargetPct) || 0) / 100);
-  // FTMO / The5ers / FundedNext reset the balance after phase 1, so "+5% for phase 2"
-  // on one continuous curve means another phase2TargetPct on top of phase 1.
-  const p2Target = startCap * (1 + ((Number(rules.phase1TargetPct) || 0) + (Number(rules.phase2TargetPct) || 0)) / 100);
-
-  let dayKey = null;
-  let dayStart = startCap;
-
-  for (let i = 0; i < curve.length; i++) {
-    const pt = curve[i];
-    const eq = Number(pt.v);
-    if (!Number.isFinite(eq)) continue;
-    const key = new Date(pt.t || Date.now()).toISOString().slice(0, 10);
-    if (key !== dayKey) {
-      dayKey = key;
-      dayStart = eq;
-      marketDays += 1;
-      if (activeTradeDays.has(key)) {
-        tradingDays += 1;
-      }
-    }
-    if (eq > peak) peak = eq;
-
-    // Real rule books differ: FTMO/The5ers/FundedNext measure max loss from the initial
-    // balance, Topstep/Apex trail it from the high-water mark. Applying trailing to a
-    // static firm invented breaches that the firm would never issue.
-    const ddAnchor = trailing ? peak : startCap;
-    const effectiveDd = ddAnchor > 0 ? Math.max(0, ((ddAnchor - eq) / ddAnchor) * 100) : 0;
-    if (effectiveDd > maxTotalDdPct) maxTotalDdPct = effectiveDd;
-
-    const dailyDrop = dayStart > 0 ? Math.max(0, ((dayStart - eq) / dayStart) * 100) : 0;
-    if (dailyDrop > maxDailyLossPct) {
-      maxDailyLossPct = dailyDrop;
-      worstDailyLossDate = key;
-    }
-
-    if (!breached) {
-      if (dailyLimitPct > 0 && dailyDrop >= dailyLimitPct) {
-        breached = `חריגה מהפסד יומי מקסימלי (${dailyDrop.toFixed(2)}% ≥ ${dailyLimitPct}%) בתאריך ${key}`;
-      } else if (totalLimitPct > 0 && effectiveDd >= totalLimitPct) {
-        breached = `חריגה מ-Drawdown כולל (${effectiveDd.toFixed(2)}% ≥ ${totalLimitPct}%)`;
-      }
-    }
-
-    // A phase is only passed once the challenge's minimum trading days are behind us,
-    // even if the profit target was reached on day one.
-    if (!breached && tradingDays >= minTradingDays) {
-      if (!phase1PassedAt && eq >= p1Target) { phase1PassedAt = pt.t || i; phase1PassedIndex = i; }
-      if (phase1PassedAt && !phase2PassedAt) {
-        if ((Number(rules.phase2TargetPct) || 0) <= 0 || eq >= p2Target) { phase2PassedAt = pt.t || i; phase2PassedIndex = i; }
-      }
-    }
-  }
-
-  const finalEq = curve[curve.length - 1]?.v ?? startCap;
-  const totalReturnPct = +(((finalEq - startCap) / startCap) * 100).toFixed(2);
-  const enoughTrades = (trades?.length || 0) >= rules.minTrades;
-
-  const posTrades = (trades || []).filter((t) => (t.pnl || 0) > 0);
-  const sumPos = posTrades.reduce((s, t) => s + t.pnl, 0);
-  const maxSingle = posTrades.reduce((m, t) => Math.max(m, t.pnl || 0), 0);
-  const bestTradeSharePct = sumPos > 0 ? +((maxSingle / sumPos) * 100).toFixed(1) : 0;
-
-  let status = 'in_progress';
-  let statusLabel = '⏳ בתהליך מבחן';
-  if (breached) {
-    status = 'failed';
-    statusLabel = '❌ נפסל (חריגת סיכון)';
-  } else if (phase1PassedAt && phase2PassedAt && enoughTrades) {
-    status = 'funded';
-    statusLabel = '🏆 עבר שלב 1 + 2 (Funded!)';
-  } else if (phase1PassedAt && enoughTrades) {
-    status = 'phase2';
-    statusLabel = '✅ עבר שלב 1 · בשלב 2';
-  } else if (!enoughTrades) {
-    status = 'in_progress';
-    statusLabel = '⏳ מעט מדי עסקאות';
-  } else if (minTradingDays > 0 && tradingDays < minTradingDays) {
-    status = 'in_progress';
-    statusLabel = `⏳ ממתין לימי מסחר (${tradingDays}/${minTradingDays})`;
-  }
-
-  const fundedProfitUsd = status === 'funded'
-    ? Math.max(0, Math.round((finalEq - p2Target) * (rules.profitSplitPct / 100)))
-    : 0;
-
-  return {
-    status,
-    statusLabel,
-    breached,
-    totalReturnPct,
-    finalEquity: Math.round(finalEq),
-    peakEquity: Math.round(peak),
-    maxTotalDdPct: +maxTotalDdPct.toFixed(2),
-    maxDailyLossPct: +maxDailyLossPct.toFixed(2),
-    worstDailyLossDate,
-    tradingDays,
-    marketDays,
-    minTradingDays,
-    trailingDd: trailing,
-    phase1Passed: !!phase1PassedAt && !breached,
-    phase1PassedIndex,
-    phase2PassedIndex,
-    phase2Passed: !!phase2PassedAt && !breached,
-    phase1PassedDate: typeof phase1PassedAt === 'number' ? fmtDate(phase1PassedAt) : null,
-    phase2PassedDate: typeof phase2PassedAt === 'number' ? fmtDate(phase2PassedAt) : null,
-    bestTradeSharePct,
-    fundedProfitUsd,
-  };
-}
+export { evaluateCurveAgainstNostro };
 
 const TF_MS = { '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000, '1w': 604800000 };
 
@@ -1335,7 +1200,93 @@ export function autoEnrollPassedNostroBots(state = store.state) {
       if (res?.added) added++;
     }
   }
-  return { added, total: ensureNostroTradingRoom(state).accounts.length };
+  // Books are certified configurations of several legs on one account; they are reported here so
+  // the path audit -> autoEnroll -> badge is exercised end to end, but a multi-leg book is not
+  // forced into the single-symbol paper room (that would mislabel its P&L).
+  const certifiedBooks = (state.nostro?.books || []).filter((b) => b.certified && (b.holdout?.passRate || 0) >= 50);
+  return { added, total: ensureNostroTradingRoom(state).accounts.length, booksReady: certifiedBooks.map((b) => b.id) };
+}
+
+// Portfolio books: a single bot on one symbol cannot reach a challenge target inside a finite
+// window, so the account trades several uncorrelated legs and is scaled to a volatility target.
+// The universe and the two-stage selection (legs on the training slice, volatility target on the
+// last 30% of training) are exactly the research configuration; the holdout only judges.
+export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'SPY', 'QQQ', 'NVDA'];
+export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum'];
+export const NOSTRO_BOOKS = [
+  { id: 'book-core-6', name: 'ספר ליבה · 6 רגליים', legCount: 6, volTargetPct: 20 },
+  { id: 'book-mid-10', name: 'ספר מורחב · 10 רגליים', legCount: 10, volTargetPct: 20 },
+  { id: 'book-broad-15', name: 'ספר רחב · 15 רגליים', legCount: 15, volTargetPct: 20 },
+];
+
+/** Fetch the book universe once, then build and certify every book on real 1d history. */
+export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = store.state } = {}) {
+  const firm = PROP_FIRM_PROFILES.find((f) => f.id === firmId) || PROP_FIRM_PROFILES[0];
+  const rules = { ...DEFAULT_NOSTRO_RULES, ...(state.nostro?.rules || {}) };
+  const candlesBySymbol = {};
+  for (const symbol of NOSTRO_BOOK_SYMBOLS) {
+    try {
+      const candles = await getCandles(symbol, '1d', { limit: bars });
+      if (Array.isArray(candles) && candles.length > 200) candlesBySymbol[symbol] = candles;
+    } catch { /* a missing symbol is simply not part of the book */ }
+  }
+  const symbolSpecs = [];
+  for (const symbol of Object.keys(candlesBySymbol)) {
+    for (const strategyId of NOSTRO_BOOK_STRATEGIES) {
+      symbolSpecs.push({ symbol, strategyId, candles: candlesBySymbol[symbol] });
+    }
+  }
+  const books = NOSTRO_BOOKS.map((def) => {
+    const res = buildBook({ symbolSpecs, tf: '1d', legCount: def.legCount, volTargetPct: def.volTargetPct, bars, firm, rules });
+    return {
+      ...def,
+      ...res,
+      firmId: firm.id,
+      firmName: firm.name,
+      updatedAt: Date.now(),
+      challengeTestPassRate: res.ok ? res.holdout.passRate : 0,
+      challengeTestBreachRate: res.ok ? res.holdout.breachRate : 0,
+      challengeTestWindows: res.ok ? res.holdout.windows : 0,
+      challengeTestSource: 'book-holdout',
+      readyFirms: res.ok && res.certified ? [firm.id] : [],
+    };
+  });
+  state.nostro = state.nostro || {};
+  state.nostro.books = books;
+  let stockHistory = [];
+  try { stockHistory = await auditStockHistory(); } catch { stockHistory = []; }
+  state.nostro.booksMeta = {
+    firmId: firm.id,
+    stockHistory,
+    universe: Object.keys(candlesBySymbol),
+    strategies: NOSTRO_BOOK_STRATEGIES,
+    bars,
+    certified: books.filter((b) => b.certified).length,
+    updatedAt: Date.now(),
+  };
+  try { scheduleDatabasePush(); } catch { /* offline is fine */ }
+  return books;
+}
+
+/** Stocks have no deep intraday history at our providers; say so instead of hiding it. */
+export async function auditStockHistory(symbols = ['NVDA', 'SPY', 'QQQ']) {
+  const out = [];
+  for (const symbol of symbols) {
+    const row = { symbol, tf4h: 0, tf1d: 0, intradayVerifiable: false };
+    try {
+      const h4 = await getCandles(symbol, '4h', { limit: 4000 });
+      row.tf4h = Array.isArray(h4) ? h4.length : 0;
+    } catch { row.tf4h = 0; }
+    try {
+      const d1 = await getCandles(symbol, '1d', { limit: 4000 });
+      row.tf1d = Array.isArray(d1) ? d1.length : 0;
+    } catch { row.tf1d = 0; }
+    // The audit needs a 70/30 split with at least a year of holdout; ~500 daily bars is the floor.
+    row.intradayVerifiable = false;
+    row.dailyVerifiable = row.tf1d >= 500;
+    out.push(row);
+  }
+  return out;
 }
 
 /**
