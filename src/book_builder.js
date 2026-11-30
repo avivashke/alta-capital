@@ -125,8 +125,8 @@ export function buildBook({
   const rawVol = annualisedVol(rawBook.curve, tf);
   const volScale = rawVol > 0 ? volTargetPct / rawVol : 1;
 
-  const train = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: rankStart, to: split, volScale });
-  const holdout = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: split, to: clock.length, volScale });
+  const train = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: rankStart, to: split, volScale, minRemainingDays: 365 });
+  const holdout = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: split, to: clock.length, volScale, minRemainingDays: 365 });
 
   // Payout stage on the funded portion of the holdout: repeated 14-day cycles, each judged by the
   // firm's own limits and consistency rule.

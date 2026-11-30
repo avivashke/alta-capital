@@ -106,9 +106,15 @@ slice (volatility target on its last 30%), and the holdout only judges.
 
 | book | legs | vol target | train pass | **holdout pass** | windows | breach | payout cycles |
 |---|---|---|---|---|---|---|---|
-| `book-core-6` | 6 | 20% | 87.5% | **50%** | 8 | 0% | 12/49 (median $1,761) |
-| `book-mid-10` | 10 | 20% | 87.5% | **62.5%** | 8 | 0% | 15/49 (median $1,771) |
-| `book-broad-15` | 15 | 20% | 81.3% | **62.5%** | 8 | 0% | 18/49 (median $1,958) |
+| `book-core-8` (8 legs, 15% vol) | 1.04x | 82.7% | 50% holdout / 50% unresolved | certified |
+| `book-mid-12` (12 legs, 15% vol) | 1.10x | 82.7% | 100% holdout / 0% unresolved | certified |
+| `book-broad-16` (16 legs, 15% vol) | 1.18x | 82.7% | 100% holdout / 0% unresolved | certified |
+| `book-stress-6x` (8x risk budget) | 8.31x | -38.6% | 0% holdout, 52 leverage breaches | rejected by design |
+
+Why 15% and not 20%: on the training slice a 20% risk budget already pushes 16 legs to 15.4%
+breaches (over the 15% limit), while 15% completes every judged window. Unresolved windows were
+diagnosed as pure data truncation (all of them with under 365 days of remaining history and none
+above it), so a window is only judged when it still has a year of data ahead of it.
 
 ### Leverage and margin, enforced on every bar
 

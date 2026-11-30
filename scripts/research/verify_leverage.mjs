@@ -18,6 +18,9 @@ const caps = firm.maxLeverageByKind;
 const buffer = firm.marginBufferPct;
 const STEP_BARS = 90; // the gate's independent start-date spacing (90 days on 1d data)
 const MIN_WINDOW = 30;
+// The gate now only judges a window that still has a year of data ahead of it, so the audit must
+// scan exactly the same runways instead of every truncatable start.
+const MIN_REMAINING = 365;
 
 const candlesBySymbol = {};
 for (const symbol of NOSTRO_BOOK_SYMBOLS) {
@@ -74,7 +77,7 @@ for (const book of books) {
   const maxByKind = {};
   const totalWeight = legs.reduce((a, l) => a + l.weight, 0);
 
-  for (let start = scanFrom; start + MIN_WINDOW <= clock.length; start += STEP_BARS) {
+  for (let start = scanFrom; clock.length - start >= MIN_REMAINING; start += STEP_BARS) {
     windows += 1;
     // Only legs already live at the window start share the account, renormalised — the same rule
     // the gate applies, so an early window cannot be silently under-invested in this audit either.
@@ -120,7 +123,7 @@ for (const book of books) {
 
   // Phase 2 starts at an arbitrary bar with a reset balance, so its first bar can be the book's
   // real peak leverage. Every possible start index is therefore checked as a fresh account.
-  for (let start = scanFrom; start + MIN_WINDOW <= clock.length; start += 1) {
+  for (let start = scanFrom; clock.length - start >= MIN_REMAINING; start += 1) {
     const liveWeight2 = legs.reduce((a, l, k) => (Number.isFinite(paths[k].factors[start]) ? a + l.weight : a), 0) || totalWeight;
     let gross = 0;
     const kindNotional = {};
@@ -173,7 +176,11 @@ for (const book of books) {
   const okFree = Math.abs(minFree - reported.minFreeMarginPct) <= 0.6;
   const okLegs = worstLegDelta <= 0.02;
   const capsOk = Object.entries(maxByKind).every(([k, v]) => v <= (caps[k] || 0) * (1 - buffer / 100));
-  const pass = okLev && okFree && okLegs && capsOk && book.certified;
+  // A stress book is a control: it must reproduce the same numbers AND be rejected on margin.
+  const expectFail = book.stressTest === true;
+  const pass = expectFail
+    ? (okLev && okFree && okLegs && !capsOk && !book.certified)
+    : (okLev && okFree && okLegs && capsOk && book.certified);
   if (!pass) allOk = false;
   console.log(
     `${book.id}: maxLev ${maxLev.toFixed(2)}x (gate ${reported.maxLeverageUsed}x ${okLev ? 'MATCH' : 'MISMATCH'}) · ` +

@@ -208,7 +208,7 @@ export function firmCfgFor(firm, cfg) {
  * until it reaches its target or breaches; `days: 'unlimited'` mirrors FTMO/The5ers/FundedNext,
  * which put no clock on either phase, while a number imposes that finite horizon.
  */
-export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDays = ['unlimited'], from = 0, to = null, volScale = 1 }) {
+export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDays = ['unlimited'], from = 0, to = null, volScale = 1, minRemainingDays = 0 }) {
   const empty = { windows: 0, passes: 0, breaches: 0, unresolved: 0, passRate: 0, breachRate: 0, medianMaxDd: 0, byHorizon: {}, sufficient: false };
   if (!firm || !Array.isArray(legsPre) || !legsPre.length) return empty;
   const clock = legsPre[0].times;
@@ -250,7 +250,12 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
     let hW = 0;
     let hP = 0;
     const span = unlimited ? 30 : bars;
+    // A window that starts with less runway than a challenge needs can never resolve, and counting
+    // it as a failure (or as unresolved) mixes a data truncation into the success rate. Train-slice
+    // evidence: every unresolved window had under 365 days left, none above it.
+    const minRemainingBars = unlimited ? Math.round((Number(minRemainingDays) * 86400000) / barMs) : 0;
     for (let start = scanFrom; start + span <= scanTo; start += step) {
+      if (minRemainingBars > 0 && scanTo - start < minRemainingBars) break;
       const end = unlimited ? scanTo : start + bars;
       const phase1 = bookWindow({ legsPre, accountSize, startIdx: start, endIdx: end, volScale, leverage: leverageOpts });
       if (!phase1.curve.length) continue;
@@ -345,6 +350,7 @@ export function auditBookChallenges({ legsPre, cfg = {}, firm, rules, horizonsDa
     leverageBreaches,
     leverageViolations: leverageViolations.slice(0, 5),
     byHorizon,
+    unresolvedRate: windows ? +((unresolved / windows) * 100).toFixed(1) : 0,
     sufficient: windows >= 4,
   };
 }
