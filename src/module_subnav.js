@@ -24,6 +24,7 @@ function extractSectionTitle(el, idx) {
 // Curated semantic tab groups for our largest multi-section modules so tabs are always intuitive & well-balanced
 const CURATED_GROUPS = {
   nostro: [
+    { key: 'truth', label: '🔎 פיד אמת — מי עובר', match: /פיד אמת/i },
     { key: 'proof', label: '🏆 הוכחת משיכה ונבחרת', match: /הוכחת משיכה|מוכנים לחיבור|נבחרת|Alpha Squad|מוכנות/i },
     { key: 'bridge', label: '🔌 חיבור חי ו-Free Trial', match: /תשתית חיבור ישיר|Free Trial|Direct Live Prop Bridge/i },
     { key: 'room', label: '🏛️ חדר מסחר חי', match: /חדר מסחר דמה|Trading Room/i, idMatch: 'nostro-trading-room' },

@@ -957,6 +957,189 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
   );
 }
 
+// ---------------- Truth Feed: who can ACTUALLY pass the prop-firm exam ----------------
+const truthFeedState = { expanded: {}, showAll: false };
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+function nascentReadinessScore(bot, audit, rules) {
+  const gates = (audit?.checklist || []).filter((c) => c.id !== 'withdrawal');
+  if (!gates.length) return 0;
+  const gatePct = gates.filter((c) => c.passed).length / gates.length;
+  const ddLimit = Number(rules.maxTotalDdPct) || 10;
+  const dailyLimit = Number(rules.maxDailyLossPct) || 5;
+  const ddMargin = clamp01((ddLimit - Number(bot.maxTotalDdPct || 0)) / ddLimit);
+  const dailyMargin = clamp01((dailyLimit - Number(bot.maxDailyLossPct || 0)) / dailyLimit);
+  const progress = clamp01(Number(bot.totalReturnPct || 0) / Math.max(1, Number(rules.phase1TargetPct) || 8));
+  return Math.round((gatePct * 0.6 + ddMargin * 0.16 + dailyMargin * 0.12 + progress * 0.12) * 100);
+}
+
+function truthVerdict(bot, audit, score) {
+  if (audit?.canWithdraw) return { label: '✅ עובר הכל וזכאי למשיכה', tone: '#2ecc71' };
+  if ((audit?.readyFirms || []).length) return { label: `✅ מוכן ל-${audit.readyFirms.length} חברות`, tone: '#2ecc71' };
+  if (bot.status === 'failed' || bot.breached) return { label: '⛔ נכשל (שריפה/חריגה)', tone: '#f05b5b' };
+  if (score >= 85) return { label: '🟡 קרוב מאוד — חסם אחד', tone: '#fbbf24' };
+  if (score >= 68) return { label: '🟡 קרוב — חסמים בודדים', tone: '#fbbf24' };
+  return { label: '🔴 רחוק מעמידה בחוקים', tone: '#f87171' };
+}
+
+function truthMeter(label, valueText, fillPct, color) {
+  return h('div', { style: { minWidth: 0 } },
+    h('div', { class: 'tiny', style: { display: 'flex', justifyContent: 'space-between', gap: '6px', color: '#94a3b8' } },
+      h('span', { text: label }),
+      h('b', { class: 'mono', dir: 'ltr', style: { color, fontWeight: '700', whiteSpace: 'nowrap' }, text: valueText }),
+    ),
+    h('div', { style: { height: '5px', background: '#111c2e', borderRadius: '999px', overflow: 'hidden', marginTop: '3px' } },
+      h('div', { style: { width: `${Math.max(2, Math.min(100, fillPct))}%`, height: '100%', background: color, borderRadius: '999px' } }),
+    ),
+  );
+}
+
+function renderNostroTruthFeed(bots, rules, ui) {
+  if (!bots.length) return null;
+
+  const rows = bots.map((bot) => {
+    const audit = verifyNostroBotComplianceAndPayout(bot, rules);
+    const gates = audit?.checklist || [];
+    const passedGates = gates.filter((c) => c.passed).length;
+    const failing = gates.filter((c) => !c.passed);
+    const score = nascentReadinessScore(bot, audit, rules);
+    return { bot, audit, gates, passedGates, failing, score, verdict: truthVerdict(bot, audit, score) };
+  }).sort((a, b) => {
+    const aPass = a.audit?.canWithdraw || (a.audit?.readyFirms || []).length ? 1 : 0;
+    const bPass = b.audit?.canWithdraw || (b.audit?.readyFirms || []).length ? 1 : 0;
+    return bPass - aPass || b.score - a.score || b.passedGates - a.passedGates;
+  });
+
+  const total = rows.length;
+  const passing = rows.filter((r) => r.audit?.canWithdraw || (r.audit?.readyFirms || []).length).length;
+  const near = rows.filter((r) => !(r.audit?.canWithdraw || (r.audit?.readyFirms || []).length) && r.score >= 68).length;
+  const liveRows = rows.filter((r) => !r.bot.isSynthetic && r.bot.dataProvider).length;
+
+  const blockerCounts = new Map();
+  for (const r of rows) {
+    for (const gate of r.failing) blockerCounts.set(gate.label, (blockerCounts.get(gate.label) || 0) + 1);
+  }
+  const topBlocker = [...blockerCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  const visible = truthFeedState.showAll ? rows : rows.slice(0, 5);
+
+  const gateDots = (r) => h('div', { class: 'row wrap', style: { gap: '3px' }, title: r.gates.map((c) => `${c.passed ? '✓' : '✗'} ${c.label}`).join('\n') },
+    ...r.gates.map((c) => h('span', {
+      style: {
+        width: '9px', height: '9px', borderRadius: '50%',
+        background: c.passed ? '#2ecc71' : 'rgba(240, 91, 91, 0.85)',
+        boxShadow: c.passed ? '0 0 6px rgba(46, 204, 113, 0.5)' : 'none',
+        display: 'inline-block',
+      },
+      title: `${c.passed ? '✓' : '✗'} ${c.label} — ${c.detail}`,
+    })),
+  );
+
+  const rowEl = (r) => {
+    const isPass = r.audit?.canWithdraw || (r.audit?.readyFirms || []).length;
+    const expanded = !!truthFeedState.expanded[r.bot.id];
+    const ddLimit = Number(rules.maxTotalDdPct) || 10;
+    const dailyLimit = Number(rules.maxDailyLossPct) || 5;
+    const target = Number(rules.phase1TargetPct) || 8;
+    return h('div', {
+      style: {
+        padding: '10px 12px', borderRadius: '10px',
+        border: `1px solid ${isPass ? 'rgba(46, 204, 113, 0.45)' : r.verdict.tone === '#fbbf24' ? 'rgba(251, 191, 36, 0.3)' : 'rgba(148, 163, 184, 0.18)'}`,
+        background: isPass ? 'rgba(16, 185, 129, 0.07)' : 'rgba(11, 18, 32, 0.72)',
+        cursor: 'pointer',
+      },
+      onclick: () => {
+        truthFeedState.expanded[r.bot.id] = !expanded;
+        ui.rerender();
+      },
+    },
+      h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+        h('div', { style: { minWidth: 0 } },
+          h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+            h('b', { style: { fontSize: '14px', color: '#f8fafc' }, text: r.bot.name }),
+            String(r.bot.name || '').includes(String(r.bot.symbol)) ? null : tag(`${r.bot.symbol} · ${r.bot.tf}`, 'opt'),
+            tag(r.verdict.label, isPass ? 'live' : r.verdict.tone === '#fbbf24' ? 'opt' : 'red'),
+            !r.bot.isSynthetic && r.bot.dataProvider ? tag('נתוני אמת', 'live') : tag('סימולציה', 'red'),
+          ),
+          h('div', { class: 'tiny muted', style: { marginTop: '2px' } },
+            `${STRATEGIES[r.bot.strategyId]?.label || r.bot.strategyId || ''} · ${r.bot.dataProvider || 'סינתטי'} · סוף הון $${Number(r.bot.finalEquity || 0).toLocaleString('en-US')}` ),
+        ),
+        h('div', { style: { textAlign: 'left', minWidth: '84px' } },
+          h('div', { class: 'mono', style: { fontSize: '18px', fontWeight: '800', color: r.verdict.tone }, text: `${r.score}` }),
+          h('div', { class: 'tiny muted', text: `מוכנות · ${r.passedGates}/${r.gates.length} חוקים` }),
+        ),
+      ),
+
+      h('div', { style: { marginTop: '8px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(132px, 1fr))', gap: '8px' } },
+        truthMeter('רווח / יעד', `${num(r.bot.totalReturnPct || 0, 1)}% / ${target}%`, ((Number(r.bot.totalReturnPct || 0)) / target) * 100, Number(r.bot.totalReturnPct || 0) >= target ? '#2ecc71' : '#93c5fd'),
+        truthMeter('Drawdown כולל', `${num(r.bot.maxTotalDdPct || 0, 1)}% / ${ddLimit}%`, (Number(r.bot.maxTotalDdPct || 0) / ddLimit) * 100, Number(r.bot.maxTotalDdPct || 0) < ddLimit ? '#2ecc71' : '#f05b5b'),
+        truthMeter('הפסד יומי', `${num(r.bot.maxDailyLossPct || 0, 1)}% / ${dailyLimit}%`, (Number(r.bot.maxDailyLossPct || 0) / dailyLimit) * 100, Number(r.bot.maxDailyLossPct || 0) < dailyLimit ? '#2ecc71' : '#f05b5b'),
+        truthMeter('עסקה בודדת', `${num(r.bot.bestTradeSharePct || 0, 1)}% / 45%`, (Number(r.bot.bestTradeSharePct || 0) / 45) * 100, Number(r.bot.bestTradeSharePct || 0) <= 45 ? '#2ecc71' : '#f05b5b'),
+      ),
+
+      h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center', marginTop: '8px' } },
+        gateDots(r),
+        h('div', { class: 'tiny', style: { color: r.failing.length ? '#f8a5a5' : '#6ee7b7', flex: '1 1 220px', textAlign: 'left' },
+          text: r.failing.length ? `החסם הבא: ${r.failing[0].label}` : 'כל חוקי המבחן עוברים — מוכן לחיבור חברה' }),
+      ),
+
+      expanded ? h('div', { style: { marginTop: '8px', borderTop: '1px dashed rgba(148,163,184,0.25)', paddingTop: '8px', display: 'grid', gap: '4px' } },
+        ...r.gates.map((c) => h('div', { class: 'tiny', style: { display: 'flex', gap: '6px', alignItems: 'flex-start', color: c.passed ? '#9be7c0' : '#f8a5a5' } },
+          h('span', { text: c.passed ? '✓' : '✗' }),
+          h('span', { style: { color: '#cbd5e1' }, text: c.label }),
+          h('span', { class: 'muted', style: { marginInlineStart: 'auto', textAlign: 'left' }, text: c.detail }),
+        )),
+      ) : null,
+    );
+  };
+
+  return h('div', {
+    class: 'card',
+    style: { marginTop: '14px', borderColor: 'rgba(56, 189, 248, 0.4)', background: 'linear-gradient(180deg, rgba(8, 20, 34, 0.95), rgba(6, 10, 18, 0.95))' },
+  },
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+      h('div', {},
+        h('h2', { text: '🔎 פיד אמת · איזה בוט באמת יכול לעבור את מבחני הנוסטרו' }),
+        h('div', { class: 'card-sub', text: 'סיכום אחד וברור: לכל בוט מוצגים 8 חוקי המבחן כנקודות, המרווחים מול תקרות הסיכון, ציון מוכנות ורמת הוודאות — כך רואים מיד מי עובר, מי קרוב ומה בדיוק חוסם את השאר.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        tag(`עוברים: ${passing}/${total}`, passing ? 'live' : 'red'),
+        tag(`קרובים: ${near}`, near ? 'opt' : 'dry'),
+        tag(`על נתוני אמת: ${liveRows}/${total}`, liveRows === total && total ? 'live' : 'opt'),
+      ),
+    ),
+
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(112px, 1fr))', gap: '8px', marginBottom: '10px' } },
+      h('div', { style: { padding: '8px 10px', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.28)' } },
+        h('div', { class: 'tiny muted', text: 'עוברים את כל החוקים' }),
+        h('b', { class: passing ? 'green mono' : 'mono', dir: 'ltr', style: { fontSize: '16px' }, text: `${passing} / ${total}` }),
+      ),
+      h('div', { style: { padding: '8px 10px', borderRadius: '10px', background: 'rgba(251, 191, 36, 0.07)', border: '1px solid rgba(251, 191, 36, 0.25)' } },
+        h('div', { class: 'tiny muted', text: 'קרובים (מוכנות ≥ 68)' }),
+        h('b', { class: 'gold mono', style: { fontSize: '16px' }, text: String(near) }),
+      ),
+      h('div', { style: { padding: '8px 10px', borderRadius: '10px', background: 'rgba(56, 189, 248, 0.07)', border: '1px solid rgba(56, 189, 248, 0.25)', gridColumn: '1 / -1' } },
+        h('div', { class: 'tiny muted', text: 'החסם הנפוץ ביותר' }),
+        h('b', { class: 'small', text: topBlocker ? `${topBlocker[0]} — ${topBlocker[1]} בוטים` : 'אין — כולם עוברים' }),
+      ),
+    ),
+
+    h('div', { style: { display: 'grid', gap: '8px' } }, ...visible.map(rowEl)),
+
+    rows.length > 5
+      ? h('button', {
+        class: 'btn btn-sm btn-ghost',
+        style: { marginTop: '8px' },
+        onclick: () => { truthFeedState.showAll = !truthFeedState.showAll; ui.rerender(); },
+      }, truthFeedState.showAll ? 'הצג רק את 5 המובילים' : `הצג את כל ${rows.length} הבוטים`)
+      : null,
+
+    h('div', { class: 'tiny muted', style: { marginTop: '8px', lineHeight: 1.6 } },
+      'הפיד מחושב מאותם נתונים של מנוע הנוסטרו (Audit מלא על נתוני שוק אמיתיים), ומתעדכן בכל הרצה. לחץ על שורה כדי לפתוח את הפירוט המלא של 8 החוקים.'),
+  );
+}
+
 export function renderNostro(root, ui) {
   const nostro = store.state.nostro || { rules: { ...DEFAULT_NOSTRO_RULES }, bots: [], autoMode: true, updatedAt: null };
   const rules = { ...DEFAULT_NOSTRO_RULES, ...(nostro.rules || {}) };
@@ -1056,6 +1239,9 @@ export function renderNostro(root, ui) {
   // VIP NOSTRO PASSED SIGNAL CARD & COMPLIANCE VERIFICATION (Top Prominent Banner)
   const passedCard = renderNostroPassedSignalCard(bots, rules, ui);
   if (passedCard) mount(root, passedCard);
+
+  // Truth feed — one glance at who can really pass the exam
+  mount(root, renderNostroTruthFeed(bots, rules, ui));
 
   // Live Readiness Verdict Banner
   if (readyBots.length) {
