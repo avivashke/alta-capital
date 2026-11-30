@@ -4,6 +4,7 @@ import { metricsTable, gateList, strategyName, universeTable } from './shared.js
 import { runDeskCycle, resetDesk, setDeskStatus, getPaperPortfolio, ensurePaperPortfolio, replaceLosingDeskWithNostroWinner } from '../firm.js';
 import { quotes } from '../market.js';
 import { runBotLifecycle, queueBotForRetune, retireDeskBot, reviveDeskBot, lifecycleSnapshot } from '../bot_lifecycle.js';
+import { renderBotWorld } from '../bot_world.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -36,6 +37,9 @@ export function renderDesks(root, ui) {
       ),
     ),
   );
+
+  // Cyber-space command deck: 3D bot avatars walking between task rooms
+  mount(root, renderBotWorld(state, ui));
 
   mount(root, h('div', { class: 'card', style: { marginBottom: '14px' } },
     h('div', { class: 'card-head' },
