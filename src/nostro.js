@@ -1223,6 +1223,7 @@ export function autoEnrollPassedNostroBots(state = store.state) {
 // window, so the account trades several uncorrelated legs and is scaled to a volatility target.
 // The universe and the two-stage selection (legs on the training slice, volatility target on the
 // last 30% of training) are exactly the research configuration; the holdout only judges.
+export const NOSTRO_BOOKS_VERSION = 3;
 export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'SPY', 'QQQ', 'NVDA'];
 export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum'];
 export const NOSTRO_BOOKS = [
@@ -1272,6 +1273,7 @@ export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = sto
   let stockHistory = [];
   try { stockHistory = await auditStockHistory(); } catch { stockHistory = []; }
   state.nostro.booksMeta = {
+    version: NOSTRO_BOOKS_VERSION,
     firmId: firm.id,
     stockHistory,
     universe: Object.keys(candlesBySymbol),

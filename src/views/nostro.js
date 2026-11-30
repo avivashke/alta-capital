@@ -36,6 +36,8 @@ import {
   runNostroBot,
   runNostroFleetSimulation,
   runNostroBooks,
+  NOSTRO_BOOKS,
+  NOSTRO_BOOKS_VERSION,
   buildNostroExcelXml,
   ensureNostroTradingRoom,
   enrollBotInNostroRoom,
@@ -1193,7 +1195,11 @@ export function renderNostro(root, ui) {
   };
   // Books saved by an older build have no leverage record, so they are rebuilt rather than shown
   // as certified on a rule set that never checked margin.
-  const booksStale = (nostro.books || []).length > 0 && !(nostro.books || [])[0].leverage;
+  const meta0 = nostro.booksMeta || {};
+  const booksStale = (nostro.books || []).length > 0
+    && (!(nostro.books || [])[0].leverage
+      || meta0.version !== NOSTRO_BOOKS_VERSION
+      || (nostro.books || []).length !== NOSTRO_BOOKS.length);
   if (autoMode && (!(nostro.books || []).length || booksStale) && !runningBooks) {
     setTimeout(() => { runBooksOnce(); }, 350);
   }
