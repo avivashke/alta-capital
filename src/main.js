@@ -13,6 +13,7 @@ import { mountPageChat } from './page_chat.js';
 import { registerPwaServiceWorker, initPwaInstallButton, initMobileShell } from './pwa.js';
 import { applyModuleSubnav } from './module_subnav.js';
 import { h, timeAgo, num, toast } from './ui.js';
+import { patchView } from './dom_patch.js';
 
 import { renderOverview } from './views/overview.js';
 import { renderDesks } from './views/desks.js';
@@ -245,21 +246,39 @@ function render({ force = false, resetScroll = false } = {}) {
   }
 
   pendingBgRender = false;
-  const prevSnap = (!routeChanged && !resetScroll) ? captureViewUiState(view) : null;
+  // Same route on screen → patch the existing DOM in place, so live data only
+  // rewrites the values that changed instead of blinking the whole page.
+  const canPatch = !routeChanged && !resetScroll && view.childElementCount > 0;
+  const prevSnap = (!canPatch && !routeChanged && !resetScroll) ? captureViewUiState(view) : null;
   ui.route = nextRoute;
   updateNav();
 
-  // Build offscreen fragment so the DOM swaps atomically without height-collapse jitter
+  // Build offscreen fragment first (atomic, no height-collapse jitter)
   const frag = document.createDocumentFragment();
   const fn = VIEWS[ui.route] || renderOverview;
+  ui.__patch = canPatch;
   try {
     fn(frag, ui);
   } catch (err) {
     console.error('[render]', err);
     frag.appendChild(errorBox(err));
+  } finally {
+    ui.__patch = false;
   }
-  view.replaceChildren(frag);
-  try { applyModuleSubnav(view, ui.route); } catch (err) { console.warn('[subnav]', err); }
+
+  let patched = false;
+  if (canPatch) {
+    try {
+      patchView(view, frag);
+      patched = true;
+    } catch (err) {
+      console.error('[patch]', err);
+    }
+  }
+  if (!patched) {
+    view.replaceChildren(frag);
+    try { applyModuleSubnav(view, ui.route); } catch (err) { console.warn('[subnav]', err); }
+  }
   lastRenderAt = Date.now();
 
   if (prevSnap) {

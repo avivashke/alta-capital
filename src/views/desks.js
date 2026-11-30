@@ -39,7 +39,9 @@ export function renderDesks(root, ui) {
   );
 
   // Cyber-space command deck: 3D bot avatars walking between task rooms
-  mount(root, renderBotWorld(state, ui));
+  // The bot world runs its own canvas loop; on an in-place patch the live one keeps
+  // animating untouched instead of being rebuilt on every data tick.
+  mount(root, ui.__patch ? h('div', { class: 'card bot-world-card' }) : renderBotWorld(state, ui));
 
   mount(root, h('div', { class: 'card', style: { marginBottom: '14px' } },
     h('div', { class: 'card-head' },

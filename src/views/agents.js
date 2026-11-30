@@ -833,6 +833,7 @@ function build3DArena(agents) {
 
   const stage = h('div', {
     class: 'arena3d-stage matrix-4d-stage',
+    'data-live-static': 'arena',
     onclick: (e) => {
       const rect = stage.getBoundingClientRect();
       const clickX = ((e.clientX - rect.left) / rect.width) * 100;
@@ -1252,7 +1253,9 @@ export function renderAgents(root, ui) {
         h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { dispatchTeamToZone('nexus'); toast('צוות זומן לצומת התיאום המרכזי', 'ok'); } }, '✦ צומת תיאום'),
       ),
     ),
-    build3DArena(agents),
+    // The arena owns a 60fps loop and its own nodes: during an in-place patch keep
+    // the running arena (the placeholder is dropped by the patcher).
+    ui.__patch ? h('div', { class: 'arena3d-stage matrix-4d-stage' }) : build3DArena(agents),
   ));
 
   mount(root, renderTruthAuditorCard(state, ui));

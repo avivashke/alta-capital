@@ -16,7 +16,11 @@ export function h(tag, props = {}, ...children) {
           else el.style[prop] = val;
         }
       }
-      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k.startsWith('on') && typeof v === 'function') {
+        const type = k.slice(2).toLowerCase();
+        (el.__handlers || (el.__handlers = {}))[type] = v;
+        el.addEventListener(type, v);
+      }
       else if (k === 'dataset') Object.assign(el.dataset, v);
       else if (k === 'value') { deferredValue = v; hasValue = true; }
       else if (k === 'checked' || k === 'disabled' || k === 'selected') el[k] = !!v;
@@ -32,6 +36,23 @@ function append(el, children) {
   for (const child of children.flat(4)) {
     if (child == null || child === false) continue;
     el.appendChild(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+}
+
+// Moves the handlers of a freshly rendered element onto a reused one, so in-place
+// patches never leave an element wired to a closure with stale data.
+export function adoptHandlers(from, to) {
+  const src = from?.__handlers;
+  const dst = to.__handlers || (to.__handlers = {});
+  for (const [type, fn] of Object.entries(dst)) {
+    if (src && src[type] === fn) continue;
+    to.removeEventListener(type, fn);
+    delete dst[type];
+  }
+  for (const [type, fn] of Object.entries(src || {})) {
+    if (dst[type] === fn) continue;
+    to.addEventListener(type, fn);
+    dst[type] = fn;
   }
 }
 

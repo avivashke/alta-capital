@@ -161,6 +161,7 @@ export function renderBotWorld(state, ui) {
 
   const card = h('div', {
     class: 'card bot-world-card',
+    'data-live-static': 'bot-world',
     style: {
       marginTop: '14px',
       borderColor: 'rgba(34, 211, 238, 0.35)',
