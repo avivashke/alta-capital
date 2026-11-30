@@ -54,7 +54,7 @@ const VIEWS = {
 };
 
 const STATIC_ROUTES = new Set([
-  'gann', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'invo', 'advisor',
+  'gann', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'advisor',
 ]);
 const BG_RENDER_MIN_MS = 4000;
 const BG_RENDER_AGENTS_MS = 10000;

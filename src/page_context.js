@@ -86,10 +86,14 @@ export function buildComprehensivePageContext(route = 'overview') {
   } else if (route === 'invo') {
     const invo = s.invoState || {};
     const subs = invo.activeSubscriptions || [];
-    sections.push(`\n👥 נתוני פלטפורמת Invo וחדרי חיקוי (Copy-Trading):`);
-    sections.push(`- סטטוס חשבון Invo: ${invo.connected ? 'מחובר (' + (invo.username || invo.email) + ')' : 'סביבת הדגמה / Nesting'}`);
-    sections.push(`- סוחרים בחיקוי פעיל (${subs.length}): יגאל (Macro Alpha 76.4%), שמחה (Jenkins Sq9 73.1%), Quant Volatility Stack`);
-    sections.push(`- ניתוב עסקאות: מועבר אוטומטית לשולחן Invo Mirror בתיק הנוסטרו ולקופה הצדדית המוגנת.`);
+    const mirrors = Object.keys(invo.mirrors || {}).length;
+    const trades = (invo.replicatedTrades || []).filter((t) => t.action === 'CLOSE');
+    const pnl = trades.reduce((sum, t) => sum + (Number(t.pnlUsd) || 0), 0);
+    sections.push(`\n👥 נתוני מודול חיקוי סוחרים (Copy-Trading):`);
+    sections.push(`- מקור נתונים חי: OKX Copy Trading (API ציבורי) · חשבון Invo עצמו לא מחובר`);
+    sections.push(`- סוחרים בחיקוי פעיל (${subs.length}): ${subs.length ? subs.join(', ') : 'לא נבחרו'}`);
+    sections.push(`- פוזיציות ממועות פתוחות: ${mirrors} · רווח ממומש מחיקוי: $${Math.round(pnl)}`);
+    sections.push(`- סנכרון אחרון: ${invo.lastMirrorAt ? new Date(invo.lastMirrorAt).toLocaleString('he-IL') : 'טרם רץ'}`);
   } else if (route === 'portfolio') {
     const pf = s.paperPortfolio || {};
     sections.push(`\n💼 נתוני תיק מסחר:`);

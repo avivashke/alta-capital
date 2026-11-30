@@ -1,273 +1,369 @@
-// Dedicated Invo Copy-Trading Rooms & Platform Nesting View (#/invo)
-// Connects to Invo, hosts copy-trading rooms mimicking top verified traders (Yigal, Simcha, QuantTitan),
-// manages risk limits, and routes profits into Nostro desks and the Vault Portfolio.
+// Copy-trading rooms (#/invo) — real lead traders, live positions, working mirroring.
+//
+// Data: OKX public copy-trading API through /api/traders (keyless). Every metric on
+// this screen is read from the exchange; nothing is fabricated. Copying opens and
+// closes paper positions in the shared paper portfolio via src/copy_mirror.js.
 
-import { h, mount, tag, num, pct, openModal, toast } from '../ui.js';
-import {
-  INVO_TOP_TRADERS,
-  getInvoState,
-  updateInvoState,
-  toggleCopyTrader,
-  simulateInvoMirrorExecution,
-} from '../invo.js';
+import { h, mount, tag, num, money, pct, chart, notice, toast } from '../ui.js';
+import { getInvoState, updateInvoState, toggleCopyTrader } from '../invo.js';
+import { fetchLeaders, fetchPositions, fetchHistory } from '../traders.js';
+import { syncMirrors, startMirrorLoop } from '../copy_mirror.js';
+import { getPaperPortfolio } from '../firm.js';
 
-export function renderInvo(root, ui) {
-  const invoState = getInvoState();
+const LEADS_TTL_MS = 60_000;
 
-  // Top Page Header
-  const header = h('div', { class: 'page-head' },
-    h('div', {},
-      h('div', { class: 'eyebrow', text: 'Invo Social Copy-Trading & Prop Nesting' },
-        tag('Invo Platform Active', 'live'),
-      ),
-      h('h1', { text: 'חדרי מסחר וחיקוי סוחרי Invo' }),
-      h('p', { text: 'חיבור ישיר ו-Nesting לפלטפורמת Invo. חדרי מסחר ייעודיים לחיקוי אוטונומי של הסוחרים המובילים, בדגש על יגאל, שמחה וסוחרי נוסטרו מוכחים.' }),
-    ),
-    h('div', { class: 'head-actions', style: { gap: '8px', flexWrap: 'wrap' } },
-      h('button', {
-        class: `btn btn-sm ${invoState.connected ? 'btn-primary' : ''}`,
-        onclick: () => openInvoAuthModal(ui),
-      }, invoState.connected ? '✓ חשבון Invo מחובר' : '🔗 חבר חשבון Invo'),
-      h('button', {
-        class: `btn btn-sm ${invoState.nestingOpen ? 'btn-primary' : 'btn-ghost'}`,
-        onclick: () => {
-          updateInvoState({ nestingOpen: !invoState.nestingOpen });
-          ui.rerender();
-        },
-      }, invoState.nestingOpen ? '✕ סגור Nesting' : '🖥️ פתח Invo מוטמע (Nesting)'),
-    ),
-  );
+const viewState = {
+  status: 'idle',
+  traders: [],
+  error: null,
+  at: null,
+  expanded: new Set(),
+  positions: new Map(),
+  profiles: new Map(),
+  syncing: false,
+  syncedAt: null,
+};
 
-  // Key KPI Row
-  const totalPnl = invoState.replicatedTrades.reduce((acc, t) => acc + (t.pnlUsd || 0), 0);
-  const activeSubs = (invoState.activeSubscriptions || []).length;
+function ensureLeaders(ui, { force = false } = {}) {
+  const stale = !viewState.at || Date.now() - viewState.at > LEADS_TTL_MS;
+  if (viewState.status === 'loading' || (!force && !stale)) return;
+  viewState.status = 'loading';
+  viewState.error = null;
+  fetchLeaders({ force })
+    .then((data) => {
+      viewState.traders = data.traders || [];
+      viewState.at = Date.now();
+      viewState.status = 'ready';
+    })
+    .catch((err) => {
+      viewState.status = 'error';
+      viewState.error = err.message || String(err);
+    })
+    .finally(() => ui.rerender());
+}
 
-  const kpis = h('div', { class: 'grid cols-4', style: { marginTop: '14px' } },
-    h('div', { class: 'metric' },
-      h('span', { text: 'סך רווח מחיקוי Invo' }),
-      h('b', { class: totalPnl >= 0 ? 'green mono' : 'red mono', text: `$${num(totalPnl, 2)}` }),
-    ),
-    h('div', { class: 'metric' },
-      h('span', { text: 'חדרי חיקוי פעילים' }),
-      h('b', { class: 'mono', text: `${activeSubs} סוחרים` }),
-    ),
-    h('div', { class: 'metric' },
-      h('span', { text: 'ממוצע Win Rate סוחרים' }),
-      h('b', { class: 'green mono', text: '74.2%' }),
-    ),
-    h('div', { class: 'metric' },
-      h('span', { text: 'ניתוב לנוסטרו וקופה' }),
-      h('b', { class: 'gold mono', text: invoState.autoMirrorToNostro ? 'פעיל (שולחן Invo Mirror)' : 'כבוי' }),
-    ),
-  );
+function loadPositions(code, ui) {
+  const entry = viewState.positions.get(code);
+  if (entry?.status === 'loading') return;
+  if (entry?.at && Date.now() - entry.at < 20_000) return;
+  viewState.positions.set(code, { status: 'loading', data: entry?.data || [], at: entry?.at || null });
+  fetchPositions(code, { force: true })
+    .then((data) => viewState.positions.set(code, { status: 'ready', data: data.positions || [], at: Date.now() }))
+    .catch((err) => viewState.positions.set(code, { status: 'error', error: err.message, data: entry?.data || [], at: null }))
+    .finally(() => ui.rerender());
+}
 
-  // Optional Nesting Embed Container (Webview / Iframe)
-  const nestingContainer = invoState.nestingOpen
-    ? h('div', { class: 'card', style: { marginTop: '14px', padding: '10px', background: '#090f1a' } },
-        h('div', { class: 'row between', style: { marginBottom: '8px', alignItems: 'center' } },
-          h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } },
-            h('span', { style: { fontWeight: '700', fontSize: '13px' }, text: '🖥️ סביבת Invo מוטמעת (Nesting View)' }),
-            h('span', { class: 'small muted', text: invoState.targetUrl }),
-          ),
-          h('div', { class: 'row', style: { gap: '6px' } },
-            h('a', {
-              href: invoState.targetUrl,
-              target: '_blank',
-              class: 'btn btn-ghost btn-sm',
-              style: { textDecoration: 'none', fontSize: '11px' },
-            }, '↗ פתח בכרטיסייה חדשה'),
-            h('button', {
-              class: 'btn btn-ghost btn-sm',
-              style: { padding: '2px 6px' },
-              onclick: () => {
-                updateInvoState({ nestingOpen: false });
-                ui.rerender();
-              },
-            }, '✕'),
-          ),
-        ),
-        h('iframe', {
-          src: invoState.targetUrl,
-          style: {
-            width: '100%',
-            height: '600px',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '8px',
-            background: '#040711',
-          },
-          sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups',
-        }),
+function loadProfile(code, ui) {
+  const entry = viewState.profiles.get(code);
+  if (entry?.status === 'loading') return;
+  if (entry?.at && Date.now() - entry.at < 120_000) return;
+  viewState.profiles.set(code, { status: 'loading', data: entry?.data || null, at: entry?.at || null });
+  fetchHistory(code, { force: true })
+    .then((data) => viewState.profiles.set(code, { status: 'ready', data, at: Date.now() }))
+    .catch((err) => viewState.profiles.set(code, { status: 'error', error: err.message, data: entry?.data || null, at: null }))
+    .finally(() => ui.rerender());
+}
+
+function toggleSection(code, kind, ui) {
+  if (viewState.expanded.has(`${kind}:${code}`)) viewState.expanded.delete(`${kind}:${code}`);
+  else {
+    viewState.expanded.add(`${kind}:${code}`);
+    if (kind === 'pos') loadPositions(code, ui);
+    else loadProfile(code, ui);
+  }
+  ui.rerender();
+}
+
+function runSync(ui) {
+  if (viewState.syncing) return;
+  viewState.syncing = true;
+  const s = getInvoState();
+  if (!(s.activeSubscriptions || []).length) {
+    viewState.syncing = false;
+    toast('בחר לפחות סוחר אחד לחיקוי', 'bad');
+    ui.rerender();
+    return;
+  }
+  syncMirrors({ reason: 'manual' })
+    .then((res) => {
+      viewState.syncedAt = Date.now();
+      if (res.ok) toast(`סונכרן: ${res.opened || 0} פתיחות · ${res.closed || 0} סגירות`, 'ok');
+      else toast(res.error || 'הסנכרון נכשל', 'bad');
+    })
+    .catch((err) => toast(err.message, 'bad'))
+    .finally(() => {
+      viewState.syncing = false;
+      ui.rerender();
+    });
+}
+
+function confidenceTag(trader) {
+  if (trader.leadDays >= 180 && trader.aumUsd >= 250_000) return tag('רקורד ארוך', 'live');
+  if (trader.leadDays >= 60) return tag('רקורד בינוני', 'opt');
+  return tag('רקורד קצר', 'paused');
+}
+
+function traderCard(trader, ui, state) {
+  const copied = (state.activeSubscriptions || []).includes(trader.id);
+  const posKey = `pos:${trader.id}`;
+  const profKey = `prof:${trader.id}`;
+  const showPositions = viewState.expanded.has(posKey);
+  const showProfile = viewState.expanded.has(profKey);
+  const posEntry = viewState.positions.get(trader.id);
+  const profEntry = viewState.profiles.get(trader.id);
+
+  const positionsBlock = showPositions
+    ? h('div', { style: { marginTop: '10px' } },
+        posEntry?.status === 'loading'
+          ? h('div', { class: 'small muted', text: 'טוען פוזיציות חיות…' })
+          : posEntry?.status === 'error'
+            ? h('div', { class: 'small red', text: 'שגיאה בטעינת פוזיציות: ' + posEntry.error })
+            : (posEntry?.data || []).length
+              ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+                  posEntry.data.slice(0, 10).map((p) => h('div', {
+                    class: 'row between',
+                    style: { fontSize: '11.5px', padding: '4px 8px', background: 'rgba(255,255,255,0.03)', borderRadius: '5px' },
+                  },
+                    h('span', { class: 'mono', style: { color: '#38bdf8' }, text: `${p.symbol} ${p.side === 'short' ? 'שורט' : 'לונג'}` }),
+                    h('span', { class: 'tiny muted', text: `×${num(p.lever, 0)} · כניסה $${num(p.entry, 2)}` }),
+                    h('span', { class: 'tiny muted', text: `סימון $${num(p.mark, 2)}` }),
+                    h('span', { class: (p.pnlPct >= 0 ? 'green' : 'red') + ' mono', text: pct(p.pnlPct) }),
+                  )))
+              : h('div', { class: 'small muted', text: 'אין פוזיציות פתוחות כרגע אצל הסוחר.' })
       )
     : null;
 
-  // Copy-Trading Rooms Section
-  const roomsSection = h('div', { style: { marginTop: '18px' } },
-    h('div', { class: 'card-head' },
-      h('div', {},
-        h('h2', { text: '👥 חדרי מסחר מבוססי סוחרי Invo המובילים' }),
-        h('div', { class: 'card-sub', text: 'בחר סוחר להפעיל חיקוי עסקאות אוטומטי. כל עסקה משוכפלת בזמן אמת ומנותבת לשולחן הנוסטרו ולקופת הרווחים.' }),
-      ),
-    ),
-    h('div', { class: 'grid cols-2', style: { gap: '14px', marginTop: '10px' } },
-      INVO_TOP_TRADERS.map((trader) => renderTraderRoomCard(trader, invoState, ui)),
-    ),
-  );
+  const profile = profEntry?.data?.profile;
+  const profileBlock = showProfile
+    ? h('div', { style: { marginTop: '10px', fontSize: '11.5px' } },
+        profEntry?.status === 'loading'
+          ? h('div', { class: 'small muted', text: 'מנתח את היסטוריית העסקאות…' })
+          : profEntry?.status === 'error'
+            ? h('div', { class: 'small red', text: 'שגיאה בטעינת ההיסטוריה: ' + profEntry.error })
+            : profile
+              ? h('div', { class: 'grid cols-2', style: { gap: '6px' } },
+                  h('div', { class: 'metric' }, h('span', { text: 'Win rate (סגירות)' }), h('b', { class: 'mono', text: `${profile.winRatePct.toFixed(1)}%` })),
+                  h('div', { class: 'metric' }, h('span', { text: 'רווח ממוצע לעסקה' }), h('b', { class: 'mono', text: pct(profile.avgPnlPct) })),
+                  h('div', { class: 'metric' }, h('span', { text: 'זמן החזקה ממוצע' }), h('b', { class: 'mono', text: profile.avgHoldMinutes >= 60 ? `${(profile.avgHoldMinutes / 60).toFixed(1)} שע׳` : `${Math.round(profile.avgHoldMinutes)} דק׳` })),
+                  h('div', { class: 'metric' }, h('span', { text: 'מינוף ממוצע' }), h('b', { class: 'mono', text: `×${num(profile.avgLever, 1)}` })),
+                  h('div', { class: 'metric' }, h('span', { text: 'נטייה ללונג' }), h('b', { class: 'mono', text: `${profile.longBiasPct.toFixed(0)}%` })),
+                  h('div', { class: 'metric' }, h('span', { text: 'מדגם' }), h('b', { class: 'mono', text: `${profile.samples} עסקאות` })),
+                )
+              : h('div', { class: 'small muted', text: 'אין היסטוריית עסקאות ציבורית לסוחר הזה.' })
+      )
+    : null;
 
-  // Mirrored Trades Log Table
-  const tableSection = h('div', { class: 'card', style: { marginTop: '18px' } },
-    h('div', { class: 'card-head' },
-      h('h2', { text: '📋 היסטוריית עסקאות ששוכפלו מחדרי Invo' }),
-      h('div', { class: 'card-sub', text: 'מעקב עסקאות מועתקות, רווח/הפסד וסטטוס העברה לקופה צדדית' }),
-    ),
-    h('div', { class: 'table-wrap' },
-      h('table', { class: 'table' },
-        h('thead', {},
-          h('tr', {},
-            h('th', { text: 'סוחר מקור' }),
-            h('th', { text: 'נכס' }),
-            h('th', { text: 'כיוון' }),
-            h('th', { text: 'כניסה' }),
-            h('th', { text: 'יציאה' }),
-            h('th', { text: 'תשואה (%)' }),
-            h('th', { text: 'רווח ($)' }),
-            h('th', { text: 'יעד ביצוע' }),
-            h('th', { text: 'זמן' }),
-          ),
-        ),
-        h('tbody', {},
-          invoState.replicatedTrades.map((t) =>
-            h('tr', {},
-              h('td', { style: { fontWeight: '700', color: '#38bdf8' }, text: t.traderName }),
-              h('td', { class: 'mono', text: t.symbol }),
-              h('td', {}, tag(t.side, t.side === 'BUY' ? 'active' : 'paused')),
-              h('td', { class: 'mono', text: `$${num(t.entry, 2)}` }),
-              h('td', { class: 'mono', text: t.exit ? `$${num(t.exit, 2)}` : '—' }),
-              h('td', { class: t.pnlPct >= 0 ? 'green mono' : 'red mono', text: `${t.pnlPct >= 0 ? '+' : ''}${num(t.pnlPct, 2)}%` }),
-              h('td', { class: t.pnlUsd >= 0 ? 'green mono' : 'red mono', text: `${t.pnlUsd >= 0 ? '+' : ''}$${num(t.pnlUsd, 2)}` }),
-              h('td', { text: t.destination }),
-              h('td', { class: 'small muted', text: t.time }),
-            )
-          ),
-        ),
-      ),
-    ),
-  );
-
-  mount(root, header, kpis, nestingContainer, roomsSection, tableSection);
-}
-
-function renderTraderRoomCard(trader, invoState, ui) {
-  const isCopied = (invoState.activeSubscriptions || []).includes(trader.id);
+  const curve = (trader.curve || []).map((p) => p.roi).filter((v) => Number.isFinite(v));
 
   return h('div', {
     class: 'card',
     style: {
       background: 'rgba(15, 23, 42, 0.65)',
-      border: isCopied ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.08)',
-      boxShadow: isCopied ? '0 0 20px rgba(16, 185, 129, 0.15)' : 'none',
+      border: copied ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.08)',
+      boxShadow: copied ? '0 0 20px rgba(16, 185, 129, 0.15)' : 'none',
     },
   },
     h('div', { class: 'card-head', style: { marginBottom: '8px' } },
       h('div', {},
-        h('div', { class: 'row', style: { gap: '6px', alignItems: 'center' } },
+        h('div', { class: 'row', style: { gap: '6px', alignItems: 'center', flexWrap: 'wrap' } },
           h('h3', { style: { margin: '0', fontSize: '15px' }, text: trader.name }),
-          tag(trader.badge, 'live'),
+          tag('LIVE · OKX', 'live'),
+          confidenceTag(trader),
         ),
-        h('div', { class: 'small muted', text: `${trader.handle} · ${trader.copiers} עוקבים · AUM: ${trader.aum}` }),
+        h('div', { class: 'small muted', text: `קוד סוחר: ${trader.id} · ${num(trader.copiers)} מעתיקים · ${num(trader.leadDays)} ימי רקורד` }),
       ),
       h('button', {
-        class: `btn btn-sm ${isCopied ? 'btn-primary' : 'btn-ghost'}`,
-        style: {
-          background: isCopied ? 'linear-gradient(90deg, #10b981, #059669)' : 'transparent',
-          border: '1px solid rgba(255,255,255,0.15)',
-        },
+        class: `btn btn-sm ${copied ? 'btn-primary' : 'btn-ghost'}`,
+        style: copied
+          ? { background: 'linear-gradient(90deg, #10b981, #059669)', border: '1px solid rgba(255,255,255,0.15)' }
+          : { border: '1px solid rgba(255,255,255,0.15)' },
         onclick: () => {
-          const nowActive = toggleCopyTrader(trader.id);
-          toast(nowActive ? `חדר המסחר של ${trader.name} הופעל לחיקוי אוטומטי!` : `חיקוי ${trader.name} הופסק`, 'ok');
+          const nowCopied = toggleCopyTrader(trader.id);
+          toast(nowCopied ? `${trader.name} נוסף לחיקוי — מסנכרן פוזיציות…` : `חיקוי ${trader.name} הופסק`, 'ok');
           ui.rerender();
+          if (nowCopied) runSync(ui);
         },
-      }, isCopied ? '✓ בחיקוי פעיל' : '＋ הפעל חיקוי (Copy)'),
+      }, copied ? '✓ בחיקוי פעיל' : '＋ הפעל חיקוי'),
     ),
 
-    // Bio & Strategy
-    h('p', { class: 'small', style: { color: '#cbd5e1', margin: '4px 0 10px' }, text: trader.bio }),
-
-    // Metrics Row
     h('div', { class: 'grid cols-4', style: { gap: '6px', background: 'rgba(0,0,0,0.25)', padding: '8px', borderRadius: '8px' } },
       h('div', { style: { textAlign: 'center' } },
-        h('div', { class: 'small muted', text: 'Win Rate' }),
-        h('b', { class: 'green mono', text: `${trader.winRate}%` }),
+        h('div', { class: 'small muted', text: 'ROI מצטבר' }),
+        h('b', { class: (trader.roiPct >= 0 ? 'green' : 'red') + ' mono', text: pct(trader.roiPct) }),
       ),
       h('div', { style: { textAlign: 'center' } },
-        h('div', { class: 'small muted', text: 'תשואה 30 יום' }),
-        h('b', { class: 'green mono', text: `+${trader.roi30d}%` }),
+        h('div', { class: 'small muted', text: 'AUM' }),
+        h('b', { class: 'gold mono', text: `$${num(trader.aumUsd, 0)}` }),
       ),
       h('div', { style: { textAlign: 'center' } },
-        h('div', { class: 'small muted', text: 'Profit Factor' }),
-        h('b', { class: 'gold mono', text: num(trader.profitFactor, 2) }),
+        h('div', { class: 'small muted', text: 'Win rate' }),
+        h('b', { class: 'mono', text: `${trader.winRatePct.toFixed(1)}%` }),
       ),
       h('div', { style: { textAlign: 'center' } },
-        h('div', { class: 'small muted', text: 'Max DD' }),
-        h('b', { class: 'mono', text: `${trader.maxDrawdown}%` }),
+        h('div', { class: 'small muted', text: 'PnL ממומש' }),
+        h('b', { class: (trader.pnlUsd >= 0 ? 'green' : 'red') + ' mono', text: `$${num(trader.pnlUsd, 0)}` }),
       ),
     ),
 
-    // Recent Trades in Room
-    h('div', { style: { marginTop: '10px' } },
-      h('div', { class: 'small muted', style: { fontWeight: '700', marginBottom: '4px' }, text: 'עסקאות אחרונות בחדר:' }),
-      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
-        trader.recentTrades.map((tr) =>
-          h('div', {
-            class: 'row between',
-            style: {
-              fontSize: '11.5px',
-              padding: '4px 8px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              borderRadius: '5px',
-            },
-          },
-            h('span', { class: 'mono', style: { color: '#38bdf8' }, text: `${tr.symbol} (${tr.side})` }),
-            h('span', { text: `כניסה: $${num(tr.entry, 2)}` }),
-            h('span', { class: tr.pnlPct >= 0 ? 'green mono' : 'red mono', text: `${tr.pnlPct >= 0 ? '+' : ''}${num(tr.pnlPct, 2)}%` }),
-            h('span', { class: 'small muted', text: tr.time }),
-          )
-        ),
-      ),
+    curve.length > 1 ? h('div', { style: { marginTop: '8px' } }, chart(curve, { height: 34, color: 'green' })) : null,
+
+    h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '8px' } },
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => toggleSection(trader.id, 'pos', ui) },
+        showPositions ? '▲ הסתר פוזיציות חיות' : '👁 פוזיציות חיות'),
+      h('button', { class: 'btn btn-sm btn-ghost', onclick: () => toggleSection(trader.id, 'prof', ui) },
+        showProfile ? '▲ הסתר פרופיל שיטה' : '📊 פרופיל שיטה'),
     ),
+
+    positionsBlock,
+    profileBlock,
   );
 }
 
-function openInvoAuthModal(ui) {
-  const current = getInvoState();
-  const emailInput = h('input', { class: 'input', type: 'email', value: current.email || '', placeholder: 'user@example.com' });
-  const userInput = h('input', { class: 'input', type: 'text', value: current.username || '', placeholder: 'שם משתמש ב-Invo' });
-  const tokenInput = h('input', { class: 'input', type: 'password', value: current.apiKey || '', placeholder: 'API Token / Session Cookie' });
-  const urlInput = h('input', { class: 'input', type: 'text', value: current.targetUrl || 'https://app.invo.trade' });
+export function renderInvo(root, ui) {
+  const state = getInvoState();
+  const subscriptions = state.activeSubscriptions || [];
+  const mirrors = Object.values(state.mirrors || {});
+  const closedTrades = (state.replicatedTrades || []).filter((t) => t.action === 'CLOSE');
+  const realizedPnl = closedTrades.reduce((sum, t) => sum + (Number(t.pnlUsd) || 0), 0);
 
-  const modalBody = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', minWidth: '340px' } },
-    h('h3', { style: { margin: '0' }, text: 'חיבור חשבון פלטפורמת Invo' }),
-    h('p', { class: 'small muted', text: 'הזן את פרטי המשתמש או טוקן ה-API שלך ב-Invo. הפרטים נשמרים מקומית בדפדפן ומאפשרים סנכרון חדרים ו-Nesting מאומת.' }),
-    h('div', {}, h('label', { class: 'small', text: 'אימייל משתמש ב-Invo:' }), emailInput),
-    h('div', {}, h('label', { class: 'small', text: 'שם משתמש Invo:' }), userInput),
-    h('div', {}, h('label', { class: 'small', text: 'מפתח API / סשן:' }), tokenInput),
-    h('div', {}, h('label', { class: 'small', text: 'כתובת פלטפורמת Invo (URL):' }), urlInput),
-    h('div', { class: 'row', style: { justifyContent: 'flex-end', gap: '8px', marginTop: '10px' } },
+  ensureLeaders(ui);
+  startMirrorLoop();
+  if (subscriptions.length && !state.lastMirrorAt && !viewState.syncing) {
+    viewState.syncing = true;
+    syncMirrors({ reason: 'first-load' })
+      .then(() => { viewState.syncedAt = Date.now(); })
+      .catch(() => {})
+      .finally(() => { viewState.syncing = false; ui.rerender(); });
+  }
+
+  const header = h('div', { class: 'page-head' },
+    h('div', {},
+      h('div', { class: 'eyebrow' }, 'Copy Trading · נתוני סוחרים בזמן אמת ', tag('OKX Public API', 'live')),
+      h('h1', { text: 'חדרי חיקוי הסוחרים המצליחים' }),
+      h('p', { text: 'דירוג חי של סוחרי Lead אמיתיים שמשתפים את המסחר שלהם בפומבי, עם הפוזיציות הפתוחות וההיסטוריה שלהם. בוט החיקוי פותח וסוגר פוזיציות בתיק הנייר לפי מה שהסוחר עושה בפועל — לא לפי דמו.' }),
+    ),
+    h('div', { class: 'head-actions', style: { gap: '8px', flexWrap: 'wrap' } },
       h('button', {
-        class: 'btn btn-primary',
-        onclick: () => {
-          updateInvoState({
-            connected: true,
-            email: emailInput.value.trim(),
-            username: userInput.value.trim(),
-            apiKey: tokenInput.value.trim(),
-            targetUrl: urlInput.value.trim(),
-          });
-          toast('חשבון Invo חובר בהצלחה! חדרי המסחר מסונכרנים.', 'ok');
-          ui.rerender();
-        },
-      }, 'שמור והתחבר'),
+        class: 'btn btn-sm',
+        disabled: viewState.status === 'loading',
+        onclick: () => { ensureLeaders(ui, { force: true }); toast('מרענן את דירוג הסוחרים…', ''); },
+      }, viewState.status === 'loading' ? '⏳ טוען…' : '🔄 רענן סוחרים'),
+      h('button', {
+        class: 'btn btn-sm btn-primary',
+        disabled: viewState.syncing || !subscriptions.length,
+        onclick: () => runSync(ui),
+      }, viewState.syncing ? '⏳ מסנכרן…' : '⟳ סנכרן חיקוי עכשיו'),
     ),
   );
 
-  openModal(modalBody);
+  const kpis = h('div', { class: 'grid cols-4', style: { marginTop: '14px' } },
+    h('div', { class: 'metric' },
+      h('span', { text: 'סוחרים בחיקוי פעיל' }),
+      h('b', { class: 'mono', text: `${subscriptions.length}` }),
+    ),
+    h('div', { class: 'metric' },
+      h('span', { text: 'פוזיציות ממועות פתוחות' }),
+      h('b', { class: 'mono', text: `${mirrors.length}` }),
+    ),
+    h('div', { class: 'metric' },
+      h('span', { text: 'רווח ממומש מחיקוי (נייר)' }),
+      h('b', { class: (realizedPnl >= 0 ? 'green' : 'red') + ' mono', text: `$${num(realizedPnl, 2)}` }),
+    ),
+    h('div', { class: 'metric' },
+      h('span', { text: 'סנכרון אחרון' }),
+      h('b', { class: 'mono', text: state.lastMirrorAt ? new Date(state.lastMirrorAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : 'טרם רץ' }),
+    ),
+  );
+
+  const budgetInput = h('input', { type: 'number', min: '25', step: '25', value: String(state.maxRiskPerTradeUsd ?? 250), style: { width: '100px' } });
+  const maxInput = h('input', { type: 'number', min: '1', max: '60', step: '1', value: String(state.maxOpenMirrors ?? 20), style: { width: '80px' } });
+
+  const controls = h('div', { class: 'card', style: { marginTop: '14px', padding: '12px 14px' } },
+    h('div', { class: 'row wrap', style: { gap: '14px', alignItems: 'center', justifyContent: 'space-between' } },
+      h('div', { class: 'row wrap', style: { gap: '14px', alignItems: 'center' } },
+        h('label', { class: 'row', style: { gap: '7px', alignItems: 'center', fontSize: '12.5px' } },
+          h('input', {
+            type: 'checkbox',
+            checked: state.mirrorEnabled !== false,
+            onchange: (e) => { updateInvoState({ mirrorEnabled: e.target.checked }); toast(e.target.checked ? 'חיקוי אוטומטי הופעל' : 'חיקוי אוטומטי כבוי', 'ok'); ui.rerender(); },
+          }),
+          'חיקוי אוטומטי ברקע (כל 2 דקות)',
+        ),
+        h('label', { class: 'row', style: { gap: '7px', alignItems: 'center', fontSize: '12.5px' } },
+          'תקציב לפוזיציה ($)', budgetInput,
+        ),
+        h('label', { class: 'row', style: { gap: '7px', alignItems: 'center', fontSize: '12.5px' } },
+          'מקסימום פוזיציות', maxInput,
+        ),
+        h('button', {
+          class: 'btn btn-sm',
+          onclick: () => {
+            const budget = Math.max(25, Number(budgetInput.value) || 250);
+            const max = Math.max(1, Math.min(60, Number(maxInput.value) || 20));
+            updateInvoState({ maxRiskPerTradeUsd: budget, maxOpenMirrors: max });
+            toast(`נשמר: $${budget} לפוזיציה · עד ${max} פוזיציות`, 'ok');
+            ui.rerender();
+          },
+        }, 'שמור הגדרות'),
+      ),
+      h('div', { class: 'tiny muted', text: 'החיקוי פועל על תיק הנייר המשותף (עמלות ומס מחושבים).' }),
+    ),
+  );
+
+  const sourceNote = viewState.status === 'error'
+    ? notice(`טעינת נתוני הסוחרים נכשלה: ${viewState.error}. ודא שהשרת פעיל ונסה לרענן.`, 'bad')
+    : notice('הנתונים בעמוד נטענים בזמן אמת מ-OKX Copy Trading (API ציבורי, ללא מפתח). חשבון Invo עצמו דורש טוקן אישי ולכן אינו מחובר כאן — החיקוי מתבצע על תיק הנייר.', 'blue');
+
+  const tradersBlock = viewState.status === 'loading' && !viewState.traders.length
+    ? h('div', { class: 'card', style: { marginTop: '14px' } }, h('div', { class: 'small muted', text: 'טוען סוחרים מצליחים בזמן אמת…' }))
+    : h('div', { class: 'grid cols-2', style: { gap: '14px', marginTop: '10px' } },
+        viewState.traders.slice(0, 12).map((trader) => traderCard(trader, ui, state)),
+      );
+
+  const tableSection = h('div', { class: 'card', style: { marginTop: '18px' } },
+    h('div', { class: 'card-head' },
+      h('div', {},
+        h('h2', { text: '📋 יומן חיקוי — פתיחות וסגירות אמיתיות' }),
+        h('div', { class: 'card-sub', text: 'כל שורה היא פעולה שהבוט ביצע בתיק הנייר בעקבות פוזיציה חיה של הסוחר.' }),
+      ),
+    ),
+    (state.replicatedTrades || []).length
+      ? h('div', { class: 'table-wrap' },
+          h('table', { class: 'table' },
+            h('thead', {},
+              h('tr', {},
+                h('th', { text: 'פעולה' }),
+                h('th', { text: 'סוחר' }),
+                h('th', { text: 'נכס' }),
+                h('th', { text: 'כיוון' }),
+                h('th', { text: 'כניסה' }),
+                h('th', { text: 'יציאה' }),
+                h('th', { text: 'רווח ($)' }),
+                h('th', { text: 'זמן' }),
+              ),
+            ),
+            h('tbody', {},
+              state.replicatedTrades.slice(0, 40).map((t) => h('tr', {},
+                h('td', {}, tag(t.action === 'OPEN' ? 'פתיחה' : 'סגירה', t.action === 'OPEN' ? 'active' : 'paused')),
+                h('td', { class: 'mono small', text: t.traderCode }),
+                h('td', { class: 'mono', text: t.symbol }),
+                h('td', {}, tag(t.side === 'short' ? 'SHORT' : 'LONG', t.side === 'short' ? 'paused' : 'live')),
+                h('td', { class: 'mono', text: `$${num(t.entry, 2)}` }),
+                h('td', { class: 'mono', text: t.exit ? `$${num(t.exit, 2)}` : '—' }),
+                h('td', { class: (t.pnlUsd >= 0 ? 'green' : 'red') + ' mono', text: `${t.pnlUsd >= 0 ? '+' : ''}$${num(t.pnlUsd, 2)}` }),
+                h('td', { class: 'tiny muted', text: t.time }),
+              )),
+            ),
+          ),
+        )
+      : h('div', { class: 'empty', text: 'עוד לא בוצעו פעולות חיקוי. בחר סוחר ולחץ "סנכרן חיקוי עכשיו".' }),
+  );
+
+  const paper = getPaperPortfolio();
+  const report = paper.getReport();
+  const portfolioNote = h('div', { class: 'tiny muted', style: { marginTop: '10px' } },
+    `תיק הנייר: הון ${money(report.equity)} · מזומן ${money(report.cash)} · ${report.tradeCount} עסקאות · ${mirrors.length} פוזיציות ממועות פתוחות.`,
+  );
+
+  mount(root, header, kpis, sourceNote, controls, tradersBlock, tableSection, portfolioNote);
 }

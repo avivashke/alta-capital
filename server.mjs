@@ -63,6 +63,7 @@ async function runFirmCronJob(opts) {
 const { startResearchWorker, getResearchNotes, runResearchPass } = await import('./ai_research.mjs');
 const { handleMarketRequest } = await import('./netlify/functions/market.mjs');
 const { handlePredictionsRequest } = await import('./netlify/functions/predictions.mjs');
+const { handleTradersRequest } = await import('./netlify/functions/traders.mjs');
 const { mergeFirmStates, remoteHasMoreOrNewerData } = await import('./src/state_merge.js');
 const {
   getXAgentStatus,
@@ -677,6 +678,19 @@ const server = http.createServer(async (req, res) => {
     try {
       const q = Object.fromEntries(urlObj.searchParams.entries());
       const out = await handleMarketRequest(q);
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(out));
+    } catch (err) {
+      res.writeHead(502, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/traders' || pathname === '/.netlify/functions/traders') {
+    try {
+      const q = Object.fromEntries(urlObj.searchParams.entries());
+      const out = await handleTradersRequest(q);
       res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(out));
     } catch (err) {
