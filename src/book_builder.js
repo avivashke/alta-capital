@@ -53,6 +53,7 @@ export function buildBook({
   weighting = 'equal',        // 'equal' | 'sharpetilt'
   maxAssetWeightPct = 100,    // per-asset weight ceiling, the "rein" on a focused book
   calibrationOnly = false,    // train-only mode: never computes the holdout
+  manage = null,              // exit/management overrides (beAtR, trail*, timeStopBars, volTarget)
   firm,
   rules,
 }) {
@@ -79,6 +80,7 @@ export function buildBook({
     impactFactor: 1,
     exchangeFee: 0,
     barsPerYear: BARS_PER_YEAR[tf] || 365,
+    ...(manage || {}),
     ...firmCfgFor(firm, { capital: rules.accountSize, barsPerYear: BARS_PER_YEAR[tf] || 365 }),
   };
 

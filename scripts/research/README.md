@@ -193,3 +193,36 @@ Walk-forward on 2–9 years of crypto data is evidence, not a guarantee. Costs a
 Live trading over weeks and months has not been measured at all, and 4h is not proven
 profitable on independent data — only 1d is. Use `--samples`, `--spec` and the tag flag to run
 the same study on fresh data before trusting any further promotion.
+
+## Round: signal quality (exit / filter) on the training slice
+
+The book-construction lever was already exhausted (equal weights beat every Sharpe tilt on
+training payout). This round varied trade management inside the engine (`beAtR`, `trailFromR`,
+`trailAtr`, `trailR`, `timeStopBars`, `volTarget`) and plumbed it through `buildBook({ manage })`.
+
+Train-only sweep, deep basket (15 legs, `maxPerSymbol 2`, 70% slice, holdout never computed):
+
+| variant | TRAIN success | TRAIN breach | TRAIN median payout | max lev |
+|---|---|---|---|---|
+| baseline (2R target, 1.5R trail) | 90.5% | 4.8% | $3,010 | 2.43x |
+| trail from 1.0R, ATR 1.0 | 85.7% | 9.5% | $1,734 | 2.49x |
+| let winners run (2.5R / ATR 2.2) | 85.7% | 9.5% | $977 | 2.41x |
+| breakeven at 0.6R + trail 1.2R | 90.5% | 0% | $2,463 | 2.50x |
+| volatility-regime filter (`volTarget`) | 95.2% | 0% | $2,376 | 2.38x |
+| time stop 20 bars | 90.5% | 4.8% | $3,007 | 2.42x |
+| **time stop 8 bars** | **90.5%** | **0%** | **$3,069** | 2.44x |
+| tight trail 0.8R / ATR 0.8 | 90.5% | 4.8% | $2,379 | 3.24x |
+
+Everything except the 8-bar time stop *reduced* return per unit of volatility: tighter trails cut
+the right tail faster than they cut the left one, and earlier breakeven converts winners into
+scratch trades. The 8-bar time stop is the only genuine improvement (+2% at 15% vol) because it
+kills trades that sit flat, which on 1d bars is where the drawdown accumulates.
+
+Combining it with the risk budget the training slice can support gives the round's single candidate:
+time stop 8 bars at 18% vol → TRAIN 85.7% success, 9.5% breach, $3,683 median payout (+22%).
+
+**Holdout judgment (א), one run:** 60% success, 30% unresolved, 10% breach, 10 windows,
+2.96x max leverage, 77.3% free margin, 0 leverage breaches, payout 20/61 = **$1,346**.
+
+Gate passed, objective not met: $1,346 < $1,958. Picking it now would be selecting on the holdout,
+so production keeps the strict certified set (core-6 / mid-10 / broad-15 / deep-15).
