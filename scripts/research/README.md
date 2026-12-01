@@ -259,3 +259,36 @@ so the result cannot influence selection): ignition 20% success, 50% unresolved,
 10 windows, 1.71x, 84.3% free margin, 0 leverage breaches, payout 10/61 = $1,213. Squeeze+ignition:
 0% success, 60% unresolved, 40% breach, payout $0/0. Neither passes gate (א); both stay far below
 $1,958. The certified set is unchanged.
+
+## Continuous optimizer (this machine, 20h/day)
+
+`scripts/research/optimize.mjs` searches book composition, sizing, exits and the entry families
+nonstop against the training slice, with four hard properties enforced in code:
+
+1. every experiment runs `buildBook({ calibrationOnly: true })` and the run **aborts** if a holdout
+   or payout field appears in the result;
+2. ranking uses the declared rule only — max TRAIN median payout s.t. train success >= 80%,
+   train breach <= 10%, zero train leverage breaches;
+3. the gate, the thresholds, the firm limits and `simulatePayout` are untouched (it imports them);
+4. a rolling 24h compute budget (default 20h, `--hours N` to change) with hourly-bucket accounting,
+   resumable state, single-instance lock and a heartbeat.
+
+State lives in `data/research/` (git-ignored): `leaderboard.json` (top 40 under the rule),
+`results.jsonl` (feasible or >= $2,500 rows only), `candles/` (20h cache), `state.json`
+(spend per hour, counters, pid), `optimizer.log`.
+
+```bash
+node scripts/research/optimize.mjs --status      # budget, throughput, leaderboard
+node scripts/research/optimize.mjs --once        # one experiment, printed
+node scripts/research/optimize.mjs               # run in the foreground, forever
+```
+
+It runs as a launchd user service (`scripts/research/com.alta.optimizer.plist`, installed as
+`~/Library/LaunchAgents/com.alta.optimizer.plist`): starts at login, restarts if it dies, sleeps
+when the 20h budget is spent. Stop with
+`launchctl bootout gui/$(id -u)/com.alta.optimizer`, restart with
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.alta.optimizer.plist`.
+
+The holdout is a separate, deliberate step — `scripts/research/judge.mjs --top --confirm` judges
+exactly one candidate chosen by the training rule and records it in
+`data/research/judgment-<id>.json`. The optimizer itself never computes a holdout.
