@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: מדדים · S&P 500 (יומי) · SPY · 1d
 # Version: v1.5 · Strategy family: vol_breakout
-# Backtest: return 37.6% · PF 1.8 · DD 6.44% · trades 84
-# OOS: 21.22% · Sharpe 0.85
+# Backtest: return -20.82% · PF 0.74 · DD 33.3% · trades 170
+# OOS: 21.22% · Sharpe -0.26
 # Params: {"emaP":33,"atrP":20,"mult":2.3,"erP":20,"erMin":0.5,"atrStop":1.8,"rr":1.8}
 # Target platform: Freqtrade
-# Generated: 2026-11-30T11:45:02.468Z
+# Generated: 2026-12-01T00:28:27.417Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

@@ -1,70 +1,77 @@
 {
- "at": "2026-11-30T11:45:02.478Z",
+ "at": "2026-12-01T00:28:27.429Z",
  "summary": [
   {
-   "desk": "yt_bot_poc_point_of_control_structure_pullba",
-   "timeframe": "1h",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 1.65,
-   "robustness": 28
-  },
-  {
-   "desk": "desk_15m",
-   "timeframe": "15m",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 1.29,
-   "robustness": 40
-  },
-  {
-   "desk": "desk_15m",
-   "timeframe": "15m",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 3.77,
-   "robustness": 49
-  },
-  {
-   "desk": "desk_1d",
+   "desk": "desk_aapl",
    "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.7",
-   "oos": 26.43,
-   "robustness": 82
-  },
-  {
-   "desk": "desk_15m",
-   "timeframe": "15m",
    "ok": true,
    "published": true,
    "version": "v1.0",
-   "oos": 3.23,
-   "robustness": 61
+   "oos": 49.53,
+   "robustness": 86
+  },
+  {
+   "desk": "desk_spy",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.5",
+   "oos": 21.22,
+   "robustness": 73
+  },
+  {
+   "desk": "desk_aapl",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 49.53,
+   "robustness": 84
+  },
+  {
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.4",
+   "oos": 29.31,
+   "robustness": 74
+  },
+  {
+   "desk": "desk_spy",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.5",
+   "oos": 21.22,
+   "robustness": 76
+  },
+  {
+   "lifecycle": true,
+   "champions": 3,
+   "retuning": 7,
+   "retired": 1,
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 258,
-  "backtests": 59736,
-  "deployments": 79,
-  "scans": 356,
+  "cycles": 263,
+  "backtests": 61706,
+  "deployments": 80,
+  "scans": 364,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 100747,
+  "durationMs": 211594,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "yt_bot_poc_point_of_control_structure_pullba",
+  "focusDesk": "desk_aapl",
   "strategyId": "ema_trend",
-  "rationale": "השולחן חלש במיוחד: חוסן נמוך, OOS כמעט אפסי, PF נמוך ו-DD גבוה; מעבר למעקב מגמה מצמצם מורכבות ומתרחק ממשפחת המבנה שנכשלה.",
+  "rationale": "ה-OOS החיובי לצד IS שלילי ו-PF מתון מצביעים על חלונות מעורבים; נבחן מעקב מגמה פשוט במקום היפוך ממוצע, ללא נתונים פונדמנטליים, טכניים או מאקרו לביסוס הטיה נוספת.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
