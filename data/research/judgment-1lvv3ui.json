@@ -1,0 +1,182 @@
+{
+  "at": 1796087210925,
+  "candidate": {
+    "id": "1lvv3ui",
+    "cfg": {
+      "strategies": [
+        "squeeze_breakout",
+        "breakout",
+        "momentum",
+        "ema_trend"
+      ],
+      "params": {
+        "squeeze_breakout": {
+          "bbP": 26,
+          "squeezePct": 32,
+          "volMult": 1.3,
+          "look": 114,
+          "atrStop": 2.9,
+          "rr": 2.7
+        },
+        "breakout": {
+          "period": 36,
+          "atrStop": 2.7,
+          "rr": 2.6,
+          "filter": false
+        },
+        "momentum": {
+          "period": 22,
+          "threshold": 2.2,
+          "atrStop": 1.4,
+          "rr": 1.5
+        },
+        "ema_trend": {
+          "fast": 18,
+          "slow": 43,
+          "atrStop": 3.2,
+          "rr": 2.8,
+          "trendFilter": true
+        }
+      },
+      "legCount": 8,
+      "volTargetPct": 18,
+      "maxPerSymbol": 2,
+      "manage": {
+        "timeStopBars": 8,
+        "beAtR": 0.8
+      }
+    },
+    "admissible": true,
+    "weakestFold": 3122,
+    "medianFold": 4774,
+    "positiveFolds": "5/5",
+    "folds": [
+      {
+        "i": 0,
+        "pass": 25,
+        "breach": 0,
+        "trades": 91,
+        "cycles": 26,
+        "passed": 3,
+        "payout": 3122
+      },
+      {
+        "i": 1,
+        "pass": 100,
+        "breach": 0,
+        "trades": 89,
+        "cycles": 26,
+        "passed": 7,
+        "payout": 5456
+      },
+      {
+        "i": 2,
+        "pass": 50,
+        "breach": 0,
+        "trades": 78,
+        "cycles": 26,
+        "passed": 8,
+        "payout": 3880
+      },
+      {
+        "i": 3,
+        "pass": 25,
+        "breach": 50,
+        "trades": 68,
+        "cycles": 26,
+        "passed": 4,
+        "payout": 5153
+      },
+      {
+        "i": 4,
+        "pass": 100,
+        "breach": 0,
+        "trades": 92,
+        "cycles": 26,
+        "passed": 8,
+        "payout": 4774
+      }
+    ],
+    "trainPass": 90.5,
+    "trainBreach": 4.8,
+    "trainPayout": 3318,
+    "maxLev": 2.62,
+    "levBreaches": 0,
+    "legs": 8,
+    "at": 1796086832104
+  },
+  "holdout": {
+    "firmId": "ftmo",
+    "firmName": "FTMO",
+    "windows": 10,
+    "passes": 4,
+    "breaches": 4,
+    "unresolved": 2,
+    "passRate": 40,
+    "breachRate": 40,
+    "medianMaxDd": 5.94,
+    "maxLeverageUsed": 2.99,
+    "maxLeverageAt": 1752796800000,
+    "minFreeMarginPct": 68.8,
+    "leverageBreaches": 0,
+    "leverageViolations": [],
+    "byHorizon": {
+      "unlimited": {
+        "windows": 10,
+        "passes": 4,
+        "passRate": 40
+      }
+    },
+    "unresolvedRate": 20,
+    "sufficient": true
+  },
+  "leverage": {
+    "maxLeverageUsed": 2.99,
+    "maxLeverageAt": 1752796800000,
+    "minFreeMarginPct": 68.8,
+    "leverageBreaches": 0,
+    "violations": [],
+    "limits": {
+      "crypto": 10,
+      "etf": 20,
+      "stock": 5,
+      "commodity": 10,
+      "forex": 30
+    },
+    "bufferPct": 20
+  },
+  "payout": {
+    "cycles": 61,
+    "passed": 7,
+    "payouts": [
+      235.94,
+      101.8,
+      53.5,
+      14286.15,
+      2850.51,
+      2937.54,
+      94.93
+    ],
+    "medianPayoutUsd": 236,
+    "last": {
+      "cycleDays": 14,
+      "from": 1794096000000,
+      "to": 1795305600000,
+      "profitUsd": 8956.16,
+      "profitPct": 8.96,
+      "trades": 3,
+      "consistencyPct": 63.2,
+      "consistencyMaxPct": 45,
+      "maxTotalDdPct": 0.05,
+      "splitPct": 80,
+      "payoutUsd": 0,
+      "maxLeverage": 0.68,
+      "minFreeMarginPct": 90.7,
+      "leverageViolation": null,
+      "passed": false
+    }
+  },
+  "passesGate": false,
+  "beatsTarget": false,
+  "certified": false
+}

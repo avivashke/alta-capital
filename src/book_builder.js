@@ -54,6 +54,7 @@ export function buildBook({
   maxAssetWeightPct = 100,    // per-asset weight ceiling, the "rein" on a focused book
   calibrationOnly = false,    // train-only mode: never computes the holdout
   manage = null,              // exit/management overrides (beAtR, trail*, timeStopBars, volTarget)
+  walkForward = null,         // { folds } — consecutive folds inside the TRAIN slice only
   firm,
   rules,
 }) {
@@ -194,6 +195,38 @@ export function buildBook({
     payoutTrain.medianPayoutUsd = sortedT.length ? Math.round(sortedT[Math.floor(sortedT.length / 2)]) : 0;
   }
 
+  // Walk-forward on the training slice. The slice is cut into consecutive folds and each fold is
+  // measured with the same window accounting and the same 14-day payout cycles as everywhere else.
+  // A candidate is only interesting if it survives most folds, so ranking uses the weakest fold.
+  const folds = [];
+  if (walkForward && Number(walkForward.folds) >= 3) {
+    const count = Math.max(3, Math.min(8, Math.round(Number(walkForward.folds))));
+    const span = split - rankStart;
+    const len = Math.floor(span / count);
+    if (len > 60) {
+      for (let k = 0; k < count; k += 1) {
+        const f0 = rankStart + k * len;
+        const f1 = k === count - 1 ? split : f0 + len;
+        if (f1 - f0 < 40) continue;
+        const audit = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: f0, to: f1, volScale });
+        const win = bookWindow({ legsPre: legs, accountSize: rules.accountSize, startIdx: f0, endIdx: f1 });
+        const fold = { index: folds.length, from: f0, to: f1, passRate: audit.passRate, breachRate: audit.breachRate, windows: audit.windows, trades: (win.trades || []).length, cycles: 0, passed: 0, payoutMedian: 0 };
+        if (cycleBarsLen > 2) {
+          const payouts = [];
+          for (let start = f0; start + cycleBarsLen < f1; start += cycleBarsLen) {
+            const res = simulatePayout({ legsPre: legs, cfg, firm, rules, from: start, to: start + cycleBarsLen, cycleDays: firm.payoutCycleDays || 14, volScale });
+            if (!res) continue;
+            fold.cycles += 1;
+            if (res.passed) { fold.passed += 1; payouts.push(res.payoutUsd); }
+          }
+          const sortedF = payouts.sort((a, b) => a - b);
+          fold.payoutMedian = sortedF.length ? Math.round(sortedF[Math.floor(sortedF.length / 2)]) : 0;
+        }
+        folds.push(fold);
+      }
+    }
+  }
+
   if (calibrationOnly) {
     // Train-only mode: the holdout is never evaluated on this path.
     return {
@@ -212,6 +245,7 @@ export function buildBook({
       legStats: ranked.map((r) => ({ symbol: r.leg.symbol, strategyId: r.leg.strategyId, sharpe: +r.sharpe.toFixed(2), retPct: +r.ret.toFixed(1), trades: r.trades })),
       train,
       payoutTrain,
+      folds,
       leverage: { maxLeverageUsed: train.maxLeverageUsed, minFreeMarginPct: train.minFreeMarginPct, leverageBreaches: train.leverageBreaches },
     };
   }

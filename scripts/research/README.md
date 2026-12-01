@@ -292,3 +292,45 @@ when the 20h budget is spent. Stop with
 The holdout is a separate, deliberate step — `scripts/research/judge.mjs --top --confirm` judges
 exactly one candidate chosen by the training rule and records it in
 `data/research/judgment-<id>.json`. The optimizer itself never computes a holdout.
+
+## Walk-forward ranking and the recorded verdict
+
+A single training split ranks a candidate on the years it was tuned on, which is why the first
+optimizer picked books that collapsed outside it. The ranking is now walk-forward **inside the
+training slice**: `buildBook({ walkForward: { folds: 5 } })` splits the train window into five
+consecutive folds and measures each one with the same window accounting and the same 14-day payout
+cycles. A candidate is admissible only with
+
+* train pass >= 80%, train breach <= 10%, zero train leverage breaches (unchanged),
+* at least 5 folds, at least 8 trades in every fold (5 before the first verdict),
+* a positive payout in **every** fold (60% before the first verdict) and a weakest fold >= $2,000,
+
+and it is ranked by its **weakest** fold, then the median fold, then the full-train payout. The
+holdout is never computed on this path; the guard aborts the process if a holdout field appears.
+
+Admission thresholds can only be tightened, never loosened, by `data/research/verdict.json`, which
+also blocks the exact family combination that failed.
+
+### Judgment 1 (one holdout run, recorded in `data/research/judgment-1lvv3ui.json`)
+
+Candidate: `squeeze_breakout + breakout + momentum + ema_trend`, 18% vol, 8 legs, per-asset cap 2,
+time stop 8 bars + breakeven 0.8R. Walk-forward: weakest fold $3,122, median $4,774, 5/5 positive
+folds, per fold pass 25/100/50/25/100% and payouts 3,122 / 5,456 / 3,880 / 5,153 / 4,774.
+
+Holdout (א): **success 40%**, unresolved 20%, **breach 40%**, 10 windows, max leverage 2.99x,
+free margin 68.8%, leverage breaches 0, payout **7/61 = $236**. Gate failed, target missed by 88%.
+
+That is the important negative result: five profitable folds inside the training slice still did not
+transfer. The training years and the holdout years differ by regime, so more searching cannot fix
+it. `data/research/verdict.json` records it, tightens admission to 5/5 folds with >= 8 trades each
+and a weakest fold >= $2,000, and blocks that family combination; the search continues under the
+stricter rule. No second holdout judgment was spent.
+
+### Persistence (verified, not asserted)
+
+The optimizer runs as a launchd user service. It was stopped on purpose twice — `kill -9` and a full
+`launchctl bootout` — and both times the service came back and continued: experiments 486 -> 506
+after the kill, 611 -> 640 after bootout, with the accumulated spend carried forward
+(593,002 ms -> 621,576 ms). State lives in `data/research/state.json` (experiments, seed, hourly
+spend buckets, pid) and is written every 5 experiments, so a restart resumes instead of restarting.
+The loop yields every iteration, which is why `stop` and the heartbeat actually run.

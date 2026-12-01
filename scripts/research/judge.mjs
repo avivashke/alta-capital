@@ -26,14 +26,16 @@ const wantId = idArg >= 0 ? argv[idArg + 1] : null;
 
 const board = JSON.parse(fs.readFileSync(BOARD, 'utf8'));
 const entries = board.entries || [];
-const candidate = wantId ? entries.find((e) => e.id === wantId) : entries.find((e) => e.feasible);
+const candidate = wantId ? entries.find((e) => e.id === wantId) : entries.find((e) => e.admissible);
 if (!candidate) {
   console.log('no candidate on the leaderboard matches that selection');
   process.exit(1);
 }
 
 console.log(`candidate ${candidate.id} · ${candidate.cfg.strategies.join('+')} @ ${candidate.cfg.volTargetPct}% · legs ${candidate.cfg.legCount} · cap ${candidate.cfg.maxPerSymbol} · exits ${candidate.cfg.manage ? JSON.stringify(candidate.cfg.manage) : 'default'}`);
-console.log(`TRAIN: success ${candidate.trainPass}% · unresolved ${candidate.trainUnresolved}% · breach ${candidate.trainBreach}% · payout $${candidate.payout} (${candidate.payoutPassed}/${candidate.payoutCycles}) · max lev ${candidate.maxLev}x`);
+console.log(`WALK-FORWARD: weakest fold $${candidate.weakestFold} · median fold $${candidate.medianFold} · positive folds ${candidate.positiveFolds}`);
+for (const f of candidate.folds || []) console.log(`  fold ${f.i}: pass ${f.pass}% · breach ${f.breach}% · trades ${f.trades} · cycles ${f.cycles} (passed ${f.passed}) · payout $${f.payout}`);
+console.log(`TRAIN: success ${candidate.trainPass}% · breach ${candidate.trainBreach}% · payout $${candidate.trainPayout} · max lev ${candidate.maxLev}x · lev breaches ${candidate.levBreaches}`);
 console.log(`params: ${JSON.stringify(candidate.cfg.params)}`);
 
 if (!CONFIRM) {

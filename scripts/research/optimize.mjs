@@ -5,16 +5,18 @@
 // Hard rules (enforced in code, not by convention):
 //   1. Every experiment runs buildBook({ calibrationOnly: true }) and the result must not carry a
 //      holdout at all. If one appears, the daemon aborts instead of writing the experiment.
-//   2. Selection is the declared rule: maximise TRAIN median payout subject to TRAIN success
-//      >= 80%, TRAIN breach <= 10% and zero TRAIN leverage breaches.
-//   3. Nothing here touches the gate, the thresholds, the firm limits or the payout engine.
-//   4. A daily compute budget (default 20h per rolling 24h) with resumable state, so it can run
-//      around the clock, survive a restart and never spin past the budget.
+//   2. Ranking is OUT-OF-SAMPLE INSIDE THE TRAINING SLICE (walk-forward): the training slice is cut
+//      into consecutive folds and a candidate is ranked on its weakest fold, not on its best split.
+//      Admission needs a majority of profitable folds, a minimum number of folds and a minimum
+//      number of trades in every fold.
+//   3. The gate, the thresholds, the firm limits and the payout engine are imported, never edited.
+//   4. A daily compute budget (default 20h per rolling 24h), resumable state, single-instance lock,
+//      and a yield every iteration so signals (stop) and the heartbeat actually run.
 //
 // Usage:
-//   node scripts/research/optimize.mjs            # run forever (bounded by the daily budget)
-//   node scripts/research/optimize.mjs --once     # one experiment, printed
-//   node scripts/research/optimize.mjs --status    # budget, throughput, leaderboard
+//   node scripts/research/optimize.mjs             # run forever (bounded by the daily budget)
+//   node scripts/research/optimize.mjs --once      # one experiment, printed
+//   node scripts/research/optimize.mjs --status    # budget, throughput, walk-forward leaderboard
 //   node scripts/research/optimize.mjs --hours 6   # smaller daily budget
 
 import fs from 'node:fs';
@@ -38,6 +40,18 @@ const SHOW_STATUS = argv.includes('--status');
 const hoursArg = argv.indexOf('--hours');
 const BUDGET_HOURS = hoursArg >= 0 ? Math.max(0.1, Number(argv[hoursArg + 1]) || 20) : 20;
 const CANDLE_TTL_MS = 20 * 3600 * 1000;
+
+// Walk-forward admission, declared before any run. A recorded holdout verdict can tighten these
+// (never loosen them) through data/research/verdict.json — that is how the search reacts to a
+// candidate that failed outside the training slice.
+const LESSON = readJson(path.join(DIR, 'verdict.json'), null);
+const FOLDS = 5;
+const MIN_FOLDS = 5;
+const MIN_TRADES_PER_FOLD = Math.max(5, Number(LESSON?.tighten?.minTradesPerFold) || 5);
+const POSITIVE_FOLD_SHARE = Math.min(1, Math.max(0.6, Number(LESSON?.tighten?.positiveShare) || 0.6));
+const MIN_WEAKEST_FOLD = Math.max(0, Number(LESSON?.tighten?.minWeakestFold) || 0);
+const BLOCKED = (LESSON?.blocked || []).map((ids) => [...ids].sort().join('+'));
+const RULE = 'rank by weakest walk-forward fold payout (then median fold payout, then train payout); admit only with train pass>=80%, train breach<=10%, 0 train leverage breaches, >=5 folds, >=5 trades and >0 payout in >=60% of folds';
 
 function log(line) {
   const row = `${new Date().toISOString()} ${line}`;
@@ -125,7 +139,7 @@ const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
 
 function sampleConfig(seed) {
   const rnd = mulberry32(seed);
-  const k = 1 + Math.floor(rnd() * 4); // 1..4 strategy families in the book
+  const k = 1 + Math.floor(rnd() * 4);
   const ids = [];
   while (ids.length < k) {
     const id = pick(rnd, DEEP_STRATEGIES);
@@ -141,7 +155,7 @@ function sampleConfig(seed) {
     { trailFromR: 2.5, trailAtr: 2.2, trailR: 1.0 },
     { timeStopBars: 8, beAtR: 0.8 },
   ];
-  const cfg = {
+  return {
     strategies: ids,
     params,
     legCount: pick(rnd, [6, 8, 10, 12, 15]),
@@ -149,7 +163,6 @@ function sampleConfig(seed) {
     maxPerSymbol: pick(rnd, [1, 2, 3]),
     manage: pick(rnd, manages),
   };
-  return cfg;
 }
 
 // ------------------------------------------------------------- running ----
@@ -168,6 +181,7 @@ function runExperiment(cfg, universe) {
     bars: 4000,
     maxPerSymbol: cfg.maxPerSymbol,
     calibrationOnly: true,
+    walkForward: { folds: FOLDS },
     manage: cfg.manage,
     firm: FIRM,
     rules: RULES,
@@ -177,26 +191,33 @@ function runExperiment(cfg, universe) {
   if ('holdout' in res || 'payout' in res) {
     throw new Error('calibration-only run produced holdout/payout fields — refusing to continue');
   }
-  return {
-    ok: true,
-    train: res.train,
-    payout: res.payoutTrain,
-    leverage: res.leverage,
-    legs: res.legs.length,
-    volScale: res.volScale,
-  };
+  return { ok: true, train: res.train, payout: res.payoutTrain, folds: res.folds || [], leverage: res.leverage, legs: res.legs.length, volScale: res.volScale };
 }
 
-function feasible(row) {
-  return row.train.passRate >= 80 && row.train.breachRate <= 10 && row.leverage.leverageBreaches === 0;
+/** Walk-forward admission: the candidate has to survive most folds, each fold has to be a real
+ * sample (enough trades) and every fold has to stay inside the firm's leverage limits. */
+function walkForwardSummary(folds) {
+  if (!folds || folds.length < MIN_FOLDS) return { ok: false, reason: 'folds', positive: folds ? folds.filter((f) => f.payoutMedian > 0 && f.passed > 0).length : 0, weakest: 0, median: 0 };
+  if (folds.some((f) => f.trades < MIN_TRADES_PER_FOLD)) return { ok: false, reason: 'thin-fold', positive: folds.filter((f) => f.payoutMedian > 0 && f.passed > 0).length, weakest: Math.min(...folds.map((f) => f.payoutMedian)), median: 0 };
+  const positive = folds.filter((f) => f.payoutMedian > 0 && f.passed > 0).length;
+  const weakest = Math.min(...folds.map((f) => f.payoutMedian));
+  const sorted = [...folds.map((f) => f.payoutMedian)].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const share = positive / folds.length;
+  if (share < POSITIVE_FOLD_SHARE) return { ok: false, reason: 'unstable', positive, share, weakest, median };
+  if (weakest < MIN_WEAKEST_FOLD) return { ok: false, reason: 'weak-fold', positive, share, weakest, median };
+  return { ok: true, reason: null, positive, share, weakest, median };
+}
+
+function admissible(row) {
+  if (!(row.train.passRate >= 80 && row.train.breachRate <= 10 && row.leverage.leverageBreaches === 0)) return { ok: false };
+  return walkForwardSummary(row.folds);
 }
 
 function loadState() {
-  return readJson(STATE_FILE, { spend: {}, experiments: 0, startedAt: Date.now(), totalMs: 0, coolingUntil: 0 });
+  return readJson(STATE_FILE, { spend: {}, experiments: 0, startedAt: Date.now(), totalMs: 0, coolingUntil: 0, seed: 1 });
 }
 
-// Compute spend is tracked in hourly buckets, so the rolling 24h budget stays accurate even at
-// thousands of short experiments per hour (a per-run list would silently age out).
 function hourKey(t = Date.now()) {
   return String(Math.floor(t / 3600000));
 }
@@ -210,35 +231,6 @@ function addSpend(state, ms) {
   return state;
 }
 
-function spentLastDay(state, now = Date.now()) {
-  const oldest = Math.floor((now - 24 * 3600 * 1000) / 3600000);
-  return Object.entries(state.spend || {}).filter(([k]) => Number(k) >= oldest).reduce((s, [, ms]) => s + ms, 0);
-}
-
-function updateLeaderboard(row) {
-  const board = readJson(BEST, { updatedAt: 0, entries: [] });
-  const key = row.id;
-  const entries = (board.entries || []).filter((e) => e.id !== key);
-  entries.push({
-    id: key,
-    cfg: row.cfg,
-    feasible: row.feasible,
-    score: row.feasible ? row.payout.medianPayoutUsd : 0,
-    trainPass: row.train.passRate,
-    trainBreach: row.train.breachRate,
-    trainUnresolved: row.train.unresolvedRate,
-    payout: row.payout.medianPayoutUsd,
-    payoutPassed: row.payout.passed,
-    payoutCycles: row.payout.cycles,
-    maxLev: row.leverage.maxLeverageUsed,
-    levBreaches: row.leverage.leverageBreaches,
-    legs: row.legs,
-    at: Date.now(),
-  });
-  entries.sort((a, b) => (Number(b.feasible) - Number(a.feasible)) || (b.score - a.score) || (a.trainBreach - b.trainBreach));
-  writeJsonAtomic(BEST, { updatedAt: Date.now(), rule: 'max TRAIN median payout s.t. train pass>=80%, breach<=10%, leverageBreaches==0', entries: entries.slice(0, 40) });
-}
-
 function pruneRuns(state, now = Date.now()) {
   const oldest = Math.floor((now - 24 * 3600 * 1000) / 3600000);
   state.spend = state.spend || {};
@@ -246,16 +238,44 @@ function pruneRuns(state, now = Date.now()) {
   return state;
 }
 
+function spentLastDay(state, now = Date.now()) {
+  const oldest = Math.floor((now - 24 * 3600 * 1000) / 3600000);
+  return Object.entries(state.spend || {}).filter(([k]) => Number(k) >= oldest).reduce((s, [, ms]) => s + ms, 0);
+}
+
+function updateLeaderboard(row, wf) {
+  const board = readJson(BEST, { updatedAt: 0, entries: [] });
+  const entries = (board.entries || []).filter((e) => e.id !== row.id);
+  entries.push({
+    id: row.id,
+    cfg: row.cfg,
+    admissible: wf.ok,
+    weakestFold: wf.weakest ?? 0,
+    medianFold: wf.median ?? 0,
+    positiveFolds: `${wf.positive ?? 0}/${row.folds.length}`,
+    folds: row.folds.map((f) => ({ i: f.index, pass: f.passRate, breach: f.breachRate, trades: f.trades, cycles: f.cycles, passed: f.passed, payout: f.payoutMedian })),
+    trainPass: row.train.passRate,
+    trainBreach: row.train.breachRate,
+    trainPayout: row.payout.medianPayoutUsd,
+    maxLev: row.leverage.maxLeverageUsed,
+    levBreaches: row.leverage.leverageBreaches,
+    legs: row.legs,
+    at: Date.now(),
+  });
+  // Weakest fold first, then median fold, then the full-train payout.
+  entries.sort((a, b) => (Number(b.admissible) - Number(a.admissible)) || (b.weakestFold - a.weakestFold) || (b.medianFold - a.medianFold) || (b.trainPayout - a.trainPayout));
+  writeJsonAtomic(BEST, { updatedAt: Date.now(), rule: RULE, folds: FOLDS, entries: entries.slice(0, 40) });
+}
+
 function printStatus() {
   const state = loadState();
   const board = readJson(BEST, { entries: [], updatedAt: 0 });
   const spent = spentLastDay(state);
-  const budgetMs = BUDGET_HOURS * 3600 * 1000;
-  console.log(`experiments: ${state.experiments} · spent last 24h: ${(spent / 3600000).toFixed(2)}h of ${BUDGET_HOURS}h · feasible found: ${state.feasibleCount || 0}`);
-  console.log(`avg per experiment: ${state.experiments ? ((state.totalMs / state.experiments) / 1000).toFixed(1) : '0'}s · last heartbeat: ${state.heartbeat ? new Date(state.heartbeat).toISOString() : '-'}`);
-  console.log(`leaderboard: ${board.entries.length} rows · rule: ${board.rule || '-'}`);
-  for (const e of board.entries.slice(0, 8)) {
-    console.log(`  ${e.feasible ? 'FEASIBLE' : 'reject  '} $${String(e.payout).padStart(5)} · train ${e.trainPass}%/${e.trainBreach}% · lev ${e.maxLev}x · legs ${e.legs} · ${e.cfg.strategies.join('+')} @ ${e.cfg.volTargetPct}% · legCount ${e.cfg.legCount} · cap ${e.cfg.maxPerSymbol} · ${e.cfg.manage ? JSON.stringify(e.cfg.manage) : 'default exits'}`);
+  console.log(`experiments: ${state.experiments} · spent last 24h: ${(spent / 3600000).toFixed(2)}h of ${BUDGET_HOURS}h · seed ${state.seed} · admissible seen: ${state.admissibleCount || 0}`);
+  console.log(`avg per experiment: ${state.experiments ? ((state.totalMs / state.experiments) / 1000).toFixed(1) : '0'}s · heartbeat: ${state.heartbeat ? new Date(state.heartbeat).toISOString() : '-'} · pid ${state.pid || '-'}`);
+  console.log(`rule: ${board.rule || RULE}`);
+  for (const e of board.entries.slice(0, 6)) {
+    console.log(`  ${e.admissible ? 'ADMIT ' : 'reject'} worst $${String(e.weakestFold).padStart(5)} median $${String(e.medianFold).padStart(5)} folds ${e.positiveFolds} · train $${e.trainPayout} ${e.trainPass}%/${e.trainBreach}% · lev ${e.maxLev}x · ${e.cfg.strategies.join('+')} @${e.cfg.volTargetPct}% n=${e.cfg.legCount} cap=${e.cfg.maxPerSymbol} ${e.cfg.manage ? JSON.stringify(e.cfg.manage) : 'default'}`);
   }
 }
 
@@ -265,27 +285,10 @@ if (SHOW_STATUS) {
   process.exit(0);
 }
 
-log(`optimizer start · budget ${BUDGET_HOURS}h/24h · pid ${process.pid}${ONCE ? ' · once' : ''}`);
-const seen = new Set();
-for (const file of [SEEN_FILE, RESULTS]) {
-  if (!fs.existsSync(file)) continue;
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    if (!line.trim()) continue;
-    try { seen.add(file === SEEN_FILE ? line.trim() : JSON.parse(line).id); } catch { /* ignore malformed tail */ }
-  }
-}
-log(`resuming with ${seen.size} recorded experiments`);
-
-const universe = await loadUniverse();
-const symbols = Object.keys(universe);
-log(`universe: ${symbols.length} symbols (${symbols.join(', ')})`);
-if (symbols.length < 2) {
-  log('no usable history — stopping');
-  process.exit(1);
-}
+log(`optimizer start · budget ${BUDGET_HOURS}h/24h · pid ${process.pid}${ONCE ? ' · once' : ''} · walk-forward ${FOLDS} folds · admission: share>=${POSITIVE_FOLD_SHARE}, trades/fold>=${MIN_TRADES_PER_FOLD}, weakest>=$${MIN_WEAKEST_FOLD}${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`);
 
 let state = loadState();
-// Single instance: a second copy (or a launchd restart while the old one lives) exits quietly.
+state.seed = Number(state.seed) || 1;
 if (!ONCE && state.pid && state.pid !== process.pid) {
   try {
     process.kill(state.pid, 0);
@@ -296,6 +299,25 @@ if (!ONCE && state.pid && state.pid !== process.pid) {
 state.pid = process.pid;
 state.budgetHours = BUDGET_HOURS;
 writeJsonAtomic(STATE_FILE, state);
+
+const seen = new Set();
+for (const file of [SEEN_FILE, RESULTS]) {
+  if (!fs.existsSync(file)) continue;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    try { seen.add(file === SEEN_FILE ? line.trim() : JSON.parse(line).id); } catch { /* ignore malformed tail */ }
+  }
+}
+log(`resuming with ${state.experiments} experiments recorded, ${seen.size} configs known, seed ${state.seed}`);
+
+const universe = await loadUniverse();
+const symbols = Object.keys(universe);
+log(`universe: ${symbols.length} symbols (${symbols.join(', ')})`);
+if (symbols.length < 2) {
+  log('no usable history — stopping');
+  process.exit(1);
+}
+
 let running = true;
 const stop = () => { running = false; log('stop requested'); };
 process.on('SIGINT', stop);
@@ -313,13 +335,14 @@ while (running) {
     continue;
   }
 
-  const seed = (Date.now() ^ (state.experiments * 2654435761)) >>> 0;
+  const seed = (state.seed * 2654435761 + state.experiments * 2654435761 + Date.now()) % 4294967296 >>> 0;
   let cfg = null;
   let id = null;
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const candidate = sampleConfig(seed + attempt * 7919);
+    const candidate = sampleConfig((seed + attempt * 7919) >>> 0);
     const key = hash(JSON.stringify(candidate));
     if (seen.has(key)) continue;
+    if (BLOCKED.includes([...candidate.strategies].sort().join('+'))) continue;
     cfg = candidate;
     id = key;
     break;
@@ -337,24 +360,32 @@ while (running) {
     const r = runExperiment(cfg, universe);
     const ms = Date.now() - t0;
     row = r.ok
-      ? { id, at: t0, ms, cfg, feasible: feasible(r), train: r.train, payout: r.payout, leverage: r.leverage, legs: r.legs }
+      ? { id, at: t0, ms, cfg, train: r.train, payout: r.payout, folds: r.folds, leverage: r.leverage, legs: r.legs }
       : { id, at: t0, ms, cfg, ok: false, reason: r.reason };
   } catch (err) {
     log(`experiment ${id} failed: ${String(err && err.message)}`);
-    break; // a guard trip or a hard error stops the loop; it is not retried silently
+    writeJsonAtomic(STATE_FILE, { ...state, heartbeat: Date.now() });
+    process.exit(2); // guard trip: stop, do not retry silently
   }
 
-  const informative = row.train && (row.feasible || row.payout.medianPayoutUsd >= 2500);
-  if (informative) fs.appendFileSync(RESULTS, `${JSON.stringify(row)}\n`);
   if (row.train) {
-    if (row.feasible) state.feasibleCount = (state.feasibleCount || 0) + 1;
-    updateLeaderboard(row);
-    if (informative) log(`#${state.experiments + 1} ${row.feasible ? 'FEASIBLE' : 'reject  '} $${row.payout.medianPayoutUsd} train ${row.train.passRate}%/${row.train.breachRate}% lev ${row.leverage.maxLeverageUsed}x legs ${row.legs} ${row.cfg.strategies.join('+')} @${row.cfg.volTargetPct}% n=${row.cfg.legCount} cap=${row.cfg.maxPerSymbol} ${row.cfg.manage ? JSON.stringify(row.cfg.manage) : 'default'} (${(row.ms / 1000).toFixed(1)}s)`);
+    const wf = admissible(row);
+    row.admissible = wf.ok;
+    row.weakestFold = wf.weakest ?? 0;
+    row.medianFold = wf.median ?? 0;
+    const informative = row.admissible || row.weakestFold >= 500 || row.payout.medianPayoutUsd >= 2500;
+    if (informative) {
+      fs.appendFileSync(RESULTS, `${JSON.stringify(row)}\n`);
+      log(`#${state.experiments + 1} ${row.admissible ? 'ADMIT ' : 'reject'} worst $${row.weakestFold} median $${row.medianFold} folds ${wf.positive}/${row.folds.length} · train $${row.payout.medianPayoutUsd} ${row.train.passRate}%/${row.train.breachRate}% lev ${row.leverage.maxLeverageUsed}x ${row.cfg.strategies.join('+')} @${row.cfg.volTargetPct}% n=${row.cfg.legCount} cap=${row.cfg.maxPerSymbol} ${row.cfg.manage ? JSON.stringify(row.cfg.manage) : 'default'} (${(row.ms / 1000).toFixed(1)}s)`);
+    }
+    if (row.admissible) state.admissibleCount = (state.admissibleCount || 0) + 1;
+    updateLeaderboard(row, wf);
   } else {
     log(`#${state.experiments + 1} skipped: ${row.reason}`);
   }
 
   state.experiments += 1;
+  state.seed = (state.seed + 1) % 2147483647;
   state.totalMs += row.ms || 0;
   addSpend(state, row.ms || 0);
   state.heartbeat = Date.now();
@@ -364,9 +395,12 @@ while (running) {
     sinceWrite = 0;
   }
   if (ONCE) break;
+  // Yield to the event loop every iteration, so SIGTERM/SIGINT are handled and the heartbeat is
+  // written even while the search is saturated.
+  await new Promise((r) => setTimeout(r, 0));
 }
 
 state = pruneRuns(state);
 state.heartbeat = Date.now();
 writeJsonAtomic(STATE_FILE, state);
-log(`optimizer exit · ${state.experiments} experiments in this run state`);
+log(`optimizer exit · ${state.experiments} experiments recorded`);
