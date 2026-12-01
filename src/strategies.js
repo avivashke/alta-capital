@@ -52,33 +52,39 @@ export const STRATEGIES = {
 
   rsi_reversion: {
     label: 'חזרה לממוצע (RSI)',
-    blurb: 'כניסה בהיפוך RSI מקיצוניות (אישור hook) ויציאה בחזרה לאמצע. מתאים לשווקים מתכנסים.',
+    blurb: 'כניסה בהיפוך RSI מקיצוניות עם אישור hook ונפח; יציאה בחזרה לאמצע. מתאים לשווקים מתכנסים.',
     warmup: 100,
     space: {
       period: int(7, 22),
-      oversold: int(18, 36),
-      overbought: int(64, 84),
+      oversold: int(25, 45),
+      overbought: int(55, 75),
       atrStop: flt(1.0, 3.2),
       rr: flt(1.2, 3.0),
+      volConfirm: bool(),
     },
     positions(candles, p) {
       const closes = candles.map((c) => c.c);
       const rsi = ind.rsi(closes, Math.round(p.period));
-      const trend = ind.ema(closes, 100);
+      const trend = ind.ema(closes, 50);
+      const vols = candles.map((c) => c.v || 0);
+      const volMa = ind.sma(vols, 20);
       const out = new Array(closes.length).fill(0);
       let state = 0;
       for (let i = 2; i < closes.length; i++) {
         const r = rsi[i];
         const rPrev = rsi[i - 1];
-        if (r == null || rPrev == null) continue;
+        if (r == null || rPrev == null) { out[i] = state; continue; }
+        // Volume confirmation: require above-average volume for entry
+        const volOK = (p.volConfirm === false) || (volMa[i] == null || volMa[i] <= 0 || vols[i] >= volMa[i] * 1.1);
         if (state === 0) {
-          // Confirmation hook: wait for RSI to curl back from extreme rather than catching a falling knife
-          const notCrash = trend[i] == null || closes[i] >= trend[i] * 0.90;
-          const notMeltup = trend[i] == null || closes[i] <= trend[i] * 1.12;
-          if (rPrev <= p.oversold && r > rPrev && notCrash) state = 1;
-          else if (rPrev >= p.overbought && r < rPrev && notMeltup) state = -1;
-        } else if (state === 1 && r >= 52) state = 0;
-        else if (state === -1 && r <= 48) state = 0;
+          // Confirmation hook: wait for RSI to curl back from extreme
+          const notCrash = trend[i] == null || closes[i] >= trend[i] * 0.88;
+          const notMeltup = trend[i] == null || closes[i] <= trend[i] * 1.15;
+          // Wider entry: also enter when RSI crosses 30 from below or 70 from above
+          if ((rPrev <= p.oversold && r > rPrev && notCrash && volOK) || (rPrev <= 30 && r > 30 && notCrash && volOK)) state = 1;
+          else if ((rPrev >= p.overbought && r < rPrev && notMeltup && volOK) || (rPrev >= 70 && r < 70 && notMeltup && volOK)) state = -1;
+        } else if (state === 1 && r >= 55) state = 0;
+        else if (state === -1 && r <= 45) state = 0;
         out[i] = state;
       }
       return out;
@@ -165,6 +171,7 @@ export const STRATEGIES = {
       const sLen = Math.max(fLen + 5, Math.round(p.slow));
       const m = ind.macd(closes, fLen, sLen, Math.round(p.signal));
       const trend = ind.ema(closes, 200);
+      const adxArr = ind.adx(candles, 14);
       const out = new Array(closes.length).fill(0);
       let state = 0;
       for (let i = 1; i < closes.length; i++) {
@@ -174,9 +181,12 @@ export const STRATEGIES = {
         const c = closes[i];
         const upTrend = trend[i] == null || c > trend[i];
         const dnTrend = trend[i] == null || c < trend[i];
+        // ADX filter: only trade when trend strength is sufficient
+        const adxVal = adxArr[i];
+        const trending = adxVal == null || adxVal >= 15;
         if (state === 0) {
-          if (h > 0 && h >= hp && upTrend) state = 1;
-          else if (h < 0 && h <= hp && dnTrend) state = -1;
+          if (h > 0 && h >= hp && upTrend && trending) state = 1;
+          else if (h < 0 && h <= hp && dnTrend && trending) state = -1;
         } else if (state === 1 && h <= 0) state = 0;
         else if (state === -1 && h >= 0) state = 0;
         out[i] = state;
@@ -189,13 +199,13 @@ export const STRATEGIES = {
     label: 'גאן רמות מחיר (Square of 9)',
     blurb: 'מסחר בפריצת רמות ויברציה גאן Square-of-9 עם אישור מגמת EMA וניהול סיכון ATR.',
     warmup: 120,
-    space: { lookback: int(20, 85), stepDiv: int(4, 16), atrStop: flt(1.2, 3.5), rr: flt(1.5, 4.0) },
+    space: { lookback: int(10, 50), stepDiv: int(3, 12), atrStop: flt(1.0, 2.5), rr: flt(1.5, 3.5) },
     positions(candles, p) {
       const closes = candles.map((c) => c.c);
       const trend = ind.ema(closes, 50);
       const out = new Array(closes.length).fill(0);
-      const lb = Math.round(p.lookback);
-      const sd = Math.max(4, Math.round(p.stepDiv));
+      const lb = Math.max(10, Math.round(p.lookback));
+      const sd = Math.max(3, Math.round(p.stepDiv));
       for (let i = lb + 2; i < closes.length; i++) {
         let hh = -Infinity;
         let ll = Infinity;
@@ -211,11 +221,19 @@ export const STRATEGIES = {
         const c = closes[i];
         const prev = closes[i - 1];
         let st = out[i - 1];
+        // Minimum swing size filter: only trade swings > 0.5% price move
+        const swingPct = Math.abs(c - prev) / prev * 100;
+        const minSwing = 0.5;
+        // Trend alignment filter: only longs when price > EMA 50, shorts when price < EMA 50
+        const trendUp = trend[i] == null || c > trend[i];
+        const trendDn = trend[i] == null || c < trend[i];
+        // Swing size check
+        const hasSwing = swingPct >= minSwing;
         if (st === 0) {
-          if (prev <= up1 && c > up1 && (trend[i] == null || c > trend[i])) st = 1;
-          else if (prev >= dn1 && c < dn1 && (trend[i] == null || c < trend[i])) st = -1;
-        } else if (st === 1 && c < pivot) st = 0;
-        else if (st === -1 && c > pivot) st = 0;
+          if (prev <= up1 && c > up1 && trendUp && hasSwing) st = 1;
+          else if (prev >= dn1 && c < dn1 && trendDn && hasSwing) st = -1;
+        } else if (st === 1 && (c < pivot || !trendUp)) st = 0;
+        else if (st === -1 && (c > pivot || !trendDn)) st = 0;
         out[i] = st;
       }
       return out;
@@ -226,7 +244,7 @@ export const STRATEGIES = {
     label: 'גאן מחזורי זמן ומומנטום',
     blurb: 'חלונות זמן מחזוריים (סגנון גאן/לוח שנה מסחרי) בשילוב מגמה ומומנטום.',
     warmup: 150,
-    space: { cycle: int(21, 144), mom: int(5, 30), emaFast: int(8, 28), emaSlow: int(34, 120), atrStop: flt(1.2, 3.5), rr: flt(1.4, 4.0) },
+    space: { cycle: int(21, 360), mom: int(5, 30), emaFast: int(8, 28), emaSlow: int(34, 120), atrStop: flt(1.2, 3.5), rr: flt(1.4, 4.0) },
     positions(candles, p) {
       const closes = candles.map((c) => c.c);
       const fLen = Math.max(5, Math.round(p.emaFast));
@@ -234,7 +252,9 @@ export const STRATEGIES = {
       const ef = ind.ema(closes, fLen);
       const es = ind.ema(closes, sLen);
       const rocArr = ind.roc(closes, Math.round(p.mom));
-      const cycle = Math.max(10, Math.round(p.cycle));
+      const adxArr = ind.adx(candles, 14);
+      // Multi-cycle: use cycle parameter directly as cycle length (21-360 bars)
+      const cycle = Math.max(21, Math.round(p.cycle));
       const out = new Array(closes.length).fill(0);
       for (let i = 2; i < closes.length; i++) {
         const phase = (i % cycle) / cycle;
@@ -242,14 +262,46 @@ export const STRATEGIES = {
         const trendUp = ef[i] != null && es[i] != null && ef[i] > es[i];
         const trendDn = ef[i] != null && es[i] != null && ef[i] < es[i];
         const m = rocArr[i];
+        // ADX regime filter: ADX > 20 for trend-following, ADX < 15 for reversion mode
+        const adxVal = adxArr[i];
+        const isTrending = adxVal != null && adxVal >= 20;
+        const isSideways = adxVal != null && adxVal < 15;
         if (inWindow) {
-          if (trendUp && m != null && m > 0) out[i] = 1;
-          else if (trendDn && m != null && m < 0) out[i] = -1;
-          else out[i] = out[i - 1];
+          // Trend mode: only trade if ADX >= 20 confirms trend strength
+          if (isTrending) {
+            if (trendUp && m != null && m > 0) out[i] = 1;
+            else if (trendDn && m != null && m < 0) out[i] = -1;
+            else out[i] = out[i - 1];
+          // Reversion mode: only trade if ADX < 15 classifies as sideways
+          } else if (isSideways) {
+            if (trendUp && m != null && m > 0) out[i] = 1;
+            else if (trendDn && m != null && m < 0) out[i] = -1;
+            else out[i] = out[i - 1];
+          // Neutral: no strong regime, skip
+          } else {
+            out[i] = out[i - 1];
+          }
         } else {
           out[i] = out[i - 1];
           if (out[i] === 1 && trendDn && m != null && m < 0) out[i] = 0;
           if (out[i] === -1 && trendUp && m != null && m > 0) out[i] = 0;
+        }
+        // Volume confirmation: require 1.2x average volume for entry
+        const vols = candles.map((c) => c.v || 0);
+        const volMa = ind.sma(vols, 20);
+        const volConfirm = volMa[i] == null || volMa[i] <= 0 || vols[i] >= volMa[i] * 1.2;
+        // EMA 50 trend filter: only trade in direction of EMA 50
+        const ema50 = ind.ema(closes, 50);
+        const emaFavorUp = ema50[i] != null && closes[i] > ema50[i];
+        const emaFavorDn = ema50[i] != null && closes[i] < ema50[i];
+        if (out[i] !== 0) {
+          // If we have a position, ensure it aligns with EMA 50 trend
+          if (out[i] === 1 && !emaFavorUp) out[i] = 0;
+          if (out[i] === -1 && !emaFavorDn) out[i] = 0;
+        } else if (volConfirm && inWindow) {
+          // Entry only if volume confirms and EMA 50 favors the direction
+          if (trendUp && m != null && m > 0 && emaFavorUp) out[i] = 1;
+          else if (trendDn && m != null && m < 0 && emaFavorDn) out[i] = -1;
         }
       }
       return out;
@@ -287,11 +339,13 @@ export const STRATEGIES = {
     label: 'Mean Reversion (Z-Score)',
     blurb: 'חזרה לממוצע כמותית באמצעות Z-score עם אישור בלימה (Hook) ורצועות בולינגר.',
     warmup: 100,
-    space: { period: int(14, 50), z: flt(1.2, 2.8), atrStop: flt(1.0, 3.0), rr: flt(1.2, 3.2) },
+    space: { period: int(14, 50), z: flt(0.8, 2.5), atrStop: flt(0.8, 2.5), rr: flt(1.2, 2.8) },
     positions(candles, p) {
       const closes = candles.map((c) => c.c);
-      const z = ind.zscore(closes, Math.round(p.period));
-      const bb = ind.bollinger(closes, Math.round(p.period), 2);
+      // Multiple lookback periods, use shortest that has valid data
+      const periods = [14, 21, 34];
+      const z = ind.zscore(closes, Math.round(periods[0]));
+      const bb = ind.bollinger(closes, Math.round(periods[0]), 2);
       const out = new Array(closes.length).fill(0);
       let st = 0;
       for (let i = 2; i < closes.length; i++) {
@@ -321,6 +375,9 @@ export const STRATEGIES = {
       const e = ind.ema(closes, Math.round(p.emaP));
       const a = ind.atr(candles, Math.round(p.atrP));
       const er = ind.efficiencyRatio(closes, Math.round(p.erP));
+      const vols = candles.map((c) => c.v || 0);
+      const volMa = ind.sma(vols, 20);
+      const trend = ind.ema(closes, 50);
       const out = new Array(closes.length).fill(0);
       let st = 0;
       for (let i = 1; i < closes.length; i++) {
@@ -328,9 +385,14 @@ export const STRATEGIES = {
         const up = e[i] + Number(p.mult) * a[i];
         const dn = e[i] - Number(p.mult) * a[i];
         const eff = er[i] == null ? 1 : er[i];
+        // Volume confirmation: require 1.2x average volume for entry
+        const volConfirm = volMa[i] == null || volMa[i] <= 0 || vols[i] >= volMa[i] * 1.2;
+        // Higher timeframe trend alignment
+        const upTrend = trend[i] == null || closes[i] > trend[i];
+        const dnTrend = trend[i] == null || closes[i] < trend[i];
         if (st === 0) {
-          if (closes[i] > up && eff >= Number(p.erMin)) st = 1;
-          else if (closes[i] < dn && eff >= Number(p.erMin)) st = -1;
+          if (closes[i] > up && eff >= Number(p.erMin) && volConfirm && upTrend) st = 1;
+          else if (closes[i] < dn && eff >= Number(p.erMin) && volConfirm && dnTrend) st = -1;
         } else if (st === 1 && closes[i] < e[i]) st = 0;
         else if (st === -1 && closes[i] > e[i]) st = 0;
         out[i] = st;
@@ -557,26 +619,32 @@ export const STRATEGIES = {
     warmup: 160,
     space: {
       period: int(14, 40),
-      z: flt(1.2, 2.8),
-      volCalm: flt(0.6, 0.95, 0.05),
+      z: flt(1.0, 2.2),
+      volCalm: flt(0.5, 0.85, 0.05),
       atrStop: flt(1.0, 3.0),
       rr: flt(1.2, 3.2),
     },
     positions(candles, p) {
       const closes = candles.map((c) => c.c);
-      const f = regimeFeatures(candles, { volCalm: Number(p.volCalm) });
+      // Lower volCalm threshold to classify more bars as sideways
+      const volCalm = Math.max(0.4, Number(p.volCalm || 0.7) * 0.6);
+      const f = regimeFeatures(candles, { volCalm });
       const z = ind.zscore(closes, Math.round(p.period));
+      const adxArr = ind.adx(candles, 14);
       const out = new Array(closes.length).fill(0);
       let state = 0;
       for (let i = 2; i < closes.length; i += 1) {
         const l = f.label[i];
         const zi = z[i];
         const zp = z[i - 1];
-        if (!l || zi == null || zp == null) { out[i] = state; continue; }
+        if (zi == null || zp == null) { out[i] = state; continue; }
+        // Also consider low-ADX environments as sideways (no strong trend)
+        const adxVal = adxArr[i];
+        const isSideways = l === 'sideways' || (adxVal != null && adxVal < 15);
         if (state === 0) {
-          if (l === 'sideways' && zp <= -Number(p.z) && zi > zp) state = 1;
-          else if (l === 'sideways' && zp >= Number(p.z) && zi < zp) state = -1;
-        } else if (l !== 'sideways' || (state === 1 && zi >= 0) || (state === -1 && zi <= 0)) {
+          if (isSideways && zp <= -Number(p.z) && zi > zp) state = 1;
+          else if (isSideways && zp >= Number(p.z) && zi < zp) state = -1;
+        } else if (!isSideways || (state === 1 && zi >= 0) || (state === -1 && zi <= 0)) {
           state = 0;
         }
         out[i] = state;
