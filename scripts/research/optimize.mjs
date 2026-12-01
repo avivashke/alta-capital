@@ -51,7 +51,7 @@ const MIN_TRADES_PER_FOLD = Math.max(5, Number(LESSON?.tighten?.minTradesPerFold
 const POSITIVE_FOLD_SHARE = Math.min(1, Math.max(0.6, Number(LESSON?.tighten?.positiveShare) || 0.6));
 const MIN_WEAKEST_FOLD = Math.max(0, Number(LESSON?.tighten?.minWeakestFold) || 0);
 const BLOCKED = (LESSON?.blocked || []).map((ids) => [...ids].sort().join('+'));
-const RULE = 'rank by weakest walk-forward fold payout (then median fold payout, then train payout); admit only with train pass>=80%, train breach<=10%, 0 train leverage breaches, >=5 folds, >=5 trades and >0 payout in >=60% of folds';
+const RULE_BASE = 'rank by weakest walk-forward fold payout (then median fold payout, then train payout); admit only with train pass>=80%, train breach<=10%, 0 train leverage breaches';
 
 function log(line) {
   const row = `${new Date().toISOString()} ${line}`;
@@ -243,6 +243,10 @@ function spentLastDay(state, now = Date.now()) {
   return Object.entries(state.spend || {}).filter(([k]) => Number(k) >= oldest).reduce((s, [, ms]) => s + ms, 0);
 }
 
+function ruleLine() {
+  return `${RULE_BASE}, >=${MIN_FOLDS} folds, >=${MIN_TRADES_PER_FOLD} trades and >0 payout in >=${Math.round(POSITIVE_FOLD_SHARE * 100)}% of folds${MIN_WEAKEST_FOLD ? `, weakest fold >= $${MIN_WEAKEST_FOLD}` : ''}${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`;
+}
+
 function updateLeaderboard(row, wf) {
   const board = readJson(BEST, { updatedAt: 0, entries: [] });
   const entries = (board.entries || []).filter((e) => e.id !== row.id);
@@ -264,7 +268,7 @@ function updateLeaderboard(row, wf) {
   });
   // Weakest fold first, then median fold, then the full-train payout.
   entries.sort((a, b) => (Number(b.admissible) - Number(a.admissible)) || (b.weakestFold - a.weakestFold) || (b.medianFold - a.medianFold) || (b.trainPayout - a.trainPayout));
-  writeJsonAtomic(BEST, { updatedAt: Date.now(), rule: RULE, folds: FOLDS, entries: entries.slice(0, 40) });
+  writeJsonAtomic(BEST, { updatedAt: Date.now(), rule: ruleLine(), folds: FOLDS, entries: entries.slice(0, 40) });
 }
 
 function printStatus() {
@@ -273,7 +277,7 @@ function printStatus() {
   const spent = spentLastDay(state);
   console.log(`experiments: ${state.experiments} · spent last 24h: ${(spent / 3600000).toFixed(2)}h of ${BUDGET_HOURS}h · seed ${state.seed} · admissible seen: ${state.admissibleCount || 0}`);
   console.log(`avg per experiment: ${state.experiments ? ((state.totalMs / state.experiments) / 1000).toFixed(1) : '0'}s · heartbeat: ${state.heartbeat ? new Date(state.heartbeat).toISOString() : '-'} · pid ${state.pid || '-'}`);
-  console.log(`rule: ${board.rule || RULE}`);
+  console.log(`rule: ${ruleLine()}`);
   for (const e of board.entries.slice(0, 6)) {
     console.log(`  ${e.admissible ? 'ADMIT ' : 'reject'} worst $${String(e.weakestFold).padStart(5)} median $${String(e.medianFold).padStart(5)} folds ${e.positiveFolds} · train $${e.trainPayout} ${e.trainPass}%/${e.trainBreach}% · lev ${e.maxLev}x · ${e.cfg.strategies.join('+')} @${e.cfg.volTargetPct}% n=${e.cfg.legCount} cap=${e.cfg.maxPerSymbol} ${e.cfg.manage ? JSON.stringify(e.cfg.manage) : 'default'}`);
   }
