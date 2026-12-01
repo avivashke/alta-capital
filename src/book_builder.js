@@ -50,6 +50,9 @@ export function buildBook({
   volTargetPct = 20,
   bars = 4000,
   maxPerSymbol = 0,
+  weighting = 'equal',        // 'equal' | 'sharpetilt'
+  maxAssetWeightPct = 100,    // per-asset weight ceiling, the "rein" on a focused book
+  calibrationOnly = false,    // train-only mode: never computes the holdout
   firm,
   rules,
 }) {
@@ -134,8 +137,35 @@ export function buildBook({
 
   if (ranked.length < Math.min(3, legCount)) return { ok: false, reason: 'אין מספיק רגליים בעלות תוחלת' };
 
-  const weight = 1 / ranked.length;
-  const legs = ranked.map((r) => ({ ...r.leg, weight }));
+  // Weights. 'equal' spreads risk evenly; 'sharpetilt' leans on the legs with the best training
+  // Sharpe while a per-asset ceiling keeps one ticker from becoming the whole book.
+  const rawWeights = ranked.map((r) => (weighting === 'sharpetilt' ? Math.max(r.sharpe, 0) ** 2 : 1));
+  const rawSum = rawWeights.reduce((a, b) => a + b, 0) || 1;
+  let weights = rawWeights.map((w) => w / rawSum);
+  const capW = Math.max(0.01, Math.min(1, Number(maxAssetWeightPct) / 100));
+  if (weighting === 'sharpetilt' && capW < 1) {
+    // Move any excess over the per-asset ceiling to the remaining assets, proportionally, a few
+    // times until it settles.
+    for (let pass = 0; pass < 8; pass += 1) {
+      const byAsset = {};
+      ranked.forEach((r, i) => { byAsset[r.leg.symbol] = (byAsset[r.leg.symbol] || 0) + weights[i]; });
+      const excess = Object.entries(byAsset).filter(([, w]) => w > capW + 1e-9);
+      if (!excess.length) break;
+      let freed = 0;
+      for (const [sym, w] of excess) {
+        const over = w - capW;
+        freed += over;
+        const idxs = ranked.map((r, i) => (r.leg.symbol === sym ? i : -1)).filter((i) => i >= 0);
+        const scale = capW / w;
+        for (const i of idxs) weights[i] *= scale;
+      }
+      const open = ranked.map((r, i) => (r.leg.symbol && byAsset[r.leg.symbol] <= capW + 1e-9 ? i : -1)).filter((i) => i >= 0);
+      const openSum = open.reduce((a, i) => a + weights[i], 0);
+      if (!open.length || openSum <= 0) break;
+      for (const i of open) weights[i] += freed * (weights[i] / openSum);
+    }
+  }
+  const legs = ranked.map((r, i) => ({ ...r.leg, weight: weights[i] }));
   const rawBook = bookWindow({ legsPre: legs, accountSize: rules.accountSize, startIdx: rankStart, endIdx: split });
   const rawVol = annualisedVol(rawBook.curve, tf);
   const volScale = rawVol > 0 ? volTargetPct / rawVol : 1;
@@ -143,6 +173,47 @@ export function buildBook({
   // Method (A) — the original gate: every start date is a window, an unresolved window counts as
   // not passed. This is the only basis for certification.
   const train = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: rankStart, to: split, volScale });
+  const cycleBarsLen = Math.round((firm.payoutCycleDays || 14) * 86400000 / ((clock[1] || 0) - (clock[0] || 1) || 86400000));
+  // Train-slice payout with exactly the same definition as the holdout stage (same simulatePayout,
+  // same 14-day cycles, same denominator), so every calibration choice can be made without ever
+  // computing the holdout.
+  const payoutTrain = { cycles: 0, passed: 0, payouts: [], medianPayoutUsd: 0 };
+  if (cycleBarsLen > 2) {
+    for (let start = rankStart; start + cycleBarsLen < split; start += cycleBarsLen) {
+      const res = simulatePayout({ legsPre: legs, cfg, firm, rules, from: start, to: start + cycleBarsLen, cycleDays: firm.payoutCycleDays || 14, volScale });
+      if (!res) continue;
+      payoutTrain.cycles += 1;
+      if (res.passed) {
+        payoutTrain.passed += 1;
+        payoutTrain.payouts.push(res.payoutUsd);
+      }
+    }
+    const sortedT = [...payoutTrain.payouts].sort((a, b) => a - b);
+    payoutTrain.medianPayoutUsd = sortedT.length ? Math.round(sortedT[Math.floor(sortedT.length / 2)]) : 0;
+  }
+
+  if (calibrationOnly) {
+    // Train-only mode: the holdout is never evaluated on this path.
+    return {
+      ok: true,
+      calibrationOnly: true,
+      tf,
+      volTargetPct,
+      volScale: +volScale.toFixed(2),
+      rawVolPct: +rawVol.toFixed(2),
+      rankStart,
+      split,
+      clockSymbol,
+      weighting,
+      maxAssetWeightPct,
+      legs: legs.map((l) => ({ symbol: l.symbol, strategyId: l.strategyId, weight: +l.weight.toFixed(4) })),
+      legStats: ranked.map((r) => ({ symbol: r.leg.symbol, strategyId: r.leg.strategyId, sharpe: +r.sharpe.toFixed(2), retPct: +r.ret.toFixed(1), trades: r.trades })),
+      train,
+      payoutTrain,
+      leverage: { maxLeverageUsed: train.maxLeverageUsed, minFreeMarginPct: train.minFreeMarginPct, leverageBreaches: train.leverageBreaches },
+    };
+  }
+
   const holdout = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: split, to: clock.length, volScale });
   // Method (B) — secondary reporting only: the same windows minus those that never had a year of
   // data left. Never used to certify, and never shown as the headline.
@@ -166,23 +237,6 @@ export function buildBook({
     }
     const sorted = [...payout.payouts].sort((a, b) => a - b);
     payout.medianPayoutUsd = sorted.length ? Math.round(sorted[Math.floor(sorted.length / 2)]) : 0;
-  }
-
-  // Same payout definition as the holdout stage, measured on the training slice so a risk budget
-  // can be chosen without looking at the holdout at all.
-  const payoutTrain = { cycles: 0, passed: 0, payouts: [], medianPayoutUsd: 0 };
-  if (cycleBars > 2) {
-    for (let start = rankStart; start + cycleBars < split; start += cycleBars) {
-      const res = simulatePayout({ legsPre: legs, cfg, firm, rules, from: start, to: start + cycleBars, cycleDays: firm.payoutCycleDays || 14, volScale });
-      if (!res) continue;
-      payoutTrain.cycles += 1;
-      if (res.passed) {
-        payoutTrain.passed += 1;
-        payoutTrain.payouts.push(res.payoutUsd);
-      }
-    }
-    const sortedT = [...payoutTrain.payouts].sort((a, b) => a - b);
-    payoutTrain.medianPayoutUsd = sortedT.length ? Math.round(sortedT[Math.floor(sortedT.length / 2)]) : 0;
   }
 
   const certified =

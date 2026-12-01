@@ -118,6 +118,21 @@ MSFT 10258 (40.7y), SPY 8517 (33.9y), NVDA 7007, QQQ 6975, GC=F 6588; crypto maj
 The old book clock was SOLUSDT with 2303 bars; the deep basket moves the clock to LINK 2876 (+25%
 history, +more judged windows).
 
+Focused-with-rein test (train only, `calibrationOnly: true` never computes the holdout), declared
+rule = maximise TRAIN median payout s.t. TRAIN pass >= 80%, TRAIN breach <= 10%, TRAIN leverage
+breaches == 0:
+
+| candidate | pass | breach | TRAIN payout | max lev |
+|---|---|---|---|---|
+| equal weights, 15 legs, 15% vol | 90.5% | 4.8% | **$3,010** | 2.43x |
+| Sharpe tilt, 35/45/55% asset cap | 95.2% | 0% | $2,220 | 1.86x |
+| Sharpe tilt, 12 legs, 45% cap | 95.2% | 0% | $1,494 | 1.69x |
+| Sharpe tilt, 45% cap, 18% vol | 95.2% | 0% | $2,665 | 2.25x |
+
+The tilt raises the completion rate but lowers the training payout: concentrating weight in NVDA at a
+fixed volatility budget dilutes the higher-return legs instead of adding to them. The declared rule
+therefore selects the existing equal-weight book, so the certified set is unchanged.
+
 Payout ceiling, measured: raising the risk budget to 18% lifts the TRAIN median payout from $3,010
 to $3,612 at unchanged train breaches, but on the single holdout run it produced 20% loss breaches
 (over the 15% limit), 60% success and $1,193 — the book lost certification, so the tested budget was
