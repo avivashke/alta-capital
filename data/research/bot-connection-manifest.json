@@ -1,0 +1,861 @@
+{
+  "generatedAt": "2026-12-01T13:36:38.391Z",
+  "totalQualifiedBots": 10,
+  "connectionProposals": [
+    {
+      "botId": "nostro_clone_yt_bot_gann_analysis_llc_gann_swing_sq9_BTCU",
+      "symbol": "BTCUSDT",
+      "timeframe": "1d",
+      "profitFactor": 3.49,
+      "expectancyR": 0.462,
+      "winRate": 66.7,
+      "totalTrades": 27,
+      "platform": "longterm",
+      "brokerType": "longterm",
+      "connector": "paper",
+      "accountType": "portfolio",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "longterm",
+        "connector": "paper",
+        "accountType": "portfolio",
+        "maxRiskPerTrade": 0.02,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 15,
+        "profitSplitPct": 100,
+        "payoutCycleDays": 0
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_yt_bot_gann_analysis_llc_gann_swing_sq9_BTCU",
+          "symbol": "BTCUSDT",
+          "timeframe": "1d",
+          "profitFactorTarget": 3.49,
+          "expectancyTarget": 0.462,
+          "winRateTarget": 66.7
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 15
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.390Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_supertrend_eth",
+      "symbol": "ETHUSDT",
+      "timeframe": "4h",
+      "profitFactor": 2.38,
+      "expectancyR": 0.24,
+      "winRate": 65.4,
+      "totalTrades": 26,
+      "platform": "lucidtrading",
+      "brokerType": "lucidtrading",
+      "connector": "metaapi",
+      "accountType": "prop-firm",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "lucidtrading",
+        "connector": "metaapi",
+        "accountType": "prop-firm",
+        "maxRiskPerTrade": 0.0055,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 10,
+        "profitSplitPct": 90,
+        "payoutCycleDays": 14
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_supertrend_eth",
+          "symbol": "ETHUSDT",
+          "timeframe": "4h",
+          "profitFactorTarget": 2.38,
+          "expectancyTarget": 0.24,
+          "winRateTarget": 65.4
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 10
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_clone_yt_bot_wd_gann_trader_gann_swing_sq9_BTCUSDT",
+      "symbol": "BTCUSDT",
+      "timeframe": "1d",
+      "profitFactor": 2.26,
+      "expectancyR": 0.223,
+      "winRate": 64.7,
+      "totalTrades": 34,
+      "platform": "longterm",
+      "brokerType": "longterm",
+      "connector": "paper",
+      "accountType": "portfolio",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "longterm",
+        "connector": "paper",
+        "accountType": "portfolio",
+        "maxRiskPerTrade": 0.02,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 15,
+        "profitSplitPct": 100,
+        "payoutCycleDays": 0
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_yt_bot_wd_gann_trader_gann_swing_sq9_BTCUSDT",
+          "symbol": "BTCUSDT",
+          "timeframe": "1d",
+          "profitFactorTarget": 2.26,
+          "expectancyTarget": 0.223,
+          "winRateTarget": 64.7
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 15
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_iron_vol_eth4h",
+      "symbol": "ETHUSDT",
+      "timeframe": "4h",
+      "profitFactor": 2.24,
+      "expectancyR": 0.232,
+      "winRate": 58.3,
+      "totalTrades": 36,
+      "platform": "lucidtrading",
+      "brokerType": "lucidtrading",
+      "connector": "metaapi",
+      "accountType": "prop-firm",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "lucidtrading",
+        "connector": "metaapi",
+        "accountType": "prop-firm",
+        "maxRiskPerTrade": 0.0055,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 10,
+        "profitSplitPct": 90,
+        "payoutCycleDays": 14
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_iron_vol_eth4h",
+          "symbol": "ETHUSDT",
+          "timeframe": "4h",
+          "profitFactorTarget": 2.24,
+          "expectancyTarget": 0.232,
+          "winRateTarget": 58.3
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 10
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_clone_nostro_live_nostro_clone_yt_bot_silvia_rumer_structure_pullback_BTCUS",
+      "symbol": "BTCUSDT",
+      "timeframe": "1d",
+      "profitFactor": 2.05,
+      "expectancyR": 0.33,
+      "winRate": 61.5,
+      "totalTrades": 52,
+      "platform": "longterm",
+      "brokerType": "longterm",
+      "connector": "paper",
+      "accountType": "portfolio",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "longterm",
+        "connector": "paper",
+        "accountType": "portfolio",
+        "maxRiskPerTrade": 0.02,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 15,
+        "profitSplitPct": 100,
+        "payoutCycleDays": 0
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_nostro_live_nostro_clone_yt_bot_silvia_rumer_structure_pullback_BTCUS",
+          "symbol": "BTCUSDT",
+          "timeframe": "1d",
+          "profitFactorTarget": 2.05,
+          "expectancyTarget": 0.33,
+          "winRateTarget": 61.5
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 15
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_clone_nostro_live_nostro_clone_desk_1d",
+      "symbol": "BTCUSDT",
+      "timeframe": "1d",
+      "profitFactor": 1.99,
+      "expectancyR": 0.221,
+      "winRate": 60,
+      "totalTrades": 40,
+      "platform": "longterm",
+      "brokerType": "longterm",
+      "connector": "paper",
+      "accountType": "portfolio",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "longterm",
+        "connector": "paper",
+        "accountType": "portfolio",
+        "maxRiskPerTrade": 0.02,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 15,
+        "profitSplitPct": 100,
+        "payoutCycleDays": 0
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_nostro_live_nostro_clone_desk_1d",
+          "symbol": "BTCUSDT",
+          "timeframe": "1d",
+          "profitFactorTarget": 1.99,
+          "expectancyTarget": 0.221,
+          "winRateTarget": 60
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 15
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_clone_desk_nvda",
+      "symbol": "NVDA",
+      "timeframe": "1d",
+      "profitFactor": 1.91,
+      "expectancyR": 0.394,
+      "winRate": 56,
+      "totalTrades": 50,
+      "platform": "longterm",
+      "brokerType": "longterm",
+      "connector": "paper",
+      "accountType": "portfolio",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "longterm",
+        "connector": "paper",
+        "accountType": "portfolio",
+        "maxRiskPerTrade": 0.02,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 15,
+        "profitSplitPct": 100,
+        "payoutCycleDays": 0
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_desk_nvda",
+          "symbol": "NVDA",
+          "timeframe": "1d",
+          "profitFactorTarget": 1.91,
+          "expectancyTarget": 0.394,
+          "winRateTarget": 56
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 15
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_clone_nostro_live_nostro_iron_vol_eth4h",
+      "symbol": "ETHUSDT",
+      "timeframe": "4h",
+      "profitFactor": 1.78,
+      "expectancyR": 0.189,
+      "winRate": 58.5,
+      "totalTrades": 41,
+      "platform": "lucidtrading",
+      "brokerType": "lucidtrading",
+      "connector": "metaapi",
+      "accountType": "prop-firm",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "lucidtrading",
+        "connector": "metaapi",
+        "accountType": "prop-firm",
+        "maxRiskPerTrade": 0.0055,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 10,
+        "profitSplitPct": 90,
+        "payoutCycleDays": 14
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_nostro_live_nostro_iron_vol_eth4h",
+          "symbol": "ETHUSDT",
+          "timeframe": "4h",
+          "profitFactorTarget": 1.78,
+          "expectancyTarget": 0.189,
+          "winRateTarget": 58.5
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 10
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_clone_desk_eth_1d",
+      "symbol": "ETHUSDT",
+      "timeframe": "1d",
+      "profitFactor": 1.65,
+      "expectancyR": 0.175,
+      "winRate": 57.4,
+      "totalTrades": 47,
+      "platform": "longterm",
+      "brokerType": "longterm",
+      "connector": "paper",
+      "accountType": "portfolio",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "longterm",
+        "connector": "paper",
+        "accountType": "portfolio",
+        "maxRiskPerTrade": 0.02,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 15,
+        "profitSplitPct": 100,
+        "payoutCycleDays": 0
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_desk_eth_1d",
+          "symbol": "ETHUSDT",
+          "timeframe": "1d",
+          "profitFactorTarget": 1.65,
+          "expectancyTarget": 0.175,
+          "winRateTarget": 57.4
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 15
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    },
+    {
+      "botId": "nostro_clone_desk_aapl",
+      "symbol": "AAPL",
+      "timeframe": "1d",
+      "profitFactor": 1.51,
+      "expectancyR": 0.173,
+      "winRate": 58.1,
+      "totalTrades": 62,
+      "platform": "longterm",
+      "brokerType": "longterm",
+      "connector": "paper",
+      "accountType": "portfolio",
+      "maxDrawdownPct": 15,
+      "positionSizePercent": 5,
+      "stopLossPct": 5,
+      "takeProfitPct": 15,
+      "brokerConfig": {
+        "brokerType": "longterm",
+        "connector": "paper",
+        "accountType": "portfolio",
+        "maxRiskPerTrade": 0.02,
+        "maxDailyLossPct": 5,
+        "maxTotalDdPct": 15,
+        "profitSplitPct": 100,
+        "payoutCycleDays": 0
+      },
+      "deploymentChecklist": {
+        "apiCredentials": {
+          "metaApiToken": "PLACEHOLDER: INSERT_META_API_TOKEN_HERE",
+          "twsClientId": "PLACEHOLDER: INSERT_TWS_CLIENT_ID_HERE",
+          "paperAccountKey": "PLACEHOLDER: INSERT_PAPER_ACCOUNT_KEY_HERE"
+        },
+        "requiredEnvVars": [
+          "FREEBUFF_CLIENT_ID",
+          "FREEBUFF_ISSUER",
+          "APP_ORIGIN"
+        ],
+        "strategyParams": {
+          "strategyId": "nostro_clone_desk_aapl",
+          "symbol": "AAPL",
+          "timeframe": "1d",
+          "profitFactorTarget": 1.51,
+          "expectancyTarget": 0.173,
+          "winRateTarget": 58.1
+        },
+        "riskParameters": {
+          "maxDrawdownPercentage": 15,
+          "positionSizePercent": 5,
+          "stopLossPercentage": 5,
+          "takeProfitPercentage": 15,
+          "maxDailyLoss": 5,
+          "maxTotalDrawdown": 15
+        },
+        "verificationSteps": [
+          "1. Validate API credentials connect to broker",
+          "2. Run 1-week paper trading with default position sizing",
+          "3. Verify trade execution matches backtest signals",
+          "4. Confirm risk limits not exceeded in paper mode",
+          "5. Walk-forward OOS validation ≥ 3 folds positive",
+          "6. Maximum drawdown < 10% over 30-day paper period",
+          "7. Win rate ≥ 55% on paper trading data",
+          "8. Daily loss limit not triggered"
+        ],
+        "goLiveCriteria": {
+          "paperTradingWeeks": 4,
+          "paperWinRate": 55,
+          "paperProfitFactor": 1.5,
+          "maxDrawdownObserved": 8,
+          "confidenceScore": 0.85,
+          "finalApproval": "required-from-risk-team"
+        }
+      },
+      "goLiveCriteria": {
+        "minTradesForLive": 20,
+        "minExpectancyRLive": 0.15,
+        "minWinRateLive": 55,
+        "requiredConfidence": 0.85,
+        "minSampleSize": "verified",
+        "walkForwardPass": true
+      },
+      "evaluatedAt": "2026-12-01T13:36:38.391Z",
+      "evaluationCriteria": "PF>=1.5, Trades>=10, Exp>=0.15R, WR>=55%",
+      "status": "ready-for-deployment-review"
+    }
+  ],
+  "summary": {
+    "totalProposals": 10,
+    "lucidTrading": 3,
+    "interactiveBrokers": 0,
+    "longTermPortfolio": 7,
+    "averageProfitFactor": "2.13",
+    "averageExpectancy": "0.264",
+    "averageWinRate": "60.7"
+  },
+  "systemVersion": "1.0.0",
+  "platformMappings": {
+    "lucidtrading": "ETH 4h crypto bots - Prop-Firm Lucid Trading",
+    "interactivebrokers": "Swing bots - ETF/Stock Interactive Brokers",
+    "longterm": "Multi-asset 1d bots - Long-Term Portfolio"
+  }
+}
