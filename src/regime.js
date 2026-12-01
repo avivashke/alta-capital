@@ -52,24 +52,23 @@ export function regimeFeatures(candles, opts = {}) {
     return total > 60 ? clamp01(below / total) : null;
   });
 
-  // Raw daily labels flip every few days on noise, which is useless as a regime. The slope and the
-  // medium momentum are smoothed first, then a label only changes after `confirm` bars agree.
-  const slopeSmooth = ema(slope.map((v) => v ?? 0), Math.max(3, Math.round(opts.slopeSmooth || 10)));
-  const momSmooth = ema(momMid.map((v) => v ?? 0), Math.max(3, Math.round(opts.momSmooth || 10)));
-  const slopeThreshold = opts.slopeThreshold == null ? 0.008 : Number(opts.slopeThreshold);
-  const volCalm = opts.volCalm == null ? 0.9 : Number(opts.volCalm);
+  // The label has to describe the tape, not the last two weeks: a 200-bar trend filter with its own
+  // slope. Measuring 2022 with EMA20/EMA60 labelled most of it "bull" (violent rallies inside a
+  // downtrend), which is exactly the mislabeling this gate exists to prevent.
+  const trend = ema(closes, Math.max(100, Math.round(opts.trendEma || 200)));
+  const trendSlopeP = Math.max(5, Math.round(opts.trendSlope || 20));
+  const trendSlope = closes.map((_, i) => (trend[i] != null && trend[i - trendSlopeP] > 0 ? trend[i] / trend[i - trendSlopeP] - 1 : null));
+  const volCalm = opts.volCalm == null ? 0.98 : Number(opts.volCalm);
   const confirm = Math.max(1, Math.round(opts.confirm || 5));
-  const raw = closes.map((_, i) => {
-    const s = slopeSmooth[i];
-    const m = momSmooth[i];
+  const raw = closes.map((c, i) => {
+    const tr = trend[i];
+    const ts = trendSlope[i];
     const v = volPct[i];
-    if (slope[i] == null || momMid[i] == null || s == null || m == null) return null;
-    // Volatility is a separate feature; it only forces "sideways" when it is at its extreme, which
-    // is when trend following historically stops working. Gating on the 90th percentile made the
-    // label flip every few weeks, which is noise, not a regime.
-    if (v != null && v >= 0.98) return 'sideways';
-    if (s > slopeThreshold && m > 0) return 'bull';
-    if (s < -slopeThreshold && m < 0) return 'bear';
+    if (tr == null || ts == null) return null;
+    // Extreme volatility overrides direction: that is when trend following stops working.
+    if (v != null && v >= volCalm) return 'sideways';
+    if (c > tr && ts > 0) return 'bull';
+    if (c < tr && ts < 0) return 'bear';
     return 'sideways';
   });
   const label = new Array(raw.length).fill(null);

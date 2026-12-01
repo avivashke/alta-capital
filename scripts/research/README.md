@@ -377,3 +377,32 @@ February-March 2020 bear is too short to survive the minimum 120-bar period. The
 proved two kinds of tape, not three, and the leader's sideways period is only $78, which is
 "positive" by the rule and worthless in practice. Raising the bar (`minWeakestRegime`) belongs in
 `verdict.json`, and no holdout was spent to decide it: peeks stay at 1.
+
+## Tightened regime gate (verdict 2) and the 200-bar label fix
+
+The first label used EMA20/EMA60 slope and called most of 2022 "bull" while the index fell — the
+exact mislabeling the gate exists to catch. The label now uses close versus EMA200 plus the EMA200
+slope, with volatility only forcing "sideways" at its extreme and a five-bar confirmation window.
+Inside the training window (2019-01-16 → 2024-07-21) that yields:
+
+| label | bars in train | periods |
+|---|---|---|
+| bull | 1008 | 720 and 940 bars |
+| sideways | 161 | 120 bars (2021-12 → 2022-06) |
+| bear | 217 | 180 bars (2022-06 → 2023-03) |
+
+So the gate now enforces **three** labels with real samples, and `verdict.json` tightened further:
+`minWeakestRegime: 500` and `minRegimeTrades: 8`. The leader under the old rule was "positive" in
+sideways at $78 — noise; the floor makes that impossible.
+
+Measured run after the restart that applied the verdict (log line `verdict.json applied: ... weakestRegime>=$500`):
+375 new experiments at 1.1 s each; 28 passed the regime gate; 2 passed everything.
+
+| # | book | walk-forward folds | regime periods |
+|---|---|---|---|
+| 1 | `breakout+horizon_alignment+momentum` @16%, 12 legs, cap 2, time stop 8 | 0%/122/$2,298 · 75%/145/$3,887 · 50%/101/$3,012 · 0%/91/$3,258 · 75%/125/$6,318 | bull 910b 70%/322/$2,298 · sideways 175b 0%/35/$3,740 · bear 262b 0%/58/$532 · bull 505b 83.3%/169/$2,858 |
+| 2 | `macd_swing+gann_swing_sq9+regime_trend` @18%, 12 legs, cap 1, time stop 8 | 25%/96/$2,268 · 75%/126/$5,091 · 75%/83/$6,884 · 0%/80/$3,426 · 75%/94/$3,450 | bull 910b 80%/264/$8,354 · sideways 175b 50%/34/$8,052 · bear 262b 0%/51/$772 · bull 505b 66.7%/130/$1,615 |
+
+Both are admissible (weakest fold $2,298 / $2,268, weakest regime $532 / $772) and both were built
+with the new families. Their bear periods are thin but real, and neither has been judged on the
+holdout: peeks stay at 1.

@@ -2,12 +2,41 @@
   "at": "2026-12-01T01:10:00Z",
   "judgment": "data/research/judgment-1lvv3ui.json",
   "candidate": "squeeze_breakout+breakout+momentum+ema_trend @18% n=8 cap=2 timeStop8+be0.8",
-  "walkForward": { "weakestFold": 3122, "medianFold": 4774, "positiveFolds": "5/5" },
-  "holdout": { "success": 40, "unresolved": 20, "breach": 40, "windows": 10, "maxLeverage": 2.99, "minFreeMargin": 68.8, "leverageBreaches": 0, "payoutUsd": 236, "cycles": "7/61" },
+  "walkForward": {
+    "weakestFold": 3122,
+    "medianFold": 4774,
+    "positiveFolds": "5/5"
+  },
+  "holdout": {
+    "success": 40,
+    "unresolved": 20,
+    "breach": 40,
+    "windows": 10,
+    "maxLeverage": 2.99,
+    "minFreeMargin": 68.8,
+    "leverageBreaches": 0,
+    "payoutUsd": 236,
+    "cycles": "7/61"
+  },
   "passesGate": false,
   "beatsTarget": false,
   "conclusion": "Five profitable folds inside the training slice did not survive the holdout: 40% success and 40% breach. The gap is a regime/transfer problem, not a search-volume problem, so the search tightens resilience instead of searching harder.",
-  "tighten": { "positiveShare": 1.0, "minTradesPerFold": 8, "minWeakestFold": 2000 },
-  "blocked": [["squeeze_breakout", "breakout", "momentum", "ema_trend"]],
-  "holdoutPeeks": 1
+  "tighten": {
+    "positiveShare": 1.0,
+    "minTradesPerFold": 8,
+    "minWeakestFold": 2000,
+    "minWeakestRegime": 500,
+    "minRegimeTrades": 8
+  },
+  "blocked": [
+    [
+      "squeeze_breakout",
+      "breakout",
+      "momentum",
+      "ema_trend"
+    ]
+  ],
+  "holdoutPeeks": 1,
+  "tightenNote": "2026-12-01: the regime gate must cover three labels now that the label uses a 200-bar trend filter (train window: bull 720 bars, sideways 120, bear 180). Weakest regime period must clear $500 — the previous leader was \"positive\" at $78, which is noise.",
+  "regimeLabelFix": "Label moved from EMA20/EMA60 slope to close vs EMA200 plus the EMA200 slope: the old rule called most of 2022 \"bull\" during a downtrend."
 }

@@ -51,7 +51,8 @@ const MIN_TRADES_PER_FOLD = Math.max(5, Number(LESSON?.tighten?.minTradesPerFold
 const POSITIVE_FOLD_SHARE = Math.min(1, Math.max(0.6, Number(LESSON?.tighten?.positiveShare) || 0.6));
 const MIN_REGIME_PERIODS = 3;
 const MIN_REGIME_LABELS = 2;
-const MIN_REGIME_TRADES = 8;
+const MIN_REGIME_TRADES = Math.max(8, Number(LESSON?.tighten?.minRegimeTrades) || 8);
+const MIN_WEAKEST_REGIME = Math.max(0, Number(LESSON?.tighten?.minWeakestRegime) || 0);
 const MIN_WEAKEST_FOLD = Math.max(0, Number(LESSON?.tighten?.minWeakestFold) || 0);
 const BLOCKED = (LESSON?.blocked || []).map((ids) => [...ids].sort().join('+'));
 const RULE_BASE = 'rank by weakest walk-forward fold payout (then median fold payout, then train payout); admit only with train pass>=80%, train breach<=10%, 0 train leverage breaches';
@@ -224,6 +225,7 @@ function regimeSummary(regimes) {
   if (evaluated.length < MIN_REGIME_PERIODS) return { ok: false, reason: 'few-regimes', ...base };
   if (labels.length < MIN_REGIME_LABELS) return { ok: false, reason: 'one-regime', ...base };
   if (positive < evaluated.length) return { ok: false, reason: 'regime-loss', ...base };
+  if (weakest < MIN_WEAKEST_REGIME) return { ok: false, reason: 'weak-regime', ...base };
   return { ok: true, reason: null, ...base };
 }
 
@@ -267,7 +269,7 @@ function spentLastDay(state, now = Date.now()) {
 }
 
 function ruleLine() {
-  return `${RULE_BASE}, >=${MIN_FOLDS} folds, >=${MIN_TRADES_PER_FOLD} trades and >0 payout in >=${Math.round(POSITIVE_FOLD_SHARE * 100)}% of folds${MIN_WEAKEST_FOLD ? `, weakest fold >= $${MIN_WEAKEST_FOLD}` : ''}, positive in every bull/bear/sideways period (>=${MIN_REGIME_PERIODS} periods, >=${MIN_REGIME_LABELS} labels)${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`;
+  return `${RULE_BASE}, >=${MIN_FOLDS} folds, >=${MIN_TRADES_PER_FOLD} trades and >0 payout in >=${Math.round(POSITIVE_FOLD_SHARE * 100)}% of folds${MIN_WEAKEST_FOLD ? `, weakest fold >= $${MIN_WEAKEST_FOLD}` : ''}, positive in every bull/bear/sideways period (>=${MIN_REGIME_PERIODS} periods, >=${MIN_REGIME_LABELS} labels, >=${MIN_REGIME_TRADES} trades each${MIN_WEAKEST_REGIME ? `, weakest period >= $${MIN_WEAKEST_REGIME}` : ''})${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`;
 }
 
 function updateLeaderboard(row, wf) {
@@ -305,7 +307,7 @@ function printStatus() {
   console.log(`experiments: ${state.experiments} · spent last 24h: ${(spent / 3600000).toFixed(2)}h of ${BUDGET_HOURS}h · seed ${state.seed} · admissible ${state.admissibleCount || 0} · walk-forward pass ${state.regimePassCount || 0} · regime-rejected ${state.regimeRejected || 0}`);
   console.log(`avg per experiment: ${state.experiments ? ((state.totalMs / state.experiments) / 1000).toFixed(1) : '0'}s · heartbeat: ${state.heartbeat ? new Date(state.heartbeat).toISOString() : '-'} · pid ${state.pid || '-'}`);
   console.log(`rule: ${ruleLine()}`);
-  console.log(`regime gate: >=${MIN_REGIME_PERIODS} periods, >=${MIN_REGIME_LABELS} labels, >=${MIN_REGIME_TRADES} trades/period, positive in every period`);
+  console.log(`regime gate: >=${MIN_REGIME_PERIODS} periods, >=${MIN_REGIME_LABELS} labels, >=${MIN_REGIME_TRADES} trades/period, positive in every period, weakest >= $${MIN_WEAKEST_REGIME}`);
   for (const e of board.entries.slice(0, 6)) {
     console.log(`  ${e.admissible ? 'ADMIT ' : 'reject'} worst $${String(e.weakestFold).padStart(5)} median $${String(e.medianFold).padStart(5)} folds ${e.positiveFolds} · regimes ${e.regimesPositive}/${e.regimesEvaluated} (weakest $${e.regimeWeakest}) · train $${e.trainPayout} ${e.trainPass}%/${e.trainBreach}% · lev ${e.maxLev}x · ${e.cfg.strategies.join('+')} @${e.cfg.volTargetPct}% n=${e.cfg.legCount} cap=${e.cfg.maxPerSymbol} ${e.cfg.manage ? JSON.stringify(e.cfg.manage) : 'default'}`);
   }
@@ -317,7 +319,8 @@ if (SHOW_STATUS) {
   process.exit(0);
 }
 
-log(`optimizer start · budget ${BUDGET_HOURS}h/24h · pid ${process.pid}${ONCE ? ' · once' : ''} · walk-forward ${FOLDS} folds · admission: share>=${POSITIVE_FOLD_SHARE}, trades/fold>=${MIN_TRADES_PER_FOLD}, weakest>=$${MIN_WEAKEST_FOLD}${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`);
+log(`optimizer start · budget ${BUDGET_HOURS}h/24h · pid ${process.pid}${ONCE ? ' · once' : ''} · walk-forward ${FOLDS} folds`);
+log(`verdict.json applied: positiveShare>=${POSITIVE_FOLD_SHARE} · trades/fold>=${MIN_TRADES_PER_FOLD} · weakestFold>=$${MIN_WEAKEST_FOLD} · regimes>=${MIN_REGIME_PERIODS}/${MIN_REGIME_LABELS} labels · trades/period>=${MIN_REGIME_TRADES} · weakestRegime>=$${MIN_WEAKEST_REGIME}${BLOCKED.length ? ` · blocked ${BLOCKED.join(' | ')}` : ''}`);
 
 let state = loadState();
 state.seed = Number(state.seed) || 1;
