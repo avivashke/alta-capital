@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796087288589,
+  "updatedAt": 1796087306420,
   "rule": "rank by weakest walk-forward fold payout (then median fold payout, then train payout); admit only with train pass>=80%, train breach<=10%, 0 train leverage breaches, >=5 folds, >=5 trades and >0 payout in >=60% of folds",
   "folds": 5,
   "entries": [
@@ -713,6 +713,95 @@
       "levBreaches": 0,
       "legs": 10,
       "at": 1796087273548
+    },
+    {
+      "id": "1nzfqr5",
+      "cfg": {
+        "strategies": [
+          "gann_swing_sq9",
+          "macd_swing"
+        ],
+        "params": {
+          "gann_swing_sq9": {
+            "lookback": 59,
+            "stepDiv": 4,
+            "atrStop": 3.2,
+            "rr": 2.3
+          },
+          "macd_swing": {
+            "fast": 12,
+            "slow": 32,
+            "signal": 12,
+            "atrStop": 3.1,
+            "rr": 3
+          }
+        },
+        "legCount": 8,
+        "volTargetPct": 16,
+        "maxPerSymbol": 3,
+        "manage": {
+          "timeStopBars": 8,
+          "beAtR": 0.8
+        }
+      },
+      "admissible": true,
+      "weakestFold": 2149,
+      "medianFold": 3771,
+      "positiveFolds": "5/5",
+      "folds": [
+        {
+          "i": 0,
+          "pass": 0,
+          "breach": 0,
+          "trades": 65,
+          "cycles": 26,
+          "passed": 2,
+          "payout": 3122
+        },
+        {
+          "i": 1,
+          "pass": 100,
+          "breach": 0,
+          "trades": 81,
+          "cycles": 26,
+          "passed": 5,
+          "payout": 4132
+        },
+        {
+          "i": 2,
+          "pass": 50,
+          "breach": 0,
+          "trades": 54,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 4755
+        },
+        {
+          "i": 3,
+          "pass": 50,
+          "breach": 25,
+          "trades": 62,
+          "cycles": 26,
+          "passed": 3,
+          "payout": 2149
+        },
+        {
+          "i": 4,
+          "pass": 75,
+          "breach": 0,
+          "trades": 75,
+          "cycles": 26,
+          "passed": 6,
+          "payout": 3771
+        }
+      ],
+      "trainPass": 90.5,
+      "trainBreach": 4.8,
+      "trainPayout": 2916,
+      "maxLev": 2.06,
+      "levBreaches": 0,
+      "legs": 8,
+      "at": 1796087304875
     },
     {
       "id": "umyf12",
@@ -3844,96 +3933,6 @@
       "levBreaches": 0,
       "legs": 8,
       "at": 1796087046619
-    },
-    {
-      "id": "6vkfnf",
-      "cfg": {
-        "strategies": [
-          "gann_swing_sq9",
-          "squeeze_breakout"
-        ],
-        "params": {
-          "gann_swing_sq9": {
-            "lookback": 76,
-            "stepDiv": 6,
-            "atrStop": 3.1,
-            "rr": 1.7
-          },
-          "squeeze_breakout": {
-            "bbP": 31,
-            "squeezePct": 24,
-            "volMult": 1.7,
-            "look": 109,
-            "atrStop": 1.7,
-            "rr": 2.4
-          }
-        },
-        "legCount": 10,
-        "volTargetPct": 18,
-        "maxPerSymbol": 3,
-        "manage": {
-          "beAtR": 0.6,
-          "trailFromR": 1.2
-        }
-      },
-      "admissible": true,
-      "weakestFold": 1049,
-      "medianFold": 3394,
-      "positiveFolds": "5/5",
-      "folds": [
-        {
-          "i": 0,
-          "pass": 50,
-          "breach": 0,
-          "trades": 64,
-          "cycles": 26,
-          "passed": 2,
-          "payout": 3394
-        },
-        {
-          "i": 1,
-          "pass": 75,
-          "breach": 0,
-          "trades": 67,
-          "cycles": 26,
-          "passed": 3,
-          "payout": 4774
-        },
-        {
-          "i": 2,
-          "pass": 50,
-          "breach": 0,
-          "trades": 52,
-          "cycles": 26,
-          "passed": 6,
-          "payout": 2298
-        },
-        {
-          "i": 3,
-          "pass": 0,
-          "breach": 25,
-          "trades": 48,
-          "cycles": 26,
-          "passed": 8,
-          "payout": 1049
-        },
-        {
-          "i": 4,
-          "pass": 75,
-          "breach": 0,
-          "trades": 63,
-          "cycles": 26,
-          "passed": 4,
-          "payout": 4749
-        }
-      ],
-      "trainPass": 90.5,
-      "trainBreach": 4.8,
-      "trainPayout": 1140,
-      "maxLev": 4.81,
-      "levBreaches": 0,
-      "legs": 10,
-      "at": 1796086753297
     }
   ]
 }
