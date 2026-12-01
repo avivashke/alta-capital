@@ -1,6 +1,33 @@
 {
- "at": "2026-12-01T13:07:57.465Z",
+ "at": "2026-12-01T16:33:46.558Z",
  "summary": [
+  {
+   "desk": "yt_bot_poc_point_of_control_structure_pullba",
+   "timeframe": "4h",
+   "ok": true,
+   "published": true,
+   "version": "v1.0",
+   "oos": 11.24,
+   "robustness": 82
+  },
+  {
+   "desk": "desk_nvda",
+   "timeframe": "1d",
+   "ok": true,
+   "published": true,
+   "version": "v1.0",
+   "oos": 29.41,
+   "robustness": 86
+  },
+  {
+   "desk": "desk_aapl",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 54.4,
+   "robustness": 77
+  },
   {
    "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
    "timeframe": "1d",
@@ -8,7 +35,16 @@
    "published": false,
    "version": "v1.4",
    "oos": 15.65,
-   "robustness": 75
+   "robustness": 72
+  },
+  {
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.4",
+   "oos": 15.65,
+   "robustness": 72
   },
   {
    "lifecycle": true,
@@ -19,26 +55,28 @@
   }
  ],
  "stats": {
-  "cycles": 264,
-  "backtests": 61926,
-  "deployments": 80,
-  "scans": 372,
+  "cycles": 269,
+  "backtests": 63496,
+  "deployments": 82,
+  "scans": 380,
   "startedAt": 1794473380871
  },
  "runner": {
-  "cycles": 1,
+  "cycles": 5,
   "deep": false,
-  "durationMs": 204027,
-  "node": "v26.13.1"
+  "durationMs": 45459,
+  "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "yt_bot_poc_point_of_control_structure_pullba",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "החוסן הנמוך ביותר (28) ו-OOS חיובי אך חלש מצדיקים בחינת משפחה חלופית ופשוטה עם מעט פרמטרים; נתוני מאקרו, פונדמנטליים ומדדי גאן לא סופקו.",
+  "strategyId": "regime_trend",
+  "rationale": "החוסן נמוך וה-OOS כמעט אפסי מול IS גבוה, סימן אפשרי להתאמת יתר; ננסה מעקב מגמה עם פחות פרמטרים וסטופים רחבים יותר.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
-  "fallbacks": []
+  "fallbacks": [
+   "Cloudflare Workers AI"
+  ]
  }
 }

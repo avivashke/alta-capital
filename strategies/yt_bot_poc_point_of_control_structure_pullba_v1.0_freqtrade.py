@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
-# Desk: בוט ייעודי · Doug & Silvia (BTCUSDT 1h) · BTCUSDT · 1h
+# Desk: בוט ייעודי · Doug & Silvia (BTCUSDT 4h) · BTCUSDT · 4h
 # Version: v1.0 · Strategy family: structure_pullback
-# Backtest: return -36.49% · PF 0.74 · DD 44.95% · trades 412
-# OOS: 1.65% · Sharpe -3.16
-# Params: {"fast":19,"slow":65,"pullbackBars":5,"rsiMid":43,"atrStop":1.3,"rr":2.4}
+# Backtest: return 20.15% · PF 1.44 · DD 10.51% · trades 84
+# OOS: 11.24% · Sharpe 1.08
+# Params: {"fast":19,"slow":65,"pullbackBars":5,"rsiMid":43,"atrStop":2,"rr":2}
 # Target platform: Freqtrade
-# Generated: 2026-11-30T11:45:02.468Z
+# Generated: 2026-12-01T16:33:46.548Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -21,12 +21,12 @@ import talib.abstract as ta
 class Altayt_bot_poc_point_of_control_structure_pullba(IStrategy):
     INTERFACE_VERSION = 3
 
-    timeframe = '1h'
+    timeframe = '4h'
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.016
-    minimal_roi = {"0": 2.16, "240": 0.01, "720": 0}
+    stoploss = -0.024
+    minimal_roi = {"0": 1.80, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
