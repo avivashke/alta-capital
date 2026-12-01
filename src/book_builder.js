@@ -168,6 +168,23 @@ export function buildBook({
     payout.medianPayoutUsd = sorted.length ? Math.round(sorted[Math.floor(sorted.length / 2)]) : 0;
   }
 
+  // Same payout definition as the holdout stage, measured on the training slice so a risk budget
+  // can be chosen without looking at the holdout at all.
+  const payoutTrain = { cycles: 0, passed: 0, payouts: [], medianPayoutUsd: 0 };
+  if (cycleBars > 2) {
+    for (let start = rankStart; start + cycleBars < split; start += cycleBars) {
+      const res = simulatePayout({ legsPre: legs, cfg, firm, rules, from: start, to: start + cycleBars, cycleDays: firm.payoutCycleDays || 14, volScale });
+      if (!res) continue;
+      payoutTrain.cycles += 1;
+      if (res.passed) {
+        payoutTrain.passed += 1;
+        payoutTrain.payouts.push(res.payoutUsd);
+      }
+    }
+    const sortedT = [...payoutTrain.payouts].sort((a, b) => a - b);
+    payoutTrain.medianPayoutUsd = sortedT.length ? Math.round(sortedT[Math.floor(sortedT.length / 2)]) : 0;
+  }
+
   const certified =
     holdout.sufficient &&
     holdout.windows >= BOOK_TARGETS.minWindows &&
@@ -201,6 +218,7 @@ export function buildBook({
     trainFiltered,
     holdoutFiltered,
     payout,
+    payoutTrain,
     certified,
   };
 }

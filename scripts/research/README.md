@@ -109,7 +109,7 @@ slice (volatility target on its last 30%), and the holdout only judges.
 | `book-core-8` (8 legs, 15% vol) | 1.04x | 82.7% | 50% holdout / 50% unresolved | certified |
 | `book-mid-12` (12 legs, 15% vol) | 1.10x | 82.7% | 100% holdout / 0% unresolved | certified |
 | `book-broad-16` (16 legs, 15% vol) | 1.18x | 82.7% | 100% holdout / 0% unresolved | certified |
-| `book-deep-15` (11 deep-history assets, 15 legs, 2 per symbol, 15% vol) | 2.44x | 81.3% | 70% holdout / 20% unresolved / 10% breach, 10 windows | certified |
+| `book-deep-15` (11 deep-history assets, 15 legs, 2 per symbol, 15% vol) | 2.50x | 80.9% | 70% holdout / 20% unresolved / 10% breach, 10 windows, payout $994 | certified |
 | `book-stress-6x` (6x risk budget) | 8.27x | -38.0% | 0% holdout, 44 leverage breaches | rejected by design |
 
 Measured 1d depth (`scripts/research/data_depth.mjs`): AMD 11772 bars (46.7y), AAPL 11584 (46y),
@@ -117,6 +117,13 @@ MSFT 10258 (40.7y), SPY 8517 (33.9y), NVDA 7007, QQQ 6975, GC=F 6588; crypto maj
 2017-08) down to LINK 2876 (2019-01). 4h is unusable: Yahoo returns 872 bars, crypto 4000 (~1.8y).
 The old book clock was SOLUSDT with 2303 bars; the deep basket moves the clock to LINK 2876 (+25%
 history, +more judged windows).
+
+Payout ceiling, measured: raising the risk budget to 18% lifts the TRAIN median payout from $3,010
+to $3,612 at unchanged train breaches, but on the single holdout run it produced 20% loss breaches
+(over the 15% limit), 60% success and $1,193 — the book lost certification, so the tested budget was
+reverted to 15%. The binding constraint is the breach limit: payout scales with the risk budget and
+the budget is already at its gate-compatible maximum, so a diversified book cannot out-pay the
+NVDA+SOL book ($1,958) without breaching.
 
 The 2.36x vs 2.44x gap on `book-deep-15` was two real boundary bugs, both now fixed on the gate side
 and mirrored by the audit: (1) a bar with no price (a holiday on a mixed-calendar book) fell back to
