@@ -1257,11 +1257,17 @@ export async function runNostroBooks({ firmId = 'ftmo', bars = 4000, state = sto
   // A book may carry its own deeper universe; every symbol needed by any book is fetched once.
   const needed = [...new Set(NOSTRO_BOOKS.flatMap((b) => b.symbols || NOSTRO_BOOK_SYMBOLS))];
   const depthFor = Math.max(bars, ...NOSTRO_BOOKS.map((b) => b.bars || 0));
+  // Providers rate-limit bursts (503). A bounded retry with backoff keeps a book build from
+  // collapsing to an empty table just because twelve series were requested at once.
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const symbol of needed) {
-    try {
-      const candles = await getCandles(symbol, '1d', { limit: depthFor });
-      if (Array.isArray(candles) && candles.length > 200) candlesBySymbol[symbol] = candles;
-    } catch { /* a missing symbol is simply not part of the book */ }
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const candles = await getCandles(symbol, '1d', { limit: depthFor, force: attempt > 0 });
+        if (Array.isArray(candles) && candles.length > 200) { candlesBySymbol[symbol] = candles; break; }
+      } catch { /* retry below */ }
+      await sleep(800 * (attempt + 1));
+    }
   }
   const books = NOSTRO_BOOKS.map((def) => {
     const bookSymbols = def.symbols || NOSTRO_BOOK_SYMBOLS;
