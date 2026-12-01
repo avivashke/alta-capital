@@ -334,3 +334,46 @@ after the kill, 611 -> 640 after bootout, with the accumulated spend carried for
 (593,002 ms -> 621,576 ms). State lives in `data/research/state.json` (experiments, seed, hourly
 spend buckets, pid) and is written every 5 experiments, so a restart resumes instead of restarting.
 The loop yields every iteration, which is why `stop` and the heartbeat actually run.
+
+## Regime features, new families, and the cross-regime gate
+
+`src/regime.js` turns the candles the system already has into four fixed feature families (no new
+provider, no new search parameters): volatility level and its trailing percentile (`atrPct`,
+`volPct`, `volRatio`), curve structure (`slope` of EMA fast/slow and its smoothed change), true-range
+dispersion, and multi-horizon momentum (5/20/60 plus `momentumAlignment`). The regime label is a
+deterministic function of smoothed slope and medium momentum with confirmation bars, so the same bar
+is the same regime everywhere.
+
+Three families were registered in `STRATEGIES` and are available to the search:
+
+| family | idea | default-parameter book (10 legs) |
+|---|---|---|
+| `regime_trend` | trend entries only while the tape is bull/bear, out in chop | 10 legs, train 52.4%/38.1%, $838, 5 folds, 4 regime periods |
+| `regime_reversion` | mean reversion only in labeled sideways | 6 legs, train 0%/76.2%, $1,501, 5 folds, 4 periods |
+| `horizon_alignment` | entry only when 5/20/60 momentum agree and price breaks the 20-bar range | 10 legs, train 57.1%/33.3%, $1,105, 5 folds, 4 periods |
+
+All three build legal books (`ok=true`, no holdout field), so they are real members of the search
+space rather than dead code.
+
+The book builder now also returns `regimes`: the training slice partitioned by SPY's regime blocks
+(60-bar blocks, majority label, merged, minimum 120 bars) with windows, trades and 14-day payout
+cycles per period. The optimizer admits a candidate only if it is positive in **every** evaluated
+regime period, with at least 3 periods and 2 distinct labels, in addition to the walk-forward gate.
+
+### Measured run under the combined rule
+
+2150+ experiments at ~1.0 s each. 201 admissible under walk-forward alone, 78 of those also passed
+the regime gate at the time of the restart test. Top of the leaderboard (ranked on the weakest
+walk-forward fold, never the best split):
+
+| headline | folds (pass% / trades / payout) | regime periods |
+|---|---|---|
+| `ignition_continuation+breakout` @18%, 10 legs | 75/75/$5,793 · 75/96/$2,602 · 50/68/$4,581 · 0/55/$6,780 · 75/79/$13,258 | bull $4,673 · bull $3,500 · sideways **$78** · bull $14,775 |
+| `gann_swing_sq9+breakout+squeeze_breakout` @17%, 10 legs | 75/$4,448 · 75/$3,383 · 75/$7,108 · 0/$2,494 · 75/$8,566 | bull $1,364 · bull $9,027 · sideways $776 · bull $6,353 |
+| `gann_swing_sq9+macd_swing+momentum` @17%, 8 legs, cap 1 | 25/$2,436 · 100/$2,625 · 50/$6,980 · 0/$4,805 · 75/$6,054 | bull $2,395 · bull $5,970 · sideways $911 · bull $8,302 |
+
+Honest caveat: with 60-bar blocks the training window yields bull and sideways periods only — the
+February-March 2020 bear is too short to survive the minimum 120-bar period. The gate therefore
+proved two kinds of tape, not three, and the leader's sideways period is only $78, which is
+"positive" by the rule and worthless in practice. Raising the bar (`minWeakestRegime`) belongs in
+`verdict.json`, and no holdout was spent to decide it: peeks stay at 1.

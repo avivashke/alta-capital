@@ -4,6 +4,7 @@
 
 import { defaultsFor } from './strategies.js';
 import { precomputeLegs, firmCfgFor, bookWindow, auditBookChallenges, simulatePayout } from './book_challenge.js';
+import { regimePeriods } from './regime.js';
 import { BARS_PER_YEAR } from './config.js';
 
 export const BOOK_TARGETS = { minPassRate: 50, maxBreachRate: 15, minWindows: 4 };
@@ -55,6 +56,7 @@ export function buildBook({
   calibrationOnly = false,    // train-only mode: never computes the holdout
   manage = null,              // exit/management overrides (beAtR, trail*, timeStopBars, volTarget)
   walkForward = null,         // { folds } — consecutive folds inside the TRAIN slice only
+  regimeFolds = false,        // cut the TRAIN slice by market regime (bull/bear/sideways)
   firm,
   rules,
 }) {
@@ -227,6 +229,53 @@ export function buildBook({
     }
   }
 
+  // Cross-regime resilience. The train slice is cut into the sub-periods that the regime features
+  // label bull / bear / sideways, and each one is measured the same way as everything else. A book
+  // that only works in one kind of tape is not a book.
+  const regimes = [];
+  if (regimeFolds && candlesBySymbol[clockSymbol]) {
+    // Market regime is read from the broad index when the book has it: a regime is a property of
+    // the tape, not of whichever crypto pair happens to be the account clock.
+    const anchorSymbol = candlesBySymbol.SPY ? 'SPY' : clockSymbol;
+    const anchor = candlesBySymbol[anchorSymbol];
+    const clockTimes = clock;
+    const indexAt = (t) => {
+      let lo = 0;
+      let hi = clockTimes.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (clockTimes[mid] < t) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const segments = regimePeriods(anchor, { block: 60, minBlocks: 2 }).map((seg) => ({
+      label: seg.label,
+      from: indexAt(anchor[seg.from].t),
+      to: indexAt(anchor[Math.min(seg.to, anchor.length - 1)].t),
+    }));
+    for (const seg of segments) {
+      const r0 = Math.max(rankStart, seg.from);
+      const r1 = Math.min(split, seg.to);
+      if (r1 - r0 < 80) continue;
+      const audit = auditBookChallenges({ legsPre: legs, cfg, firm, rules, horizonsDays: ['unlimited'], from: r0, to: r1, volScale });
+      const win = bookWindow({ legsPre: legs, accountSize: rules.accountSize, startIdx: r0, endIdx: r1 });
+      const row = { label: seg.label, from: r0, to: r1, bars: r1 - r0, windows: audit.windows, passRate: audit.passRate, breachRate: audit.breachRate, trades: (win.trades || []).length, cycles: 0, passed: 0, payoutMedian: 0 };
+      if (cycleBarsLen > 2) {
+        const payouts = [];
+        for (let start = r0; start + cycleBarsLen < r1; start += cycleBarsLen) {
+          const res = simulatePayout({ legsPre: legs, cfg, firm, rules, from: start, to: start + cycleBarsLen, cycleDays: firm.payoutCycleDays || 14, volScale });
+          if (!res) continue;
+          row.cycles += 1;
+          if (res.passed) { row.passed += 1; payouts.push(res.payoutUsd); }
+        }
+        const sortedR = payouts.sort((a, b) => a - b);
+        row.payoutMedian = sortedR.length ? Math.round(sortedR[Math.floor(sortedR.length / 2)]) : 0;
+      }
+      regimes.push(row);
+    }
+  }
+
   if (calibrationOnly) {
     // Train-only mode: the holdout is never evaluated on this path.
     return {
@@ -246,6 +295,7 @@ export function buildBook({
       train,
       payoutTrain,
       folds,
+      regimes,
       leverage: { maxLeverageUsed: train.maxLeverageUsed, minFreeMarginPct: train.minFreeMarginPct, leverageBreaches: train.leverageBreaches },
     };
   }

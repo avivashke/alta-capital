@@ -1,6 +1,7 @@
 // Strategy families. Each returns a "desired position" series: 1 long, -1 short, 0 flat.
 
 import * as ind from './indicators.js';
+import { regimeFeatures, momentumAlignment } from './regime.js';
 import { quantVolatilitySignal } from './quant_volatility_stack.js';
 
 const int = (min, max) => ({ type: 'int', min, max });
@@ -518,6 +519,104 @@ export const STRATEGIES = {
       return out;
     },
   },
+
+  regime_trend: {
+    label: 'מגמה מותנית-משטר (Regime Trend)',
+    blurb: 'כניסה לכיוון המגמה רק כשהמשטר מסווג bull/bear והתנודתיות המגושרת אינה בשיא — אותו סיגנל, אבל רק בסביבה שבה הוא עובד.',
+    warmup: 160,
+    space: {
+      fast: int(10, 30),
+      slow: int(40, 90),
+      slopeThreshold: flt(0.002, 0.012, 0.001),
+      volCalm: flt(0.6, 0.95, 0.05),
+      atrStop: flt(1.2, 3.5),
+      rr: flt(1.5, 4.0),
+    },
+    positions(candles, p) {
+      const f = regimeFeatures(candles, { fastEma: Number(p.fast), slowEma: Number(p.slow), slopeThreshold: Number(p.slopeThreshold), volCalm: Number(p.volCalm) });
+      const out = new Array(candles.length).fill(0);
+      let state = 0;
+      let sidewaysRun = 0;
+      for (let i = 1; i < candles.length; i += 1) {
+        const l = f.label[i];
+        if (!l) { out[i] = state; continue; }
+        sidewaysRun = l === 'sideways' ? sidewaysRun + 1 : 0;
+        if (l === 'bull') state = 1;
+        else if (l === 'bear') state = -1;
+        // Leave when the regime has been undecided for a while: a trend book has no business in chop.
+        else if (sidewaysRun >= 3) state = 0;
+        out[i] = state;
+      }
+      return out;
+    },
+  },
+
+  regime_reversion: {
+    label: 'חזרה לממוצע במשטר דשדוש (Regime Reversion)',
+    blurb: 'קונים חולשה רק כשאין מגמה (sideways) והתנודתיות המגושרת אינה קיצונית; יוצאים בחזרה לחציון או ביציאה מהמשטר.',
+    warmup: 160,
+    space: {
+      period: int(14, 40),
+      z: flt(1.2, 2.8),
+      volCalm: flt(0.6, 0.95, 0.05),
+      atrStop: flt(1.0, 3.0),
+      rr: flt(1.2, 3.2),
+    },
+    positions(candles, p) {
+      const closes = candles.map((c) => c.c);
+      const f = regimeFeatures(candles, { volCalm: Number(p.volCalm) });
+      const z = ind.zscore(closes, Math.round(p.period));
+      const out = new Array(closes.length).fill(0);
+      let state = 0;
+      for (let i = 2; i < closes.length; i += 1) {
+        const l = f.label[i];
+        const zi = z[i];
+        const zp = z[i - 1];
+        if (!l || zi == null || zp == null) { out[i] = state; continue; }
+        if (state === 0) {
+          if (l === 'sideways' && zp <= -Number(p.z) && zi > zp) state = 1;
+          else if (l === 'sideways' && zp >= Number(p.z) && zi < zp) state = -1;
+        } else if (l !== 'sideways' || (state === 1 && zi >= 0) || (state === -1 && zi <= 0)) {
+          state = 0;
+        }
+        out[i] = state;
+      }
+      return out;
+    },
+  },
+
+  horizon_alignment: {
+    label: 'יישור אופקים (Multi-Horizon Momentum)',
+    blurb: 'כניסה רק כששלושת אופקי המומנטום (5/20/60) מסכימים לאותו כיוון והמחיר פורץ את טווח 20 הנרות — אישור מבנה, לא סתם פריצה.',
+    warmup: 160,
+    space: {
+      brk: int(10, 30),
+      volMax: flt(0.6, 1.0, 0.05),
+      atrStop: flt(1.2, 3.5),
+      rr: flt(1.5, 4.0),
+    },
+    positions(candles, p) {
+      const closes = candles.map((c) => c.c);
+      const f = regimeFeatures(candles);
+      const align = momentumAlignment(f);
+      const brk = ind.donchian(candles, Math.max(5, Math.round(p.brk || 20)));
+      const out = new Array(closes.length).fill(0);
+      let state = 0;
+      for (let i = 1; i < closes.length; i += 1) {
+        if (brk.upper[i] == null) { out[i] = state; continue; }
+        const c = closes[i];
+        const v = f.volPct[i];
+        const calm = v == null ? true : v <= Number(p.volMax);
+        if (state === 0) {
+          if (align[i] === 1 && c > brk.upper[i] && calm) state = 1;
+          else if (align[i] === -1 && c < brk.lower[i] && calm) state = -1;
+        } else if (state === 1 && (align[i] !== 1 || c < brk.lower[i])) state = 0;
+        else if (state === -1 && (align[i] !== -1 || c > brk.upper[i])) state = 0;
+        out[i] = state;
+      }
+      return out;
+    },
+  },
 };
 
 export const STRATEGY_IDS = Object.keys(STRATEGIES);
@@ -533,7 +632,11 @@ export function defaultsFor(id) {
   for (const [key, spec] of Object.entries(s.space)) {
     if (spec.type === 'bool') out[key] = true;
     else if (spec.type === 'int') out[key] = Math.round((spec.min + spec.max) / 2);
-    else out[key] = Math.round(((spec.min + spec.max) / 2) * 10) / 10;
+    else {
+      const mid = (spec.min + spec.max) / 2;
+      // Small ranges (basis points, ratios like 0.004-0.012) would round to zero at one decimal.
+      out[key] = spec.max - spec.min > 0.05 ? Math.round(mid * 10) / 10 : Math.round(mid * 1000) / 1000;
+    }
   }
   return out;
 }

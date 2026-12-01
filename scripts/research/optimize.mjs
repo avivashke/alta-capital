@@ -49,6 +49,9 @@ const FOLDS = 5;
 const MIN_FOLDS = 5;
 const MIN_TRADES_PER_FOLD = Math.max(5, Number(LESSON?.tighten?.minTradesPerFold) || 5);
 const POSITIVE_FOLD_SHARE = Math.min(1, Math.max(0.6, Number(LESSON?.tighten?.positiveShare) || 0.6));
+const MIN_REGIME_PERIODS = 3;
+const MIN_REGIME_LABELS = 2;
+const MIN_REGIME_TRADES = 8;
 const MIN_WEAKEST_FOLD = Math.max(0, Number(LESSON?.tighten?.minWeakestFold) || 0);
 const BLOCKED = (LESSON?.blocked || []).map((ids) => [...ids].sort().join('+'));
 const RULE_BASE = 'rank by weakest walk-forward fold payout (then median fold payout, then train payout); admit only with train pass>=80%, train breach<=10%, 0 train leverage breaches';
@@ -93,7 +96,7 @@ const { PROP_FIRM_PROFILES, NOSTRO_DEEP_SYMBOLS, DEFAULT_NOSTRO_RULES } = await 
 
 const FIRM = PROP_FIRM_PROFILES.find((f) => f.id === 'ftmo') || PROP_FIRM_PROFILES[0];
 const RULES = { ...DEFAULT_NOSTRO_RULES, accountSize: 100000 };
-const DEEP_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum', 'squeeze_breakout', 'ignition_continuation'];
+const DEEP_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum', 'squeeze_breakout', 'ignition_continuation', 'regime_trend', 'regime_reversion', 'horizon_alignment'];
 
 async function loadCandles(symbol) {
   const file = path.join(CANDLE_DIR, `${symbol.replace(/[^A-Za-z0-9]/g, '_')}_1d.json`);
@@ -182,6 +185,7 @@ function runExperiment(cfg, universe) {
     maxPerSymbol: cfg.maxPerSymbol,
     calibrationOnly: true,
     walkForward: { folds: FOLDS },
+    regimeFolds: true,
     manage: cfg.manage,
     firm: FIRM,
     rules: RULES,
@@ -191,7 +195,7 @@ function runExperiment(cfg, universe) {
   if ('holdout' in res || 'payout' in res) {
     throw new Error('calibration-only run produced holdout/payout fields — refusing to continue');
   }
-  return { ok: true, train: res.train, payout: res.payoutTrain, folds: res.folds || [], leverage: res.leverage, legs: res.legs.length, volScale: res.volScale };
+  return { ok: true, train: res.train, payout: res.payoutTrain, folds: res.folds || [], regimes: res.regimes || [], leverage: res.leverage, legs: res.legs.length, volScale: res.volScale };
 }
 
 /** Walk-forward admission: the candidate has to survive most folds, each fold has to be a real
@@ -209,9 +213,28 @@ function walkForwardSummary(folds) {
   return { ok: true, reason: null, positive, share, weakest, median };
 }
 
+/** Cross-regime resilience: positive in EVERY regime period that contains a real sample, and the
+ * candidate has to prove itself in at least two different kinds of tape. */
+function regimeSummary(regimes) {
+  const evaluated = (regimes || []).filter((r) => r.trades >= MIN_REGIME_TRADES && r.windows >= 1);
+  const labels = [...new Set(evaluated.map((r) => r.label))];
+  const positive = evaluated.filter((r) => r.payoutMedian > 0 && r.passed > 0).length;
+  const weakest = evaluated.length ? Math.min(...evaluated.map((r) => r.payoutMedian)) : 0;
+  const base = { evaluated: evaluated.length, labels, positive, weakest, rows: evaluated };
+  if (evaluated.length < MIN_REGIME_PERIODS) return { ok: false, reason: 'few-regimes', ...base };
+  if (labels.length < MIN_REGIME_LABELS) return { ok: false, reason: 'one-regime', ...base };
+  if (positive < evaluated.length) return { ok: false, reason: 'regime-loss', ...base };
+  return { ok: true, reason: null, ...base };
+}
+
 function admissible(row) {
-  if (!(row.train.passRate >= 80 && row.train.breachRate <= 10 && row.leverage.leverageBreaches === 0)) return { ok: false };
-  return walkForwardSummary(row.folds);
+  if (!(row.train.passRate >= 80 && row.train.breachRate <= 10 && row.leverage.leverageBreaches === 0)) return { ok: false, reason: 'train' };
+  const wf = walkForwardSummary(row.folds);
+  // Always measure the regime gate, so a candidate that dies on folds still shows how it behaves
+  // across bull/bear/sideways instead of reporting an empty cell.
+  const rg = regimeSummary(row.regimes);
+  const ok = wf.ok && rg.ok;
+  return { ...wf, regime: rg, ok, reason: ok ? null : (wf.ok ? rg.reason : wf.reason) };
 }
 
 function loadState() {
@@ -244,7 +267,7 @@ function spentLastDay(state, now = Date.now()) {
 }
 
 function ruleLine() {
-  return `${RULE_BASE}, >=${MIN_FOLDS} folds, >=${MIN_TRADES_PER_FOLD} trades and >0 payout in >=${Math.round(POSITIVE_FOLD_SHARE * 100)}% of folds${MIN_WEAKEST_FOLD ? `, weakest fold >= $${MIN_WEAKEST_FOLD}` : ''}${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`;
+  return `${RULE_BASE}, >=${MIN_FOLDS} folds, >=${MIN_TRADES_PER_FOLD} trades and >0 payout in >=${Math.round(POSITIVE_FOLD_SHARE * 100)}% of folds${MIN_WEAKEST_FOLD ? `, weakest fold >= $${MIN_WEAKEST_FOLD}` : ''}, positive in every bull/bear/sideways period (>=${MIN_REGIME_PERIODS} periods, >=${MIN_REGIME_LABELS} labels)${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`;
 }
 
 function updateLeaderboard(row, wf) {
@@ -258,6 +281,10 @@ function updateLeaderboard(row, wf) {
     medianFold: wf.median ?? 0,
     positiveFolds: `${wf.positive ?? 0}/${row.folds.length}`,
     folds: row.folds.map((f) => ({ i: f.index, pass: f.passRate, breach: f.breachRate, trades: f.trades, cycles: f.cycles, passed: f.passed, payout: f.payoutMedian })),
+    regimes: (wf.regime?.rows || []).map((r) => ({ label: r.label, bars: r.bars, window: r.windows, pass: r.passRate, trades: r.trades, cycles: r.cycles, passed: r.passed, payout: r.payoutMedian })),
+    regimesEvaluated: wf.regime?.evaluated ?? 0,
+    regimesPositive: wf.regime?.positive ?? 0,
+    regimeWeakest: wf.regime?.weakest ?? 0,
     trainPass: row.train.passRate,
     trainBreach: row.train.breachRate,
     trainPayout: row.payout.medianPayoutUsd,
@@ -275,11 +302,12 @@ function printStatus() {
   const state = loadState();
   const board = readJson(BEST, { entries: [], updatedAt: 0 });
   const spent = spentLastDay(state);
-  console.log(`experiments: ${state.experiments} · spent last 24h: ${(spent / 3600000).toFixed(2)}h of ${BUDGET_HOURS}h · seed ${state.seed} · admissible seen: ${state.admissibleCount || 0}`);
+  console.log(`experiments: ${state.experiments} · spent last 24h: ${(spent / 3600000).toFixed(2)}h of ${BUDGET_HOURS}h · seed ${state.seed} · admissible ${state.admissibleCount || 0} · walk-forward pass ${state.regimePassCount || 0} · regime-rejected ${state.regimeRejected || 0}`);
   console.log(`avg per experiment: ${state.experiments ? ((state.totalMs / state.experiments) / 1000).toFixed(1) : '0'}s · heartbeat: ${state.heartbeat ? new Date(state.heartbeat).toISOString() : '-'} · pid ${state.pid || '-'}`);
   console.log(`rule: ${ruleLine()}`);
+  console.log(`regime gate: >=${MIN_REGIME_PERIODS} periods, >=${MIN_REGIME_LABELS} labels, >=${MIN_REGIME_TRADES} trades/period, positive in every period`);
   for (const e of board.entries.slice(0, 6)) {
-    console.log(`  ${e.admissible ? 'ADMIT ' : 'reject'} worst $${String(e.weakestFold).padStart(5)} median $${String(e.medianFold).padStart(5)} folds ${e.positiveFolds} · train $${e.trainPayout} ${e.trainPass}%/${e.trainBreach}% · lev ${e.maxLev}x · ${e.cfg.strategies.join('+')} @${e.cfg.volTargetPct}% n=${e.cfg.legCount} cap=${e.cfg.maxPerSymbol} ${e.cfg.manage ? JSON.stringify(e.cfg.manage) : 'default'}`);
+    console.log(`  ${e.admissible ? 'ADMIT ' : 'reject'} worst $${String(e.weakestFold).padStart(5)} median $${String(e.medianFold).padStart(5)} folds ${e.positiveFolds} · regimes ${e.regimesPositive}/${e.regimesEvaluated} (weakest $${e.regimeWeakest}) · train $${e.trainPayout} ${e.trainPass}%/${e.trainBreach}% · lev ${e.maxLev}x · ${e.cfg.strategies.join('+')} @${e.cfg.volTargetPct}% n=${e.cfg.legCount} cap=${e.cfg.maxPerSymbol} ${e.cfg.manage ? JSON.stringify(e.cfg.manage) : 'default'}`);
   }
 }
 
@@ -364,7 +392,7 @@ while (running) {
     const r = runExperiment(cfg, universe);
     const ms = Date.now() - t0;
     row = r.ok
-      ? { id, at: t0, ms, cfg, train: r.train, payout: r.payout, folds: r.folds, leverage: r.leverage, legs: r.legs }
+      ? { id, at: t0, ms, cfg, train: r.train, payout: r.payout, folds: r.folds, regimes: r.regimes, leverage: r.leverage, legs: r.legs }
       : { id, at: t0, ms, cfg, ok: false, reason: r.reason };
   } catch (err) {
     log(`experiment ${id} failed: ${String(err && err.message)}`);
@@ -377,6 +405,9 @@ while (running) {
     row.admissible = wf.ok;
     row.weakestFold = wf.weakest ?? 0;
     row.medianFold = wf.median ?? 0;
+    row.regimeWeakest = wf.regime?.weakest ?? 0;
+    if (wf.ok && !wf.regime.ok) state.regimeRejected = (state.regimeRejected || 0) + 1;
+    if (wf.regime?.ok) state.regimePassCount = (state.regimePassCount || 0) + 1;
     const informative = row.admissible || row.weakestFold >= 500 || row.payout.medianPayoutUsd >= 2500;
     if (informative) {
       fs.appendFileSync(RESULTS, `${JSON.stringify(row)}\n`);
