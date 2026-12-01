@@ -424,6 +424,100 @@ export const STRATEGIES = {
       return out;
     },
   },
+
+  squeeze_breakout: {
+    label: 'פריצת דחיסת תנודתיות (BB Squeeze + נפח)',
+    blurb: 'כניסה רק אחרי שהתנודה התכווצה לרמה נמוכה היסטורית, כשהמחיר סוגר מחוץ לרצועה והנפח מאשר השתתפות. פריצה מהדחיסה, לא מגמה קיימת.',
+    warmup: 150,
+    space: {
+      bbP: int(14, 34),
+      squeezePct: int(10, 40),
+      volMult: flt(1.0, 2.0, 0.1),
+      look: int(60, 160),
+      atrStop: flt(1.2, 3.5),
+      rr: flt(1.5, 4.0),
+    },
+    positions(candles, p) {
+      const closes = candles.map((c) => c.c);
+      const bbP = Math.max(10, Math.round(p.bbP || 20));
+      const bb = ind.bollinger(closes, bbP, 2);
+      const look = Math.max(40, Math.round(p.look || 120));
+      const sq = Number(p.squeezePct || 25) / 100;
+      const volMult = Number(p.volMult || 1.3);
+      const vols = candles.map((c) => c.v || 0);
+      const volMa = ind.sma(vols, 20);
+      // Width percentile: how compressed the band is versus its own recent history.
+      const width = closes.map((_, i) => (bb.upper[i] != null && bb.mid[i] > 0 ? (bb.upper[i] - bb.lower[i]) / bb.mid[i] : null));
+      const out = new Array(closes.length).fill(0);
+      let state = 0;
+      for (let i = 1; i < closes.length; i++) {
+        if (width[i] == null || volMa[i] == null) { out[i] = state; continue; }
+        const from = Math.max(0, i - look);
+        let below = 0;
+        let total = 0;
+        for (let j = from; j < i; j += 1) {
+          if (width[j] == null) continue;
+          total += 1;
+          if (width[j] <= width[i]) below += 1;
+        }
+        const compressed = total > 30 && below / total <= sq;
+        const c = closes[i];
+        const participation = volMa[i] <= 0 ? true : vols[i] >= volMa[i] * volMult;
+        if (state === 0) {
+          if (compressed && participation && c > bb.upper[i]) state = 1;
+          else if (compressed && participation && c < bb.lower[i]) state = -1;
+        } else if (state === 1 && c < bb.mid[i]) state = 0;
+        else if (state === -1 && c > bb.mid[i]) state = 0;
+        out[i] = state;
+      }
+      return out;
+    },
+  },
+
+  ignition_continuation: {
+    label: 'הצתת מגמה והמשכיות (Trend Ignition)',
+    blurb: 'מזהה רגע שבו מגמה קיימת מתחילה להאיץ (ADX עולה מעל סף, EMA מהיר מעל איטי) ונכנס להמשכיות מעל שיא קצר עם השתתפות נפח. כניסת המשכיות, לא פריצה מדחיסה.',
+    warmup: 150,
+    space: {
+      fast: int(10, 30),
+      slow: int(40, 90),
+      adxP: int(10, 20),
+      adxMin: int(16, 30),
+      brk: int(10, 30),
+      volMult: flt(0.8, 1.6, 0.1),
+      atrStop: flt(1.2, 3.5),
+      rr: flt(1.5, 4.0),
+    },
+    positions(candles, p) {
+      const closes = candles.map((c) => c.c);
+      const fast = ind.ema(closes, Math.max(5, Math.round(p.fast || 20)));
+      const slow = ind.ema(closes, Math.max(20, Math.round(p.slow || 60)));
+      const adxArr = ind.adx(candles, Math.max(8, Math.round(p.adxP || 14)));
+      const brk = ind.donchian(candles, Math.max(5, Math.round(p.brk || 20)));
+      const vols = candles.map((c) => c.v || 0);
+      const volMa = ind.sma(vols, 20);
+      const volMult = Number(p.volMult || 1.0);
+      const adxMin = Number(p.adxMin || 22);
+      const out = new Array(closes.length).fill(0);
+      let state = 0;
+      for (let i = 1; i < closes.length; i++) {
+        if (fast[i] == null || slow[i] == null || adxArr[i] == null || brk.upper[i] == null) { out[i] = state; continue; }
+        const c = closes[i];
+        const prevAdx = adxArr[i - 1] == null ? adxArr[i] : adxArr[i - 1];
+        const igniting = adxArr[i] >= adxMin && adxArr[i] > prevAdx;
+        const participation = volMa[i] == null || volMa[i] <= 0 ? true : vols[i] >= volMa[i] * volMult;
+        const up = fast[i] > slow[i] && c > brk.upper[i] && participation;
+        const dn = fast[i] < slow[i] && c < brk.lower[i] && participation;
+        if (state === 0) {
+          if (igniting && up) state = 1;
+          else if (igniting && dn) state = -1;
+        } else if (state === 1 && (fast[i] < slow[i] || c < slow[i])) state = 0;
+        else if (state === -1 && (fast[i] > slow[i] || c > slow[i])) state = 0;
+        out[i] = state;
+      }
+      return out;
+    },
+  },
 };
 
 export const STRATEGY_IDS = Object.keys(STRATEGIES);

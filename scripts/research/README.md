@@ -226,3 +226,36 @@ time stop 8 bars at 18% vol → TRAIN 85.7% success, 9.5% breach, $3,683 median 
 
 Gate passed, objective not met: $1,346 < $1,958. Picking it now would be selecting on the holdout,
 so production keeps the strict certified set (core-6 / mid-10 / broad-15 / deep-15).
+
+## Round: new entry-signal families (squeeze breakout vs trend ignition)
+
+Two new families were added to the engine and tested as books on the training slice only.
+`squeeze_breakout`: entry only when band width sits in the lowest `squeezePct` percentile of its
+own `look` history and price closes outside the band with volume above `volMult` x its 20-bar mean
+(breakout out of compression). `ignition_continuation`: entry when an established trend accelerates
+(ADX above `adxMin` and rising, fast EMA above slow) and price closes at a fresh `brk`-bar extreme
+with volume participation (continuation, not compression).
+
+Rule declared before the run: maximize TRAIN median payout subject to TRAIN success >= 80%,
+TRAIN breach <= 10%, TRAIN leverage breaches 0.
+
+| book | TRAIN success | TRAIN breach | TRAIN payout | max lev | legs |
+|---|---|---|---|---|---|
+| baseline 6 strategies | 90.5% | 4.8% | $3,010 | 2.43x | 15 |
+| squeeze only | 0% | 100% | $1,081 | 1.64x | 9 |
+| ignition only | 61.9% | 28.6% | $1,168 | 2.18x | 11 |
+| squeeze + ignition | 57.1% | 33.3% | $1,166 | 1.81x | 15 |
+| baseline + both (8 strategies) | 90.5% | 4.8% | $3,010 | 2.43x | 15 |
+| squeeze, tight (15th pct, vol 1.8x) | 0% | 95.2% | $859 | 1.35x | 3 |
+| ignition, strict (ADX 27, vol 1.4x) | 47.6% | 33.3% | $550 | 1.78x | 10 |
+
+Both families lose on every axis: they trade less often per unit of time, their expectancy per
+trade is below the 2R-target baseline, and the drawdown clusters when a squeeze resolves the wrong
+way. Adding them to the 6-strategy book changes nothing because the Sharpe ranking on the training
+slice never selects them.
+
+Single holdout judgment (diagnostic only — the family is already rejected on training constraints,
+so the result cannot influence selection): ignition 20% success, 50% unresolved, 30% breach,
+10 windows, 1.71x, 84.3% free margin, 0 leverage breaches, payout 10/61 = $1,213. Squeeze+ignition:
+0% success, 60% unresolved, 40% breach, payout $0/0. Neither passes gate (א); both stay far below
+$1,958. The certified set is unchanged.
