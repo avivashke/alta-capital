@@ -1070,6 +1070,81 @@ server.listen(PORT, HOST, () => {
     .catch(() => {});
 });
 
+// Catalogue-wide Gann proof gate: built on boot when the snapshot is stale (12h TTL).
+// Bots, the Gann panel and the forecast feed all read state.gannGate — without it every
+// Gann level/date is treated as unproven instead of being presented as a forecast.
+setTimeout(() => {
+  import('./src/gann_gate_service.js')
+    .then(async (svc) => {
+      const { store: st } = await import('./src/store.js');
+      // A restart should not rebuild 123 assets: hydrate the saved gate from the DB first.
+      if (!st.state.gannGate || svc.gannGateDue(st.state)) {
+        try {
+          const { handleDbRequest } = await import('./netlify/functions/db.mjs');
+          const pulled = await handleDbRequest('GET', { action: 'pull' });
+          const remote = pulled?.state?.gannGate;
+          const local = st.state.gannGate;
+          if (remote?.bySymbol && (!local || String(remote.builtAt || '') > String(local.builtAt || ''))) {
+            st.state.gannGate = remote;
+            try { st.save?.(true); } catch {}
+            console.log(`[gann-gate] snapshot hydrated from DB · ${Object.keys(remote.bySymbol).length} נכסים · builtAt ${remote.builtAt}`);
+          }
+        } catch (e) {
+          console.warn('[gann-gate] hydrate:', e.message);
+        }
+      }
+      if (!svc.gannGateDue(st.state)) {
+        const covs = svc.gateCoverages(st.state);
+        const line = Object.entries(covs).map(([tf, c]) => `${tf} ${c.built}/${c.catalogue} פתוח ${c.open}`).join(' · ');
+        console.log(`[gann-gate] snapshot fresh · ${line}`);
+        return null;
+      }
+      const res = await svc.refreshGannGateIfDue({
+        onProgress: ({ tf, done, total, symbol, passed, gateOpen }) => {
+          if (done % 20 === 0 || done === total) {
+            console.log(`[gann-gate] ${tf} ${done}/${total} ${symbol} · ${passed} מוכחות · ${gateOpen ? 'פתוח' : 'סגור'}`);
+          }
+        },
+      });
+      if (res?.coverages) {
+        for (const [tf, c] of Object.entries(res.coverages)) {
+          console.log(`[gann-gate] ${tf}: כיסוי ${c.built}/${c.catalogue} · פתוח ${c.open} · סגור ${c.closed}`);
+        }
+      } else if (res?.coverage) {
+        console.log(`[gann-gate] כיסוי ${res.coverage.built}/${res.coverage.catalogue} · פתוח ${res.coverage.open} · סגור ${res.coverage.closed}`);
+      }
+      return res;
+    })
+    .catch((e) => console.warn('[gann-gate]', e.message));
+}, 8000);
+
+// Fleet live policy: the walk-forward profitability report decides which bots may trade. It lives
+// in the DB (state.botProfitability), so hydrate it on boot and enforce it on the trading room
+// before any tick can open an order.
+setTimeout(() => {
+  import('./src/nostro.js')
+    .then(async (mod) => {
+      const { store: st } = await import('./src/store.js');
+      try {
+        const { handleDbRequest } = await import('./netlify/functions/db.mjs');
+        const pulled = await handleDbRequest('GET', { action: 'pull' });
+        const remote = pulled?.state?.botProfitability;
+        const local = st.state.botProfitability;
+        if (remote?.bots && (!local || String(remote.builtAt || '') > String(local.builtAt || ''))) {
+          st.state.botProfitability = remote;
+          try { st.save?.(true); } catch {}
+          console.log(`[profit-policy] הידרציה מה-DB · ${Object.keys(remote.bots).length} בוטים · builtAt ${remote.builtAt}`);
+        }
+      } catch (e) {
+        console.warn('[profit-policy] hydrate:', e.message);
+      }
+      const res = mod.enforceBotPolicies(st.state);
+      const summary = st.state.botProfitability || {};
+      console.log(`[profit-policy] פעילים-מכווננים ${summary.activeTuned ?? 0} · מושבתים ${summary.disabled ?? 0} · מידע בלבד ${summary.infoOnly ?? 0} · חשבונות מושבתים ${res.disabled} · פוזיציות שנסגרו ${res.closed}`);
+    })
+    .catch((e) => console.warn('[profit-policy]', e.message));
+}, 9000);
+
 startResearchWorker();
 // Keep the local-AI status fresh so /api/health always reflects Ollama / LM Studio reality
 probeLocalAiEngines({ force: true }).catch(() => {});

@@ -531,7 +531,7 @@ function renderMainTradingViewSvg(candles, ui) {
         x: width - 140, y: gy - 3,
         fill: gl.isCardinal ? '#7dd3fc' : '#c084fc', 'font-size': '9.5',
       });
-      t.textContent = `Sq9 ${gl.degree}° (${fmtPriceSmart(gl.v)})`;
+      t.textContent = `Sq9 ${gl.degree}° (${fmtPriceSmart(gl.v)}) · לא מוכח`;
       svg.appendChild(t);
     }
   }

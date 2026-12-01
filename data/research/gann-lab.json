@@ -1,0 +1,3638 @@
+{
+  "generatedAt": "2026-12-01T09:57:57.778Z",
+  "gates": {
+    "minSamples": 25,
+    "minHitRate": 0.55,
+    "minLift": 1.15,
+    "minAngleEdge": 0,
+    "minPriceBounce": 0.6
+  },
+  "assets": [
+    {
+      "symbol": "BTCUSDT",
+      "bars": 3393,
+      "from": "2017-08-17",
+      "to": "2026-11-30",
+      "provider": "Binance",
+      "synthetic": false,
+      "pivots": 178,
+      "tested": 34,
+      "passed": 2,
+      "headline": "2/34 קונפיגורציות עברו את הבדיקה ההיסטורית · תמיכה מוכחת ב-58040.86 (Sq9 · 90°, החזקה 61%)",
+      "proven": [
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 59,
+          "hitRate": 0.72,
+          "baseline": 0.5,
+          "lift": 1.44,
+          "rule": "עוגן ± 45°"
+        },
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 59,
+          "hitRate": 0.609,
+          "baseline": 0.5,
+          "lift": 1.22,
+          "rule": "עוגן ± 90°"
+        }
+      ],
+      "forecast": {
+        "dates": [],
+        "watch": [
+          {
+            "date": "2027-02-18",
+            "daysAhead": 80,
+            "config": "מחזור 120 יום",
+            "hitRate": 0.273,
+            "lift": 1.04
+          }
+        ],
+        "levels": [
+          {
+            "price": 58040.86,
+            "distPct": -2.64,
+            "side": "תמיכה",
+            "config": "Sq9 · 90°",
+            "holdRate": 0.609,
+            "anchor": 57800.19,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 57680.04,
+            "distPct": -3.24,
+            "side": "תמיכה",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.72,
+            "anchor": 57800.19,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 62025.7,
+            "distPct": 4.05,
+            "side": "התנגדות",
+            "config": "Sq9 · 90°",
+            "holdRate": 0.609,
+            "anchor": 62275,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 62399.84,
+            "distPct": 4.68,
+            "side": "התנגדות",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.72,
+            "anchor": 62275,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 64745.3,
+            "distPct": 8.61,
+            "side": "התנגדות",
+            "config": "Sq9 · 90°",
+            "holdRate": 0.609,
+            "anchor": 65000,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 65127.54,
+            "distPct": 9.25,
+            "side": "התנגדות",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.72,
+            "anchor": 65000,
+            "anchorType": "שפל"
+          }
+        ],
+        "bias": [],
+        "box": null
+      },
+      "rows": [
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 59,
+          "hits": 18,
+          "hitRate": 0.72,
+          "baseline": 0.5,
+          "lift": 1.44,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 59,
+          "hits": 14,
+          "hitRate": 0.609,
+          "baseline": 0.5,
+          "lift": 1.22,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 61,
+          "hits": 19,
+          "hitRate": 0.594,
+          "baseline": 0.5,
+          "lift": 1.19,
+          "pass": false,
+          "reasons": [
+            "החזקה 59% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365",
+          "label": "מחזור 365 יום",
+          "family": "time",
+          "samples": 736,
+          "hits": 207,
+          "hitRate": 0.281,
+          "baseline": 0.262,
+          "lift": 1.07,
+          "pass": false,
+          "reasons": [
+            "פגיעה 28% < 55%",
+            "ליפט 1.07 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_120",
+          "label": "מחזור 120 יום",
+          "family": "time",
+          "samples": 2426,
+          "hits": 662,
+          "hitRate": 0.273,
+          "baseline": 0.262,
+          "lift": 1.04,
+          "pass": false,
+          "reasons": [
+            "פגיעה 27% < 55%",
+            "ליפט 1.04 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30",
+          "label": "מחזור 30 יום",
+          "family": "time",
+          "samples": 5881,
+          "hits": 1592,
+          "hitRate": 0.271,
+          "baseline": 0.262,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "פגיעה 27% < 55%",
+            "ליפט 1.03 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60",
+          "label": "מחזור 60 יום",
+          "family": "time",
+          "samples": 4564,
+          "hits": 1237,
+          "hitRate": 0.271,
+          "baseline": 0.262,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "פגיעה 27% < 55%",
+            "ליפט 1.03 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30_orb",
+          "label": "מחזור 30 יום · אורב",
+          "family": "time",
+          "samples": 5881,
+          "hits": 1592,
+          "hitRate": 0.271,
+          "baseline": 0.262,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "פגיעה 27% < 55%",
+            "ליפט 1.03 < 1.15"
+          ]
+        },
+        {
+          "id": "sq9_360",
+          "label": "Sq9 · 360°",
+          "family": "price",
+          "samples": 62,
+          "hits": 16,
+          "hitRate": 0.516,
+          "baseline": 0.5,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "החזקה 52% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_orb",
+          "label": "מחזור 365 יום · אורב",
+          "family": "time",
+          "samples": 736,
+          "hits": 716,
+          "hitRate": 0.973,
+          "baseline": 0.95,
+          "lift": 1.02,
+          "pass": false,
+          "reasons": [
+            "ליפט 1.02 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60_orb",
+          "label": "מחזור 60 יום · אורב",
+          "family": "time",
+          "samples": 4564,
+          "hits": 2157,
+          "hitRate": 0.473,
+          "baseline": 0.472,
+          "lift": 1,
+          "pass": false,
+          "reasons": [
+            "פגיעה 47% < 55%",
+            "ליפט 1 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90",
+          "label": "מחזור 90 יום",
+          "family": "time",
+          "samples": 3263,
+          "hits": 845,
+          "hitRate": 0.259,
+          "baseline": 0.262,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.99 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 7135,
+          "hits": 3547,
+          "hitRate": 0.497,
+          "baseline": 0.5,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 50% < 55%"
+          ]
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 7135,
+          "hits": 3537,
+          "hitRate": 0.496,
+          "baseline": 0.5,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 50% < 55%"
+          ]
+        },
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 7135,
+          "hits": 3537,
+          "hitRate": 0.496,
+          "baseline": 0.5,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 50% < 55%"
+          ]
+        },
+        {
+          "id": "cycle_45",
+          "label": "מחזור 45 יום",
+          "family": "time",
+          "samples": 5217,
+          "hits": 1337,
+          "hitRate": 0.256,
+          "baseline": 0.262,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180",
+          "label": "מחזור 180 יום",
+          "family": "time",
+          "samples": 1588,
+          "hits": 407,
+          "hitRate": 0.256,
+          "baseline": 0.262,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45_orb",
+          "label": "מחזור 45 יום · אורב",
+          "family": "time",
+          "samples": 5217,
+          "hits": 1886,
+          "hitRate": 0.362,
+          "baseline": 0.367,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 36% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144",
+          "label": "מחזור 144 יום",
+          "family": "time",
+          "samples": 2002,
+          "hits": 505,
+          "hitRate": 0.252,
+          "baseline": 0.262,
+          "lift": 0.96,
+          "pass": false,
+          "reasons": [
+            "פגיעה 25% < 55%",
+            "ליפט 0.96 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225_orb",
+          "label": "מחזור 225 יום · אורב",
+          "family": "time",
+          "samples": 1255,
+          "hits": 1129,
+          "hitRate": 0.9,
+          "baseline": 0.95,
+          "lift": 0.95,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.95 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_270",
+          "label": "מחזור 270 יום",
+          "family": "time",
+          "samples": 1027,
+          "hits": 253,
+          "hitRate": 0.246,
+          "baseline": 0.262,
+          "lift": 0.94,
+          "pass": false,
+          "reasons": [
+            "פגיעה 25% < 55%",
+            "ליפט 0.94 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_orb",
+          "label": "מחזור 90 יום · אורב",
+          "family": "time",
+          "samples": 3263,
+          "hits": 1756,
+          "hitRate": 0.538,
+          "baseline": 0.577,
+          "lift": 0.93,
+          "pass": false,
+          "reasons": [
+            "פגיעה 54% < 55%",
+            "ליפט 0.93 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225",
+          "label": "מחזור 225 יום",
+          "family": "time",
+          "samples": 1255,
+          "hits": 297,
+          "hitRate": 0.237,
+          "baseline": 0.262,
+          "lift": 0.9,
+          "pass": false,
+          "reasons": [
+            "פגיעה 24% < 55%",
+            "ליפט 0.9 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_orb",
+          "label": "מחזור 180 יום · אורב",
+          "family": "time",
+          "samples": 1588,
+          "hits": 1346,
+          "hitRate": 0.848,
+          "baseline": 0.95,
+          "lift": 0.89,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.89 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_orb",
+          "label": "מחזור 144 יום · אורב",
+          "family": "time",
+          "samples": 2002,
+          "hits": 1513,
+          "hitRate": 0.756,
+          "baseline": 0.95,
+          "lift": 0.8,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.8 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_confluence",
+          "label": "התכנסות מחזורים (2+)",
+          "family": "confluence",
+          "samples": 5,
+          "hits": 2,
+          "hitRate": 0.4,
+          "baseline": 0.682,
+          "lift": 0.59,
+          "pass": false,
+          "reasons": [
+            "מדגם קטן (5 < 25)",
+            "פגיעה 40% < 55%",
+            "ליפט 0.59 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x1_touch",
+          "label": "מניפה 1x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 241,
+          "hits": 71,
+          "hitRate": 0.295,
+          "baseline": 0.5,
+          "lift": 0.59,
+          "pass": false,
+          "reasons": [
+            "החזקה 30% < 60%"
+          ]
+        },
+        {
+          "id": "fan_2x1_touch",
+          "label": "מניפה 2x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 253,
+          "hits": 75,
+          "hitRate": 0.296,
+          "baseline": 0.5,
+          "lift": 0.59,
+          "pass": false,
+          "reasons": [
+            "החזקה 30% < 60%"
+          ]
+        },
+        {
+          "id": "fan_1x2_touch",
+          "label": "מניפה 1x2 · נגיעה",
+          "family": "angleBounce",
+          "samples": 252,
+          "hits": 71,
+          "hitRate": 0.282,
+          "baseline": 0.5,
+          "lift": 0.56,
+          "pass": false,
+          "reasons": [
+            "החזקה 28% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_type",
+          "label": "מחזור 365 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 1472,
+          "hits": 211,
+          "hitRate": 0.143,
+          "baseline": 0.262,
+          "lift": 0.55,
+          "pass": false,
+          "reasons": [
+            "פגיעה 14% < 55%",
+            "ליפט 0.55 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_type",
+          "label": "מחזור 90 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 6526,
+          "hits": 853,
+          "hitRate": 0.131,
+          "baseline": 0.262,
+          "lift": 0.5,
+          "pass": false,
+          "reasons": [
+            "פגיעה 13% < 55%",
+            "ליפט 0.5 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_type",
+          "label": "מחזור 180 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 3176,
+          "hits": 409,
+          "hitRate": 0.129,
+          "baseline": 0.262,
+          "lift": 0.49,
+          "pass": false,
+          "reasons": [
+            "פגיעה 13% < 55%",
+            "ליפט 0.49 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_type",
+          "label": "מחזור 144 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 4004,
+          "hits": 507,
+          "hitRate": 0.127,
+          "baseline": 0.262,
+          "lift": 0.48,
+          "pass": false,
+          "reasons": [
+            "פגיעה 13% < 55%",
+            "ליפט 0.48 < 1.15"
+          ]
+        },
+        {
+          "id": "box_50",
+          "label": "תיבת גאן · 50%",
+          "family": "box",
+          "samples": 154,
+          "hits": 26,
+          "hitRate": 0.169,
+          "baseline": 0.5,
+          "lift": 0.34,
+          "pass": false,
+          "reasons": [
+            "החזקה 17% < 60%"
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "ETHUSDT",
+      "bars": 3393,
+      "from": "2017-08-17",
+      "to": "2026-11-30",
+      "provider": "Binance",
+      "synthetic": false,
+      "pivots": 180,
+      "tested": 34,
+      "passed": 1,
+      "headline": "1/34 קונפיגורציות עברו את הבדיקה ההיסטורית · התנגדות מוכחת ב-1737.69 (Sq9 · 180°, החזקה 70%)",
+      "proven": [
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 55,
+          "hitRate": 0.696,
+          "baseline": 0.5,
+          "lift": 1.39,
+          "rule": "עוגן ± 180°"
+        }
+      ],
+      "forecast": {
+        "dates": [],
+        "watch": [],
+        "levels": [
+          {
+            "price": 1737.69,
+            "distPct": 4.33,
+            "side": "התנגדות",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.696,
+            "anchor": 1822.06,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 1590.77,
+            "distPct": -4.49,
+            "side": "תמיכה",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.696,
+            "anchor": 1512,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 1893.22,
+            "distPct": 13.67,
+            "side": "התנגדות",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.696,
+            "anchor": 1981.24,
+            "anchorType": "שיא"
+          },
+          {
+            "price": 1435.23,
+            "distPct": -13.83,
+            "side": "תמיכה",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.696,
+            "anchor": 1512,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 1908.43,
+            "distPct": 14.59,
+            "side": "התנגדות",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.696,
+            "anchor": 1822.06,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 2071.26,
+            "distPct": 24.36,
+            "side": "התנגדות",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.696,
+            "anchor": 1981.24,
+            "anchorType": "שיא"
+          }
+        ],
+        "bias": [],
+        "box": null
+      },
+      "rows": [
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 55,
+          "hits": 16,
+          "hitRate": 0.696,
+          "baseline": 0.5,
+          "lift": 1.39,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_360",
+          "label": "Sq9 · 360°",
+          "family": "price",
+          "samples": 58,
+          "hits": 17,
+          "hitRate": 0.586,
+          "baseline": 0.5,
+          "lift": 1.17,
+          "pass": false,
+          "reasons": [
+            "החזקה 59% < 60%"
+          ]
+        },
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 52,
+          "hits": 14,
+          "hitRate": 0.538,
+          "baseline": 0.5,
+          "lift": 1.08,
+          "pass": false,
+          "reasons": [
+            "החזקה 54% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_orb",
+          "label": "מחזור 365 יום · אורב",
+          "family": "time",
+          "samples": 735,
+          "hits": 719,
+          "hitRate": 0.978,
+          "baseline": 0.95,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "ליפט 1.03 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 7126,
+          "hits": 3656,
+          "hitRate": 0.513,
+          "baseline": 0.5,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 51% < 55%"
+          ]
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 7126,
+          "hits": 3608,
+          "hitRate": 0.506,
+          "baseline": 0.5,
+          "lift": 1.01,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 51% < 55%"
+          ]
+        },
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 7126,
+          "hits": 3591,
+          "hitRate": 0.504,
+          "baseline": 0.5,
+          "lift": 1.01,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 50% < 55%"
+          ]
+        },
+        {
+          "id": "cycle_225",
+          "label": "מחזור 225 יום",
+          "family": "time",
+          "samples": 1241,
+          "hits": 329,
+          "hitRate": 0.265,
+          "baseline": 0.265,
+          "lift": 1,
+          "pass": false,
+          "reasons": [
+            "פגיעה 27% < 55%",
+            "ליפט 1 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365",
+          "label": "מחזור 365 יום",
+          "family": "time",
+          "samples": 735,
+          "hits": 194,
+          "hitRate": 0.264,
+          "baseline": 0.265,
+          "lift": 1,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 1 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30",
+          "label": "מחזור 30 יום",
+          "family": "time",
+          "samples": 5898,
+          "hits": 1543,
+          "hitRate": 0.262,
+          "baseline": 0.265,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.99 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90",
+          "label": "מחזור 90 יום",
+          "family": "time",
+          "samples": 3240,
+          "hits": 847,
+          "hitRate": 0.261,
+          "baseline": 0.265,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.99 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30_orb",
+          "label": "מחזור 30 יום · אורב",
+          "family": "time",
+          "samples": 5898,
+          "hits": 1543,
+          "hitRate": 0.262,
+          "baseline": 0.265,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.99 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45",
+          "label": "מחזור 45 יום",
+          "family": "time",
+          "samples": 5160,
+          "hits": 1345,
+          "hitRate": 0.261,
+          "baseline": 0.265,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60",
+          "label": "מחזור 60 יום",
+          "family": "time",
+          "samples": 4496,
+          "hits": 1174,
+          "hitRate": 0.261,
+          "baseline": 0.265,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_120",
+          "label": "מחזור 120 יום",
+          "family": "time",
+          "samples": 2403,
+          "hits": 626,
+          "hitRate": 0.261,
+          "baseline": 0.265,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144",
+          "label": "מחזור 144 יום",
+          "family": "time",
+          "samples": 1992,
+          "hits": 518,
+          "hitRate": 0.26,
+          "baseline": 0.265,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180",
+          "label": "מחזור 180 יום",
+          "family": "time",
+          "samples": 1576,
+          "hits": 410,
+          "hitRate": 0.26,
+          "baseline": 0.265,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_270",
+          "label": "מחזור 270 יום",
+          "family": "time",
+          "samples": 1019,
+          "hits": 263,
+          "hitRate": 0.258,
+          "baseline": 0.265,
+          "lift": 0.97,
+          "pass": false,
+          "reasons": [
+            "פגיעה 26% < 55%",
+            "ליפט 0.97 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45_orb",
+          "label": "מחזור 45 יום · אורב",
+          "family": "time",
+          "samples": 5160,
+          "hits": 1825,
+          "hitRate": 0.354,
+          "baseline": 0.371,
+          "lift": 0.95,
+          "pass": false,
+          "reasons": [
+            "פגיעה 35% < 55%",
+            "ליפט 0.95 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225_orb",
+          "label": "מחזור 225 יום · אורב",
+          "family": "time",
+          "samples": 1241,
+          "hits": 1110,
+          "hitRate": 0.894,
+          "baseline": 0.95,
+          "lift": 0.94,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.94 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60_orb",
+          "label": "מחזור 60 יום · אורב",
+          "family": "time",
+          "samples": 4496,
+          "hits": 2001,
+          "hitRate": 0.445,
+          "baseline": 0.477,
+          "lift": 0.93,
+          "pass": false,
+          "reasons": [
+            "פגיעה 45% < 55%",
+            "ליפט 0.93 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_orb",
+          "label": "מחזור 90 יום · אורב",
+          "family": "time",
+          "samples": 3240,
+          "hits": 1717,
+          "hitRate": 0.53,
+          "baseline": 0.584,
+          "lift": 0.91,
+          "pass": false,
+          "reasons": [
+            "פגיעה 53% < 55%",
+            "ליפט 0.91 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_orb",
+          "label": "מחזור 180 יום · אורב",
+          "family": "time",
+          "samples": 1576,
+          "hits": 1315,
+          "hitRate": 0.834,
+          "baseline": 0.95,
+          "lift": 0.88,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.88 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_confluence",
+          "label": "התכנסות מחזורים (2+)",
+          "family": "confluence",
+          "samples": 7,
+          "hits": 4,
+          "hitRate": 0.571,
+          "baseline": 0.69,
+          "lift": 0.83,
+          "pass": false,
+          "reasons": [
+            "מדגם קטן (7 < 25)",
+            "ליפט 0.83 < 1.15"
+          ]
+        },
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 46,
+          "hits": 9,
+          "hitRate": 0.409,
+          "baseline": 0.5,
+          "lift": 0.82,
+          "pass": false,
+          "reasons": [
+            "החזקה 41% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_144_orb",
+          "label": "מחזור 144 יום · אורב",
+          "family": "time",
+          "samples": 1992,
+          "hits": 1507,
+          "hitRate": 0.757,
+          "baseline": 0.95,
+          "lift": 0.8,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.8 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x1_touch",
+          "label": "מניפה 1x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 214,
+          "hits": 68,
+          "hitRate": 0.318,
+          "baseline": 0.5,
+          "lift": 0.64,
+          "pass": false,
+          "reasons": [
+            "החזקה 32% < 60%"
+          ]
+        },
+        {
+          "id": "fan_1x2_touch",
+          "label": "מניפה 1x2 · נגיעה",
+          "family": "angleBounce",
+          "samples": 234,
+          "hits": 69,
+          "hitRate": 0.295,
+          "baseline": 0.5,
+          "lift": 0.59,
+          "pass": false,
+          "reasons": [
+            "החזקה 30% < 60%"
+          ]
+        },
+        {
+          "id": "fan_2x1_touch",
+          "label": "מניפה 2x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 247,
+          "hits": 68,
+          "hitRate": 0.275,
+          "baseline": 0.5,
+          "lift": 0.55,
+          "pass": false,
+          "reasons": [
+            "החזקה 28% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_type",
+          "label": "מחזור 365 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 1470,
+          "hits": 203,
+          "hitRate": 0.138,
+          "baseline": 0.265,
+          "lift": 0.52,
+          "pass": false,
+          "reasons": [
+            "פגיעה 14% < 55%",
+            "ליפט 0.52 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_type",
+          "label": "מחזור 90 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 6480,
+          "hits": 858,
+          "hitRate": 0.132,
+          "baseline": 0.265,
+          "lift": 0.5,
+          "pass": false,
+          "reasons": [
+            "פגיעה 13% < 55%",
+            "ליפט 0.5 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_type",
+          "label": "מחזור 144 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 3984,
+          "hits": 526,
+          "hitRate": 0.132,
+          "baseline": 0.265,
+          "lift": 0.5,
+          "pass": false,
+          "reasons": [
+            "פגיעה 13% < 55%",
+            "ליפט 0.5 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_type",
+          "label": "מחזור 180 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 3152,
+          "hits": 413,
+          "hitRate": 0.131,
+          "baseline": 0.265,
+          "lift": 0.49,
+          "pass": false,
+          "reasons": [
+            "פגיעה 13% < 55%",
+            "ליפט 0.49 < 1.15"
+          ]
+        },
+        {
+          "id": "box_50",
+          "label": "תיבת גאן · 50%",
+          "family": "box",
+          "samples": 129,
+          "hits": 24,
+          "hitRate": 0.186,
+          "baseline": 0.5,
+          "lift": 0.37,
+          "pass": false,
+          "reasons": [
+            "החזקה 19% < 60%"
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "bars": 7006,
+      "from": "1999-01-22",
+      "to": "2026-11-27",
+      "provider": "Yahoo Finance / Stooq",
+      "synthetic": false,
+      "pivots": 358,
+      "tested": 34,
+      "passed": 4,
+      "headline": "4/34 קונפיגורציות עברו את הבדיקה ההיסטורית · התנגדות מוכחת ב-155.11 (Sq9 · 360°, החזקה 79%)",
+      "proven": [
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 57,
+          "hitRate": 0.844,
+          "baseline": 0.5,
+          "lift": 1.69,
+          "rule": "עוגן ± 90°"
+        },
+        {
+          "id": "sq9_360",
+          "label": "Sq9 · 360°",
+          "family": "price",
+          "samples": 27,
+          "hitRate": 0.789,
+          "baseline": 0.5,
+          "lift": 1.58,
+          "rule": "עוגן ± 360°"
+        },
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 51,
+          "hitRate": 0.714,
+          "baseline": 0.5,
+          "lift": 1.43,
+          "rule": "עוגן ± 180°"
+        },
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 60,
+          "hitRate": 0.688,
+          "baseline": 0.5,
+          "lift": 1.38,
+          "rule": "עוגן ± 45°"
+        }
+      ],
+      "forecast": {
+        "dates": [],
+        "watch": [
+          {
+            "date": "2026-12-05",
+            "daysAhead": 8,
+            "config": "מחזור 60 יום · אורב",
+            "hitRate": 0.304,
+            "lift": 0.85
+          },
+          {
+            "date": "2027-02-03",
+            "daysAhead": 68,
+            "config": "מחזור 60 יום · אורב",
+            "hitRate": 0.304,
+            "lift": 0.85
+          }
+        ],
+        "levels": [
+          {
+            "price": 155.11,
+            "distPct": 3.07,
+            "side": "התנגדות",
+            "config": "Sq9 · 360°",
+            "holdRate": 0.789,
+            "anchor": 208.93,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 157.92,
+            "distPct": 4.94,
+            "side": "התנגדות",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.688,
+            "anchor": 164.27,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 142.92,
+            "distPct": -5.03,
+            "side": "תמיכה",
+            "config": "Sq9 · 360°",
+            "holdRate": 0.789,
+            "anchor": 194.74,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 139.64,
+            "distPct": -7.21,
+            "side": "תמיכה",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.714,
+            "anchor": 164.27,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 161.67,
+            "distPct": 7.43,
+            "side": "התנגדות",
+            "config": "Sq9 · 90°",
+            "holdRate": 0.844,
+            "anchor": 174.64,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 138.87,
+            "distPct": -7.72,
+            "side": "תמיכה",
+            "config": "Sq9 · 360°",
+            "holdRate": 0.789,
+            "anchor": 190.01,
+            "anchorType": "שפל"
+          }
+        ],
+        "bias": [],
+        "box": null
+      },
+      "rows": [
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 57,
+          "hits": 27,
+          "hitRate": 0.844,
+          "baseline": 0.5,
+          "lift": 1.69,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_360",
+          "label": "Sq9 · 360°",
+          "family": "price",
+          "samples": 27,
+          "hits": 15,
+          "hitRate": 0.789,
+          "baseline": 0.5,
+          "lift": 1.58,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 51,
+          "hits": 20,
+          "hitRate": 0.714,
+          "baseline": 0.5,
+          "lift": 1.43,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 60,
+          "hits": 22,
+          "hitRate": 0.688,
+          "baseline": 0.5,
+          "lift": 1.38,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 6875,
+          "hits": 3500,
+          "hitRate": 0.509,
+          "baseline": 0.5,
+          "lift": 1.02,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 51% < 55%",
+            "יתרון תשואה -0.058% ≤ 0"
+          ]
+        },
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 6875,
+          "hits": 3522,
+          "hitRate": 0.512,
+          "baseline": 0.5,
+          "lift": 1.02,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 51% < 55%",
+            "יתרון תשואה -0.054% ≤ 0"
+          ]
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 6875,
+          "hits": 3480,
+          "hitRate": 0.506,
+          "baseline": 0.5,
+          "lift": 1.01,
+          "pass": false,
+          "reasons": [
+            "כיוון נכון 51% < 55%",
+            "יתרון תשואה -0.022% ≤ 0"
+          ]
+        },
+        {
+          "id": "cycle_365_orb",
+          "label": "מחזור 365 יום · אורב",
+          "family": "time",
+          "samples": 4843,
+          "hits": 4217,
+          "hitRate": 0.871,
+          "baseline": 0.95,
+          "lift": 0.92,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.92 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60_orb",
+          "label": "מחזור 60 יום · אורב",
+          "family": "time",
+          "samples": 12679,
+          "hits": 3851,
+          "hitRate": 0.304,
+          "baseline": 0.358,
+          "lift": 0.85,
+          "pass": false,
+          "reasons": [
+            "פגיעה 30% < 55%",
+            "ליפט 0.85 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_orb",
+          "label": "מחזור 144 יום · אורב",
+          "family": "time",
+          "samples": 10309,
+          "hits": 5504,
+          "hitRate": 0.534,
+          "baseline": 0.664,
+          "lift": 0.8,
+          "pass": false,
+          "reasons": [
+            "פגיעה 53% < 55%",
+            "ליפט 0.8 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x1_touch",
+          "label": "מניפה 1x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 285,
+          "hits": 114,
+          "hitRate": 0.4,
+          "baseline": 0.5,
+          "lift": 0.8,
+          "pass": false,
+          "reasons": [
+            "החזקה 40% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_90_orb",
+          "label": "מחזור 90 יום · אורב",
+          "family": "time",
+          "samples": 11891,
+          "hits": 4342,
+          "hitRate": 0.365,
+          "baseline": 0.46,
+          "lift": 0.79,
+          "pass": false,
+          "reasons": [
+            "פגיעה 37% < 55%",
+            "ליפט 0.79 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_2x1_touch",
+          "label": "מניפה 2x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 278,
+          "hits": 108,
+          "hitRate": 0.388,
+          "baseline": 0.5,
+          "lift": 0.78,
+          "pass": false,
+          "reasons": [
+            "החזקה 39% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_180_orb",
+          "label": "מחזור 180 יום · אורב",
+          "family": "time",
+          "samples": 9179,
+          "hits": 6151,
+          "hitRate": 0.67,
+          "baseline": 0.869,
+          "lift": 0.77,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.77 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225_orb",
+          "label": "מחזור 225 יום · אורב",
+          "family": "time",
+          "samples": 7871,
+          "hits": 5465,
+          "hitRate": 0.694,
+          "baseline": 0.95,
+          "lift": 0.73,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.73 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_120",
+          "label": "מחזור 120 יום",
+          "family": "time",
+          "samples": 11060,
+          "hits": 1967,
+          "hitRate": 0.178,
+          "baseline": 0.255,
+          "lift": 0.7,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.7 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365",
+          "label": "מחזור 365 יום",
+          "family": "time",
+          "samples": 4843,
+          "hits": 867,
+          "hitRate": 0.179,
+          "baseline": 0.255,
+          "lift": 0.7,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.7 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225",
+          "label": "מחזור 225 יום",
+          "family": "time",
+          "samples": 7871,
+          "hits": 1385,
+          "hitRate": 0.176,
+          "baseline": 0.255,
+          "lift": 0.69,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.69 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45",
+          "label": "מחזור 45 יום",
+          "family": "time",
+          "samples": 13063,
+          "hits": 2253,
+          "hitRate": 0.172,
+          "baseline": 0.255,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144",
+          "label": "מחזור 144 יום",
+          "family": "time",
+          "samples": 10309,
+          "hits": 1797,
+          "hitRate": 0.174,
+          "baseline": 0.255,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_270",
+          "label": "מחזור 270 יום",
+          "family": "time",
+          "samples": 6620,
+          "hits": 1148,
+          "hitRate": 0.173,
+          "baseline": 0.255,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45_orb",
+          "label": "מחזור 45 יום · אורב",
+          "family": "time",
+          "samples": 13063,
+          "hits": 2253,
+          "hitRate": 0.172,
+          "baseline": 0.255,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x2_touch",
+          "label": "מניפה 1x2 · נגיעה",
+          "family": "angleBounce",
+          "samples": 319,
+          "hits": 109,
+          "hitRate": 0.342,
+          "baseline": 0.5,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "החזקה 34% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_30",
+          "label": "מחזור 30 יום",
+          "family": "time",
+          "samples": 13450,
+          "hits": 2308,
+          "hitRate": 0.172,
+          "baseline": 0.255,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60",
+          "label": "מחזור 60 יום",
+          "family": "time",
+          "samples": 12679,
+          "hits": 2176,
+          "hitRate": 0.172,
+          "baseline": 0.255,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90",
+          "label": "מחזור 90 יום",
+          "family": "time",
+          "samples": 11891,
+          "hits": 2022,
+          "hitRate": 0.17,
+          "baseline": 0.255,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180",
+          "label": "מחזור 180 יום",
+          "family": "time",
+          "samples": 9179,
+          "hits": 1572,
+          "hitRate": 0.171,
+          "baseline": 0.255,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30_orb",
+          "label": "מחזור 30 יום · אורב",
+          "family": "time",
+          "samples": 13450,
+          "hits": 2308,
+          "hitRate": 0.172,
+          "baseline": 0.255,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_confluence",
+          "label": "התכנסות מחזורים (2+)",
+          "family": "confluence",
+          "samples": 27,
+          "hits": 12,
+          "hitRate": 0.444,
+          "baseline": 0.664,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 44% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "box_50",
+          "label": "תיבת גאן · 50%",
+          "family": "box",
+          "samples": 384,
+          "hits": 86,
+          "hitRate": 0.224,
+          "baseline": 0.5,
+          "lift": 0.45,
+          "pass": false,
+          "reasons": [
+            "החזקה 22% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_type",
+          "label": "מחזור 365 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 9686,
+          "hits": 875,
+          "hitRate": 0.09,
+          "baseline": 0.255,
+          "lift": 0.35,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.35 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_type",
+          "label": "מחזור 144 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 20618,
+          "hits": 1805,
+          "hitRate": 0.088,
+          "baseline": 0.255,
+          "lift": 0.34,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.34 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_type",
+          "label": "מחזור 180 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 18358,
+          "hits": 1580,
+          "hitRate": 0.086,
+          "baseline": 0.255,
+          "lift": 0.34,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.34 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_type",
+          "label": "מחזור 90 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 23782,
+          "hits": 2031,
+          "hitRate": 0.085,
+          "baseline": 0.255,
+          "lift": 0.33,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.33 < 1.15"
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "SPY",
+      "bars": 8516,
+      "from": "1993-01-29",
+      "to": "2026-11-27",
+      "provider": "Yahoo Finance / Stooq",
+      "synthetic": false,
+      "pivots": 397,
+      "tested": 34,
+      "passed": 2,
+      "headline": "2/34 קונפיגורציות עברו את הבדיקה ההיסטורית · תמיכה מוכחת ב-722.47 (Sq9 · 90°, החזקה 68%)",
+      "proven": [
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 57,
+          "hitRate": 0.676,
+          "baseline": 0.5,
+          "lift": 1.35,
+          "rule": "עוגן ± 90°"
+        },
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 61,
+          "hitRate": 0.656,
+          "baseline": 0.5,
+          "lift": 1.31,
+          "rule": "עוגן ± 45°"
+        }
+      ],
+      "forecast": {
+        "dates": [],
+        "watch": [
+          {
+            "date": "2027-01-03",
+            "daysAhead": 37,
+            "config": "מחזור 60 יום · אורב",
+            "hitRate": 0.278,
+            "lift": 0.85
+          },
+          {
+            "date": "2027-03-04",
+            "daysAhead": 97,
+            "config": "מחזור 60 יום · אורב",
+            "hitRate": 0.278,
+            "lift": 0.85
+          }
+        ],
+        "levels": [
+          {
+            "price": 722.47,
+            "distPct": -0.8,
+            "side": "תמיכה",
+            "config": "Sq9 · 90°",
+            "holdRate": 0.676,
+            "anchor": 749.6,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 735.97,
+            "distPct": 1.05,
+            "side": "התנגדות",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.656,
+            "anchor": 749.6,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 715.66,
+            "distPct": -1.74,
+            "side": "תמיכה",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.656,
+            "anchor": 729.1,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 741.9,
+            "distPct": 1.86,
+            "side": "התנגדות",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.656,
+            "anchor": 755.58,
+            "anchorType": "שיא"
+          },
+          {
+            "price": 711.11,
+            "distPct": -2.36,
+            "side": "תמיכה",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.656,
+            "anchor": 697.84,
+            "anchorType": "שיא"
+          },
+          {
+            "price": 746.67,
+            "distPct": 2.52,
+            "side": "התנגדות",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.656,
+            "anchor": 760.4,
+            "anchorType": "שיא"
+          }
+        ],
+        "bias": [],
+        "box": null
+      },
+      "rows": [
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 57,
+          "hits": 23,
+          "hitRate": 0.676,
+          "baseline": 0.5,
+          "lift": 1.35,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 61,
+          "hits": 21,
+          "hitRate": 0.656,
+          "baseline": 0.5,
+          "lift": 1.31,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 6827,
+          "hits": 3980,
+          "hitRate": 0.583,
+          "baseline": 0.5,
+          "lift": 1.17,
+          "pass": false,
+          "reasons": [
+            "יתרון תשואה -0.154% ≤ 0"
+          ]
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 6827,
+          "hits": 3916,
+          "hitRate": 0.574,
+          "baseline": 0.5,
+          "lift": 1.15,
+          "pass": false,
+          "reasons": [
+            "יתרון תשואה -0.158% ≤ 0"
+          ]
+        },
+        {
+          "id": "sq9_360",
+          "label": "Sq9 · 360°",
+          "family": "price",
+          "samples": 15,
+          "hits": 4,
+          "hitRate": 0.571,
+          "baseline": 0.5,
+          "lift": 1.14,
+          "pass": false,
+          "reasons": [
+            "מדגם קטן (15 < 25)",
+            "החזקה 57% < 60%"
+          ]
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 6827,
+          "hits": 3780,
+          "hitRate": 0.554,
+          "baseline": 0.5,
+          "lift": 1.11,
+          "pass": false,
+          "reasons": [
+            "יתרון תשואה -0.173% ≤ 0"
+          ]
+        },
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 42,
+          "hits": 12,
+          "hitRate": 0.522,
+          "baseline": 0.5,
+          "lift": 1.04,
+          "pass": false,
+          "reasons": [
+            "החזקה 52% < 60%"
+          ]
+        },
+        {
+          "id": "fan_2x1_touch",
+          "label": "מניפה 2x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 202,
+          "hits": 92,
+          "hitRate": 0.455,
+          "baseline": 0.5,
+          "lift": 0.91,
+          "pass": false,
+          "reasons": [
+            "החזקה 46% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_orb",
+          "label": "מחזור 365 יום · אורב",
+          "family": "time",
+          "samples": 6750,
+          "hits": 5695,
+          "hitRate": 0.844,
+          "baseline": 0.95,
+          "lift": 0.89,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.89 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60_orb",
+          "label": "מחזור 60 יום · אורב",
+          "family": "time",
+          "samples": 14509,
+          "hits": 4036,
+          "hitRate": 0.278,
+          "baseline": 0.326,
+          "lift": 0.85,
+          "pass": false,
+          "reasons": [
+            "פגיעה 28% < 55%",
+            "ליפט 0.85 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_orb",
+          "label": "מחזור 144 יום · אורב",
+          "family": "time",
+          "samples": 12335,
+          "hits": 5992,
+          "hitRate": 0.486,
+          "baseline": 0.606,
+          "lift": 0.8,
+          "pass": false,
+          "reasons": [
+            "פגיעה 49% < 55%",
+            "ליפט 0.8 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_orb",
+          "label": "מחזור 90 יום · אורב",
+          "family": "time",
+          "samples": 13758,
+          "hits": 4563,
+          "hitRate": 0.332,
+          "baseline": 0.42,
+          "lift": 0.79,
+          "pass": false,
+          "reasons": [
+            "פגיעה 33% < 55%",
+            "ליפט 0.79 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_confluence",
+          "label": "התכנסות מחזורים (2+)",
+          "family": "confluence",
+          "samples": 42,
+          "hits": 20,
+          "hitRate": 0.476,
+          "baseline": 0.606,
+          "lift": 0.79,
+          "pass": false,
+          "reasons": [
+            "פגיעה 48% < 55%",
+            "ליפט 0.79 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_orb",
+          "label": "מחזור 180 יום · אורב",
+          "family": "time",
+          "samples": 11400,
+          "hits": 7033,
+          "hitRate": 0.617,
+          "baseline": 0.793,
+          "lift": 0.78,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.78 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225_orb",
+          "label": "מחזור 225 יום · אורב",
+          "family": "time",
+          "samples": 10251,
+          "hits": 6628,
+          "hitRate": 0.647,
+          "baseline": 0.886,
+          "lift": 0.73,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.73 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x2_touch",
+          "label": "מניפה 1x2 · נגיעה",
+          "family": "angleBounce",
+          "samples": 257,
+          "hits": 91,
+          "hitRate": 0.354,
+          "baseline": 0.5,
+          "lift": 0.71,
+          "pass": false,
+          "reasons": [
+            "החזקה 35% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_45",
+          "label": "מחזור 45 יום",
+          "family": "time",
+          "samples": 14880,
+          "hits": 2384,
+          "hitRate": 0.16,
+          "baseline": 0.233,
+          "lift": 0.69,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.69 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45_orb",
+          "label": "מחזור 45 יום · אורב",
+          "family": "time",
+          "samples": 14880,
+          "hits": 2384,
+          "hitRate": 0.16,
+          "baseline": 0.233,
+          "lift": 0.69,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.69 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_270",
+          "label": "מחזור 270 יום",
+          "family": "time",
+          "samples": 9067,
+          "hits": 1440,
+          "hitRate": 0.159,
+          "baseline": 0.233,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30",
+          "label": "מחזור 30 יום",
+          "family": "time",
+          "samples": 15210,
+          "hits": 2365,
+          "hitRate": 0.155,
+          "baseline": 0.233,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60",
+          "label": "מחזור 60 יום",
+          "family": "time",
+          "samples": 14509,
+          "hits": 2268,
+          "hitRate": 0.156,
+          "baseline": 0.233,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30_orb",
+          "label": "מחזור 30 יום · אורב",
+          "family": "time",
+          "samples": 15210,
+          "hits": 2365,
+          "hitRate": 0.155,
+          "baseline": 0.233,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90",
+          "label": "מחזור 90 יום",
+          "family": "time",
+          "samples": 13758,
+          "hits": 2122,
+          "hitRate": 0.154,
+          "baseline": 0.233,
+          "lift": 0.66,
+          "pass": false,
+          "reasons": [
+            "פגיעה 15% < 55%",
+            "ליפט 0.66 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_120",
+          "label": "מחזור 120 יום",
+          "family": "time",
+          "samples": 12961,
+          "hits": 1985,
+          "hitRate": 0.153,
+          "baseline": 0.233,
+          "lift": 0.66,
+          "pass": false,
+          "reasons": [
+            "פגיעה 15% < 55%",
+            "ליפט 0.66 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144",
+          "label": "מחזור 144 יום",
+          "family": "time",
+          "samples": 12335,
+          "hits": 1906,
+          "hitRate": 0.155,
+          "baseline": 0.233,
+          "lift": 0.66,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.66 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225",
+          "label": "מחזור 225 יום",
+          "family": "time",
+          "samples": 10251,
+          "hits": 1567,
+          "hitRate": 0.153,
+          "baseline": 0.233,
+          "lift": 0.66,
+          "pass": false,
+          "reasons": [
+            "פגיעה 15% < 55%",
+            "ליפט 0.66 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180",
+          "label": "מחזור 180 יום",
+          "family": "time",
+          "samples": 11400,
+          "hits": 1738,
+          "hitRate": 0.152,
+          "baseline": 0.233,
+          "lift": 0.65,
+          "pass": false,
+          "reasons": [
+            "פגיעה 15% < 55%",
+            "ליפט 0.65 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365",
+          "label": "מחזור 365 יום",
+          "family": "time",
+          "samples": 6750,
+          "hits": 1022,
+          "hitRate": 0.151,
+          "baseline": 0.233,
+          "lift": 0.65,
+          "pass": false,
+          "reasons": [
+            "פגיעה 15% < 55%",
+            "ליפט 0.65 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x1_touch",
+          "label": "מניפה 1x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 225,
+          "hits": 73,
+          "hitRate": 0.324,
+          "baseline": 0.5,
+          "lift": 0.65,
+          "pass": false,
+          "reasons": [
+            "החזקה 32% < 60%"
+          ]
+        },
+        {
+          "id": "box_50",
+          "label": "תיבת גאן · 50%",
+          "family": "box",
+          "samples": 514,
+          "hits": 158,
+          "hitRate": 0.307,
+          "baseline": 0.5,
+          "lift": 0.61,
+          "pass": false,
+          "reasons": [
+            "החזקה 31% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_90_type",
+          "label": "מחזור 90 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 27516,
+          "hits": 2140,
+          "hitRate": 0.078,
+          "baseline": 0.233,
+          "lift": 0.33,
+          "pass": false,
+          "reasons": [
+            "פגיעה 8% < 55%",
+            "ליפט 0.33 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_type",
+          "label": "מחזור 144 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 24670,
+          "hits": 1917,
+          "hitRate": 0.078,
+          "baseline": 0.233,
+          "lift": 0.33,
+          "pass": false,
+          "reasons": [
+            "פגיעה 8% < 55%",
+            "ליפט 0.33 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_type",
+          "label": "מחזור 180 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 22800,
+          "hits": 1752,
+          "hitRate": 0.077,
+          "baseline": 0.233,
+          "lift": 0.33,
+          "pass": false,
+          "reasons": [
+            "פגיעה 8% < 55%",
+            "ליפט 0.33 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365_type",
+          "label": "מחזור 365 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 13500,
+          "hits": 1033,
+          "hitRate": 0.077,
+          "baseline": 0.233,
+          "lift": 0.33,
+          "pass": false,
+          "reasons": [
+            "פגיעה 8% < 55%",
+            "ליפט 0.33 < 1.15"
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "GLD",
+      "bars": 5541,
+      "from": "2004-11-18",
+      "to": "2026-11-27",
+      "provider": "Yahoo Finance / Stooq",
+      "synthetic": false,
+      "pivots": 287,
+      "tested": 34,
+      "passed": 3,
+      "headline": "3/34 קונפיגורציות עברו את הבדיקה ההיסטורית",
+      "proven": [
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 7266,
+          "hitRate": 0.63,
+          "baseline": 0.5,
+          "lift": 1.26,
+          "rule": "מחיר מול קו 2x1 מהעוגן"
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 7266,
+          "hitRate": 0.622,
+          "baseline": 0.5,
+          "lift": 1.24,
+          "rule": "מחיר מול קו 1x1 מהעוגן"
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 7266,
+          "hitRate": 0.589,
+          "baseline": 0.5,
+          "lift": 1.18,
+          "rule": "מחיר מול קו 1x2 מהעוגן"
+        }
+      ],
+      "forecast": {
+        "dates": [],
+        "watch": [
+          {
+            "date": "2027-01-08",
+            "daysAhead": 42,
+            "config": "מחזור 60 יום · אורב",
+            "hitRate": 0.31,
+            "lift": 0.85
+          },
+          {
+            "date": "2027-03-09",
+            "daysAhead": 102,
+            "config": "מחזור 60 יום · אורב",
+            "hitRate": 0.31,
+            "lift": 0.85
+          }
+        ],
+        "levels": [],
+        "bias": [
+          {
+            "config": "מניפה 1x1 (45°)",
+            "above": false,
+            "line": 381.28,
+            "hitRate": 0.622,
+            "edgePct": 0.646
+          },
+          {
+            "config": "מניפה 1x2",
+            "above": false,
+            "line": 382.38,
+            "hitRate": 0.589,
+            "edgePct": 0.424
+          },
+          {
+            "config": "מניפה 2x1",
+            "above": false,
+            "line": 380.73,
+            "hitRate": 0.63,
+            "edgePct": 0.716
+          }
+        ],
+        "box": null
+      },
+      "rows": [
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 7266,
+          "hits": 4574,
+          "hitRate": 0.63,
+          "baseline": 0.5,
+          "lift": 1.26,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 7266,
+          "hits": 4517,
+          "hitRate": 0.622,
+          "baseline": 0.5,
+          "lift": 1.24,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 7266,
+          "hits": 4283,
+          "hitRate": 0.589,
+          "baseline": 0.5,
+          "lift": 1.18,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_360",
+          "label": "Sq9 · 360°",
+          "family": "price",
+          "samples": 20,
+          "hits": 6,
+          "hitRate": 0.857,
+          "baseline": 0.5,
+          "lift": 1.71,
+          "pass": false,
+          "reasons": [
+            "מדגם קטן (20 < 25)"
+          ]
+        },
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 43,
+          "hits": 15,
+          "hitRate": 0.577,
+          "baseline": 0.5,
+          "lift": 1.15,
+          "pass": false,
+          "reasons": [
+            "החזקה 58% < 60%"
+          ]
+        },
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 38,
+          "hits": 10,
+          "hitRate": 0.556,
+          "baseline": 0.5,
+          "lift": 1.11,
+          "pass": false,
+          "reasons": [
+            "החזקה 56% < 60%"
+          ]
+        },
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 52,
+          "hits": 18,
+          "hitRate": 0.545,
+          "baseline": 0.5,
+          "lift": 1.09,
+          "pass": false,
+          "reasons": [
+            "החזקה 55% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_orb",
+          "label": "מחזור 365 יום · אורב",
+          "family": "time",
+          "samples": 3096,
+          "hits": 2754,
+          "hitRate": 0.89,
+          "baseline": 0.95,
+          "lift": 0.94,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.94 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60_orb",
+          "label": "מחזור 60 יום · אורב",
+          "family": "time",
+          "samples": 9793,
+          "hits": 3034,
+          "hitRate": 0.31,
+          "baseline": 0.363,
+          "lift": 0.85,
+          "pass": false,
+          "reasons": [
+            "פגיעה 31% < 55%",
+            "ליפט 0.85 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_2x1_touch",
+          "label": "מניפה 2x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 102,
+          "hits": 43,
+          "hitRate": 0.422,
+          "baseline": 0.5,
+          "lift": 0.84,
+          "pass": false,
+          "reasons": [
+            "החזקה 42% < 60%"
+          ]
+        },
+        {
+          "id": "fan_1x2_touch",
+          "label": "מניפה 1x2 · נגיעה",
+          "family": "angleBounce",
+          "samples": 181,
+          "hits": 74,
+          "hitRate": 0.409,
+          "baseline": 0.5,
+          "lift": 0.82,
+          "pass": false,
+          "reasons": [
+            "החזקה 41% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_90_orb",
+          "label": "מחזור 90 יום · אורב",
+          "family": "time",
+          "samples": 8950,
+          "hits": 3364,
+          "hitRate": 0.376,
+          "baseline": 0.466,
+          "lift": 0.81,
+          "pass": false,
+          "reasons": [
+            "פגיעה 38% < 55%",
+            "ליפט 0.81 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_orb",
+          "label": "מחזור 144 יום · אורב",
+          "family": "time",
+          "samples": 7409,
+          "hits": 3915,
+          "hitRate": 0.528,
+          "baseline": 0.673,
+          "lift": 0.78,
+          "pass": false,
+          "reasons": [
+            "פגיעה 53% < 55%",
+            "ליפט 0.78 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_orb",
+          "label": "מחזור 180 יום · אורב",
+          "family": "time",
+          "samples": 6365,
+          "hits": 4320,
+          "hitRate": 0.679,
+          "baseline": 0.881,
+          "lift": 0.77,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.77 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225_orb",
+          "label": "מחזור 225 יום · אורב",
+          "family": "time",
+          "samples": 5114,
+          "hits": 3631,
+          "hitRate": 0.71,
+          "baseline": 0.95,
+          "lift": 0.75,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.75 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60",
+          "label": "מחזור 60 יום",
+          "family": "time",
+          "samples": 9793,
+          "hits": 1730,
+          "hitRate": 0.177,
+          "baseline": 0.259,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_120",
+          "label": "מחזור 120 יום",
+          "family": "time",
+          "samples": 8096,
+          "hits": 1434,
+          "hitRate": 0.177,
+          "baseline": 0.259,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225",
+          "label": "מחזור 225 יום",
+          "family": "time",
+          "samples": 5114,
+          "hits": 898,
+          "hitRate": 0.176,
+          "baseline": 0.259,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.68 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x1_touch",
+          "label": "מניפה 1x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 160,
+          "hits": 54,
+          "hitRate": 0.338,
+          "baseline": 0.5,
+          "lift": 0.68,
+          "pass": false,
+          "reasons": [
+            "החזקה 34% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_30",
+          "label": "מחזור 30 יום",
+          "family": "time",
+          "samples": 10716,
+          "hits": 1871,
+          "hitRate": 0.175,
+          "baseline": 0.259,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45",
+          "label": "מחזור 45 יום",
+          "family": "time",
+          "samples": 10247,
+          "hits": 1790,
+          "hitRate": 0.175,
+          "baseline": 0.259,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90",
+          "label": "מחזור 90 יום",
+          "family": "time",
+          "samples": 8950,
+          "hits": 1554,
+          "hitRate": 0.174,
+          "baseline": 0.259,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365",
+          "label": "מחזור 365 יום",
+          "family": "time",
+          "samples": 3096,
+          "hits": 537,
+          "hitRate": 0.173,
+          "baseline": 0.259,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30_orb",
+          "label": "מחזור 30 יום · אורב",
+          "family": "time",
+          "samples": 10716,
+          "hits": 1871,
+          "hitRate": 0.175,
+          "baseline": 0.259,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45_orb",
+          "label": "מחזור 45 יום · אורב",
+          "family": "time",
+          "samples": 10247,
+          "hits": 1790,
+          "hitRate": 0.175,
+          "baseline": 0.259,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144",
+          "label": "מחזור 144 יום",
+          "family": "time",
+          "samples": 7409,
+          "hits": 1272,
+          "hitRate": 0.172,
+          "baseline": 0.259,
+          "lift": 0.66,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.66 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_270",
+          "label": "מחזור 270 יום",
+          "family": "time",
+          "samples": 4239,
+          "hits": 725,
+          "hitRate": 0.171,
+          "baseline": 0.259,
+          "lift": 0.66,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.66 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180",
+          "label": "מחזור 180 יום",
+          "family": "time",
+          "samples": 6365,
+          "hits": 1077,
+          "hitRate": 0.169,
+          "baseline": 0.259,
+          "lift": 0.65,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 0.65 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_confluence",
+          "label": "התכנסות מחזורים (2+)",
+          "family": "confluence",
+          "samples": 28,
+          "hits": 11,
+          "hitRate": 0.393,
+          "baseline": 0.673,
+          "lift": 0.58,
+          "pass": false,
+          "reasons": [
+            "פגיעה 39% < 55%",
+            "ליפט 0.58 < 1.15"
+          ]
+        },
+        {
+          "id": "box_50",
+          "label": "תיבת גאן · 50%",
+          "family": "box",
+          "samples": 318,
+          "hits": 87,
+          "hitRate": 0.274,
+          "baseline": 0.5,
+          "lift": 0.55,
+          "pass": false,
+          "reasons": [
+            "החזקה 27% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_90_type",
+          "label": "מחזור 90 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 17900,
+          "hits": 1566,
+          "hitRate": 0.087,
+          "baseline": 0.259,
+          "lift": 0.34,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.34 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365_type",
+          "label": "מחזור 365 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 6192,
+          "hits": 542,
+          "hitRate": 0.088,
+          "baseline": 0.259,
+          "lift": 0.34,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.34 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_type",
+          "label": "מחזור 144 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 14818,
+          "hits": 1283,
+          "hitRate": 0.087,
+          "baseline": 0.259,
+          "lift": 0.33,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.33 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_type",
+          "label": "מחזור 180 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 12730,
+          "hits": 1082,
+          "hitRate": 0.085,
+          "baseline": 0.259,
+          "lift": 0.33,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.33 < 1.15"
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "EURUSD",
+      "bars": 10000,
+      "from": "1999-07-17",
+      "to": "2026-12-01",
+      "provider": "נתוני הדגמה",
+      "synthetic": true,
+      "pivots": 331,
+      "tested": 34,
+      "passed": 5,
+      "headline": "5/34 קונפיגורציות עברו את הבדיקה ההיסטורית · תמיכה מוכחת ב-10640.05 (Sq9 · 45°, החזקה 71%)",
+      "proven": [
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 45,
+          "hitRate": 0.714,
+          "baseline": 0.5,
+          "lift": 1.43,
+          "rule": "עוגן ± 45°"
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 7065,
+          "hitRate": 0.623,
+          "baseline": 0.5,
+          "lift": 1.25,
+          "rule": "מחיר מול קו 1x1 מהעוגן"
+        },
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 7065,
+          "hitRate": 0.623,
+          "baseline": 0.5,
+          "lift": 1.25,
+          "rule": "מחיר מול קו 2x1 מהעוגן"
+        },
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 55,
+          "hitRate": 0.619,
+          "baseline": 0.5,
+          "lift": 1.24,
+          "rule": "עוגן ± 180°"
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 7065,
+          "hitRate": 0.621,
+          "baseline": 0.5,
+          "lift": 1.24,
+          "rule": "מחיר מול קו 1x2 מהעוגן"
+        }
+      ],
+      "forecast": {
+        "dates": [],
+        "watch": [],
+        "levels": [
+          {
+            "price": 10640.05,
+            "distPct": -0.79,
+            "side": "תמיכה",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.714,
+            "anchor": 10691.68,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 10830.16,
+            "distPct": 0.99,
+            "side": "התנגדות",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.619,
+            "anchor": 10623.02,
+            "anchorType": "שיא"
+          },
+          {
+            "price": 10571.55,
+            "distPct": -1.43,
+            "side": "תמיכה",
+            "config": "Sq9 · 45°",
+            "holdRate": 0.714,
+            "anchor": 10623.02,
+            "anchorType": "שיא"
+          },
+          {
+            "price": 10899.48,
+            "distPct": 1.63,
+            "side": "התנגדות",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.619,
+            "anchor": 10691.68,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 10485.88,
+            "distPct": -2.22,
+            "side": "תמיכה",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.619,
+            "anchor": 10691.68,
+            "anchorType": "שפל"
+          },
+          {
+            "price": 11006.96,
+            "distPct": 2.63,
+            "side": "התנגדות",
+            "config": "Sq9 · 180°",
+            "holdRate": 0.619,
+            "anchor": 11217.79,
+            "anchorType": "שיא"
+          }
+        ],
+        "bias": [
+          {
+            "config": "מניפה 1x1 (45°)",
+            "above": false,
+            "line": 12259.15,
+            "hitRate": 0.623,
+            "edgePct": 1.416
+          },
+          {
+            "config": "מניפה 1x2",
+            "above": false,
+            "line": 12291.42,
+            "hitRate": 0.621,
+            "edgePct": 1.388
+          },
+          {
+            "config": "מניפה 2x1",
+            "above": false,
+            "line": 12243.01,
+            "hitRate": 0.623,
+            "edgePct": 1.423
+          }
+        ],
+        "box": null
+      },
+      "rows": [
+        {
+          "id": "sq9_45",
+          "label": "Sq9 · 45°",
+          "family": "price",
+          "samples": 45,
+          "hits": 15,
+          "hitRate": 0.714,
+          "baseline": 0.5,
+          "lift": 1.43,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "fan_1x1",
+          "label": "מניפה 1x1 (45°)",
+          "family": "angle",
+          "samples": 7065,
+          "hits": 4402,
+          "hitRate": 0.623,
+          "baseline": 0.5,
+          "lift": 1.25,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "fan_2x1",
+          "label": "מניפה 2x1",
+          "family": "angle",
+          "samples": 7065,
+          "hits": 4403,
+          "hitRate": 0.623,
+          "baseline": 0.5,
+          "lift": 1.25,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_180",
+          "label": "Sq9 · 180°",
+          "family": "price",
+          "samples": 55,
+          "hits": 13,
+          "hitRate": 0.619,
+          "baseline": 0.5,
+          "lift": 1.24,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "fan_1x2",
+          "label": "מניפה 1x2",
+          "family": "angle",
+          "samples": 7065,
+          "hits": 4389,
+          "hitRate": 0.621,
+          "baseline": 0.5,
+          "lift": 1.24,
+          "pass": true,
+          "reasons": []
+        },
+        {
+          "id": "sq9_90",
+          "label": "Sq9 · 90°",
+          "family": "price",
+          "samples": 50,
+          "hits": 13,
+          "hitRate": 0.591,
+          "baseline": 0.5,
+          "lift": 1.18,
+          "pass": false,
+          "reasons": [
+            "החזקה 59% < 60%"
+          ]
+        },
+        {
+          "id": "sq9_360",
+          "label": "Sq9 · 360°",
+          "family": "price",
+          "samples": 53,
+          "hits": 13,
+          "hitRate": 0.565,
+          "baseline": 0.5,
+          "lift": 1.13,
+          "pass": false,
+          "reasons": [
+            "החזקה 56% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_270",
+          "label": "מחזור 270 יום",
+          "family": "time",
+          "samples": 5758,
+          "hits": 1033,
+          "hitRate": 0.179,
+          "baseline": 0.166,
+          "lift": 1.08,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 1.08 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365",
+          "label": "מחזור 365 יום",
+          "family": "time",
+          "samples": 4227,
+          "hits": 753,
+          "hitRate": 0.178,
+          "baseline": 0.166,
+          "lift": 1.08,
+          "pass": false,
+          "reasons": [
+            "פגיעה 18% < 55%",
+            "ליפט 1.08 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144",
+          "label": "מחזור 144 יום",
+          "family": "time",
+          "samples": 8967,
+          "hits": 1525,
+          "hitRate": 0.17,
+          "baseline": 0.166,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 1.03 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180",
+          "label": "מחזור 180 יום",
+          "family": "time",
+          "samples": 8081,
+          "hits": 1373,
+          "hitRate": 0.17,
+          "baseline": 0.166,
+          "lift": 1.03,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 1.03 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30",
+          "label": "מחזור 30 יום",
+          "family": "time",
+          "samples": 12270,
+          "hits": 2045,
+          "hitRate": 0.167,
+          "baseline": 0.166,
+          "lift": 1.01,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 1.01 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45",
+          "label": "מחזור 45 יום",
+          "family": "time",
+          "samples": 11714,
+          "hits": 1950,
+          "hitRate": 0.166,
+          "baseline": 0.166,
+          "lift": 1.01,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 1.01 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90",
+          "label": "מחזור 90 יום",
+          "family": "time",
+          "samples": 10348,
+          "hits": 1738,
+          "hitRate": 0.168,
+          "baseline": 0.166,
+          "lift": 1.01,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 1.01 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_30_orb",
+          "label": "מחזור 30 יום · אורב",
+          "family": "time",
+          "samples": 12270,
+          "hits": 2045,
+          "hitRate": 0.167,
+          "baseline": 0.166,
+          "lift": 1.01,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 1.01 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225",
+          "label": "מחזור 225 יום",
+          "family": "time",
+          "samples": 6902,
+          "hits": 1138,
+          "hitRate": 0.165,
+          "baseline": 0.166,
+          "lift": 1,
+          "pass": false,
+          "reasons": [
+            "פגיעה 17% < 55%",
+            "ליפט 1 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60",
+          "label": "מחזור 60 יום",
+          "family": "time",
+          "samples": 11189,
+          "hits": 1837,
+          "hitRate": 0.164,
+          "baseline": 0.166,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.99 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_45_orb",
+          "label": "מחזור 45 יום · אורב",
+          "family": "time",
+          "samples": 11714,
+          "hits": 2694,
+          "hitRate": 0.23,
+          "baseline": 0.232,
+          "lift": 0.99,
+          "pass": false,
+          "reasons": [
+            "פגיעה 23% < 55%",
+            "ליפט 0.99 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_120",
+          "label": "מחזור 120 יום",
+          "family": "time",
+          "samples": 9549,
+          "hits": 1552,
+          "hitRate": 0.163,
+          "baseline": 0.166,
+          "lift": 0.98,
+          "pass": false,
+          "reasons": [
+            "פגיעה 16% < 55%",
+            "ליפט 0.98 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_60_orb",
+          "label": "מחזור 60 יום · אורב",
+          "family": "time",
+          "samples": 11189,
+          "hits": 3203,
+          "hitRate": 0.286,
+          "baseline": 0.298,
+          "lift": 0.96,
+          "pass": false,
+          "reasons": [
+            "פגיעה 29% < 55%",
+            "ליפט 0.96 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_orb",
+          "label": "מחזור 90 יום · אורב",
+          "family": "time",
+          "samples": 10348,
+          "hits": 3604,
+          "hitRate": 0.348,
+          "baseline": 0.364,
+          "lift": 0.96,
+          "pass": false,
+          "reasons": [
+            "פגיעה 35% < 55%",
+            "ליפט 0.96 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_confluence",
+          "label": "התכנסות מחזורים (2+)",
+          "family": "confluence",
+          "samples": 22,
+          "hits": 9,
+          "hitRate": 0.409,
+          "baseline": 0.43,
+          "lift": 0.95,
+          "pass": false,
+          "reasons": [
+            "מדגם קטן (22 < 25)",
+            "פגיעה 41% < 55%",
+            "ליפט 0.95 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_365_orb",
+          "label": "מחזור 365 יום · אורב",
+          "family": "time",
+          "samples": 4227,
+          "hits": 3265,
+          "hitRate": 0.772,
+          "baseline": 0.95,
+          "lift": 0.81,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.81 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_orb",
+          "label": "מחזור 144 יום · אורב",
+          "family": "time",
+          "samples": 8967,
+          "hits": 4428,
+          "hitRate": 0.494,
+          "baseline": 0.629,
+          "lift": 0.79,
+          "pass": false,
+          "reasons": [
+            "פגיעה 49% < 55%",
+            "ליפט 0.79 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x1_touch",
+          "label": "מניפה 1x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 149,
+          "hits": 57,
+          "hitRate": 0.383,
+          "baseline": 0.5,
+          "lift": 0.77,
+          "pass": false,
+          "reasons": [
+            "החזקה 38% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_180_orb",
+          "label": "מחזור 180 יום · אורב",
+          "family": "time",
+          "samples": 8081,
+          "hits": 4575,
+          "hitRate": 0.566,
+          "baseline": 0.761,
+          "lift": 0.74,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.74 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_225_orb",
+          "label": "מחזור 225 יום · אורב",
+          "family": "time",
+          "samples": 6902,
+          "hits": 4376,
+          "hitRate": 0.634,
+          "baseline": 0.95,
+          "lift": 0.67,
+          "pass": false,
+          "reasons": [
+            "ליפט 0.67 < 1.15"
+          ]
+        },
+        {
+          "id": "fan_1x2_touch",
+          "label": "מניפה 1x2 · נגיעה",
+          "family": "angleBounce",
+          "samples": 146,
+          "hits": 45,
+          "hitRate": 0.308,
+          "baseline": 0.5,
+          "lift": 0.62,
+          "pass": false,
+          "reasons": [
+            "החזקה 31% < 60%"
+          ]
+        },
+        {
+          "id": "cycle_365_type",
+          "label": "מחזור 365 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 8454,
+          "hits": 762,
+          "hitRate": 0.09,
+          "baseline": 0.166,
+          "lift": 0.54,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.54 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_90_type",
+          "label": "מחזור 90 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 20696,
+          "hits": 1769,
+          "hitRate": 0.085,
+          "baseline": 0.166,
+          "lift": 0.52,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.52 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_144_type",
+          "label": "מחזור 144 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 17934,
+          "hits": 1551,
+          "hitRate": 0.086,
+          "baseline": 0.166,
+          "lift": 0.52,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.52 < 1.15"
+          ]
+        },
+        {
+          "id": "cycle_180_type",
+          "label": "מחזור 180 יום · שיא↔שיא",
+          "family": "time",
+          "samples": 16162,
+          "hits": 1395,
+          "hitRate": 0.086,
+          "baseline": 0.166,
+          "lift": 0.52,
+          "pass": false,
+          "reasons": [
+            "פגיעה 9% < 55%",
+            "ליפט 0.52 < 1.15"
+          ]
+        },
+        {
+          "id": "box_50",
+          "label": "תיבת גאן · 50%",
+          "family": "box",
+          "samples": 278,
+          "hits": 72,
+          "hitRate": 0.259,
+          "baseline": 0.5,
+          "lift": 0.52,
+          "pass": false,
+          "reasons": [
+            "החזקה 26% < 60%"
+          ]
+        },
+        {
+          "id": "fan_2x1_touch",
+          "label": "מניפה 2x1 · נגיעה",
+          "family": "angleBounce",
+          "samples": 176,
+          "hits": 45,
+          "hitRate": 0.256,
+          "baseline": 0.5,
+          "lift": 0.51,
+          "pass": false,
+          "reasons": [
+            "החזקה 26% < 60%"
+          ]
+        }
+      ]
+    }
+  ]
+}

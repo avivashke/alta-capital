@@ -3,6 +3,7 @@
 import { atr } from './indicators.js';
 import { STRATEGIES } from './strategies.js';
 import { buildSignals, resolveFilters } from './signals.js';
+import { levelConfirmsEntry, levelTargetFromLevels, normalizeLevels } from './gate_target.js';
 
 const DEFAULT_CFG = {
   capital: 25000,
@@ -69,6 +70,23 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
     : candles.length;
   const stopMult = Number(params.atrStop) > 0 ? Number(params.atrStop) : 2;
   const rr = Math.max(1.0, Number(params.rr || 2));
+  // Optional external level source (the Gann proof gate). When supplied, the take-profit is
+  // the nearest proven level in the trade direction instead of a fixed R multiple, so the
+  // same signals, stops and fees can be replayed with a different *level* origin — the only
+  // way to measure "levels from 1d" against "levels from the bot's own timeframe".
+  const gateLevels = Array.isArray(conf.gateLevels) ? normalizeLevels(conf.gateLevels) : null;
+  const levelMinR = Number.isFinite(conf.levelMinR) ? Number(conf.levelMinR) : 0.9;
+  const levelMaxR = Number.isFinite(conf.levelMaxR) ? Number(conf.levelMaxR) : 6;
+  const levelConfirmPct = Number(conf.levelConfirmPct) > 0 ? Number(conf.levelConfirmPct) : 0;
+  // Same helpers the live trading room uses, so measured and executed geometry are identical.
+  const targetFromLevels = (entry, dir, stopDist) => levelTargetFromLevels({
+    levels: gateLevels, entry, dir, stopDist, rr, minR: levelMinR, maxR: levelMaxR,
+  });
+  // Optional entry confirmation against the same levels (used when tuning a bot whose level
+  // source alone did not improve its expectancy).
+  const confirmedByLevel = (entry, dir) => levelConfirmsEntry({
+    levels: gateLevels, entry, dir, confirmPct: levelConfirmPct,
+  });
   const minHoldBars = resolveFilters(conf).minHoldBars || 0;
   const volTarget = !!conf.volTarget;
   const atrPctMedians = volTarget ? rollingMedian(candles.map((c, i) => (atrArr[i] && c.c > 0 ? (atrArr[i] / c.c) * 100 : null)), 60) : null;
@@ -160,7 +178,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
       }
     }
 
-    if (!pos && !closedThisBar && desired[i] !== 0) {
+    if (!pos && !closedThisBar && desired[i] !== 0 && confirmedByLevel(c.c, desired[i])) {
       const a = barAtr;
       if (a && Number.isFinite(a) && a > 0 && cash > 0) {
         const stopDist = stopMult * a;
@@ -176,6 +194,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
         const units = Math.min(byRisk, byCash);
         if (units > 0 && Number.isFinite(units)) {
           const dir = desired[i];
+          const target = targetFromLevels(c.c, dir, stopDist);
           const entryFee = tradeFee(true, c.c, units, conf);
           cash -= entryFee;
           totalFees += entryFee;
@@ -186,7 +205,8 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
             peak: c.c,
             stopDist,
             stop: dir > 0 ? c.c - stopDist : c.c + stopDist,
-            target: dir > 0 ? c.c + stopDist * rr : c.c - stopDist * rr,
+            target,
+            rrTargeted: +(Math.abs(target - c.c) / Math.max(1e-9, stopDist)).toFixed(2),
             entryIdx: i,
             risk: riskAmount,
             entryFee,

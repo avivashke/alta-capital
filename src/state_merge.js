@@ -442,6 +442,21 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   if (gann) shell.gannLibrary = gann;
   const gannCfg = pickFresherRicher(base.gannConfig, incoming.gannConfig);
   if (gannCfg) shell.gannConfig = gannCfg;
+  // Gann proof gate: one catalogue snapshot, newest build wins. Merging it explicitly keeps
+  // the proven levels alive across devices/cron pushes — otherwise a fresher shell without
+  // the key would silently close every proven Gann level again.
+  if (base.gannGate || incoming.gannGate) {
+    const baseGateTs = toTs(base.gannGate?.builtAt);
+    const incGateTs = toTs(incoming.gannGate?.builtAt);
+    shell.gannGate = clone(incGateTs >= baseGateTs ? (incoming.gannGate || base.gannGate) : base.gannGate);
+  }
+  // Fleet profitability policy: this is executable state (which bots may trade and with which
+  // configuration), so a fresher shell without the key must not silently re-enable every bot.
+  if (base.botProfitability || incoming.botProfitability) {
+    const baseTs = toTs(base.botProfitability?.builtAt);
+    const incTs = toTs(incoming.botProfitability?.builtAt);
+    shell.botProfitability = clone(incTs >= baseTs ? (incoming.botProfitability || base.botProfitability) : base.botProfitability);
+  }
   const fund = pickFresherRicher(base.fundamentals, incoming.fundamentals, (f) => Object.keys(f.assets || {}).length);
   if (fund) shell.fundamentals = fund;
   const xRes = pickFresherRicher(base.xResearch, incoming.xResearch, (x) => (x.scannedAt || 0) / 1e9 + (x.posts?.length || 0));

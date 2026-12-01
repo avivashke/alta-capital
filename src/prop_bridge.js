@@ -143,6 +143,35 @@ export const PROP_FIRM_ONBOARDING = [
   },
 ];
 
+// Add Lucid Trading onboarding entry
+export const LUCID_TRADING_ONBOARDING = {
+  id: 'lucidtrading',
+  name: 'Lucid Trading',
+  recommendedConnector: 'metaapi',
+  signupUrl: 'https://lucidtrading.com/',
+  bridgeSignupUrl: 'https://app.metaapi.cloud/',
+  recommendedAccount: 'Lucid 2-Step Evaluation · MetaTrader 5 (MT5)',
+  challengeCost: '~$150 לתיק $50,000 ( DCHECK pricing)',
+  payoutAndRules: {
+    firstPayout: '14 יום קלנדריים מהעסקה הראשונה',
+    recurringPayout: 'כל 14 יום',
+    profitSplit: '90% לך',
+    payoutMethods: 'העברה בנקאית / קריפטו',
+    serverReset: '00:00 UTC',
+    watchOut: [
+      'מגבלה יומית של 5% — שים מגן ב-4.0%.',
+      'הפסד כולל מקסימלי 10% — שים מגן ב-9.0%.',
+      'מינימום 4 ימי מסחר בכל שלב.',
+    ],
+  },
+  registrationSteps: [
+    'הירשם באתר Lucid Trading ובחר **2-Step Evaluation**.',
+    'קבל את פרטי ה-MetaTrader 5 (Login, Password, Server) מאזור הלקוחות.',
+    'חבר את חשבון ה-MT5 ב-MetaApi.cloud והעתק את ה-Token וה-Account ID.',
+    'הדבק את ה-Token וה-Account ID בטופס החיבור כאן למטה.',
+  ],
+};
+
 // Concise, no-BS operational rules every Nostro trader MUST know before risking real challenge fees or requesting payouts
 export const NOSTRO_NO_BS_RULES = [
   {

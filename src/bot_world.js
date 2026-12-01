@@ -127,10 +127,10 @@ export function renderBotWorld(state, ui) {
   const stage = h('div', {
     style: {
       position: 'relative', width: '100%', height: 'clamp(340px, 44vw, 520px)', minHeight: '320px',
-      borderRadius: '14px', overflow: 'hidden',
-      background: 'radial-gradient(120% 90% at 50% 0%, #0b1a2e 0%, #05070f 55%, #02040a 100%)',
-      border: '1px solid rgba(34, 211, 238, 0.28)',
-      boxShadow: 'inset 0 0 90px rgba(34, 211, 238, 0.14)',
+      borderRadius: '12px', overflow: 'hidden',
+      background: 'linear-gradient(180deg, #0a1424 0%, #050a14 100%)',
+      border: '1px solid rgba(255, 255, 255, 0.08)',
+      boxShadow: 'inset 0 0 60px rgba(0, 0, 0, 0.4)',
     },
   }, canvas);
 
@@ -164,17 +164,17 @@ export function renderBotWorld(state, ui) {
     'data-live-static': 'bot-world',
     style: {
       marginTop: '14px',
-      borderColor: 'rgba(34, 211, 238, 0.35)',
-      background: 'linear-gradient(180deg, rgba(6, 14, 26, 0.98), rgba(4, 7, 14, 0.98))',
+      borderColor: 'rgba(255, 255, 255, 0.08)',
+      background: 'linear-gradient(180deg, rgba(10, 16, 26, 0.98), rgba(6, 10, 16, 0.98))',
     },
   },
     h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '10px' } },
       h('div', { style: { minWidth: 0 } },
-        h('div', { class: 'tiny', style: { color: '#67e8f9', letterSpacing: '2.4px', fontWeight: '800' }, text: 'ALTA NEURAL SPACE · 3D MAP' }),
-        h('h2', { text: `🌐 מרחב תלת־ממדי · ${bots.length} סוכנים בין ${ROOMS.length} חדרי משימה` }),
-        h('div', { class: 'card-sub', text: 'מפה סטטית תלת־ממדית: כל בוט עומד בעמדת העבודה שלו בחדר המתאים למשימה שלו, ואין תנועה של המצלמה או של הסוכנים. לחץ על בוט כדי לפתוח את המוח שלו.' }),
+        h('div', { class: 'tiny', style: { color: '#94a3b8', letterSpacing: '1.6px', fontWeight: '700' }, text: 'ALTA · 3D SPACE' }),
+        h('h2', { text: `מרחב תלת־ממדי · ${bots.length} סוכנים בין ${ROOMS.length} חדרי משימה` }),
+        h('div', { class: 'card-sub', text: 'מפה סטטית תלת־ממדית: כל בוט עומד בעמדת העבודה שלו בחדר המתאים למשימה שלו. לחץ על בוט כדי לפתוח את המוח שלו.' }),
       ),
-      h('div', { class: 'tiny mono', style: { color: '#67e8f9', border: '1px solid rgba(103, 232, 249, 0.35)', borderRadius: '999px', padding: '4px 10px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }, text: '3D · סטטי' }),
+      h('div', { class: 'tiny mono', style: { color: '#94a3b8', border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: '6px', padding: '3px 8px', whiteSpace: 'nowrap', alignSelf: 'flex-start' }, text: '3D' }),
     ),
 
     stage,
@@ -195,8 +195,8 @@ export function renderBotWorld(state, ui) {
   let dpr = Math.min(2, window.devicePixelRatio || 1);
   
   let selected = null;
-  const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + 0.3, tw: Math.random() * TAU }));
-  const motes = Array.from({ length: 46 }, () => ({ x: (Math.random() - 0.5) * 22, z: (Math.random() - 0.5) * 15, y: Math.random() * 4, vy: 0.2 + Math.random() * 0.5, ph: Math.random() * TAU }));
+  const stars = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.1 + 0.2, tw: Math.random() * TAU }));
+  const motes = Array.from({ length: 18 }, () => ({ x: (Math.random() - 0.5) * 22, z: (Math.random() - 0.5) * 15, y: Math.random() * 4, vy: 0.2 + Math.random() * 0.5, ph: Math.random() * TAU }));
   const ctx = canvas.getContext('2d');
 
   function resize() {
@@ -268,24 +268,31 @@ export function renderBotWorld(state, ui) {
   const screenBots = [];
 
   function drawBackground(t) {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#071426');
-    g.addColorStop(0.55, '#04080f');
-    g.addColorStop(1, '#010206');
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#0a1424');
+    g.addColorStop(0.5, '#050a14');
+    g.addColorStop(1, '#020509');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
+    // subtle vignette
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.7);
+    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vg.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+
     for (const st of stars) {
-      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.4 + st.tw));
-      ctx.fillStyle = `rgba(148, 226, 255, ${a * 0.7})`;
+      const a = 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(t * 1.4 + st.tw));
+      ctx.fillStyle = `rgba(148, 226, 255, ${a * 0.5})`;
       ctx.beginPath();
       ctx.arc(st.x * W, st.y * H * 0.7, st.r, 0, TAU);
       ctx.fill();
     }
 
-    // horizon glow
-    const hg = ctx.createRadialGradient(W / 2, H * 0.58, 10, W / 2, H * 0.58, W * 0.7);
-    hg.addColorStop(0, 'rgba(34, 211, 238, 0.10)');
+    // soft horizon glow
+    const hg = ctx.createRadialGradient(W / 2, H * 0.58, 10, W / 2, H * 0.58, W * 0.6);
+    hg.addColorStop(0, 'rgba(34, 211, 238, 0.06)');
     hg.addColorStop(1, 'rgba(34, 211, 238, 0)');
     ctx.fillStyle = hg;
     ctx.fillRect(0, 0, W, H);
@@ -298,8 +305,8 @@ export function renderBotWorld(state, ui) {
     for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
     ctx.closePath();
     const fg = ctx.createLinearGradient(0, corners[0].y, 0, corners[3].y);
-    fg.addColorStop(0, 'rgba(9, 22, 40, 0.95)');
-    fg.addColorStop(1, 'rgba(3, 8, 16, 0.98)');
+    fg.addColorStop(0, '#0e182a');
+    fg.addColorStop(1, '#070d12');
     ctx.fillStyle = fg;
     ctx.fill();
 
@@ -307,7 +314,7 @@ export function renderBotWorld(state, ui) {
     for (let x = -11; x <= 11; x += 2) {
       const a = project(x, 0, -7.6);
       const b = project(x, 0, 7.6);
-      ctx.strokeStyle = `rgba(34, 211, 238, ${x % 6 === 0 ? 0.16 : 0.07})`;
+      ctx.strokeStyle = `rgba(34, 211, 238, ${x % 8 === 0 ? 0.12 : 0.04})`;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
@@ -316,24 +323,24 @@ export function renderBotWorld(state, ui) {
     for (let z = -7; z <= 7; z += 2) {
       const a = project(-11.5, 0, z);
       const b = project(11.5, 0, z);
-      ctx.strokeStyle = `rgba(34, 211, 238, ${z % 6 === 0 ? 0.14 : 0.06})`;
+      ctx.strokeStyle = `rgba(34, 211, 238, ${z % 8 === 0 ? 0.12 : 0.04})`;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
 
-    // scrolling scan beam over the floor
+    // soft scan beam over the floor
     if (reduceMotion) return;
-    const beamZ = ((t * 0.55) % 15) - 7.5;
+    const beamZ = ((t * 0.55) % 12) - 6;
     const ba = project(-11.5, 0, beamZ);
     const bb = project(11.5, 0, beamZ);
     const lg = ctx.createLinearGradient(ba.x, ba.y, bb.x, bb.y);
     lg.addColorStop(0, 'rgba(34, 211, 238, 0)');
-    lg.addColorStop(0.5, 'rgba(34, 211, 238, 0.2)');
+    lg.addColorStop(0.5, 'rgba(34, 211, 238, 0.12)');
     lg.addColorStop(1, 'rgba(34, 211, 238, 0)');
     ctx.strokeStyle = lg;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(ba.x, ba.y);
     ctx.lineTo(bb.x, bb.y);
@@ -352,12 +359,12 @@ export function renderBotWorld(state, ui) {
     for (let i = 1; i < 4; i++) ctx.lineTo(p[i].x, p[i].y);
     ctx.closePath();
     const g = ctx.createLinearGradient(p[0].x, p[0].y, p[2].x, p[2].y);
-    g.addColorStop(0, `${room.color}18`);
-    g.addColorStop(1, `${room.color}05`);
+    g.addColorStop(0, `${room.color}14`);
+    g.addColorStop(1, `${room.color}03`);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = `${room.color}88`;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = `${room.color}55`;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
     // corner beams
@@ -366,45 +373,39 @@ export function renderBotWorld(state, ui) {
         const base = project(cx, 0, cz);
         const top = project(cx, 1.5, cz);
         const bg = ctx.createLinearGradient(base.x, base.y, top.x, top.y);
-        bg.addColorStop(0, `${room.color}aa`);
+        bg.addColorStop(0, `${room.color}66`);
         bg.addColorStop(1, `${room.color}00`);
         ctx.strokeStyle = bg;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(base.x, base.y);
         ctx.lineTo(top.x, top.y);
         ctx.stroke();
         ctx.fillStyle = room.color;
+        ctx.shadowColor = room.color;
+        ctx.shadowBlur = 4;
         ctx.beginPath();
-        ctx.arc(top.x, top.y, 2.2, 0, TAU);
+        ctx.arc(top.x, top.y, 1.8, 0, TAU);
         ctx.fill();
+        ctx.shadowBlur = 0;
       }
     }
 
     // floating holo label
     // label above the far rooms, below the near rooms, so pads never cover it
     const labelBase = project(room.x, 2.6, room.z > 0 ? z2 - 0.15 : z1 + 0.15);
-    const alpha = clamp(1.25 - labelBase.depth / 46, 0.35, 1);
-    const labelFont = Math.round(clamp(labelBase.s * 0.3, 9, 13));
-    ctx.font = `700 ${labelFont}px "Segoe UI", Arial, sans-serif`;
+    const alpha = clamp(1.15 - labelBase.depth / 42, 0.3, 1);
+    ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const labelW = ctx.measureText(room.he).width + 14;
     ctx.fillStyle = `rgba(4, 9, 18, ${0.55 * alpha})`;
-    roundRect(labelBase.x - labelW / 2, labelBase.y - labelFont * 0.85, labelW, labelFont * 1.9, 6);
-    ctx.fill();
-    ctx.strokeStyle = `${room.color}55`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
     ctx.shadowColor = room.color;
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = `rgba(226, 246, 255, ${alpha})`;
+    ctx.shadowBlur = 10;
     ctx.fillText(`${room.he}`, labelBase.x, labelBase.y);
-    ctx.shadowBlur = 8;
-    ctx.font = `600 ${Math.max(7, labelFont - 2)}px "Segoe UI", Arial, sans-serif`;
-    ctx.fillStyle = `${room.color}${Math.round(alpha * 200).toString(16).padStart(2, '0')}`;
-    ctx.fillText(`${room.en} · ${botsInRoom}`, labelBase.x, labelBase.y + labelFont + 3);
     ctx.shadowBlur = 0;
+    ctx.font = '600 10px "Segoe UI", Arial, sans-serif';
+    ctx.fillStyle = `${room.color}${Math.round(alpha * 150).toString(16).padStart(3, '0')}`;
+    ctx.fillText(`${room.en} · ${botsInRoom}`, labelBase.x, labelBase.y + 11);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
@@ -414,59 +415,48 @@ export function renderBotWorld(state, ui) {
     const s = base.s;
     const pulse = 0.5 + 0.5 * Math.sin(t * 1.3);
 
-    // pedestal
+    // subtle pedestal
     const ped = project(0, 0, 0);
-    const rg = ctx.createRadialGradient(ped.x, ped.y, 2, ped.x, ped.y, s * 2.6);
-    rg.addColorStop(0, 'rgba(167, 139, 250, 0.55)');
+    const rg = ctx.createRadialGradient(ped.x, ped.y, 2, ped.x, ped.y, s * 2.2);
+    rg.addColorStop(0, 'rgba(167, 139, 250, 0.22)');
     rg.addColorStop(1, 'rgba(167, 139, 250, 0)');
     ctx.fillStyle = rg;
     ctx.beginPath();
-    ctx.ellipse(ped.x, ped.y, s * 2.6, s * 0.95, 0, 0, TAU);
+    ctx.ellipse(ped.x, ped.y, s * 2.2, s * 0.82, 0, 0, TAU);
     ctx.fill();
 
-    for (let i = 0; i < 3; i++) {
-      const rr = s * (1.5 + i * 0.42 + pulse * 0.08);
-      ctx.strokeStyle = i % 2 ? 'rgba(34, 211, 238, 0.5)' : 'rgba(167, 139, 250, 0.5)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(base.x, base.y, rr, rr * (0.28 + i * 0.05), t * (0.5 + i * 0.2) + i, 0, TAU);
-      ctx.stroke();
-    }
+    // single orbit ring
+    const rr = s * (1.5 + pulse * 0.06);
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y, rr, rr * 0.32, t * 0.4, 0, TAU);
+    ctx.stroke();
 
-    // brain sphere
-    const bg = ctx.createRadialGradient(base.x - s * 0.2, base.y - s * 0.25, s * 0.1, base.x, base.y, s * 0.95);
-    bg.addColorStop(0, '#e6e8ff');
-    bg.addColorStop(0.35, '#a78bfa');
-    bg.addColorStop(1, 'rgba(56, 24, 112, 0.9)');
+    // core sphere - subtle
+    const bg = ctx.createRadialGradient(base.x - s * 0.2, base.y - s * 0.25, s * 0.1, base.x, base.y, s * 0.8);
+    bg.addColorStop(0, 'rgba(230, 232, 255, 0.7)');
+    bg.addColorStop(0.4, 'rgba(167, 139, 250, 0.5)');
+    bg.addColorStop(1, 'rgba(56, 24, 112, 0.6)');
     ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.arc(base.x, base.y, s * 0.85, 0, TAU);
+    ctx.arc(base.x, base.y, s * 0.8, 0, TAU);
     ctx.fill();
 
-    // cortex folds
-    ctx.strokeStyle = 'rgba(226, 232, 255, 0.55)';
-    ctx.lineWidth = 1.1;
-    for (let i = 0; i < 5; i++) {
-      const a0 = t * 0.6 + i * 1.2;
+    // small sparks
+    for (let i = 0; i < 4; i++) {
+      const a = t * 0.7 + i * 1.57;
+      const rrr = s * (0.85 + 0.15 * Math.sin(t + i));
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.6)';
       ctx.beginPath();
-      ctx.arc(base.x, base.y, s * (0.22 + i * 0.13), a0, a0 + 2.2);
-      ctx.stroke();
-    }
-
-    // neural sparks
-    for (let i = 0; i < 10; i++) {
-      const a = t * 0.9 + i * 0.63;
-      const rr = s * (0.9 + 0.35 * Math.sin(t + i));
-      ctx.fillStyle = i % 3 ? 'rgba(103, 232, 249, 0.9)' : 'rgba(250, 204, 21, 0.85)';
-      ctx.beginPath();
-      ctx.arc(base.x + Math.cos(a) * rr, base.y + Math.sin(a) * rr * 0.6, 1.7, 0, TAU);
+      ctx.arc(base.x + Math.cos(a) * rrr, base.y + Math.sin(a) * rrr * 0.5, 1.2, 0, TAU);
       ctx.fill();
     }
 
     ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.max(9, Math.round(s * 0.3))}px "Segoe UI", Arial, sans-serif`;
-    ctx.fillStyle = 'rgba(226, 246, 255, 0.9)';
-    ctx.fillText('CORE AI · מוח מרכזי', base.x, base.y + s * 1.15);
+    ctx.font = '700 10px "Segoe UI", Arial, sans-serif';
+    ctx.fillStyle = 'rgba(226, 246, 255, 0.7)';
+    ctx.fillText('CORE AI', base.x, base.y + s * 1.15);
     ctx.textAlign = 'left';
   }
 
@@ -480,27 +470,27 @@ export function renderBotWorld(state, ui) {
     const x = base.x;
     const y = base.y;
 
-    // floor shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    // subtle floor shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(x, y + 2, wdt * 0.75, wdt * 0.28, 0, 0, TAU);
+    ctx.ellipse(x, y + 2, wdt * 0.68, wdt * 0.24, 0, 0, TAU);
     ctx.fill();
 
     const glow = selected && selected.id === bot.id;
     if (glow) {
-      const rg = ctx.createRadialGradient(x, y - hgt * 0.45, 2, x, y - hgt * 0.45, hgt * 0.95);
-      rg.addColorStop(0, `${bot.color}55`);
+      const rg = ctx.createRadialGradient(x, y - hgt * 0.45, 2, x, y - hgt * 0.45, hgt * 0.9);
+      rg.addColorStop(0, `${bot.color}44`);
       rg.addColorStop(1, `${bot.color}00`);
       ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.arc(x, y - hgt * 0.45, hgt * 0.95, 0, TAU);
+      ctx.arc(x, y - hgt * 0.45, hgt * 0.9, 0, TAU);
       ctx.fill();
     }
 
     const legSwing = walking ? Math.sin(bot.walkPhase * 2.6) * wdt * 0.28 : 0;
     // legs
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = Math.max(1.6, wdt * 0.16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = Math.max(1.2, wdt * 0.12);
     ctx.beginPath();
     ctx.moveTo(x - wdt * 0.18, y - hgt * 0.34);
     ctx.lineTo(x - wdt * 0.2 + legSwing, y);
@@ -512,26 +502,26 @@ export function renderBotWorld(state, ui) {
     const bodyTop = y - hgt * 0.78;
     const bodyH = hgt * 0.42;
     const bodyGrad = ctx.createLinearGradient(x - wdt * 0.4, bodyTop, x + wdt * 0.4, bodyTop + bodyH);
-    bodyGrad.addColorStop(0, '#e2e8f0');
-    bodyGrad.addColorStop(0.5, '#94a3b8');
-    bodyGrad.addColorStop(1, '#475569');
+    bodyGrad.addColorStop(0, '#0e182a');
+    bodyGrad.addColorStop(0.5, '#162032');
+    bodyGrad.addColorStop(1, '#0a121a');
     ctx.fillStyle = bodyGrad;
-    roundRect(x - wdt * 0.36, bodyTop, wdt * 0.72, bodyH, wdt * 0.16);
+    roundRect(x - wdt * 0.36, bodyTop, wdt * 0.72, bodyH, wdt * 0.14);
     ctx.fill();
 
-    // chest reactor
+    // chest indicator
     ctx.fillStyle = bot.color;
     ctx.shadowColor = bot.color;
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 6;
     ctx.beginPath();
-    ctx.arc(x, bodyTop + bodyH * 0.45, Math.max(1.6, wdt * 0.13), 0, TAU);
+    ctx.arc(x, bodyTop + bodyH * 0.45, Math.max(1.4, wdt * 0.11), 0, TAU);
     ctx.fill();
     ctx.shadowBlur = 0;
 
     // arms
     const armSwing = walking ? Math.sin(bot.walkPhase * 2.6 + Math.PI) * wdt * 0.16 : 0;
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = Math.max(1.4, wdt * 0.13);
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = Math.max(1.2, wdt * 0.11);
     ctx.beginPath();
     ctx.moveTo(x - wdt * 0.36, bodyTop + bodyH * 0.22);
     ctx.lineTo(x - wdt * 0.52, bodyTop + bodyH * 0.78 + armSwing);
@@ -540,76 +530,53 @@ export function renderBotWorld(state, ui) {
     ctx.stroke();
 
     // head
-    const headR = wdt * 0.44;
-    const headCy = bodyTop - headR * 0.85;
+    const headR = wdt * 0.38;
+    const headCy = bodyTop - headR * 0.78;
     const headGrad = ctx.createLinearGradient(x, headCy - headR, x, headCy + headR);
-    headGrad.addColorStop(0, '#f1f5f9');
-    headGrad.addColorStop(1, '#64748b');
+    headGrad.addColorStop(0, '#0f1a2a');
+    headGrad.addColorStop(1, '#1a263a');
     ctx.fillStyle = headGrad;
     ctx.beginPath();
     ctx.arc(x, headCy, headR, 0, TAU);
     ctx.fill();
 
     // visor
-    ctx.fillStyle = '#0b1220';
-    roundRect(x - headR * 0.72, headCy - headR * 0.28, headR * 1.44, headR * 0.62, headR * 0.3);
+    ctx.fillStyle = '#060e14';
+    roundRect(x - headR * 0.64, headCy - headR * 0.24, headR * 1.28, headR * 0.56, headR * 0.24);
     ctx.fill();
-    const eyeGlow = 0.6 + 0.4 * Math.sin(t * 1.2 + bot.pulse);
-    ctx.fillStyle = `rgba(34, 211, 238, ${0.5 + eyeGlow * 0.5})`;
-    ctx.shadowColor = '#22d3ee';
-    ctx.shadowBlur = 8;
+
+    // eyes - minimal
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.beginPath();
-    ctx.arc(x - headR * 0.32, headCy, headR * 0.16, 0, TAU);
-    ctx.arc(x + headR * 0.32, headCy, headR * 0.16, 0, TAU);
+    ctx.arc(x - headR * 0.28, headCy, headR * 0.1, 0, TAU);
+    ctx.arc(x + headR * 0.28, headCy, headR * 0.1, 0, TAU);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
     // antenna
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
     ctx.moveTo(x, headCy - headR);
-    ctx.lineTo(x, headCy - headR * 1.7);
+    ctx.lineTo(x, headCy - headR * 1.4);
     ctx.stroke();
-    const antPulse = 0.5 + 0.5 * Math.sin(t * 1.5 + bot.pulse);
-    ctx.fillStyle = bot.color;
-    ctx.shadowColor = bot.color;
-    ctx.shadowBlur = 8 + antPulse * 8;
-    ctx.beginPath();
-    ctx.arc(x, headCy - headR * 1.75, Math.max(1.4, headR * 0.16), 0, TAU);
-    ctx.fill();
-    ctx.shadowBlur = 0;
 
-    // thinking brain halo above the head
-    const haloY = headCy - headR * 2.9;
-    const hp = 0.5 + 0.5 * Math.sin(t * 1.1 + bot.pulse);
-    ctx.strokeStyle = `rgba(167, 139, 250, ${0.25 + hp * 0.45})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(x, haloY, headR * 0.85, headR * 0.34, t * 0.6 + bot.pulse, 0, TAU);
-    ctx.stroke();
-    ctx.fillStyle = `rgba(167, 139, 250, ${0.35 + hp * 0.5})`;
-    ctx.beginPath();
-    ctx.arc(x, haloY - headR * 0.12, Math.max(1.2, headR * 0.16), 0, TAU);
-    ctx.fill();
-
-    // nameplate — compact by default, full task text for the selected agent
-    const labelY = y + Math.max(11, s * 0.46);
+    // nameplate — compact, professional
+    const labelY = y + Math.max(9, s * 0.42);
     const isSel = selected && selected.id === bot.id;
     ctx.textAlign = 'center';
-    if (s >= 12.5 || isSel) {
-      ctx.font = `700 ${Math.max(8, Math.round(s * 0.24))}px "Segoe UI", Arial, sans-serif`;
-      ctx.fillStyle = isSel ? '#ffffff' : 'rgba(226, 246, 255, 0.72)';
+    if (s >= 11 || isSel) {
+      ctx.font = `700 ${Math.max(7, Math.round(s * 0.22))}px "Segoe UI", Arial, sans-serif`;
+      ctx.fillStyle = isSel ? '#ffffff' : 'rgba(255,255,255,0.7)';
       ctx.fillText(bot.short, x, labelY);
     }
     if (isSel) {
-      ctx.font = `600 ${Math.max(7.5, Math.round(s * 0.2))}px "Segoe UI", Arial, sans-serif`;
+      ctx.font = `600 ${Math.max(7, Math.round(s * 0.18))}px "Segoe UI", Arial, sans-serif`;
       ctx.fillStyle = `${bot.color}dd`;
-      ctx.fillText(bot.task, x, labelY + Math.max(9, s * 0.28));
+      ctx.fillText(bot.task, x, labelY + Math.max(7, s * 0.22));
     }
     ctx.textAlign = 'left';
 
-    screenBots.push({ bot, x: x - wdt * 0.8, y: headCy - headR * 2, w: wdt * 1.7, h: hgt * 1.3 });
+    screenBots.push({ bot, x: x - wdt * 0.7, y: headCy - headR * 1.6, w: wdt * 1.5, h: hgt * 1.1 });
   }
 
   function roundRect(x, y, w, h, r) {

@@ -4,6 +4,7 @@ import { marketState, quotes } from '../market.js';
 import { ensurePaperPortfolio, getPaperPortfolio, analyzeManualClose, manualCloseDesk } from '../firm.js';
 import { syncBidirectional } from '../remote.js';
 import { dbState } from '../db.js';
+import { getAllBrokerStatuses, routeBotToBroker } from '../broker_router.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -81,6 +82,8 @@ export function renderPortfolio(root, ui) {
   }
 
   const connected = !marketState.synthetic;
+  const allBrokerStatuses = getAllBrokerStatuses(state);
+  const botRouting = routeBotToBroker({ id: 'Nostro Pro Example', kind: 'swing' }, state);
   const syncLabel = dbState.connected
     ? `☁ מסונכרן (${dbState.provider}${dbState.lastSyncAt ? ' · ' + timeAgo(dbState.lastSyncAt) : ''})`
     : '⚠ לא מסונכרן לענן עדיין';
@@ -129,6 +132,20 @@ export function renderPortfolio(root, ui) {
       h('span', { text: connected
         ? `נתונים חיים מביננס פעילים. מקור: ${marketState.provider || 'Binance'} · עודכן ${timeAgo(marketState.fetchedAt || Date.now())}`
         : 'אין חיבור חי ל-Binance כרגע. מוצגים נתוני הדגמה — התוצאות להמחשה בלבד.' }),
+    ),
+
+    // Multi-broker connections panel
+    h('div', { class: 'broker-panel', style: { marginBottom: '16px', background: 'linear-gradient(180deg, rgba(15,23,42,0.8), rgba(20,28,50,0.9))', borderRadius: '6px', padding: '10px' } },
+      h('div', { class: 'row', style: { gap: '12px', alignItems: 'center', flexWrap: 'wrap' } },
+        h('div', { class: 'metric', style: { flex: 1, minWidth: '200px' } },
+          h('span', { text: 'ברוקרים מחוברים' }),
+          ...allBrokerStatuses.map((bs) => h('div', { class: 'pill ' + (bs.connected ? 'pill-live' : 'pill-warn'), style: { fontSize: '12px', marginBottom: '4px' } }, h('span', { text: `${bs.name}: ${bs.connected ? 'מחובר' : 'לא מחובר'}` }))),
+        ),
+        h('div', { class: 'metric' },
+          h('span', { text: 'נתב בוטים' }),
+          h('span', { class: 'small muted', text: botRouting.brokerId ? `מופנה ל-${botRouting.broker.name}` : 'לא מוגדר' }),
+        ),
+      ),
     ),
 
     h('div', { class: 'portfolio-grid' },

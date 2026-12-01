@@ -319,7 +319,27 @@ function fmtSmart(v) {
  * Master Time Windows, Historical Proof, Fundamentals/Macro, Multi-Source Sentiment,
  * and Roni X Research) into a single transparent weighted forecast summary.
  */
-export function buildGannExecutiveForecast(a, symbol, state = {}) {
+export function buildGannExecutiveForecast(a, symbol, state = {}, labInput = null) {
+  // Accepts either the proof lab or the stored gate snapshot; both expose the same
+  // verified levels/dates, and both are the ONLY source of proven targets.
+  const lab = labInput && labInput.levels
+    ? {
+        tf: labInput.tf || null,
+        ok: labInput.ok,
+        passed: labInput.passed,
+        tested: labInput.tested,
+        rows: (labInput.scores || []).map((r) => ({ family: r.family, pass: r.pass, degree: String(r.id).replace(/\D+/g, ''), ratio: null })),
+        forecast: {
+          levels: labInput.levels || [],
+          dates: labInput.dates || [],
+          bias: labInput.bias || [],
+          watch: labInput.watch || [],
+        },
+        provenDegrees: labInput.provenDegrees || [],
+        provenRatios: labInput.provenRatios || [],
+        cycleProven: !!labInput.cycleProven,
+      }
+    : labInput;
   const cur = Number(a?.currentPrice) || 0;
   const pillars = [];
   let weightedSum = 0;
@@ -424,41 +444,95 @@ export function buildGannExecutiveForecast(a, symbol, state = {}) {
       : '🟡 תחזית נייטרלית (המתנה להכרעה)';
 
   // Extract concrete Upward Targets & Downward Supports from Sq9 + Fan + Musical Octaves + WhatsApp Group
+  // Proof-lab gate: only configurations that beat their own historical baseline are
+  // allowed to be presented as proven targets/supports. Everything else stays "info only".
+  const provenDegrees = new Set([
+    ...(lab?.provenDegrees || []),
+    ...(lab?.rows || []).filter((r) => r.family === 'price' && r.pass).map((r) => String(r.degree)),
+  ].map((d) => String(Math.abs(Number(d)))));
+  const provenRatios = new Set([
+    ...(lab?.provenRatios || []),
+    ...(lab?.rows || []).filter((r) => (r.family === 'angle' || r.family === 'angleBounce') && r.pass).map((r) => String(r.ratio)),
+  ].map((r) => String(Number(r))));
+  const ratioFromFanId = (id) => {
+    const m = String(id || '').match(/^(\d+)x(\d+)$/);
+    return m ? Number(m[1]) / Number(m[2]) : null;
+  };
   const sq9 = Array.isArray(a?.sq9Levels) ? a.sq9Levels : [];
   const mus = a?.priceChartingTool?.musicalJust || null;
   const waLevels = Array.isArray(waExact?.levels) ? waExact.levels : [];
 
+  // Levels the proof lab actually verified on this asset's history, anchored on recent swings.
+  const labProvenLevels = (lab?.forecast?.levels || []).map((l) => ({
+    price: l.price,
+    src: `${l.config} מוכח (${Math.round(l.holdRate * 100)}% החזקה) · עוגן ${fmtSmart(l.anchor)}`,
+    proven: true,
+  }));
   const upCandidates = [
-    ...sq9.filter((l) => l.price > cur * 1.004).map((l) => ({ price: l.price, src: `Sq9 ${l.degree}°` })),
-    ...(a?.gannFan?.activeResistance?.price > cur * 1.004 ? [{ price: a.gannFan.activeResistance.price, src: `מניפה ${a.gannFan.activeResistance.id}` }] : []),
-    ...(mus?.nearestResistance?.price > cur * 1.004 ? [{ price: mus.nearestResistance.price, src: `אוקטבה ${mus.nearestResistance.frac}` }] : []),
+    ...labProvenLevels.filter((l) => l.price > cur * 1.004),
+    ...sq9.filter((l) => l.price > cur * 1.004).map((l) => ({ price: l.price, src: `Sq9 ${l.degree}°`, proven: provenDegrees.has(String(l.degree)) })),
+    ...(a?.gannFan?.activeResistance?.price > cur * 1.004 ? [{ price: a.gannFan.activeResistance.price, src: `מניפה ${a.gannFan.activeResistance.id}`, proven: provenRatios.has(String(ratioFromFanId(a.gannFan.activeResistance.id))) }] : []),
+    ...(mus?.nearestResistance?.price > cur * 1.004 ? [{ price: mus.nearestResistance.price, src: `אוקטבה ${mus.nearestResistance.frac}`, proven: false }] : []),
     ...waLevels
       .filter((l) => l.price > cur * 1.004 && l.price < cur * 2.2 && ['target', 'resistance', 'anchor'].includes(l.role))
-      .map((l) => ({ price: l.price, src: `💬 וואטסאפ · ${l.author || 'קבוצה'}` })),
+      .map((l) => ({ price: l.price, src: `💬 וואטסאפ · ${l.author || 'קבוצה'}`, proven: false })),
   ].sort((x, y) => x.price - y.price);
 
   const downCandidates = [
-    ...sq9.filter((l) => l.price < cur * 0.996).map((l) => ({ price: l.price, src: `Sq9 ${l.degree}°` })),
-    ...(a?.gannFan?.activeSupport?.price < cur * 0.996 ? [{ price: a.gannFan.activeSupport.price, src: `מניפה ${a.gannFan.activeSupport.id}` }] : []),
-    ...(mus?.nearestSupport?.price < cur * 0.996 ? [{ price: mus.nearestSupport.price, src: `אוקטבה ${mus.nearestSupport.frac}` }] : []),
-    ...(a?.swingChart?.midpoint50 && a.swingChart.midpoint50 < cur * 0.996 ? [{ price: a.swingChart.midpoint50, src: 'אמצע 50% סווינג' }] : []),
+    ...labProvenLevels.filter((l) => l.price < cur * 0.996),
+    ...sq9.filter((l) => l.price < cur * 0.996).map((l) => ({ price: l.price, src: `Sq9 ${l.degree}°`, proven: provenDegrees.has(String(l.degree)) })),
+    ...(a?.gannFan?.activeSupport?.price < cur * 0.996 ? [{ price: a.gannFan.activeSupport.price, src: `מניפה ${a.gannFan.activeSupport.id}`, proven: provenRatios.has(String(ratioFromFanId(a.gannFan.activeSupport.id))) }] : []),
+    ...(mus?.nearestSupport?.price < cur * 0.996 ? [{ price: mus.nearestSupport.price, src: `אוקטבה ${mus.nearestSupport.frac}`, proven: false }] : []),
+    ...(a?.swingChart?.midpoint50 && a.swingChart.midpoint50 < cur * 0.996 ? [{ price: a.swingChart.midpoint50, src: 'אמצע 50% סווינג', proven: false }] : []),
     ...waLevels
       .filter((l) => l.price < cur * 0.996 && l.price > cur * 0.4 && ['support', 'stop', 'entry', 'anchor'].includes(l.role))
-      .map((l) => ({ price: l.price, src: `💬 וואטסאפ · ${l.author || 'קבוצה'}` })),
+      .map((l) => ({ price: l.price, src: `💬 וואטסאפ · ${l.author || 'קבוצה'}`, proven: false })),
   ].sort((x, y) => y.price - x.price);
 
-  const target1 = upCandidates[0] || null;
-  const target2 = upCandidates.find((x) => !target1 || x.price > target1.price * 1.015) || upCandidates[1] || null;
-  const support1 = downCandidates[0] || null;
-  const support2 = downCandidates.find((x) => !support1 || x.price < support1.price * 0.985) || downCandidates[1] || null;
+  // Prefer a level whose configuration passed the proof lab when it sits close enough to
+  // the nearest candidate: the forecast should lean on evidence, not on the closest guess.
+  const preferProven = (list, idx) => {
+    const base = list[idx] || null;
+    const proven = list.find((x) => x.proven) || null;
+    if (!proven) return base;
+    if (!base) return proven;
+    return Math.abs(proven.price - cur) <= Math.abs(base.price - cur) * 1.6 ? proven : base;
+  };
+  const normalize = (x) => (x ? { ...x, proven: !!x.proven } : null);
+  const target1o = preferProven(upCandidates, 0);
+  const target2 = upCandidates.find((x) => !target1o || x.price > target1o.price * 1.015) || upCandidates[1] || null;
+  const support1o = preferProven(downCandidates, 0);
+  const support2 = downCandidates.find((x) => !support1o || x.price < support1o.price * 0.985) || downCandidates[1] || null;
+  const target1 = normalize(target1o);
+  const support1 = normalize(support1o);
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const waUpcomingDate = (waExact?.dates || []).find((d) => d.dateIso >= todayIso) || waExact?.dates?.[0] || null;
 
   const nextPivot = a?.futurePivots?.[0] || null;
-  const nextPivotText = nextPivot
+  let nextPivotText = nextPivot
     ? `${nextPivot.date} (בעוד ${nextPivot.daysAhead} ימים · עוצמה ${nextPivot.score}${nextPivot.nearMacro ? ` · ${nextPivot.nearMacro}` : ''}${nextPivot.nearSeason ? ` · ${nextPivot.nearSeason}` : ''})${waUpcomingDate ? ` · 💬 תאריך מהוואטסאפ: ${waUpcomingDate.dateIso} (${waUpcomingDate.author})` : ''}`
     : (waUpcomingDate ? `💬 תאריך מהוואטסאפ: ${waUpcomingDate.dateIso} (${waUpcomingDate.author})` : 'אין חלון זמן קרוב');
+
+  // A closed gate (too few bars, no data on this frame, zero proven configs) is still a gate:
+  // the card must say so explicitly instead of looking like an ungated forecast.
+  const labGate = lab && typeof lab === 'object'
+    ? {
+        tf: lab.tf || null,
+        ok: !!lab.ok,
+        reason: lab.reason || null,
+        passed: lab.passed || 0,
+        tested: lab.tested || 0,
+        cycleProven: (lab.forecast?.dates || []).length > 0,
+        provenLevels: (lab.forecast?.levels || []).length,
+      }
+    : null;
+  if (labGate) {
+    const frameTag = labGate.tf ? `(${labGate.tf}) ` : '';
+    nextPivotText = labGate.ok
+      ? `${nextPivotText} · 🔬 שער הוכחה ${frameTag}: ${labGate.passed}/${labGate.tested} קונפיגורציות מוכחות${labGate.cycleProven ? ' · חלון הזמן נשען על מחזור מוכח' : ' · חלון הזמן ממחזור שלא עמד בשער ההוכחה — מידע בלבד'}`
+      : `${nextPivotText} · 🔬 שער הוכחה ${frameTag}סגור: ${labGate.reason || 'אין תחזית מוכחת במסגרת הזמן הזו'}`;
+  }
 
   // Primary & Alternative scenario narratives in plain Hebrew
   const primaryScenario = direction === 'bullish'
@@ -489,13 +563,14 @@ export function buildGannExecutiveForecast(a, symbol, state = {}) {
     nextPivotText,
     primaryScenario,
     invalidationText,
+    labGate,
     historicalAccuracyPct: a?.hitRatePct ?? 0,
     fundamentalProofPct: a?.fundamentalProof?.matchRatePct ?? 0,
   };
 }
 
-export function renderGannExecutiveForecastCard(a, cfg, symbol, state) {
-  const fc = buildGannExecutiveForecast(a, symbol, state);
+export function renderGannExecutiveForecastCard(a, cfg, symbol, state, lab = null) {
+  const fc = buildGannExecutiveForecast(a, symbol, state, lab);
   const borderCol = fc.direction === 'bullish'
     ? 'rgba(46, 204, 113, 0.55)'
     : fc.direction === 'bearish'
@@ -560,6 +635,9 @@ export function renderGannExecutiveForecastCard(a, cfg, symbol, state) {
         gannExplainButton('forecast_summary', a, cfg, symbol),
         aiBriefBtn,
         tag(`${fc.directionLabel} · ${fc.combinedScore}/100`, fc.direction === 'bullish' ? 'live' : fc.direction === 'bearish' ? 'red' : 'opt'),
+        fc.labGate
+          ? tag(`🔬 שער הוכחה ${fc.labGate.tf ? `${fc.labGate.tf} ` : ''}${fc.labGate.ok ? `${fc.labGate.passed}/${fc.labGate.tested}` : 'סגור · מדגם'}`, fc.labGate.ok && fc.labGate.passed > 0 ? 'live' : 'paused')
+          : null,
       ),
     ),
 
@@ -596,14 +674,17 @@ export function renderGannExecutiveForecastCard(a, cfg, symbol, state) {
       h('div', { class: 'metric' },
         h('span', { text: '🎯 יעדי עלייה קרובים' }),
         h('b', { class: 'green mono small', text: fc.target1 ? `${fmtSmart(fc.target1.price)}${fc.target2 ? ` / ${fmtSmart(fc.target2.price)}` : ''}` : '—' }),
+        h('div', { class: 'tiny muted', text: fc.target1?.proven ? '✓ רמה שהוכחה היסטורית (Sq9/מניפה)' : 'מידע בלבד — לא עמדה בשער ההוכחה' }),
       ),
       h('div', { class: 'metric' },
         h('span', { text: '🛡️ תמיכות וקו ביטול' }),
         h('b', { class: 'red mono small', text: fc.support1 ? `${fmtSmart(fc.support1.price)}${fc.support2 ? ` / ${fmtSmart(fc.support2.price)}` : ''}` : '—' }),
+        h('div', { class: 'tiny muted', text: fc.support1?.proven ? '✓ רמה שהוכחה היסטורית (Sq9/מניפה)' : 'מידע בלבד — לא עמדה בשער ההוכחה' }),
       ),
       h('div', { class: 'metric' },
         h('span', { text: '📅 חלון תזמון קרוב' }),
         h('b', { class: 'gold mono small', text: fc.nextPivot ? `${fc.nextPivot.date} (+${fc.nextPivot.daysAhead}d)` : '—' }),
+        h('div', { class: 'tiny muted', text: fc.labGate ? (fc.labGate.cycleProven ? '✓ מחזור זמן מוכח' : '✗ מחזור לא מוכח — היסטורית לא ניצח אקראיות') : '' }),
       ),
     ),
 

@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
-# Desk: מניות · Apple (יומי) · AAPL · 1d
+# Desk: מניות · Apple (יומי) (AAPL 1d) · AAPL · 1d
 # Version: v1.0 · Strategy family: macd_swing
-# Backtest: return 184.75% · PF 1.56 · DD 12.8% · trades 357
-# OOS: 49.53% · Sharpe 0.57
+# Backtest: return 174.58% · PF 1.61 · DD 12.64% · trades 300
+# OOS: 54.4% · Sharpe 0.64
 # Params: {"fast":12,"slow":30,"signal":14,"atrStop":1.3,"rr":2.5}
 # Target platform: Freqtrade
-# Generated: 2026-12-01T00:28:27.417Z
+# Generated: 2026-12-01T13:07:57.456Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

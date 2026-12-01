@@ -185,7 +185,7 @@ const MASTER_MACRO_CYCLES = [180, 365, 540, 720, 1080, 1440, 1825, 2555, 3650];
  * Run the full Integral Gann Historical Proof across ALL turning points (Major & Minor)
  * and generate multi-horizon forecasts (1M / 6M / 1Y / 3-5Y) from the strongest proven configurations.
  */
-export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
+export function runIntegralGannProof(candles = [], symbol = 'AAPL', { gate = null } = {}) {
   if (!Array.isArray(candles) || candles.length < 120) {
     return {
       ok: false,
@@ -800,6 +800,34 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
     };
   };
 
+  // Proof gate: every price target and every turning window carries the catalogue verdict.
+  // "TOP_PROVEN" inside this engine means "strongest by its own confluence score"; the
+  // gate below is what the rest of the system treats as proof, so both are printed.
+  const gateOpen = !!gate?.gateOpen;
+  const provenDegrees = new Set((gate?.provenDegrees || []).map((d) => String(Math.abs(Number(d)))));
+  const gateDates = (gate?.dates || []).map((d) => Date.parse(`${d.date}T00:00:00Z`)).filter(Number.isFinite);
+  const labelTarget = (t) => {
+    const m = /(\d{2,3})°/.exec(String(t.label || ''));
+    const deg = m ? String(Number(m[1])) : null;
+    const proven = !!(gateOpen && deg && provenDegrees.has(deg));
+    return { ...t, proven, gateLabel: proven ? 'מוכח היסטורית' : 'לא מוכח' };
+  };
+  const labelWindow = (w) => {
+    const ts = Date.parse(`${w.date}T00:00:00Z`);
+    const proven = !!(gate?.cycleProven && Number.isFinite(ts) && gateDates.some((t) => Math.abs(t - ts) <= 3 * DAY_MS));
+    return { ...w, proven, gateLabel: proven ? 'מוכח היסטורית' : 'לא מוכח' };
+  };
+  const gatedTargets = {
+    ...priceTargets,
+    upTargets: (priceTargets.upTargets || []).map(labelTarget),
+    downTargets: (priceTargets.downTargets || []).map(labelTarget),
+    gateLabel: gate?.label || '🔬 ללא שער הוכחה',
+  };
+  const buildForecast = (key) => {
+    const f = generateHorizonForecast(key, 'TOP_PROVEN');
+    return { ...f, windows: (f.windows || []).map(labelWindow) };
+  };
+
   return {
     ok: true,
     symbol,
@@ -812,12 +840,14 @@ export function runIntegralGannProof(candles = [], symbol = 'AAPL') {
     minorPivotsCount: minorPivots.length,
     configs,
     topProvenConfigs,
-    priceTargets,
+    priceTargets: gatedTargets,
+    gate: gate || null,
+    gateLabel: gate?.label || '🔬 ללא שער הוכחה',
     forecasts: {
-      '1M': generateHorizonForecast('1M', 'TOP_PROVEN'),
-      '6M': generateHorizonForecast('6M', 'TOP_PROVEN'),
-      '1Y': generateHorizonForecast('1Y', 'TOP_PROVEN'),
-      MULTI_Y: generateHorizonForecast('MULTI_Y', 'TOP_PROVEN'),
+      '1M': buildForecast('1M'),
+      '6M': buildForecast('6M'),
+      '1Y': buildForecast('1Y'),
+      MULTI_Y: buildForecast('MULTI_Y'),
     },
     generateHorizonForecast,
   };

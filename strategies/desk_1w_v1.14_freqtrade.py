@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
-# Desk: סווינג · שנתי (שבועי) · ETHUSDT · 1w
+# Desk: סווינג · שנתי (שבועי) (ETHUSDT 1w) · ETHUSDT · 1w
 # Version: v1.14 · Strategy family: mean_reversion_z
-# Backtest: return 26.57% · PF 1.7 · DD 8.45% · trades 61
-# OOS: 23.5% · Sharpe 0.59
+# Backtest: return -0.25% · PF 0.97 · DD 3.35% · trades 11
+# OOS: 2.24% · Sharpe -0.01
 # Params: {"period":33,"z":1.6,"atrStop":1.3,"rr":1.5}
 # Target platform: Freqtrade
-# Generated: 2026-12-01T00:28:27.416Z
+# Generated: 2026-12-01T13:07:57.455Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

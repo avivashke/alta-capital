@@ -1,82 +1,44 @@
 {
- "at": "2026-12-01T00:28:27.429Z",
+ "at": "2026-12-01T13:07:57.465Z",
  "summary": [
-  {
-   "desk": "desk_aapl",
-   "timeframe": "1d",
-   "ok": true,
-   "published": true,
-   "version": "v1.0",
-   "oos": 49.53,
-   "robustness": 86
-  },
-  {
-   "desk": "desk_spy",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.5",
-   "oos": 21.22,
-   "robustness": 73
-  },
-  {
-   "desk": "desk_aapl",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 49.53,
-   "robustness": 84
-  },
   {
    "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": "v1.4",
-   "oos": 29.31,
-   "robustness": 74
-  },
-  {
-   "desk": "desk_spy",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.5",
-   "oos": 21.22,
-   "robustness": 76
+   "oos": 15.65,
+   "robustness": 75
   },
   {
    "lifecycle": true,
-   "champions": 3,
-   "retuning": 7,
+   "champions": 2,
+   "retuning": 8,
    "retired": 1,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 263,
-  "backtests": 61706,
+  "cycles": 264,
+  "backtests": 61926,
   "deployments": 80,
-  "scans": 364,
+  "scans": 372,
   "startedAt": 1794473380871
  },
  "runner": {
-  "cycles": 5,
+  "cycles": 1,
   "deep": false,
-  "durationMs": 211594,
-  "node": "v20.20.2"
+  "durationMs": 204027,
+  "node": "v26.13.1"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_aapl",
-  "strategyId": "ema_trend",
-  "rationale": "ה-OOS החיובי לצד IS שלילי ו-PF מתון מצביעים על חלונות מעורבים; נבחן מעקב מגמה פשוט במקום היפוך ממוצע, ללא נתונים פונדמנטליים, טכניים או מאקרו לביסוס הטיה נוספת.",
+  "focusDesk": "yt_bot_poc_point_of_control_structure_pullba",
+  "strategyId": "gann_swing_sq9",
+  "rationale": "החוסן הנמוך ביותר (28) ו-OOS חיובי אך חלש מצדיקים בחינת משפחה חלופית ופשוטה עם מעט פרמטרים; נתוני מאקרו, פונדמנטליים ומדדי גאן לא סופקו.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
-  "fallbacks": [
-   "Cloudflare Workers AI"
-  ]
+  "fallbacks": []
  }
 }

@@ -32,6 +32,8 @@ import { openFreeAiConnectModal } from '../page_context.js';
 import { runIntegralGannProof } from '../gann_integral_proof.js';
 import { renderGannForecastFeed } from '../gann_news_feed.js';
 import { openGannProofExampleModal } from '../gann_proof_example.js';
+import { renderGannModuleMapCard, renderGannProofLabCard, getGannLabFor } from '../gann_lab_ui.js';
+import { gateForSymbol, buildGannGate, gateSummaryLine } from '../gann_gate.js';
 
 let gannViewState = {
   symbol: 'BTCUSDT',
@@ -60,6 +62,7 @@ let gannViewState = {
   loading: false,
   error: null,
   candles: null,
+  labLookback: 12,
   analysis: null,
   key: null,
   multiScanLoading: false,
@@ -573,12 +576,40 @@ async function loadGannData(ui, { force = false } = {}) {
     const deepLimit = GANN_DEEP_HISTORY[gannViewState.tf] || 5000;
     const candles = await getCandles(gannViewState.symbol, gannViewState.tf, { limit: deepLimit, force });
     const lookback = gannViewState.tf === '1w' ? 5 : 10;
+    // Proof gate: the stored snapshot for **this timeframe** is authoritative; a fresh local
+    // build from the same candles is only a fallback. A 1d gate is never used for 4h —
+    // gateForSymbol returns an explicitly closed gate instead of a wrong-frame "proof".
+    // The catalogue snapshot lives on the server, so a browser whose local mirror is stale
+    // pulls it once per snapshot instead of silently rebuilding its own truth.
+    let storedGate = gateForSymbol(store.state, gannViewState.symbol, gannViewState.tf);
+    if (!storedGate) {
+      const snapKey = `${gannViewState.symbol}|${gannViewState.tf}|${store.state.gannGate?.builtAt || 'none'}`;
+      if (gannViewState.sharedGateKey !== snapKey) {
+        gannViewState.sharedGateKey = snapKey;
+        try {
+          const res = await fetch('/api/db?action=pull', { cache: 'no-store' });
+          const payload = await res.json();
+          if (payload?.state?.gannGate?.byTf) {
+            store.state.gannGate = payload.state.gannGate;
+            storedGate = gateForSymbol(store.state, gannViewState.symbol, gannViewState.tf);
+          }
+        } catch { /* offline: the local same-frame fallback below still labels correctly */ }
+      }
+    }
+    const gate = storedGate || buildGannGate(candles, {
+      symbol: gannViewState.symbol,
+      tf: gannViewState.tf,
+      lookback: gannViewState.labLookback || 12,
+    });
+    gannViewState.gate = gate;
     const analysis = analyzeGannHistoryAndForecast(candles, {
       lookback,
       manualAnchorPrice: gannViewState.manualPrice ? Number(gannViewState.manualPrice) : null,
       manualAnchorDate: gannViewState.manualDate || null,
       assetKind: assetKindFor(gannViewState.symbol),
       gannzillaConfig: getGannzillaConfig(),
+      gate,
+      tf: gannViewState.tf,
     });
     if (!analysis.ok) throw new Error(analysis.error);
     gannViewState.candles = candles;
@@ -595,7 +626,12 @@ async function loadGannData(ui, { force = false } = {}) {
             ? null
             : await getCandles(gannViewState.symbol, '1d', { limit: GANN_DEEP_HISTORY['1d'] || 12000, force }));
       if (dailyCandles && dailyCandles.length >= 120) {
-        gannViewState.integralProof = runIntegralGannProof(dailyCandles, gannViewState.symbol);
+        // The integral proof runs on multi-decade DAILY candles, so it must be labelled by
+        // the 1d gate even when the panel is currently showing 4h/1h.
+        const dailyGate = gateForSymbol(store.state, gannViewState.symbol, '1d')
+          || (gannViewState.tf === '1d' ? gate : null);
+        gannViewState.integralProofGate = dailyGate;
+        gannViewState.integralProof = runIntegralGannProof(dailyCandles, gannViewState.symbol, { gate: dailyGate });
         gannViewState.integralProofCandles = dailyCandles;
         gannViewState.integralProofSymbol = gannViewState.symbol;
         gannViewState.integralConfigId = 'TOP_PROVEN';
@@ -619,7 +655,8 @@ async function runMultiAssetGannScan(ui) {
     try {
       // Gann angles and time cycles need multi-year daily history, not 600 bars.
       const candles = await getCandles(sym, '1d', { limit: GANN_DEEP_HISTORY['1d'] || 12000, force: false });
-      const a = analyzeGannHistoryAndForecast(candles, { lookback: 10, assetKind: assetKindFor(sym) });
+      const scanGate = gateForSymbol(store.state, sym, '1d') || buildGannGate(candles, { symbol: sym, tf: '1d' });
+      const a = analyzeGannHistoryAndForecast(candles, { lookback: 10, assetKind: assetKindFor(sym), gate: scanGate });
       if (a.ok) {
         results.push({
           symbol: sym,
@@ -2246,11 +2283,11 @@ function renderGannIntegralProofWindow(ui) {
         ? h('div', { class: 'grid cols-2', style: { gap: '8px' } },
             h('div', { class: 'metric' },
               h('span', { text: `📈 יעדי התנגדות / שיא גאן (מעל המחיר הנוכחי · ${horizonDefs.find((d) => d.key === activeHorizon)?.label || activeHorizon})` }),
-              h('b', { class: 'mono green', style: { fontSize: '12px' }, text: ((forecastData?.priceTargets || ip.priceTargets).upTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
+              h('b', { class: 'mono green', style: { fontSize: '12px' }, text: ((forecastData?.priceTargets || ip.priceTargets).upTargets || []).map((t) => `${t.label}: $${t.price} ${t.proven ? '✓' : '✗'}`).join(' · ') || '—' }),
             ),
             h('div', { class: 'metric' },
               h('span', { text: '📉 אזורי תמיכה / שפל גאן (מתחת למחיר הנוכחי)' }),
-              h('b', { class: 'mono red', style: { fontSize: '12px' }, text: ((forecastData?.priceTargets || ip.priceTargets).downTargets || []).map((t) => `${t.label}: $${t.price}`).join(' · ') || '—' }),
+              h('b', { class: 'mono red', style: { fontSize: '12px' }, text: ((forecastData?.priceTargets || ip.priceTargets).downTargets || []).map((t) => `${t.label}: $${t.price} ${t.proven ? '✓' : '✗'}`).join(' · ') || '—' }),
             ),
           )
         : null,
@@ -2259,7 +2296,16 @@ function renderGannIntegralProofWindow(ui) {
       !(forecastData?.windows || []).length
         ? notice('לא נמצאו חלונות התכנסות חזקים בטווח שנבחר לקונפיגורציה זו — נסה לעבור לטווח רחב יותר (חצי שנה / שנה / 2–5 שנים) או לשילוב הקונפיגורציות החזקות ביותר.', 'blue')
         : h('div', { class: 'grid cols-2', style: { gap: '8px' } },
-            ...(forecastData.windows || []).map((w) => h('div', {
+            ...(forecastData.windows || []).map((wOriginal) => {
+              const w = (() => {
+                // Integral windows are daily; label them with the daily gate.
+                const g = gannViewState.integralProofGate || gannViewState.integralProof?.gate || gateForSymbol(store.state, gannViewState.symbol, '1d');
+                const dates = (g?.dates || []).map((d) => Date.parse(`${d.date}T00:00:00Z`)).filter(Number.isFinite);
+                const ts = Date.parse(`${wOriginal.date}T00:00:00Z`);
+                const proven = !!g?.cycleProven && Number.isFinite(ts) && dates.some((t) => Math.abs(t - ts) <= 3 * 86400000);
+                return { ...wOriginal, proven, gateLabel: proven ? 'מוכח היסטורית' : 'לא מוכח' };
+              })();
+              return h('div', {
               style: {
                 padding: '10px 12px',
                 borderRadius: '8px',
@@ -2273,6 +2319,7 @@ function renderGannIntegralProofWindow(ui) {
               h('div', { class: 'row between wrap', style: { gap: '6px', alignItems: 'center' } },
                 h('strong', { class: 'mono', style: { fontSize: '13.5px', color: '#f8fafc' }, text: `${w.windowRange}` }),
                 h('div', { class: 'row', style: { gap: '4px' } },
+                  tag(w.proven ? '✓ מוכח היסטורית' : '✗ לא מוכח · מידע בלבד', w.proven ? 'live' : 'paused'),
                   tag(w.scaleLabel, w.scale === 'major' ? 'red' : 'opt'),
                   tag(`ביטחון ${w.confidencePct}%`, w.confidencePct >= 75 ? 'live' : 'dry'),
                 ),
@@ -2282,7 +2329,8 @@ function renderGannIntegralProofWindow(ui) {
               h('ul', { style: { margin: '2px 0 0', paddingInlineStart: '16px', fontSize: '11.8px', lineHeight: '1.45', color: '#cbd5e1' } },
                 ...(w.reasons || []).map((r) => h('li', { text: r })),
               ),
-            )),
+            );
+            }),
           ),
     ),
   );
@@ -2344,7 +2392,7 @@ export function renderGann(root, ui) {
             gannViewState.key = null;
             loadGannData(ui, { force: true });
           },
-        }, [['1d', 'יומי (2+ שנים)'], ['1w', 'שבועי (5 שנים)'], ['1h', 'שעתי (3 חודשים)']].map(([v, l]) =>
+        }, [['1d', 'יומי (2+ שנים)'], ['4h', '4 שעות (שנתיים)'], ['1h', 'שעתי (3 חודשים)'], ['1w', 'שבועי (5 שנים)']].map(([v, l]) =>
           h('option', { value: v, selected: gannViewState.tf === v }, l)
         )),
         h('button', { class: 'btn btn-sm btn-primary', onclick: () => loadGannData(ui, { force: true }) }, '⟳ הרץ ניתוח'),
@@ -2360,7 +2408,24 @@ export function renderGann(root, ui) {
         }, '📖 מדריך הסבר לכל הגלגלים והאינפוגרפיקה'),
       ),
     ),
+    gannViewState.gate
+      ? h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '8px' } },
+          tag(`${gannViewState.gate.label || '🔬 שער הוכחה'} · ${gannViewState.tf}`, gannViewState.gate.gateOpen ? 'live' : 'paused'),
+          h('span', { class: 'tiny muted', text: gateSummaryLine(gannViewState.gate, gannViewState.symbol) }),
+        )
+      : null,
   );
+
+  // Accessible module map ("what you see") + the proof lab that gates every forecast.
+  mount(root, renderGannModuleMapCard(a, getGannzillaConfig(), gannViewState.symbol));
+  mount(root, renderGannProofLabCard({
+    candles: gannViewState.candles,
+    symbol: gannViewState.symbol,
+    tf: gannViewState.tf,
+    lookback: gannViewState.labLookback || 12,
+    a,
+    onLookback: (lb) => { gannViewState.labLookback = lb; ui.rerender(); },
+  }));
 
   // Manual Anchor & Custom Symbol Bar
   const customInputEl = h('input', {
@@ -2550,7 +2615,7 @@ export function renderGann(root, ui) {
   const cfg = getGannzillaConfig();
 
   // Unified All-Data Executive Forecast Summary (Gann 1x1 + Swing 50% + Sq9 + Time Windows + Fundamentals + Sentiment + Roni X + WhatsApp)
-  mount(root, renderGannExecutiveForecastCard(a, cfg, gannViewState.symbol, store.state));
+  mount(root, renderGannExecutiveForecastCard(a, cfg, gannViewState.symbol, store.state, a.gate || getGannLabFor(gannViewState.symbol, gannViewState.tf, gannViewState.labLookback || 12, gannViewState.candles)));
 
   // Gann Times — news-style forecast feed for the selected asset (technical context + tentative fundamental hooks)
   mount(root, renderGannForecastFeed({
@@ -2558,6 +2623,7 @@ export function renderGann(root, ui) {
     ip: gannViewState.integralProof,
     currentPrice: a.currentPrice,
     ui,
+    gate: gannViewState.integralProofGate || gannViewState.integralProof?.gate || gateForSymbol(store.state, gannViewState.symbol, '1d'),
     onSelectAsset: (sym) => selectGannAsset(sym, ui),
   }));
   mount(root, renderGannIntegralProofWindow(ui));

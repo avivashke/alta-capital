@@ -1353,11 +1353,21 @@ export function renderNostro(root, ui) {
     return;
   }
 
-  const inProgressBots = bots.filter((b) => !(b.readyFirms || []).length && b.status !== 'failed');
-  const failedBots = bots.filter((b) => !(b.readyFirms || []).length && b.status === 'failed');
+  // Live policy from the walk-forward report (state.botProfitability): a measured-negative bot
+  // is shown in its own group with the reason and the OOS numbers, never as a running bot.
+  const policyFor = (bot) => bot.profitability || store.state.botProfitability?.bots?.[bot.id] || null;
+  const isDisabledBot = (bot) => (policyFor(bot)?.liveStatus === 'disabled') || bot.status === 'disabled';
+  const disabledBots = bots.filter(isDisabledBot);
+  const activeBots = bots.filter((b) => !isDisabledBot(b));
+  const inProgressBots = activeBots.filter((b) => !(b.readyFirms || []).length && b.status !== 'failed');
+  const failedBots = activeBots.filter((b) => !(b.readyFirms || []).length && b.status === 'failed');
+  const tunedBots = activeBots.filter((b) => policyFor(b)?.liveStatus === 'active-tuned');
 
   const renderBotCard = (bot) => {
     const isReady = (bot.readyFirms || []).length > 0;
+    // Trade-level profitability from data/research/bot-profitability.json (state mirror):
+    // the bot's own gate frame plus a real trade sample, not just a "proven" label.
+    const profit = bot.profitability || store.state.botProfitability?.bots?.[bot.id] || null;
     const audit = verifyNostroBotComplianceAndPayout(bot, rules);
     const enrolledAcct = (room.accounts || []).find((a) => a.botId === bot.id);
     const badgeText = isReady
@@ -1385,6 +1395,30 @@ export function renderNostro(root, ui) {
           : tag('טרם עמד בתנאי חברה', 'dry'),
       ),
       bot.breached ? h('div', { class: 'notice bad', style: { marginBottom: '8px' }, text: bot.breached }) : null,
+      profit
+        ? h('div', { style: { marginBottom: '8px' } },
+            h('div', { class: 'row wrap', style: { gap: '6px' } },
+              tag(`🔬 שער ${profit.gateTf || bot.tf}`, profit.gateOpen ? 'live' : 'paused'),
+              tag(
+                profit.liveStatus === 'active-tuned'
+                  ? '✅ פעיל-מכוונן (פרמטרים שנמדדו ב-OOS)'
+                  : profit.liveStatus === 'disabled'
+                    ? '⛔ מושבת — לא יוצר עסקאות'
+                    : 'ℹ️ מידע בלבד',
+                profit.liveStatus === 'active-tuned' ? 'live' : profit.liveStatus === 'disabled' ? 'red' : 'opt',
+              ),
+              tag(
+                `OOS ${profit.oos?.trades ?? 0} עסקאות · ${profit.oos?.winRate ?? 0}% הצלחה · ${profit.oos?.expectancyR ?? 0}R`,
+                (profit.oos?.expectancyR ?? 0) > 0 ? 'live' : 'red',
+              ),
+              tag(`OOS PF ${profit.oos?.profitFactor ?? 0} · DD ${profit.oos?.maxDrawdownPct ?? 0}% · פולדים ${profit.oos?.positiveFolds ?? 0}/${profit.oos?.folds ?? 0}`, 'dry'),
+            ),
+            h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: `מול רמות 1d (in-sample): ${profit.beforeTrades} עסקאות · ${profit.beforeExpectancyR}R · ${profit.reason}` }),
+            profit.liveStatus === 'active-tuned' && profit.liveConfig
+              ? h('div', { class: 'tiny muted', style: { marginTop: '2px' }, text: `קונפיגורציה חיה: ${profit.liveConfig.label} · פרמטרים: ${describeParams(bot.strategyId, profit.liveConfig.params)}` })
+              : null,
+          )
+        : null,
       h('div', { class: 'grid cols-3', style: { gap: '8px', marginBottom: '10px' } },
         h('div', { class: 'metric' }, h('span', { text: 'תשואה כוללת' }), h('b', { class: (bot.totalReturnPct >= 0 ? 'green ' : 'red ') + 'mono', text: pct(bot.totalReturnPct) })),
         h('div', { class: 'metric' }, h('span', { text: 'Max DD כולל' }), h('b', { class: (bot.maxTotalDdPct < rules.maxTotalDdPct ? 'green ' : 'red ') + 'mono', text: `${bot.maxTotalDdPct}% / ${rules.maxTotalDdPct}%` })),
@@ -1546,9 +1580,29 @@ export function renderNostro(root, ui) {
     );
   };
 
+  // Live-policy strip: what the report decided, in numbers, above the fleet.
+  if (store.state.botProfitability) {
+    const summary = store.state.botProfitability;
+    mount(root, h('div', { class: 'card', style: { marginTop: '16px', borderColor: 'rgba(56, 189, 248, 0.45)' } },
+      h('div', { class: 'card-head' },
+        h('div', {},
+          h('h2', { text: '🧭 מדיניות רווחיות חיה (walk-forward OOS)' }),
+          h('div', { class: 'card-sub', text: `נמדד ${summary.builtAt ? new Date(summary.builtAt).toLocaleString('he-IL') : '—'} · ${summary.folds || 3} פולדים כרונולוגיים · סף ${summary.minOosTrades || 12} עסקאות OOS` }),
+        ),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        tag(`✅ פעילים-מכווננים: ${summary.activeTuned ?? 0}`, 'live'),
+        tag(`⛔ מושבתים: ${summary.disabled ?? 0}`, 'red'),
+        tag(`ℹ️ מידע בלבד: ${summary.infoOnly ?? 0}`, 'opt'),
+        tag(`expectancy OOS משוקלל: ${summary.oosExpectancy?.before ?? 0}R → ${summary.oosExpectancy?.after ?? 0}R`, (summary.oosExpectancy?.after ?? 0) > 0 ? 'live' : 'red'),
+      ),
+      h('div', { class: 'tiny muted', style: { marginTop: '6px' }, text: `פעילים בקונפיגורציה המכווננת: ${tunedBots.length} · מושבתים בקוד הריצה: ${disabledBots.length} (לא נטענים, לא נכנסים לחדר המסחר ולא פותחים עסקאות)` }),
+    ));
+  }
+
   mount(root,
     renderCategorySection(
-      '🏆 בוטים מוכנים לעבור חברות נוסטרו (Passed Prop Firm Rules)',
+      '✅ בוטים פעילים-מכווננים — קונפיגורציה שהוכחה מחוץ למדגם (Live · Active-Tuned)',
       'בוטים שעמדו בפועל בכללי חברה אחת או יותר (FTMO, The5ers, FundedNext, Topstep, Apex) על נתוני אמת',
       'rgba(46, 204, 113, 0.5)',
       readyBots,
@@ -1564,6 +1618,12 @@ export function renderNostro(root, ui) {
       'בוטים שחרגו ממגבלת הפסד יומי (5%) או Drawdown כולל (10%) — לחץ על "⚙ מטב בוט זה לנוסטרו" לכיול מחדש',
       'rgba(240, 91, 91, 0.35)',
       failedBots,
+    ),
+    renderCategorySection(
+      '⛔ מושבתים מדוח הרווחיות — לא מייצרים עסקאות (Disabled by OOS)',
+      'נמדדו שליליים מחוץ למדגם אחרי כיוונון בכל פולד. הם אינם רצים, אינם נטענים לחדר המסחר ואינם פותחים עסקאות. המספרים והנימוק מוצגים בכל כרטיס.',
+      'rgba(240, 91, 91, 0.55)',
+      disabledBots,
     ),
   );
 

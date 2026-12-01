@@ -14,6 +14,10 @@ import { atr } from './indicators.js';
 import { STRATEGIES, defaultsFor } from './strategies.js';
 import { buildSignals } from './signals.js';
 import { scheduleDatabasePush } from './db.js';
+import { gateForSymbol, strategyGate } from './gann_gate.js';
+import { livePolicyFor, signalFilters, manageParams } from './bot_live_policy.js';
+import { gateLevelPrices } from './bot_profitability.js';
+import { levelConfirmsEntry, levelTargetFromLevels, normalizeLevels } from './gate_target.js';
 import { createPaperPortfolio } from './paper_portfolio.js';
 import { runStrictNostroPayoutProof, runMultiAssetNostroSquadProof, NOSTRO_ALPHA_SQUAD_LEGS } from './nostro_proof.js';
 import { buildBook } from './book_builder.js';
@@ -166,6 +170,35 @@ export const PROP_FIRM_PROFILES = [
     focus: 'חוזים עתידיים CME: מדדים (ES/NQ) וזהב/נפט (GC/CL)',
     sourceUrl: 'https://apextraderfunding.com/',
     sourceNote: 'חוקי Apex 1-Step: יעד רווח 6%, סף נגרר תוך-יומי (Intraday Trailing) של 4%, חוק עקביות 30% למשיכות, סגירה לפני 15:59 ET, חלוקת רווחים 90%–100%.',
+  },
+  {
+    id: 'lucidtrading',
+    name: 'Lucid Trading',
+    program: 'Lucid 2-Step Evaluation',
+    phase1TargetPct: 10,
+    phase2TargetPct: 5,
+    maxDailyLossPct: 5,
+    maxTotalDdPct: 10,
+    minTrades: 8,
+    minTradingDays: 4,
+    trailingDd: false,
+    consistencyMaxPct: 50,
+    maxLeverageByKind: { crypto: 10, etf: 20, stock: 5, commodity: 10, forex: 30 },
+    marginBufferPct: 20,
+    overnightAllowed: true,
+    weekendAllowed: true,
+    payoutCycleDays: 14,
+    profitSplitPct: 90,
+    spreadBps: 3,
+    stopSlippageBps: 3,
+    commissionBps: 2.5,
+    overnightSwapBps: 1,
+    supportedKinds: ['crypto', 'etf', 'commodity', 'forex', 'stock'],
+    platforms: ['MetaTrader 5 (MT5)', 'cTrader', 'LucidX'],
+    bridgeTools: ['MetaApi Cloud', 'PineConnector (TradingView → MT5)', 'LucidX API'],
+    focus: 'רב-נכסי (קריפטו, מדדים, מניות, מט"ח, סחורות)',
+    sourceUrl: 'https://lucidtrading.com/',
+    sourceNote: 'חוקי Lucid Trading: יעד שלב 1 (10%), שלב 2 (5%), הפסד יומי 5%, הפסד כולל 10%, מינימום 4 ימי מסחר, תמיכה מלאה ב-EA, חלוקת רווחים 90%.',
   },
 ];
 
@@ -531,6 +564,11 @@ function scoreNostroCandidate(evalRes, btMetrics, rules) {
 
 export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { doOptimize = false, forceLive = true, maxBars = 0 } = {}) {
   const s = store.state.settings;
+  // The configuration the profitability report proved out-of-sample is what runs here: strategy
+  // params, signal filters (ADX/ER) and proven-level targets all live in the same cfg the
+  // research replay used.
+  const policyCfg = botTemplate.policyCfg && typeof botTemplate.policyCfg === 'object' ? { ...botTemplate.policyCfg } : {};
+  const policyFilters = botTemplate.filters && typeof botTemplate.filters === 'object' ? { ...botTemplate.filters } : {};
   // Deep history, not one month: a 700-bar sample let a bot look fundable on a lucky
   // week. This matches the firm-wide backtest depth and the Yahoo/Binance limits.
   const targetBars = BACKTEST_HISTORY[botTemplate.tf] || 700;
@@ -555,7 +593,12 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     exchangeFee: s.exchangeFee ?? 0,
     minTrades: rules.minTrades,
     barsPerYear: BARS_PER_YEAR[botTemplate.tf] || 8760,
+    ...policyCfg,
+    ...policyFilters,
   };
+  if (Array.isArray(botTemplate.gateLevels) && botTemplate.gateLevels.length) {
+    baseCfg.gateLevels = normalizeLevels(botTemplate.gateLevels);
+  }
 
   let params = botTemplate.params || defaultsFor(botTemplate.strategyId);
   let chosenRisk = botTemplate.riskPerTrade;
@@ -826,18 +869,105 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
   };
 }
 
+// A Gann bot whose asset has no proven configuration is parked, not traded: it keeps its
+// last measured numbers but is clearly labelled as blocked by the proof gate.
+function gatedNostroBot(tpl, prev, verdict) {
+  return {
+    ...tpl,
+    ...(prev ? { params: prev.params, metrics: prev.metrics, curve: prev.curve, trades: prev.trades } : {}),
+    status: 'gate-closed',
+    statusLabel: '🔬 שער גאן סגור',
+    breached: verdict.reason,
+    gate: { label: verdict.label, reason: verdict.reason, closed: true, tf: tpl.tf || null },
+    totalReturnPct: prev?.totalReturnPct ?? 0,
+    maxTotalDdPct: prev?.maxTotalDdPct ?? 0,
+    maxDailyLossPct: prev?.maxDailyLossPct ?? 0,
+    fundedProfitUsd: 0,
+    readyFirms: [],
+    firmEvaluations: [],
+    tradeProofSample: prev?.tradeProofSample || [],
+    metrics: prev?.metrics || null,
+    curve: prev?.curve || [],
+  };
+}
+
+// A bot the profitability report measured as not profitable out-of-sample is not run at all.
+// It stays visible in the fleet with its numbers, its live status and the reason it was stopped,
+// but it is not backtested, not enrolled and never opens a trade.
+function disabledNostroBot(tpl, prev, policy) {
+  const oos = policy?.oos || {};
+  return {
+    ...tpl,
+    ...(prev ? { params: prev.params } : {}),
+    status: 'disabled',
+    statusLabel: '⛔ מושבת — לא רווחי מחוץ למדגם',
+    liveStatus: 'disabled',
+    profitStatus: 'disabled',
+    disabledReason: policy?.reason || 'לא רווחי מחוץ למדגם',
+    oos: {
+      folds: oos.folds ?? 0,
+      positiveFolds: oos.positiveFolds ?? 0,
+      trades: oos.trades ?? 0,
+      winRate: oos.winRate ?? 0,
+      expectancyR: oos.expectancyR ?? 0,
+      profitFactor: oos.profitFactor ?? 0,
+      maxDrawdownPct: oos.maxDrawdownPct ?? 0,
+    },
+    gate: { label: 'מדיניות רווחיות — הבוט אינו נסחר', closed: true, tf: tpl.tf || null },
+    totalReturnPct: 0,
+    maxTotalDdPct: 0,
+    maxDailyLossPct: 0,
+    fundedProfitUsd: 0,
+    readyFirms: [],
+    firmEvaluations: [],
+    tradeProofSample: [],
+    metrics: null,
+    curve: [],
+  };
+}
+
 export async function runNostroFleetSimulation(customRules = {}, { doOptimize = false, forceLive = true, maxBars = 0 } = {}) {
   const rules = { ...DEFAULT_NOSTRO_RULES, ...(store.state.nostro?.rules || {}), ...customRules };
   const existingBots = store.state.nostro?.bots || [];
   const deskClones = buildNostroBotsFromExistingDesks(store.state.desks || []);
   const allTemplates = [...NOSTRO_BOT_TEMPLATES, ...deskClones];
   const results = [];
+  // The profitability report is the fleet's operating licence: bot accounts holding measured
+  // negative bots are closed first, then those bots are skipped for this whole cycle.
+  let policyEnforcement = null;
+  try { policyEnforcement = enforceBotPolicies(store.state); } catch (e) { console.warn('[nostro] policy enforcement:', e.message); }
 
   for (const tpl of allTemplates) {
     const prev = existingBots.find((b) => b.id === tpl.id);
-    const botInput = prev?.params ? { ...tpl, params: prev.params, riskPerTrade: prev.riskPerTrade ?? tpl.riskPerTrade } : tpl;
+    const policy = livePolicyFor(store.state, tpl.id);
+    if (!policy.trading) {
+      results.push(disabledNostroBot(tpl, prev, policy));
+      continue;
+    }
+    // The gate belongs to the bot's own timeframe: a 4h bot may not trade levels proven on 1d.
+    const gate = gateForSymbol(store.state, tpl.symbol, policy.tf || tpl.tf || '4h');
+    const gateVerdict = strategyGate(tpl.strategyId, gate);
+    if (!gateVerdict.allowed) {
+      results.push(gatedNostroBot(tpl, prev, gateVerdict));
+      continue;
+    }
+    const botInput = {
+      ...tpl,
+      tf: policy.tf || tpl.tf,
+      params: policy.params || prev?.params || tpl.params,
+      ...(prev?.riskPerTrade ? { riskPerTrade: prev.riskPerTrade } : {}),
+      policyCfg: policy.cfg,
+      filters: policy.filters,
+      // Level source is measured: proven-snapshot levels only where they won out-of-sample,
+      // otherwise the causal R target computed from the entry bar.
+      gateLevels: policy.cfg.levelSource === 'gate' ? gateLevelPrices(gate) : null,
+      liveStatus: policy.liveStatus,
+    };
     try {
       const res = await runNostroBot(botInput, rules, { doOptimize, forceLive, maxBars });
+      res.gate = { label: gateVerdict.label, closed: false, tf: tpl.tf || null };
+      res.liveStatus = policy.liveStatus;
+      res.policyReason = policy.reason;
       results.push(res);
     } catch (err) {
       results.push({
@@ -1128,6 +1258,9 @@ function pushAcctEvent(acct, kind, text) {
  */
 export function enrollBotInNostroRoom(bot, { firmId = null, accountSize = null, startPhase = 'phase1', state = store.state } = {}) {
   if (!bot || !bot.strategyId) return null;
+  // A measured-negative bot never gets a live account, however it was requested.
+  const policy = livePolicyFor(state, bot.id);
+  if (!policy.trading) return null;
   const room = ensureNostroTradingRoom(state);
   const firm = getFirmProfile(firmId || bot.readyFirms?.[0] || 'ftmo');
   const existing = room.accounts.find((a) => a.botId === bot.id && (firmId ? a.firmId === firm.id : true));
@@ -1149,9 +1282,19 @@ export function enrollBotInNostroRoom(bot, { firmId = null, accountSize = null, 
     botId: bot.id,
     botName: bot.name,
     symbol: bot.symbol,
-    tf: bot.tf || '1h',
+    tf: policy.tf || bot.tf || '1h',
     strategyId: bot.strategyId,
-    params: JSON.parse(JSON.stringify(bot.params || defaultsFor(bot.strategyId))),
+    // The account trades exactly the configuration the report proved out-of-sample.
+    params: JSON.parse(JSON.stringify(policy.params || bot.params || defaultsFor(bot.strategyId))),
+    filters: signalFilters(policy.cfg),
+    manage: manageParams(policy.cfg),
+    levelCfg: {
+      ...(Number(policy.cfg.levelMinR) > 0 ? { levelMinR: Number(policy.cfg.levelMinR) } : {}),
+      ...(Number(policy.cfg.levelMaxR) > 0 ? { levelMaxR: Number(policy.cfg.levelMaxR) } : {}),
+      ...(Number(policy.cfg.levelConfirmPct) > 0 ? { levelConfirmPct: Number(policy.cfg.levelConfirmPct) } : {}),
+    },
+    gateLevels: policy.cfg.levelSource === 'gate' ? gateLevelPrices(gateForSymbol(state, bot.symbol, policy.tf || bot.tf || '4h')) : [],
+    liveStatus: policy.liveStatus,
     riskPerTrade: Math.min(0.01, Math.max(0.0025, Number(bot.riskPerTrade) || 0.0055)),
     firmId: firm.id,
     firmName: firm.name,
@@ -1200,10 +1343,87 @@ export function enrollBotInNostroRoom(bot, { firmId = null, accountSize = null, 
   return { account, added: true };
 }
 
+/** Is this live trading-room account still allowed to trade under the current report? */
+export function nostroRoomAccountAllowed(state, acct) {
+  if (!acct) return false;
+  if (acct.policyDisabled) return false;
+  return livePolicyFor(state, acct.botId).trading !== false;
+}
+
+/**
+ * Applies the profitability report to runtime state: disabled bots get their room accounts
+ * frozen (open position closed at the last real price, no new orders) and every allowed account
+ * receives the measured configuration — strategy params, ADX/ER filters, proven-level targets.
+ * Idempotent, so it can run on boot, before every fleet cycle and on every tick.
+ */
+export function enforceBotPolicies(state = store.state) {
+  const room = ensureNostroTradingRoom(state);
+  const s = state.settings || {};
+  const feeRate = Math.max(0.0003, Number(s.takerFee ?? s.feeRate ?? 0.0004)) + (Number(s.spread ?? 0.001) * 0.5);
+  const now = Date.now();
+  const disabledAccounts = [];
+  const appliedAccounts = [];
+  let closed = 0;
+  for (const acct of room.accounts) {
+    const policy = livePolicyFor(state, acct.botId);
+    if (!policy.trading) {
+      acct.policyDisabled = true;
+      acct.policyReason = policy.reason;
+      acct.liveStatus = 'disabled';
+      acct.gateLevels = [];
+      if (acct.openTrade) {
+        const price = acct.lastPrice || acct.openTrade.markPrice || acct.openTrade.entry;
+        try {
+          closeAccountPositionInternal(acct, price, 'profitability_disabled', feeRate, now);
+          closed += 1;
+          pushAcctEvent(acct, 'warn', `⛔ הבוט הושבת מדוח הרווחיות (${policy.reason}) — הפוזיציה נסגרה ולא יפתחו חדשות`);
+        } catch (e) { console.warn('[nostro] close on disable failed', acct.id, e.message); }
+      }
+      disabledAccounts.push(acct.id);
+      continue;
+    }
+    acct.policyDisabled = false;
+    acct.liveStatus = policy.liveStatus;
+    // A proven configuration may trade a different frame than the template default.
+    if (policy.tf && policy.tf !== acct.tf) {
+      acct.tf = policy.tf;
+      acct.lastBarTime = null;
+    }
+    if (policy.params) acct.params = { ...policy.params };
+    acct.filters = signalFilters(policy.cfg);
+    acct.manage = manageParams(policy.cfg);
+    const levelCfg = {};
+    if (Number(policy.cfg.levelMinR) > 0) levelCfg.levelMinR = Number(policy.cfg.levelMinR);
+    if (Number(policy.cfg.levelMaxR) > 0) levelCfg.levelMaxR = Number(policy.cfg.levelMaxR);
+    if (Number(policy.cfg.levelConfirmPct) > 0) levelCfg.levelConfirmPct = Number(policy.cfg.levelConfirmPct);
+    levelCfg.levelSource = policy.cfg.levelSource === 'gate' ? 'gate' : 'rr';
+    if (policy.cfg.volTarget === true) levelCfg.volTarget = true;
+    acct.levelCfg = levelCfg;
+    acct.gateLevels = levelCfg.levelSource === 'gate'
+      ? gateLevelPrices(gateForSymbol(state, acct.symbol, acct.tf))
+      : [];
+    appliedAccounts.push(acct.id);
+  }
+  for (const bot of state.nostro?.bots || []) {
+    const policy = livePolicyFor(state, bot.id);
+    bot.liveStatus = policy.liveStatus;
+    bot.profitStatus = policy.liveStatus;
+    if (policy.trading) {
+      if (bot.status === 'disabled') { bot.status = undefined; bot.statusLabel = undefined; }
+    } else {
+      bot.status = 'disabled';
+      bot.statusLabel = '⛔ מושבת — לא רווחי מחוץ למדגם';
+      bot.disabledReason = policy.reason;
+    }
+  }
+  return { disabled: disabledAccounts.length, applied: appliedAccounts.length, closed, disabledAccounts };
+}
+
 export function autoEnrollPassedNostroBots(state = store.state) {
   const bots = state.nostro?.bots || [];
   let added = 0;
   for (const bot of bots) {
+    if (livePolicyFor(state, bot.id).trading === false) continue;
     // Legacy certifications were granted by the single-path rule that the strict replay
     // disproved, so a bot without a passing holdout record is never auto-enrolled.
     const verified = Number(bot.challengeTestPassRate) >= 50 && Number(bot.challengeTestBreachRate) <= 15;
@@ -1567,7 +1787,10 @@ function closeAccountPositionInternal(acct, price, reason, feeRate = 0.0005, now
  */
 export async function tickNostroTradingRoom({ force = false, state = store.state } = {}) {
   const room = ensureNostroTradingRoom(state);
-  if (!room.accounts.length) return { ok: true, updated: 0, accounts: 0 };
+  if (!room.accounts.length) return { ok: true, updated: 0, accounts: 0, skipped: 0 };
+  // Boot/fleet/tick all enforce the same report; doing it here too means a stale account can
+  // never slip an order through between two fleet cycles.
+  try { enforceBotPolicies(state); } catch (e) { console.warn('[nostro-room] policy:', e.message); }
 
   const s = state.settings || {};
   const feeRate = Math.max(0.0003, Number(s.takerFee ?? s.feeRate ?? 0.0004)) + (Number(s.spread ?? 0.001) * 0.5);
@@ -1575,9 +1798,12 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
   const today = utcDayKey(now);
   let updated = 0;
   let tradesMoved = 0;
+  let skipped = 0;
 
   for (const acct of room.accounts) {
     if (acct.phase === 'blown' || acct.breached) continue;
+    // Disabled by the profitability report: no orders, ever — this is the runtime guard, not a note.
+    if (!nostroRoomAccountAllowed(state, acct)) { skipped += 1; continue; }
     try {
       const candles = await getCandles(acct.symbol, acct.tf, { limit: 320, force });
       if (!candles?.length || candles.__synthetic) continue;
@@ -1614,7 +1840,9 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
 
       const strat = STRATEGIES[acct.strategyId];
       if (!strat) continue;
-      const desired = buildSignals(acct.strategyId, candles, acct.params || defaultsFor(acct.strategyId));
+      // Entry filters (ADX/ER, long-only) are part of the measured configuration, so they run live too.
+      const rawDesired = buildSignals(acct.strategyId, candles, acct.params || defaultsFor(acct.strategyId), acct.filters || {});
+      const desired = acct.filters?.longOnly ? rawDesired.map((d) => (d < 0 ? 0 : d)) : rawDesired;
       const lastBar = candles[candles.length - 1];
       // A bar-driven bot may only change direction on a closed bar. Acting on every
       // 4s tick against the forming candle produced intrabar churn that no real
@@ -1678,25 +1906,31 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
           closeAccountPositionInternal(acct, price * (1 - t.dir * halfSpread), 'signal', acctFeeRate, now);
           tradesMoved++;
         } else if (newBar) {
-          // Breakeven at +1R, ATR trailing stop at +1.5R
+          // Profit-lock ladder from the measured configuration (defaults: BE at +1R, ATR trail
+          // from +1.5R). The report's management variants change these numbers, and the room
+          // must execute exactly what was measured.
+          const mang = acct.manage || {};
+          const beAtR = Number.isFinite(Number(mang.beAtR)) ? Number(mang.beAtR) : 1.0;
+          const trailFromR = Number.isFinite(Number(mang.trailFromR)) ? Number(mang.trailFromR) : 1.5;
+          const trailAtrMult = Number.isFinite(Number(mang.trailAtr)) ? Number(mang.trailAtr) : 1.3;
           const initDist = t.stopDist || Math.abs(t.entry - t.stop) || barAtr * stopMult;
           if (t.dir > 0) {
             t.peak = Math.max(t.peak || t.entry, price);
             const gain = t.peak - t.entry;
-            if (gain >= initDist * 1.5 && barAtr > 0) {
-              const tr = t.peak - Math.max(barAtr * 1.3, initDist * 0.75);
+            if (gain >= initDist * trailFromR && barAtr > 0) {
+              const tr = t.peak - Math.max(barAtr * trailAtrMult, initDist * 0.75);
               if (tr > t.stop) { t.stop = tr; t.trailed = true; }
-            } else if (gain >= initDist * 1.0) {
+            } else if (gain >= initDist * beAtR) {
               const be = t.entry + initDist * 0.1;
               if (be > t.stop) { t.stop = be; t.trailed = true; }
             }
           } else {
             t.peak = Math.min(t.peak || t.entry, price);
             const gain = t.entry - t.peak;
-            if (gain >= initDist * 1.5 && barAtr > 0) {
-              const tr = t.peak + Math.max(barAtr * 1.3, initDist * 0.75);
+            if (gain >= initDist * trailFromR && barAtr > 0) {
+              const tr = t.peak + Math.max(barAtr * trailAtrMult, initDist * 0.75);
               if (tr < t.stop) { t.stop = tr; t.trailed = true; }
-            } else if (gain >= initDist * 1.0) {
+            } else if (gain >= initDist * beAtR) {
               const be = t.entry - initDist * 0.1;
               if (be < t.stop) { t.stop = be; t.trailed = true; }
             }
@@ -1736,13 +1970,42 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
         pushAcctEvent(acct, 'warn', `🛡️ הגנת שריפה יומית הופעלה (${health.dailyLossUsedPct}% מהמגבלה) — עצירת פתיחת עסקאות עד חצות UTC`);
       }
 
-      // 5. Open new position on real market price + realistic Bid/Ask spread & slippage
-      if (newBar && !acct.openTrade && dir !== 0 && acct.dailyLockedKey !== today) {
+      // 5. Open new position on real market price + realistic Bid/Ask spread & slippage.
+      // The take-profit is the nearest proven level of the bot's own gate frame when the bot runs
+      // a proven configuration — the same geometry the profitability replay measured.
+      const levelCfg = acct.levelCfg || {};
+      const provenLevels = levelCfg.levelSource === 'gate'
+        ? gateLevelPrices(gateForSymbol(state, acct.symbol, acct.tf))
+        : [];
+      const entryConfirmed = levelConfirmsEntry({
+        levels: provenLevels, entry: price, dir, confirmPct: levelCfg.levelConfirmPct || 0,
+      });
+      if (newBar && !acct.openTrade && dir !== 0 && acct.dailyLockedKey !== today && entryConfirmed) {
         const entryPrice = price * (1 + dir * (halfSpread + stopSlip * 0.35));
         const stopDist = stopMult * barAtr;
+        const targetPrice = provenLevels.length
+          ? levelTargetFromLevels({
+            levels: provenLevels, entry: entryPrice, dir, stopDist, rr,
+            minR: levelCfg.levelMinR ?? 0.9, maxR: levelCfg.levelMaxR ?? 6,
+          })
+          : entryPrice + dir * stopDist * rr;
         // Dynamically halve risk when burnRiskPct >= 60% to protect the prop firm account!
         const riskFactor = health.burnRiskPct >= 60 ? 0.5 : 1.0;
-        const riskUsd = acct.equity * (acct.riskPerTrade || 0.0055) * riskFactor;
+        // Volatility-targeted sizing: the same exposure scaling the measurement used.
+        let volScale = 1;
+        if (levelCfg.volTarget) {
+          const atrPcts = atr(candles, 14)
+            .map((v, idx) => (v != null && candles[idx].c > 0 ? (v / candles[idx].c) * 100 : null))
+            .filter((v) => v != null)
+            .slice(-60);
+          const curPct = price > 0 ? (barAtr / price) * 100 : null;
+          if (atrPcts.length >= 10 && curPct > 0) {
+            const sorted = [...atrPcts].sort((a, b) => a - b);
+            const medPct = sorted[Math.floor(sorted.length / 2)];
+            if (medPct > 0) volScale = Math.max(0.45, Math.min(1.5, medPct / curPct));
+          }
+        }
+        const riskUsd = acct.equity * (acct.riskPerTrade || 0.0055) * riskFactor * volScale;
         const maxNotional = acct.equity * 0.5; // realistic prop-firm margin discipline
         const unitsByRisk = stopDist > 0 ? riskUsd / stopDist : 0;
         const unitsByMargin = entryPrice > 0 ? maxNotional / entryPrice : 0;
@@ -1763,7 +2026,9 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
             peak: entryPrice,
             stopDist,
             stop: dir > 0 ? entryPrice - stopDist : entryPrice + stopDist,
-            target: dir > 0 ? entryPrice + stopDist * rr : entryPrice - stopDist * rr,
+            target: targetPrice,
+            rrTargeted: +(Math.abs(targetPrice - entryPrice) / Math.max(1e-9, stopDist)).toFixed(2),
+            levelBased: provenLevels.length > 0,
             units,
             notional: +(entryPrice * units).toFixed(2),
             riskUsd: +riskUsd.toFixed(2),
@@ -1850,7 +2115,7 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
     if (typeof localStorage !== 'undefined') store.save();
     scheduleDatabasePush(1500);
   }
-  return { ok: true, updated, tradesMoved, accounts: room.accounts.length };
+  return { ok: true, updated, tradesMoved, accounts: room.accounts.length, skipped };
 }
 
 export async function closeNostroAccountPosition(accountId, reason = 'manual', state = store.state) {

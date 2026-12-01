@@ -18,6 +18,7 @@ import { analyze } from './ta.js';
 import { scanIfDue, refreshSentiment } from './research.js';
 import { refreshFundamentals } from './fundamentals.js';
 import { runAutonomousGannLibraryAuditIfDue } from './gann.js';
+import { gateForDesk, strategyGate, gateForSymbol } from './gann_gate.js';
 import { runYonatanYouTubeScoutIfDue } from './youtube_scout.js';
 import { createBinanceClient } from './binance_testnet.js';
 import { createPaperPortfolio } from './paper_portfolio.js';
@@ -261,11 +262,28 @@ function downsample(values, maxPoints = 160) {
   return out;
 }
 
+// Gann strategies are allowed only where the asset's proof gate verifies them. The gate
+// note is kept on the desk so the panel can explain why a Gann bot is not trading.
+function gateAllows(desk, strategyId, state = store.state) {
+  const verdict = strategyGate(strategyId, gateForDesk(state, desk));
+  if (!verdict.allowed) {
+    desk.gateNotes = desk.gateNotes || {};
+    desk.gateNotes[strategyId] = verdict.reason;
+  }
+  return verdict.allowed;
+}
+
+function filterGannByGate(desk, ids, state = store.state) {
+  return (ids || []).filter((id) => !STRATEGIES[id] || gateAllows(desk, id, state));
+}
+
 function pickStrategy(desk) {
   const intraday = ['ema_trend', 'supertrend_adx', 'structure_pullback', 'vol_breakout', 'breakout', 'momentum', 'rsi_reversion', 'mean_reversion_z', 'gann_swing_sq9'];
   const swing = ['macd_swing', 'ema_trend', 'structure_pullback', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'gann_time_cycle', 'vol_breakout'];
-  const pool = desk.kind === 'intraday' ? intraday : swing;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const base = desk.kind === 'intraday' ? intraday : swing;
+  const pool = filterGannByGate(desk, base);
+  const usable = pool.length ? pool : base.filter((id) => strategyGate(id, null).allowed);
+  return usable[Math.floor(Math.random() * usable.length)] || 'structure_pullback';
 }
 
 export function ensureDeskFields() {
@@ -362,6 +380,34 @@ export async function runDeskCycle(desk, opts = {}) {
       store.log('warn', 'איתי · בקטסט', `${desk.label}: אין נתוני אמת כרגע (כל הספקים סגורים/מוגבלים) — המחזור לא כותב מדדים חדשים`);
       return desk;
     }
+
+    // Gann proof gate: a Gann bot may trade only where its technique beat the historical
+    // baseline. A dedicated (locked) bot cannot switch strategy, so it skips the cycle and
+    // keeps its evidence untouched; a flexible desk moves to an allowed family instead.
+    const gateVerdict = strategyGate(desk.strategyId, gateForDesk(store.state, desk));
+    if (!gateVerdict.allowed) {
+      desk.gateBlocked = { at: Date.now(), strategyId: desk.strategyId, reason: gateVerdict.reason };
+      store.log('warn', 'שער גאן', `${desk.label}: ${desk.strategyId} חסום — ${gateVerdict.reason}`);
+      if (desk.lockedStrategy) {
+        desk.lastAttempt = { at: Date.now(), reason: 'gann-gate-closed' };
+        return desk;
+      }
+      const replacement = filterGannByGate(desk, ['ema_trend', 'structure_pullback', 'supertrend_adx', 'breakout', 'macd_swing'])
+        .find((id) => id !== desk.strategyId) || 'structure_pullback';
+      desk.strategyId = replacement;
+      desk.params = null;
+      desk.version = null;
+      desk.bestReturn = null;
+      desk.baselineReturn = null;
+      desk.metrics = null;
+      desk.oosMetrics = null;
+      desk.assessment = null;
+      desk.equity = [];
+      desk.dryRunCycles = 0;
+      store.log('info', 'שער גאן', `${desk.label}: עברנו ל-${replacement} עד שתהיה הוכחת גאן על הנכס`);
+    } else if (desk.gateBlocked) {
+      desk.gateBlocked = null;
+    }
     desk.dataWindow = candles.length
       ? {
         bars: candles.length,
@@ -390,6 +436,9 @@ export async function runDeskCycle(desk, opts = {}) {
     if (aiPlan?.strategyId && !STRATEGIES[aiPlan.strategyId]) {
       store.log('warn', 'אמיר · ביקורת אמת', `${desk.label}: יורטה המלצת AI לאסטרטגיה לא קיימת (${aiPlan.strategyId}) — נחסמה הזיה`);
       desk.aiPlan = { ...aiPlan, consumed: true, rejectedByAuditor: 'unknown-strategy' };
+    } else if (aiPlan?.strategyId && STRATEGIES[aiPlan.strategyId] && !gateAllows(desk, aiPlan.strategyId)) {
+      store.log('warn', 'שער גאן', `${desk.label}: נדחתה אסטרטגיית גאן מהסוכן (${aiPlan.strategyId}) — ${strategyGate(aiPlan.strategyId, gateForDesk(store.state, desk)).reason}`);
+      desk.aiPlan = { ...aiPlan, consumed: true, rejectedByGate: aiPlan.strategyId };
     } else if (!desk.lockedStrategy && aiPlan?.strategyId && STRATEGIES[aiPlan.strategyId] && aiPlan.strategyId !== desk.strategyId) {
       store.log('info', 'אוריה · CIO',
         `${desk.label}: עוברים למשפחה ${STRATEGIES[aiPlan.strategyId].label} לפי החלטת הסוכן החכם`);
@@ -405,7 +454,7 @@ export async function runDeskCycle(desk, opts = {}) {
       desk.dryRunCycles = 0;
     }
     if (!desk.strategyId) {
-      const regPool = (regime.recommendedFamilies || []).filter((id) => STRATEGIES[id]);
+      const regPool = filterGannByGate(desk, (regime.recommendedFamilies || []).filter((id) => STRATEGIES[id]));
       desk.strategyId = regPool.length ? regPool[0] : pickStrategy(desk);
     }
 
@@ -451,10 +500,10 @@ export async function runDeskCycle(desk, opts = {}) {
     const recentWeak = !winner?.recentMetrics || (winner.recentMetrics.returnPct ?? 0) < 0;
     const deskWeak = !desk.version || (winner?.evaluation?.oos?.returnPct ?? -999) < 1.5 || (desk.assessment?.robustness ?? 0) < 55 || !!desk.lastAudit?.vetoed;
     if (!desk.lockedStrategy && (regimeMismatch || recentWeak || deskWeak || opts.deep || !winner)) {
-      const regRecs = (regime.recommendedFamilies || []).filter((id) => STRATEGIES[id] && id !== desk.strategyId);
+      const regRecs = filterGannByGate(desk, (regime.recommendedFamilies || []).filter((id) => STRATEGIES[id] && id !== desk.strategyId));
       const orthogonal = deskWeak
         ? [regRecs[0], 'rsi_reversion', 'mean_reversion_z', 'macd_swing', 'gann_swing_sq9', regRecs[1]]
-            .filter((id, i, arr) => id && STRATEGIES[id] && id !== desk.strategyId && arr.indexOf(id) === i)
+            .filter((id, i, arr) => id && STRATEGIES[id] && id !== desk.strategyId && arr.indexOf(id) === i && gateAllows(desk, id))
             .slice(0, 3)
         : regRecs.slice(0, opts.deep ? 2 : 1);
       for (const challengerId of orthogonal) {
@@ -1461,6 +1510,11 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
 
   if (!candBot || !candBot.strategyId || !STRATEGIES[candBot.strategyId]) {
     return { ok: false, error: `לא נמצא בוט נוסטרו מוסמך על ${desk.symbol} ${desk.tf} — זהות הדסק לא משתנה` };
+  }
+
+  const adoptVerdict = strategyGate(candBot.strategyId, gateForDesk(state, desk));
+  if (!adoptVerdict.allowed) {
+    return { ok: false, error: `שער גאן: ${adoptVerdict.reason}` };
   }
 
   const prevStrategy = desk.strategyId;

@@ -130,6 +130,22 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     const gann = await import('../../src/gann.js');
     await gann.runAutonomousGannLibraryAuditIfDue();
   } catch { /* ignore */ }
+  // The catalogue-wide Gann gate must be fresh before the Gann bots run: it is the only
+  // source of proven levels/dates, and a stale or missing gate closes them by design.
+  let gannGate = null;
+  try {
+    const { refreshGannGateIfDue } = await import('../../src/gann_gate_service.js');
+    gannGate = await refreshGannGateIfDue({
+      ttlMs: 6 * 60 * 60 * 1000,
+      onProgress: ({ done, total, symbol, passed, gateOpen }) => {
+        if (done % 20 === 0 || done === total) console.log('[gann-gate]', `${done}/${total} ${symbol} · ${passed} מוכחות · ${gateOpen ? 'פתוח' : 'סגור'}`);
+      },
+    });
+    console.log('[gann-gate] coverage', JSON.stringify(gannGate?.coverages || { '1d': gannGate?.coverage } || {}).slice(0, 600));
+  } catch (err) {
+    gannGate = { ok: false, error: err.message };
+    console.log('[gann-gate] failed', err.message);
+  }
 
   // Capital follows the proof: re-apply the proof-based allocation after the
   // lifecycle review so the book's weights always mirror the evidence.
@@ -155,6 +171,13 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     durationMs: Date.now() - started,
     ai: aiResult,
     lifecycle,
+    gannGate: gannGate && {
+      skipped: !!gannGate.skipped,
+      builtAt: gannGate.builtAt || null,
+      coverage: gannGate.coverage || null,
+      coverages: gannGate.coverages || null,
+      error: gannGate.error || null,
+    },
     summary,
     stats: store.state.stats,
     proofSweep: proofSweep && {

@@ -5,6 +5,7 @@
 // geopolitical risk) plus the prediction-market consensus when it is available.
 
 import { h, tag } from './ui.js';
+import { gateWindows } from './gann_gate.js';
 import { getCachedPredictions, fetchPredictionMarkets } from './prediction_markets.js';
 import { groupAssetCatalog, assetLabel } from './market.js';
 
@@ -346,6 +347,7 @@ function briefCard(win, { symbol, currentPrice, calendar, ui }) {
   },
     h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
       h('span', { class: 'tiny mono', style: { color: '#94a3b8' }, text: `בעוד ${win.aheadDays} ימים` }),
+      tag(win.proven ? '✓ מוכח היסטורית' : '✗ לא מוכח · מידע בלבד', win.proven ? 'live' : 'paused'),
       tag(win.scale === 'major' ? 'מפנה גדול' : 'מפנה משני', win.scale === 'major' ? 'red' : 'opt'),
       h('span', { class: 'tiny mono', style: { color: dir.dir === 'down' ? '#f8a5a5' : '#9be7c0' }, text: `${dir.dir === 'up' ? '↑' : '↓'} ${Math.abs(dir.pct).toFixed(1)}%` }),
     ),
@@ -377,7 +379,7 @@ function briefCard(win, { symbol, currentPrice, calendar, ui }) {
   );
 }
 
-export function renderGannForecastFeed({ symbol, ip, currentPrice, ui, onSelectAsset }) {
+export function renderGannForecastFeed({ symbol, ip, currentPrice, ui, onSelectAsset, gate = null }) {
   const predictions = getCachedPredictions(symbol);
   if (!predictions) {
     setTimeout(async () => {
@@ -402,7 +404,10 @@ export function renderGannForecastFeed({ symbol, ip, currentPrice, ui, onSelectA
   }
 
   const forecast = ip.forecasts?.[horizon] || { windows: [], priceTargets: ip.priceTargets };
-  const windows = forecast.windows || [];
+  // Every window is labelled by the proof gate: a Gann time window that did not beat its
+  // historical baseline is shown as an unproven watch window, never as a forecast.
+  const windows = gateWindows(forecast.windows || [], gate);
+  const provenCount = windows.filter((w) => w.proven).length;
   const price = Number(currentPrice || ip.currentPrice || 0);
   const [lead, ...rest] = windows;
 
@@ -417,10 +422,11 @@ export function renderGannForecastFeed({ symbol, ip, currentPrice, ui, onSelectA
     h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid rgba(148,163,184,0.2)', paddingBottom: '10px' } },
       h('div', { style: { minWidth: 0 } },
         h('div', { class: 'tiny', style: { color: '#f2cc60', letterSpacing: '2px', fontWeight: '800' }, text: 'GANN TIMES · מהדורת תחזיות' }),
-        h('h2', { text: `📰 Gann Times · ${symbol} · ${windows.length} חלונות מפנה באופק ${horizonLabel}` }),
+        h('h2', { text: `📰 Gann Times · ${symbol} · ${windows.length} חלונות באופק ${horizonLabel} · ${provenCount} מוכחים` }),
         h('div', { class: 'card-sub', text: `מחיר נוכחי ${price ? price.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'} · ${new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · מבוסס הוכחה אינטגרלית של גאן` }),
       ),
       h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+        tag(provenCount ? `🔬 ${provenCount}/${windows.length} חלונות מוכחים` : '🔬 0 חלונות מוכחים — מידע בלבד', provenCount ? 'live' : 'paused'),
         onSelectAsset
           ? h('select', {
             class: 'input',

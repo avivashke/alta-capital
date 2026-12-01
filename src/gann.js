@@ -2118,7 +2118,7 @@ export function computeLookbackMultiples(candles, pivots = [], multiplesDays = [
 
 export function analyzeGannHistoryAndForecast(
   candles,
-  { lookback = 10, manualAnchorPrice = null, manualAnchorDate = null, assetKind = 'all', gannzillaConfig = null } = {},
+  { lookback = 10, manualAnchorPrice = null, manualAnchorDate = null, assetKind = 'all', gannzillaConfig = null, gate = null, tf = null } = {},
 ) {
   if (!Array.isArray(candles) || candles.length < 60) {
     return { ok: false, error: 'אין מספיק נרות היסטוריים לניתוח גאן' };
@@ -2377,6 +2377,47 @@ export function analyzeGannHistoryAndForecast(
   };
   out.confluence = evaluateGannConfluenceChecklist(out);
   out.proposals = generateGannWorkingProposals(out);
+
+  // --- Proof gate -----------------------------------------------------------
+  // Every level and date this analysis returns carries an explicit proof label.
+  // A caller that has no gate gets `gateOpen: false` and everything marked unproven,
+  // so no surface can present an unlabelled Gann forecast.
+  // The frame matters: a gate proven on daily bars is not proof for a 4h analysis.
+  const frame = String(tf || gate?.tf || '1d').toLowerCase();
+  const frameMatches = !gate?.tf || String(gate.tf).toLowerCase() === frame;
+  const gateObj = gate && typeof gate === 'object' && frameMatches
+    ? gate
+    : {
+        ok: false,
+        tf: frame,
+        reason: gate && !frameMatches
+          ? `השער הוא ל-${gate.tf} ולא ל-${frame} — אין תחזית מוכחת במסגרת הזמן הזו`
+          : 'לא נבנה שער הוכחה לנכס',
+        label: `🔬 ללא שער הוכחה · ${frame}`,
+        gateOpen: false, provenDegrees: [], provenRatios: [], levels: [], dates: [], cycleProven: false,
+      };
+  out.tf = frame;
+  out.gateFrameOk = frameMatches;
+  const provenDegrees = new Set((gateObj.provenDegrees || []).map((d) => String(Math.abs(Number(d)))));
+  const provenStamps = (gateObj.dates || []).map((d) => Date.parse(`${d.date}T00:00:00Z`)).filter(Number.isFinite);
+  out.gate = gateObj;
+  out.sq9Levels = out.sq9Levels.map((l) => {
+    const isProven = provenDegrees.has(String(Math.abs(Number(l.degree))));
+    return { ...l, proven: isProven, gateLabel: isProven ? 'מוכח היסטורית' : 'לא מוכח' };
+  });
+  out.hexLevels = out.hexLevels.map((l) => ({ ...l, proven: false, gateLabel: 'לא מוכח' }));
+  out.futurePivots = out.futurePivots.map((p) => {
+    const ts = Date.parse(`${p.date}T00:00:00Z`);
+    const provenDate = !!gateObj.cycleProven && provenStamps.some((t) => Math.abs(t - ts) <= 3 * DAY_MS);
+    return { ...p, proven: provenDate, gateLabel: provenDate ? 'מוכח היסטורית' : 'לא מוכח' };
+  });
+  out.gateLevels = gateObj.levels || [];
+  out.gateDates = gateObj.dates || [];
+  out.proposals = out.proposals.map((p) => ({ ...p, proven: /Sq9\s*(45|90|180|360)°/.test(String(p.detail)) && provenDegrees.size > 0 }));
+  if (out.realTimeRadar) {
+    out.realTimeRadar.gateLabel = gateObj.label;
+    out.realTimeRadar.gateOpen = !!gateObj.gateOpen;
+  }
   return out;
 }
 

@@ -454,16 +454,19 @@ export function renderWhatsAppGannCard(a, cfg, symbol, ui, { onApplyAnchor, onSe
                 : null,
             ),
           ),
+          h('div', { class: 'tiny', style: { color: '#fbbf24', marginBottom: '4px' } },
+            '🔬 רמות ותאריכים אלה מגיעים מקבוצה חיצונית — לא עברו את שער ההוכחה של המערכת, ולכן מסומנים כלא־מוכחים. השתמש בהם כהקשר בלבד.',
+          ),
           h('div', { class: 'row wrap', style: { gap: '6px' } },
             ...(assetSig.levels || []).slice(0, 8).map((lv) => {
               const diffPct = a?.currentPrice ? (((lv.price - a.currentPrice) / a.currentPrice) * 100).toFixed(1) : null;
               return tag(
-                `${ROLE_HE[lv.role] || lv.role}: ${lv.price}${diffPct != null ? ` (${Number(diffPct) > 0 ? '+' : ''}${diffPct}%)` : ''} · ${lv.author}`,
+                `${ROLE_HE[lv.role] || lv.role}: ${lv.price}${diffPct != null ? ` (${Number(diffPct) > 0 ? '+' : ''}${diffPct}%)` : ''} · ${lv.author} · לא מוכח`,
                 lv.role === 'target' ? 'live' : lv.role === 'stop' ? 'red' : 'opt',
               );
             }),
-            ...(assetSig.degrees || []).map((deg) => tag(`Sq9 ${deg}°`, 'opt')),
-            ...(assetSig.dates || []).slice(0, 5).map((dt) => tag(`📅 ${dt.dateIso} (${dt.author})`, 'opt')),
+            ...(assetSig.degrees || []).map((deg) => tag(`Sq9 ${deg}° · לא מוכח`, 'opt')),
+            ...(assetSig.dates || []).slice(0, 5).map((dt) => tag(`📅 ${dt.dateIso} (${dt.author}) · לא מוכח`, 'opt')),
           ),
         )
       : null,

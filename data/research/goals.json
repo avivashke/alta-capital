@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796131000687,
+  "updatedAt": 1796132235510,
   "goal": {
     "minPeriodPass": 1,
     "minPeriodPayout": 500,
@@ -1257,6 +1257,90 @@
       "at": 1796095068288
     },
     {
+      "id": "xftrfw",
+      "goal": false,
+      "bearPass": 0,
+      "sidePass": 0,
+      "weakestRegime": 2962,
+      "weakestFold": 675,
+      "medianFold": 3698,
+      "cfg": {
+        "strategies": [
+          "macd_swing",
+          "momentum",
+          "mean_reversion_z",
+          "breakout"
+        ],
+        "params": {
+          "macd_swing": {
+            "fast": 9,
+            "slow": 36,
+            "signal": 13,
+            "atrStop": 1.9,
+            "rr": 2.2
+          },
+          "momentum": {
+            "period": 19,
+            "threshold": 2.4,
+            "atrStop": 3.3,
+            "rr": 3.4
+          },
+          "mean_reversion_z": {
+            "period": 18,
+            "z": 1.4,
+            "atrStop": 2.7,
+            "rr": 2.7
+          },
+          "breakout": {
+            "period": 14,
+            "atrStop": 1.9,
+            "rr": 3.9,
+            "filter": false
+          }
+        },
+        "legCount": 15,
+        "volTargetPct": 18,
+        "maxPerSymbol": 1,
+        "weighting": "sharpetilt",
+        "maxAssetWeightPct": 45,
+        "manage": {
+          "timeStopBars": 21
+        }
+      },
+      "admissible": false,
+      "regimes": [
+        {
+          "label": "bull",
+          "bars": 910,
+          "pass": 70,
+          "trades": 221,
+          "payout": 6551
+        },
+        {
+          "label": "sideways",
+          "bars": 175,
+          "pass": 0,
+          "trades": 31,
+          "payout": 5308
+        },
+        {
+          "label": "bear",
+          "bars": 262,
+          "pass": 0,
+          "trades": 40,
+          "payout": 2962
+        },
+        {
+          "label": "bull",
+          "bars": 505,
+          "pass": 83.3,
+          "trades": 103,
+          "payout": 2976
+        }
+      ],
+      "at": 1796131938852
+    },
+    {
       "id": "1gceb60",
       "goal": false,
       "bearPass": 0,
@@ -2250,71 +2334,6 @@
         }
       ],
       "at": 1796102510516
-    },
-    {
-      "id": "19gjtor",
-      "goal": false,
-      "bearPass": 0,
-      "sidePass": 0,
-      "weakestRegime": 2683,
-      "weakestFold": 0,
-      "medianFold": 1792,
-      "cfg": {
-        "strategies": [
-          "horizon_alignment",
-          "structure_pullback"
-        ],
-        "params": {
-          "horizon_alignment": {
-            "brk": 24,
-            "volMax": 0.6,
-            "atrStop": 1.5,
-            "rr": 3.8
-          },
-          "structure_pullback": {
-            "fast": 14,
-            "slow": 35,
-            "pullbackBars": 5,
-            "rsiMid": 43,
-            "atrStop": 2.5,
-            "rr": 2
-          }
-        },
-        "legCount": 4,
-        "volTargetPct": 18,
-        "maxPerSymbol": 3,
-        "weighting": "equal",
-        "maxAssetWeightPct": 45,
-        "manage": {
-          "timeStopBars": 8,
-          "beAtR": 0.8
-        }
-      },
-      "admissible": false,
-      "regimes": [
-        {
-          "label": "bull",
-          "bars": 910,
-          "pass": 80,
-          "trades": 84,
-          "payout": 2683
-        },
-        {
-          "label": "bear",
-          "bars": 262,
-          "pass": 0,
-          "trades": 14,
-          "payout": 2716
-        },
-        {
-          "label": "bull",
-          "bars": 505,
-          "pass": 83.3,
-          "trades": 54,
-          "payout": 7178
-        }
-      ],
-      "at": 1796089964143
     }
   ]
 }
