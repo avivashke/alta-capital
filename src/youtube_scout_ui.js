@@ -12,6 +12,10 @@ import {
 } from './youtube_scout.js';
 import { spawnDedicatedStrategyBot } from './firm.js';
 
+// Older desks stored a data window before `years` existed; derive it from the
+// real timestamps so the evidence line never shows "undefined שנים".
+const windowYears = (w) => (w?.years ?? (w?.from && w?.to ? +((w.to - w.from) / (365.25 * 86400 * 1000)).toFixed(1) : 0));
+
 const ytUi = {
   tab: 'bots', // 'bots' | 'gann' | 'videos'
   scanning: false,
@@ -296,6 +300,23 @@ export function renderYonatanYouTubeScoutCard(ui, { compact = false } = {}) {
                               class: 'muted',
                               text: `PF ${desk.metrics.profitFactor} · DD ${desk.metrics.maxDrawdownPct}% · ${desk.metrics.trades} עסקאות`,
                             }),
+                            // Evidence behind the verdict: how many real candles, over which
+                            // window, and how many unseen walk-forward folds backed it.
+                            desk.dataWindow?.bars
+                              ? h('div', {
+                                  class: desk.dataWindow.adequate ? 'muted' : 'red',
+                                  text: `📊 ${desk.dataWindow.bars.toLocaleString('en-US')} נרות · ${new Date(desk.dataWindow.from).toISOString().slice(0, 10)}→${new Date(desk.dataWindow.to).toISOString().slice(0, 10)} · ${windowYears(desk.dataWindow)} שנים${desk.deepProof?.assetLimited ? ' · מקסימום ההיסטוריה הזמינה לנכס' : ''}`,
+                                })
+                              : null,
+                            desk.deepProof
+                              ? h('div', {
+                                  class: desk.deepProof.pass ? 'green' : 'red',
+                                  title: (desk.deepProof.reasons || []).join(' · '),
+                                  text: desk.deepProof.pass
+                                    ? `✓ הוכחה מעמיקה: ${desk.deepProof.positiveFolds}/${desk.deepProof.foldsRun} חלונות · MC ${Math.round((desk.deepProof.monteCarlo?.probProfit || 0) * 100)}%`
+                                    : `✗ הוכחה מעמיקה: ${(desk.deepProof.reasons || [])[0] || 'לא עברה'}`,
+                                })
+                              : null,
                           )
                         : h('span', { class: 'muted', text: 'טרם הורץ בקטסט' }),
                     ),

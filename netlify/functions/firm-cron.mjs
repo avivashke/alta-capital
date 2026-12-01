@@ -97,6 +97,19 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
   try { firm.enforceLiveRiskControls(); } catch { /* ignore */ }
   try { await firm.tickLive(); } catch { /* ignore */ }
   try { await firm.promoteDryRuns(); } catch { /* ignore */ }
+  // Autonomous profit proof in the 24/7 path: one FULL round (every desk measured,
+  // every failure searched through the research library, winners promoted). Progress
+  // is printed per desk so the cron log shows exactly where the round stands.
+  let proofSweep = null;
+  try {
+    const { runFullProofRound } = await import('../../src/proof_sweep.js');
+    proofSweep = await runFullProofRound({
+      budgetMs: Number(process.env.PROOF_ROUND_BUDGET_MS) || 10 * 60_000,
+      onProgress: ({ note }) => console.log('[proof-round]', note),
+    });
+  } catch (err) {
+    proofSweep = { ok: false, error: err.message };
+  }
   // Bot lifecycle: promote the winners, demote the weak to re-optimization, retire failures.
   // The AI committee (cloud models, local Ollama as fallback) reviews the marginal bots.
   let lifecycle = null;
@@ -118,6 +131,13 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     await gann.runAutonomousGannLibraryAuditIfDue();
   } catch { /* ignore */ }
 
+  // Capital follows the proof: re-apply the proof-based allocation after the
+  // lifecycle review so the book's weights always mirror the evidence.
+  try {
+    const { applyProofAllocation } = await import('../../src/proof_sweep.js');
+    applyProofAllocation(store.state);
+  } catch { /* allocation stays as-is */ }
+
   firm.savePaperPortfolio();
   store.state.updatedAt = new Date().toISOString();
   store.state.remote = {
@@ -137,6 +157,15 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     lifecycle,
     summary,
     stats: store.state.stats,
+    proofSweep: proofSweep && {
+      ok: proofSweep.ok,
+      proved: proofSweep.summary?.proven ?? null,
+      total: proofSweep.summary?.total ?? null,
+      drift: proofSweep.drift?.issues?.length ?? null,
+      promoted: proofSweep.promoted?.length ?? 0,
+      searched: proofSweep.searched?.length ?? 0,
+      durationMs: proofSweep.durationMs ?? null,
+    },
     counts: dbSave.counts,
     updatedAt: store.state.updatedAt,
   };

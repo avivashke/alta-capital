@@ -3,6 +3,7 @@
 import { AGENT_ROSTER, DESKS, REJECTED_TFS } from './config.js';
 import { POLLINATIONS_MODELS } from './providers.js';
 import { reviveEntries } from './keypool.js';
+import { migrateDeskIdentities, labelForIdentity } from './identity.js';
 
 const STORAGE_KEY = 'alta-capital-firm-v1';
 const FREE_WEB_BASE = 'https://text.pollinations.ai/openai';
@@ -86,6 +87,7 @@ export function defaults() {
     updatedAt: null,
     lastTickAt: null,
     paperPortfolio: null,
+    proofSweep: null,
     settings: {
       autopilot: true,
       tickSeconds: 4,
@@ -100,6 +102,8 @@ export function defaults() {
       autoResearch: true,
       autoOptimize: true,
       autoCreateRobots: true,
+      // Profit proofs run by themselves: no per-bot "open bot" click required.
+      autoProof: true,
       cloudflareProxyUrl: '',
       cloudflareProxyKey: '',
       cloudflareProxyModel: 'openai/gpt-oss-120b',
@@ -288,6 +292,13 @@ export const store = {
   },
 
   ensureTeam() {
+    // Identity first: a desk must trade the asset/timeframe its name promises
+    // before any research migration or seeding looks at its symbol/timeframe.
+    try {
+      migrateDeskIdentities(this.state);
+    } catch (err) {
+      console.warn('[store] identity migration failed', err);
+    }
     this.applyResearchTimeframes();
     if (!this.state.agents?.length) {
       this.state.agents = AGENT_ROSTER.map((a) => ({
@@ -361,9 +372,9 @@ export const store = {
     if (!st) return;
     st.researchTimeframesV1 = st.researchTimeframesV1 || { at: Date.now(), note: 'walk-forward 2026-11: 4h/1d only' };
     const targets = {
-      desk_5m: { tf: '4h' },
-      desk_15m: { tf: '4h' },
-      desk_1h: { tf: '1d', symbol: 'ETHUSDT' },
+      desk_btc_4h: { tf: '4h' },
+      desk_eth_4h: { tf: '4h' },
+      desk_eth_1d: { tf: '1d', symbol: 'ETHUSDT' },
       desk_nvda: { tf: '1d' },
     };
     const moved = [];
@@ -374,7 +385,7 @@ export const store = {
       if (!target) continue;
       const fromConfig = DESKS.find((d) => d.id === desk.id);
       if (fromConfig && desk.researchTf) {
-        desk.label = fromConfig.label;
+        desk.label = labelForIdentity(fromConfig.label, desk.symbol, desk.tf);
         desk.short = fromConfig.short;
         desk.mandate = fromConfig.mandate;
         desk.kind = fromConfig.kind;

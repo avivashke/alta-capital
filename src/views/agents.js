@@ -22,6 +22,7 @@ import {
 } from '../ai_learning.js';
 import { openFreeAiConnectModal } from '../page_context.js';
 import { attachMatrix4DVortexCanvas } from '../matrix_vortex_4d.js';
+import { renderTeamTower } from '../team_floors.js';
 
 const PIPELINE = [
   ['סריקה', 'איסוף אסטרטגיות, קוד ומחקר מ-GitHub, חדשות ומקורות פתוחים'],
@@ -1213,6 +1214,7 @@ export function renderAgents(root, ui) {
   );
 
   mount(root, renderSquadHero());
+  mount(root, renderTeamTower(state));
 
   if (sim.showProxyPanel) {
     mount(root, renderQuickProxyApiPanel(ui));

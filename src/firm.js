@@ -1,6 +1,6 @@
 // The firm: orchestration of desks, agents, optimization cycles, versioning and paper execution.
 
-import { BARS_PER_YEAR, BACKTEST_HISTORY, DESKS, BINANCE_TESTNET, PAPER_TRADING, scanUniverseFor, safeTf } from './config.js';
+import { BARS_PER_YEAR, BACKTEST_HISTORY, DESKS, BINANCE_TESTNET, PAPER_TRADING, proofMinBarsFor, scanUniverseFor, safeTf } from './config.js';
 import { store } from './store.js';
 import { getCandles, lastPrice, startQuotes, marketState } from './market.js';
 import { STRATEGIES } from './strategies.js';
@@ -11,7 +11,9 @@ import { runBacktest, passesGates } from './backtest.js';
 import { scanUniverse } from './universe.js';
 import { buildArtifact } from './platforms.js';
 import { atr, ema, rsi } from './indicators.js';
-import { assessStrategy } from './stats.js';
+import { assessStrategy, deepProof, foldsForHistory } from './stats.js';
+import { cfgForDesk, reconcileDeskMeasurement, paramsHash, measurementIsCurrent, queuePendingProof } from './measure.js';
+import { labelForIdentity } from './identity.js';
 import { analyze } from './ta.js';
 import { scanIfDue, refreshSentiment } from './research.js';
 import { refreshFundamentals } from './fundamentals.js';
@@ -33,12 +35,12 @@ const ROUNDS = { intraday: { rounds: 26, climb: 12 }, swing: { rounds: 30, climb
 // The live book once ran until it was gone. These are the limits the risk desk
 // now enforces by itself on every tick: a bot has to keep earning to stay live,
 // and the whole paper book has a hard circuit breaker.
-const LIVE_RISK = {
+export const LIVE_RISK = {
   deskMaxLossPct: 6,               // live drop from the desk's own high-water mark
   deskVerdictTrades: 8,            // ...or this many live trades with a losing, low-hit-rate run
   deskMinWinRate: 0.35,
   portfolioMaxDdPct: 12,           // the whole paper book, from its peak equity
-  maxLiveDesks: 6,
+  maxLiveDesks: 12,                // capital follows the proof: proven bots may trade
   cooldownMs: 12 * 60 * 60 * 1000, // paused desks may re-enter optimisation after this
 };
 
@@ -165,16 +167,21 @@ export function stepVaultPortfolio(livePrices = {}) {
   }
 }
 
-function isBacktestProfitableAfterFeesAndTax(metrics) {
+export function isBacktestProfitableAfterFeesAndTax(metrics, desk = null) {
   if (!metrics) return false;
   const s = store.state.settings;
-  const returnPct = metrics.returnPct || 0;
-  const totalFees = metrics.totalFees || 0;
-  const trades = metrics.trades || 0;
+  const returnPct = Number(metrics.returnPct) || 0;
+  const trades = Number(metrics.trades) || 0;
 
-  // בדיקת סף רווחיות אחרי עמלות (אומדן מס)
-  const estimatedTax = Math.max(0, returnPct) * (PAPER_TRADING.taxRate / 100);
-  const netReturnPct = returnPct - (totalFees * 100) - estimatedTax;
+  // `totalFees` is currency spent by THIS backtest (already netted out of the equity
+  // curve). It used to be multiplied by 100 as if it were a fraction, which turned
+  // every fee into a −100,000% return and blocked every promotion. The fee load is
+  // now expressed as a percentage of the desk's own allocation.
+  const allocation = Math.max(500, Number(s.capital || PAPER_TRADING.initialBalance) * (desk?.weight || PAPER_TRADING.initialBalance / 10));
+  const feePct = allocation > 0 ? ((Number(metrics.totalFees) || 0) / allocation) * 100 : 0;
+  const afterFees = returnPct - feePct;
+  const estimatedTax = Math.max(0, afterFees) * (PAPER_TRADING.taxRate / 100);
+  const netReturnPct = afterFees - estimatedTax;
 
   return (
     netReturnPct > PAPER_TRADING.minBacktestReturnPct &&
@@ -203,20 +210,10 @@ export function gateSettings(desk) {
   return { ...s, minTrades: Math.max(4, Math.round(s.minTrades * factor)) };
 }
 
+// The measurement gate and the trading cycle must judge the exact same numbers,
+// so both read the config from one place (src/measure.js).
 function cfgFor(desk) {
-  const s = store.state.settings;
-  return {
-    capital: allocationFor(desk),
-    riskPerTrade: s.riskPerTrade,
-    feeRate: s.feeRate,
-    makerFee: s.makerFee,
-    takerFee: s.takerFee,
-    spread: s.spread,
-    impactFactor: s.impactFactor,
-    exchangeFee: s.exchangeFee,
-    minTrades: gateSettings(desk).minTrades,
-    barsPerYear: BARS_PER_YEAR[desk.tf] || 8760,
-  };
+  return cfgForDesk(desk, store.state.settings);
 }
 
 function setAgent(id, patch) {
@@ -273,6 +270,9 @@ function pickStrategy(desk) {
 
 export function ensureDeskFields() {
   for (const desk of store.state.desks) {
+    // Never show (or trade) numbers that belong to other parameters: a bot whose
+    // setup changed without a new measurement drops its evidence here.
+    reconcileDeskMeasurement(desk);
     desk.history = desk.history || [];
     desk.equity = desk.equity || [];
     desk.liveTrades = desk.liveTrades || [];
@@ -334,6 +334,9 @@ export async function runDeskCycle(desk, opts = {}) {
 
   desk.lastRunAt = Date.now();
   if (desk.status !== 'live') desk.status = 'optimizing';
+  // The incumbent's evidence is snapshotted so a candidate that is NOT published can
+  // never leave its proof/profit numbers attached to the live parameters.
+  const incumbentEvidence = { deepProof: desk.deepProof, metricsStamp: desk.metricsStamp };
   setAgent('quant', { status: 'busy', task: `בונה השערת מסחר · ${desk.label}`, progress: 20, speech: `סורקת דפוסים ומבנה שוק ב-${desk.label}`, speechType: 'speak' });
   setAgent('backtest', { status: 'busy', task: `טוען נתונים ${desk.symbol} ${desk.tf} ומריץ walk-forward`, progress: 10, thinking: `מכין חלונות בדיקה, מודד תשואה/Sharpe/DD ובודק יציבות`, speech: `מריץ בקטסט ואימות על ${desk.tf}`, speechType: 'speak' });
   setAgent('optimizer', { status: 'busy', task: 'מיטוב פרמטרים מתמטי', progress: 8, thinking: 'חיפוש פרמטרים (grid/random) + hill-climb, בדיקת רגישות ומניעת התאמת-יתר מול OOS', speech: 'מכייל פרמטרים לשיפור ביצועים', speechType: 'think' });
@@ -352,13 +355,25 @@ export async function runDeskCycle(desk, opts = {}) {
       limit: LIMITS[desk.tf] || 700,
       force: !!opts.focus,
     });
+    // A cycle may never write numbers from the demo generator: when every provider is
+    // down the desk keeps the evidence it already has and simply does not run now.
+    if (candles.__synthetic) {
+      desk.lastAttempt = { at: Date.now(), reason: 'no-real-data' };
+      store.log('warn', 'איתי · בקטסט', `${desk.label}: אין נתוני אמת כרגע (כל הספקים סגורים/מוגבלים) — המחזור לא כותב מדדים חדשים`);
+      return desk;
+    }
     desk.dataWindow = candles.length
       ? {
         bars: candles.length,
         from: candles[0]?.t || null,
         to: candles[candles.length - 1]?.t || null,
+        years: +((candles[candles.length - 1].t - candles[0].t) / (365.25 * 86400 * 1000)).toFixed(1),
         provider: candles.__provider || null,
         synthetic: !!candles.__synthetic,
+        requested: LIMITS[desk.tf] || 700,
+        // A proof is only as strong as its history: thin provider data is flagged
+        // instead of being silently accepted as a multi-year verdict.
+        adequate: candles.length >= proofMinBarsFor(desk.symbol, desk.tf),
       }
       : null;
 
@@ -491,11 +506,42 @@ export async function runDeskCycle(desk, opts = {}) {
       isMetrics: ev.is,
       oosMetrics: ev.oos,
       // Deeper history earns more walk-forward folds: each fold retrains and then
-      // trades an unseen slice, so 6 folds test the strategy across more regimes.
-      folds: candles.length >= 1500 ? 6 : 4,
-      mcIterations: desk.kind === 'swing' ? 500 : 700,
+      // trades an unseen slice, so up to 14 folds test the strategy across many regimes.
+      folds: foldsForHistory(candles.length),
+      mcIterations: desk.kind === 'swing' ? 1500 : 2000,
     });
     desk.assessment = assessment;
+
+    // Deep profitability proof BEFORE anything may be published or promoted.
+    // Cached per (strategy, params, data window) so repeated cycles on the same
+    // bars reuse the evidence, but a new bar always forces a fresh proof.
+    const proofKey = `${candStrategyId}|${JSON.stringify(winner.params)}|${candles.length}|${candles[candles.length - 1]?.t || 0}`;
+    if (!desk.deepProof || desk.deepProof.key !== proofKey) {
+      setAgent('backtest', {
+        status: 'busy',
+        task: `הוכחה מעמיקה על ${candles.length} נרות · ${desk.label}`,
+        progress: 60,
+        thinking: `מריץ walk-forward על כל ההיסטוריה (${foldsForHistory(candles.length)} חלונות) + Monte Carlo על כל העסקאות`,
+      });
+      desk.deepProof = {
+        ...deepProof({
+          candles,
+          strategyId: candStrategyId,
+          params: winner.params,
+          cfg,
+          tf: desk.tf,
+          symbol: desk.symbol,
+          folds: foldsForHistory(candles.length),
+          mcIterations: 2000,
+        }),
+        key: proofKey,
+      };
+      if (!desk.deepProof.pass) {
+        store.log('warn', 'אמיר · ביקורת אמת',
+          `${desk.label}: ההוכחה המעמיקה לא עברה — ${desk.deepProof.reasons.join(' · ')}`);
+      }
+    }
+    const proofOk = !!desk.deepProof?.pass;
     desk.robustness = assessment.robustness;
     desk.recentMetrics = winner.recentMetrics || null;
     desk.technical = analyze(candles) || desk.technical;
@@ -636,7 +682,7 @@ export async function runDeskCycle(desk, opts = {}) {
     const beatsThreshold = desk.version == null
       || incumbentBroken
       || ev.oos.returnPct >= (prevReturn ?? ev.oos.returnPct) + threshold;
-    const publish = !audit.vetoed && ev.oos.returnPct > 0 && robustEnough && beatsThreshold;
+    const publish = !audit.vetoed && ev.oos.returnPct > 0 && robustEnough && beatsThreshold && proofOk;
 
     setAgent('risk', {
       status: 'busy',
@@ -644,7 +690,23 @@ export async function runDeskCycle(desk, opts = {}) {
       progress: 60,
       speech: `מגן על ההון · בודק Drawdown ${ev.full.maxDrawdownPct}% ו-Profit Factor ${ev.full.profitFactor}`, speechType: 'speak' });
 
-    if (publish) {
+    // A bot that already proved its current setup does NOT swap to unmeasured
+    // parameters: publishing first is what made proven bots fall to "unproven" between
+    // the publish and the next measurement. The candidate waits in the proof queue and
+    // only replaces the parameters once its own measurement passes.
+    const provenIncumbent = !!desk.params && !!desk.deepProof?.pass && measurementIsCurrent(desk);
+    if (publish && provenIncumbent) {
+      queuePendingProof(desk, {
+        strategyId: candStrategyId,
+        params: winner.params,
+        version: desk.version ? `v1.${Number(desk.version.split('.')[1]) + 1}` : 'v1.0',
+        source: 'cycle',
+        oosReturn: ev.oos.returnPct,
+        trades: ev.full.trades,
+      });
+      store.log('info', 'ליה · אופטימיזציה',
+        `${desk.label}: מועמד ${candStrategyId} (OOS ${ev.oos.returnPct}%) נכנס לתור הוכחה — הפרמטרים המוכחים נשארים עד שהמדידה של המועמד תעבור`);
+    } else if (publish) {
       const improvement = prevReturn == null ? null : +(ev.oos.returnPct - prevReturn).toFixed(2);
       const minor = desk.version ? Number(desk.version.split('.')[1]) + 1 : 0;
       desk.version = `v1.${minor}`;
@@ -659,6 +721,23 @@ export async function runDeskCycle(desk, opts = {}) {
       desk.fitness = +winner.score.toFixed(2);
       desk.lastCandles = candles.length;
       desk.dataProvider = candles.__provider || null;
+      // Parameters and the numbers that prove them are stamped in the same write.
+      desk.metricsStamp = {
+        at: Date.now(),
+        paramsHash: paramsHash(candStrategyId, desk.params),
+        strategyId: candStrategyId,
+        symbol: desk.symbol,
+        tf: desk.tf,
+        bars: candles.length,
+        from: candles[0].t,
+        to: candles[candles.length - 1].t,
+        provider: candles.__provider || null,
+        trades: ev.full.trades,
+        proofPass: !!desk.deepProof?.pass,
+        source: 'cycle',
+      };
+      desk.proofStale = false;
+      desk.staleReason = null;
 
       setAgent('dev', {
         status: 'busy',
@@ -711,13 +790,44 @@ export async function runDeskCycle(desk, opts = {}) {
       desk.fitness = +winner.score.toFixed(2);
       desk.equity = downsample(ev.curve.map((p) => p.v));
       desk.lastCandles = candles.length;
+      desk.metricsStamp = {
+        at: Date.now(),
+        paramsHash: paramsHash(candStrategyId, desk.params),
+        strategyId: candStrategyId,
+        symbol: desk.symbol,
+        tf: desk.tf,
+        bars: candles.length,
+        from: candles[0].t,
+        to: candles[candles.length - 1].t,
+        provider: candles.__provider || null,
+        trades: ev.full.trades,
+        proofPass: !!desk.deepProof?.pass,
+        source: 'cycle-hypothesis',
+      };
       store.log('info', 'נועה · אנליסטית', `${desk.label}: נשמרת השערת עבודה (${desk.strategyId}) — ממתינים ל-OOS חיובי ולאישור אמיר`);
     } else {
       const current = runBacktest(candles, desk.strategyId, desk.params, cfg);
-      desk.metrics = current.metrics;
-      desk.equity = downsample(current.curve.map((p) => p.v));
+      // Not publishing: the deployed version keeps the evidence it was published
+      // with (one measurement: metrics, curve, proof and stamp together). The fresh
+      // check on today's bars is recorded separately instead of overwriting those
+      // numbers with a different computation.
+      desk.lastCheck = {
+        at: Date.now(),
+        bars: candles.length,
+        to: candles[candles.length - 1].t,
+        returnPct: current.metrics.returnPct,
+        trades: current.metrics.trades,
+        profitFactor: current.metrics.profitFactor,
+        maxDrawdownPct: current.metrics.maxDrawdownPct,
+        passes: passesGates(current.metrics, gates).ok,
+      };
       desk.fitness = +winner.score.toFixed(2);
       desk.lastCandles = candles.length;
+      if (desk.deepProof && !measurementIsCurrent(desk)) {
+        desk.candidateProof = desk.deepProof;
+      }
+      desk.deepProof = incumbentEvidence.deepProof;
+      desk.metricsStamp = incumbentEvidence.metricsStamp;
       if (!audit.vetoed) {
         store.log(
           'warn',
@@ -733,26 +843,37 @@ export async function runDeskCycle(desk, opts = {}) {
     const robustOk = (desk.assessment?.robustness ?? 0) >= (s.minRobustness ?? 50);
     const auditOk = !desk.lastAudit?.vetoed;
     if (desk.status === 'live') {
-      if (!gateCheck.ok || !oosPositive || !robustOk || !auditOk) {
+      if (!gateCheck.ok || !oosPositive || !robustOk || !auditOk || !proofOk) {
         desk.status = 'optimizing';
         desk.dryRunCycles = 0;
         desk.openTrade = null;
         store.log('warn', !auditOk ? 'אמיר · ביקורת אמת' : 'דניאל · סיכונים',
           `${desk.label}: ${!auditOk ? 'נחסם בביקורת אמת' : 'המדדים ירדו מתחת לשערים'} — חזרה לכיול וסגירת פוזיציית הנייר`);
       }
-    } else if (desk.version && gateCheck.ok && oosPositive && robustOk && auditOk) {
-      desk.dryRunCycles = (desk.dryRunCycles || 0) + 1;
-      desk.status = 'dry-run';
-      setAgent('exec', { status: 'busy', task: `dry-run ${desk.dryRunCycles}/3 · ${desk.version}`, progress: 80, speech: `מריצת dry-run למחזור ${desk.dryRunCycles}/3 לפני אישור מסחר חי על נייר`, speechType: 'speak' });
-      store.log('info', 'תמר · ביצוע', `${desk.label}: dry-run ${desk.dryRunCycles}/3 · ${desk.version}`);
+    } else if (desk.version && gateCheck.ok && oosPositive && robustOk && auditOk && proofOk) {
+      // A dry-run cycle is evidence only when NEW market data has arrived. Three
+      // identical cycles on the same bars used to count as three proofs and went
+      // live within seconds; now each cycle must contain a bar the previous one
+      // could not have seen.
+      const lastBarT = candles[candles.length - 1]?.t || 0;
+      if (desk.dryRunLastBarT && lastBarT <= desk.dryRunLastBarT) {
+        desk.status = 'dry-run';
+      } else {
+        desk.dryRunLastBarT = lastBarT;
+        desk.dryRunCycles = (desk.dryRunCycles || 0) + 1;
+        desk.status = 'dry-run';
+        setAgent('exec', { status: 'busy', task: `dry-run ${desk.dryRunCycles}/3 · ${desk.version}`, progress: 80, speech: `מריצת dry-run למחזור ${desk.dryRunCycles}/3 לפני אישור מסחר חי על נייר`, speechType: 'speak' });
+        store.log('info', 'תמר · ביצוע', `${desk.label}: dry-run ${desk.dryRunCycles}/3 · ${desk.version} (נר חדש ${new Date(lastBarT).toISOString().slice(0, 16)})`);
+      }
       if (desk.dryRunCycles >= 3) {
         desk.status = 'live';
         desk.liveSince = Date.now();
-        store.log('ok', 'אוריה · CIO', `${desk.label}: אושרה הרצה חיה על נייר (מאומתת אמיר ${audit.score}/100) · ${desk.version}`);
+        store.log('ok', 'אוריה · CIO', `${desk.label}: אושרה הרצה חיה על נייר (מאומתת אמיר ${audit.score}/100, הוכחה מעמיקה על ${desk.deepProof?.bars || 0} נרות) · ${desk.version}`);
       }
     } else {
       desk.status = desk.metrics ? 'optimizing' : 'research';
       desk.dryRunCycles = 0;
+      desk.dryRunLastBarT = 0;
     }
 
     setAgent('cio', {
@@ -1324,17 +1445,22 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
   if (!desk) return { ok: false, error: 'שולחן לא נמצא' };
 
   const bots = state.nostro?.bots || [];
+  // A desk may adopt a proven strategy, never another asset: promoting a bot that
+  // trades a different symbol/timeframe used to overwrite desk.symbol/desk.tf and
+  // leave desk_1w trading NVDA 4h. Identity is now a hard filter.
+  const sameIdentity = (b) => String(b?.symbol || '') === String(desk.symbol)
+    && safeTf(b?.tf, desk.tf) === safeTf(desk.tf);
   let candBot = null;
   if (nostroBotId) {
-    candBot = bots.find((b) => b.id === nostroBotId);
+    candBot = bots.find((b) => b.id === nostroBotId && sameIdentity(b)) || null;
   } else {
-    const valid = bots.filter((b) => !b.isSynthetic && !b.breached && (b.readyFirms || []).length > 0);
+    const valid = bots.filter((b) => !b.isSynthetic && !b.breached && (b.readyFirms || []).length > 0 && sameIdentity(b));
     valid.sort((a, b) => (b.metrics?.profitFactor || 0) - (a.metrics?.profitFactor || 0));
-    candBot = valid[0] || bots[0];
+    candBot = valid[0] || null;
   }
 
   if (!candBot || !candBot.strategyId || !STRATEGIES[candBot.strategyId]) {
-    return { ok: false, error: 'לא נמצא בוט נוסטרו מוסמך מתאים' };
+    return { ok: false, error: `לא נמצא בוט נוסטרו מוסמך על ${desk.symbol} ${desk.tf} — זהות הדסק לא משתנה` };
   }
 
   const prevStrategy = desk.strategyId;
@@ -1343,9 +1469,8 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
 
   desk.strategyId = candBot.strategyId;
   desk.params = cloneParams(candBot.params);
-  desk.symbol = candBot.symbol || desk.symbol;
-  desk.tf = candBot.tf || desk.tf;
-  desk.label = `${desk.short} · ${candBot.name} [מוסמך נוסטרו]`;
+  desk.label = labelForIdentity(`${desk.short} · ${candBot.name} [מוסמך נוסטרו]`, desk.symbol, desk.tf);
+  desk.identity = { id: desk.id, symbol: desk.symbol, tf: desk.tf, ok: true };
   desk.riskPerTrade = risk;
   desk.status = 'live';
   desk.liveSince = Date.now();
@@ -1391,7 +1516,7 @@ export async function promoteDryRuns() {
     if (desk.status !== 'dry-run') continue;
 
     const gatesOk = passesGates(desk.metrics, gateSettings(desk)).ok;
-    const profitableAfterFees = isBacktestProfitableAfterFeesAndTax(desk.metrics);
+    const profitableAfterFees = isBacktestProfitableAfterFeesAndTax(desk.metrics, desk);
     const auditOk = !desk.lastAudit?.vetoed && !marketState.synthetic;
 
     const liveCapReached = store.state.desks.filter((d) => d.status === 'live').length >= LIVE_RISK.maxLiveDesks;
@@ -1401,7 +1526,7 @@ export async function promoteDryRuns() {
     }
     if (emergencyStop) continue;
 
-    if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && profitableAfterFees && auditOk) {
+    if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && profitableAfterFees && auditOk && desk.deepProof?.pass) {
       desk.status = 'live';
       desk.liveSince = Date.now();
       pf.activate({
@@ -1444,6 +1569,14 @@ export async function tick({ reason = 'auto' } = {}) {
     await promoteNostroWinnersToLive();
     await tickLive();
     await promoteDryRuns();
+    // Autonomous profit proof: each sweep re-proves bots whose evidence is stale and
+    // opens bots for research blueprints nobody clicked yet. Scheduled after this
+    // tick releases the cycle lock so its parameter work never runs concurrently.
+    setTimeout(() => {
+      import('./proof_sweep.js')
+        .then(({ runProofSweepIfDue }) => runProofSweepIfDue())
+        .catch((e) => console.warn('[proof-sweep]', e.message));
+    }, 250);
     // Lifecycle review every cycle: champions stay live, weak bots drop to tuning,
     // repeated failures leave the book. The AI committee is consulted periodically.
     try {
@@ -1451,6 +1584,11 @@ export async function tick({ reason = 'auto' } = {}) {
     } catch (err) {
       console.warn('[lifecycle]', err.message);
     }
+    // Capital follows the proof on every tick too, not only in the proof round.
+    try {
+      const { applyProofAllocation } = await import('./proof_sweep.js');
+      applyProofAllocation(state);
+    } catch { /* allocation stays as-is */ }
     savePaperPortfolio();
     import('./nostro.js').then(({ tickNostroTradingRoom }) => tickNostroTradingRoom()).catch((e) => console.warn('[nostro-room]', e));
     state.truthAudit = auditSystemTruth(state, marketState);
@@ -1636,4 +1774,9 @@ export async function testIdea(ideaId, deskId) {
   idea.result = res?.evaluation?.oos ? `${res.evaluation.oos.returnPct}% OOS` : 'לא עבר';
   store.save();
   store.emit();
+}
+
+/** True while a desk cycle / autopilot tick holds the lock (guards parallel work). */
+export function firmBusy() {
+  return !!ticking;
 }

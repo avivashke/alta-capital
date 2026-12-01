@@ -2496,7 +2496,8 @@ export async function runAutonomousGannLibraryAudit({
 
     for (const sym of symbols) {
       try {
-        const candles = await fetchCandles(sym, '1d', { limit: 700, force: false });
+        // Gann cycles need years, not months: 3,600 daily bars ≈ 10 years of history.
+        const candles = await fetchCandles(sym, '1d', { limit: 3600, force: false });
         const kind = /USDT$|USD$/i.test(sym) && !sym.includes('=')
           ? 'crypto'
           : sym === 'SPY' || sym === 'QQQ'

@@ -478,7 +478,9 @@ export async function refreshSentiment() {
     let technical = 0;
     let price = null;
     try {
-      const candles = await getCandles(desk.symbol, '1h', { limit: 300 });
+      // Technical bias on the desk's own timeframe with a deep window: 300 hourly
+      // bars (12 days) was too thin for SMA100 + RSI to mean anything.
+      const candles = await getCandles(desk.symbol, desk.tf || '4h', { limit: 1200 });
       const closes = candles.map((c) => c.c);
       price = closes[closes.length - 1];
       const fast = sma(closes, 20).filter((v) => v != null).pop();

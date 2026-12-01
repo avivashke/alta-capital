@@ -1335,11 +1335,11 @@ export async function auditStockHistory(symbols = ['NVDA', 'SPY', 'QQQ']) {
   for (const symbol of symbols) {
     const row = { symbol, tf4h: 0, tf1d: 0, intradayVerifiable: false };
     try {
-      const h4 = await getCandles(symbol, '4h', { limit: 4000 });
+      const h4 = await getCandles(symbol, '4h', { limit: BACKTEST_HISTORY['4h'] || 4000 });
       row.tf4h = Array.isArray(h4) ? h4.length : 0;
     } catch { row.tf4h = 0; }
     try {
-      const d1 = await getCandles(symbol, '1d', { limit: 4000 });
+      const d1 = await getCandles(symbol, '1d', { limit: BACKTEST_HISTORY['1d'] || 4000 });
       row.tf1d = Array.isArray(d1) ? d1.length : 0;
     } catch { row.tf1d = 0; }
     // The audit needs a 70/30 split with at least a year of holdout; ~500 daily bars is the floor.

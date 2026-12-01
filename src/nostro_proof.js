@@ -4,6 +4,10 @@
 //  and is my Expected Value (EV) positive AFTER subtracting the cost of blown challenges?"
 
 import { runBacktest } from './backtest.js';
+import { BACKTEST_HISTORY } from './config.js';
+import { NOSTRO_ALPHA_SQUAD_LEGS } from './nostro_legs.js';
+
+export { NOSTRO_ALPHA_SQUAD_LEGS };
 
 const DEFAULT_CHALLENGE_COSTS = {
   ftmo: 540,
@@ -432,40 +436,6 @@ export function runStrictNostroPayoutProof({
 
 // 4-Bot Multi-Asset Alpha Squad — runs 4 uncorrelated 70/30 OOS-verified strategies simultaneously
 // on ONE $100K Prop-Firm account to cut Time-to-Payout by 2x-3x without cranking single-trade risk.
-export const NOSTRO_ALPHA_SQUAD_LEGS = [
-  {
-    botId: 'nostro_turbo_gann_nvda',
-    label: 'Gann Sq9 Velocity (NVDA 1h)',
-    symbol: 'NVDA',
-    tf: '1h',
-    strategyId: 'gann_swing_sq9',
-    params: { lookback: 50, stepDiv: 9, atrStop: 1.3, rr: 3.3 },
-  },
-  {
-    botId: 'nostro_turbo_vol_nvda1h',
-    label: 'NVDA Vol Breakout (NVDA 1h)',
-    symbol: 'NVDA',
-    tf: '1h',
-    strategyId: 'vol_breakout',
-    params: { emaP: 26, atrP: 18, mult: 1.9, erP: 12, erMin: 0.5, atrStop: 2.3, rr: 3.3 },
-  },
-  {
-    botId: 'nostro_iron_vol_eth4h',
-    label: 'ETH 4h Vol Breakout (ETHUSDT 4h)',
-    symbol: 'ETHUSDT',
-    tf: '4h',
-    strategyId: 'vol_breakout',
-    params: { emaP: 27, atrP: 15, mult: 2, erP: 14, erMin: 0.4, atrStop: 2.4, rr: 2.9 },
-  },
-  {
-    botId: 'nostro_iron_gann_btc4h',
-    label: 'BTC 4h Gann Sq9 (BTCUSDT 4h)',
-    symbol: 'BTCUSDT',
-    tf: '4h',
-    strategyId: 'gann_swing_sq9',
-    params: { lookback: 37, stepDiv: 15, atrStop: 2, rr: 2.4 },
-  },
-];
 
 export const NOSTRO_SQUAD_SPEED_PROFILES = [
   { id: 'balanced', label: '🛡️ מאוזן (0.80% לרגל · מקסימום EV)', riskPerLeg: 0.008 },
@@ -538,7 +508,7 @@ export async function runMultiAssetNostroSquadProof({
   for (const leg of NOSTRO_ALPHA_SQUAD_LEGS) {
     const key = `${leg.symbol}_${leg.tf}`;
     if (!candleMap[key]) {
-      const c = await getCandlesFn(leg.symbol, leg.tf, { limit: 4000, force: true });
+      const c = await getCandlesFn(leg.symbol, leg.tf, { limit: BACKTEST_HISTORY[leg.tf] || 4000, force: true });
       if (!c || c.length < 300) return { ok: false, error: `חסרים נתוני אמת עבור ${leg.symbol} ${leg.tf}` };
       candleMap[key] = c;
     }

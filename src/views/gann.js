@@ -617,7 +617,8 @@ async function runMultiAssetGannScan(ui) {
   const results = [];
   for (const sym of scanSymbols) {
     try {
-      const candles = await getCandles(sym, '1d', { limit: 600, force: false });
+      // Gann angles and time cycles need multi-year daily history, not 600 bars.
+      const candles = await getCandles(sym, '1d', { limit: GANN_DEEP_HISTORY['1d'] || 12000, force: false });
       const a = analyzeGannHistoryAndForecast(candles, { lookback: 10, assetKind: assetKindFor(sym) });
       if (a.ok) {
         results.push({

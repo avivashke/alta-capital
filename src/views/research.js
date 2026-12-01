@@ -1,15 +1,56 @@
 import { mount } from '../ui.js';
 import { store } from '../store.js';
 import { RESEARCH_SOURCES } from '../config.js';
-import { h, pct, num, section, tag, notice, empty, toast, timeAgo, downloadFile, openModal } from '../ui.js';
+import { h, pct, num, money, section, tag, notice, empty, toast, timeAgo, downloadFile, openModal } from '../ui.js';
 import { budgetSnapshot, scanGitHub, scanFearGreed, scanTrending, scanReddit, scanNews, scanYouTube, scanArxivQuant, scanHackerNews, refreshSentiment, saveContextToGitHub, buildContextDocument, scoreText, CURATED_GITHUB_INTEL, runNadavGitHubScout } from '../research.js';
 import { testIdea } from '../firm.js';
 import { testAllFeeds } from '../conncheck.js';
 import { runYonatanYouTubeScout } from '../youtube_scout.js';
 import { renderYonatanYouTubeScoutCard } from '../youtube_scout_ui.js';
+import { autoProofSweep, runFullProofRound, proofLedger, sweepRuntime, proofSweepDue, proofPlan, proofDriftCheck, fullRoundDue } from '../proof_sweep.js';
 
 let connResults = null;
 import { strategyName } from './shared.js';
+
+
+/** One row of the proof table: evidence, verdict, and where the bot trades (or why not). */
+const renderProofRow = (row, desk, fmtDay) => h('tr', {},
+  h('td', { class: 'small' },
+    h('div', { style: { fontWeight: 600 }, text: row.label }),
+    h('div', { class: 'tiny muted', text: row.status }),
+  ),
+  h('td', { class: 'tiny mono', text: `${row.symbol} · ${row.tf}` }),
+  h('td', { class: 'tiny ' + (row.adequate ? 'muted' : 'red') },
+    h('div', { text: `${Number(row.bars || 0).toLocaleString('en-US')} נרות · ${row.years} שנים` }),
+    h('div', { class: 'tiny muted', text: `${fmtDay(row.from)}→${fmtDay(row.to)}${row.provider ? ' · ' + row.provider : ''}${row.assetLimited ? ' · מקסימום לנכס' : ''}` }),
+  ),
+  h('td', { class: 'num mono tiny' },
+    h('div', { class: row.returnPct >= 0 ? 'green' : 'red', text: row.returnPct == null ? '—' : pct(row.returnPct) }),
+    h('div', { class: 'muted', text: row.cagr == null ? '' : `${row.cagr}%/שנה` }),
+  ),
+  h('td', { class: 'num mono tiny', text: `${row.trades} · ${row.profitFactor ?? '—'} · ${row.maxDrawdownPct ?? '—'}%` }),
+  h('td', {
+    class: 'num mono tiny',
+    text: row.foldsRun ? `${row.positiveFolds}/${row.foldsRun} · ${row.mcProb == null ? '—' : Math.round(row.mcProb * 100) + '%'}` : '—',
+  }),
+  h('td', {},
+    tag(row.pass ? '✓ רווחית מוכחת' : row.current ? '✗ לא עברה הוכחה' : '⏳ ממתין להוכחה', row.pass ? 'live' : row.current ? 'paused' : 'opt'),
+    h('div', { class: 'tiny muted', style: { maxWidth: '300px' }, text: (row.reasons || [])[0] || '' }),
+  ),
+  h('td', { class: 'tiny' },
+    desk.status === 'live'
+      ? tag(`נייר חי · משקל ${Math.round((desk.weight || 0) * 1000) / 10}%`, 'live')
+      : row.pass
+        ? tag('מוכח · מחוץ לנייר החי', 'opt')
+        : tag(row.current ? 'לא מוכח — חסום' : 'ממתין', 'paused'),
+    desk.liveDecision?.reason && desk.status !== 'live'
+      ? h('div', { class: 'tiny muted', style: { maxWidth: '320px' }, text: desk.liveDecision.reason })
+      : null,
+    desk.pendingProof
+      ? h('div', { class: 'tiny', style: { color: '#fbbf24' }, text: `⏳ מועמד בתור הוכחה: ${desk.pendingProof.strategyId}` })
+      : null,
+  ),
+);
 
 export function renderResearch(root, ui) {
   const state = store.state;
@@ -43,6 +84,100 @@ export function renderResearch(root, ui) {
       ),
     ),
   );
+
+  // --- Autonomous profit-proof lab: every bot, proven without a click --------
+  const ledger = proofLedger(state);
+  const pendingPlan = proofPlan(state);
+  const drift = proofDriftCheck(state);
+  const roundNote = state.proofSweep?.progress?.note || '';
+  const fmtDay = (ts) => (ts ? new Date(ts).toISOString().slice(0, 10) : '—');
+
+  mount(root, h('div', {
+    class: 'card',
+    style: { marginTop: '14px', borderColor: 'rgba(16, 185, 129, 0.45)', background: 'linear-gradient(180deg, rgba(8, 26, 22, 0.94), rgba(9, 14, 24, 0.97))' },
+  },
+    h('div', { class: 'card-head' },
+      h('div', {},
+        h('h2', { text: '🎯 מעבדת הוכחת רווחיות אוטומטית · כל הבוטים' }),
+        h('div', {
+          class: 'card-sub',
+          text: 'כל בוט נבדק לבד על ההיסטוריה האמיתית והעמוקה ביותר של הנכס והטווח שלו: walk-forward על כל החלונות + Monte Carlo על כל העסקאות, באותה מדידה שמזינה את שער הקידום. בוט שלא הוכח לא נשאר במסחר, ובוט שהוכח עולה לנייר החי — בלי שתלחץ על כלום.',
+        }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+        tag(
+          sweepRuntime.running ? 'רץ עכשיו' : pendingPlan.pending.length || pendingPlan.openable.length ? `ממתין · ${pendingPlan.pending.length} בוטים` : 'הכל מוכח ומעודכן',
+          sweepRuntime.running ? 'warn' : pendingPlan.pending.length ? 'opt' : 'live',
+        ),
+        tag(drift.ok ? `drift: none · ${drift.checked} בוטים` : `drift: ${drift.issues.length}`, drift.ok ? 'live' : 'paused'),
+        h('label', { class: 'check', style: { fontSize: '12px' } },
+          h('input', {
+            type: 'checkbox',
+            checked: state.settings.autoProof !== false,
+            onchange: (e) => { state.settings.autoProof = e.target.checked; store.save(); ui.rerender(); },
+          }),
+          ' בדיקות אוטומטיות',
+        ),
+        h('button', {
+          class: 'btn btn-sm btn-primary',
+          disabled: sweepRuntime.running,
+          onclick: () => act(() => runFullProofRound({ budgetMs: 10 * 60_000, force: true }), 'סבב הוכחה הושלם'),
+        }, sweepRuntime.running ? '⏳ בודק…' : '▶ הרץ סבב עכשיו'),
+      ),
+    ),
+    h('div', { class: 'grid cols-4' },
+      h('div', { class: 'metric' },
+        h('span', { text: 'בוטים שהוכיחו רווחיות' }),
+        h('b', { class: ledger.proven ? 'green mono' : 'mono', text: `${ledger.proven}/${ledger.total}` }),
+        h('div', { class: 'tiny muted', text: `${ledger.unmeasured} ממתינים · ${ledger.vetoed} נפסלו` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'הון מאחורי קצה מוכח' }),
+        h('b', { class: 'mono', text: money(ledger.provenCapital) }),
+        h('div', { class: 'tiny muted', text: `מתוך ${money(ledger.capital)} · ${Math.round(ledger.provenWeight * 100)}% מהתיק` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'CAGR משוקלל מוערך (מוכחים)' }),
+        h('b', { class: ledger.portfolioCagr > 0 ? 'green mono' : 'mono', text: ledger.portfolioCagr == null ? '—' : `${ledger.portfolioCagr}%/שנה` }),
+        h('div', { class: 'tiny muted', text: `ממוצע ${ledger.provenYears} שנות נתונים לבוט` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'עסקאות מאחורי ההוכחה' }),
+        h('b', { class: 'mono', text: num(ledger.provenTrades) }),
+        h('div', { class: 'tiny muted', text: 'אחרי עמלות, פריסה והחלקה' }),
+      ),
+    ),
+    sweepRuntime.running
+      ? h('div', { class: 'small', style: { marginTop: '10px', color: '#fbbf24' }, text: `⏳ ${sweepRuntime.index}/${sweepRuntime.total || '…'} · ${sweepRuntime.current} · ${sweepRuntime.note}` })
+      : roundNote
+        ? h('div', { class: 'tiny muted', style: { marginTop: '10px' }, text: `סבב אחרון: ${roundNote}${state.proofSweep?.roundAt ? ' · ' + new Date(state.proofSweep.roundAt).toLocaleString('he-IL') : ''}` })
+        : null,
+    ledger.rows.length
+      ? h('div', { class: 'table-wrap', style: { marginTop: '10px' } }, h('table', {},
+        h('thead', {}, h('tr', {},
+          h('th', { text: 'בוט' }),
+          h('th', { text: 'נכס · טווח' }),
+          h('th', { text: 'היסטוריית אמת' }),
+          h('th', { class: 'num', text: 'תשואה · CAGR' }),
+          h('th', { class: 'num', text: 'עסקאות · PF · DD' }),
+          h('th', { class: 'num', text: 'חלונות · MC' }),
+          h('th', { text: 'פסק דין' }),
+          h('th', { text: 'נייר חי · סיבת אי־קידום' }),
+        )),
+        h('tbody', {}, [...ledger.rows]
+          .sort((a, b) => Number(b.pass) - Number(a.pass) || b.trades - a.trades)
+          .map((row) => renderProofRow(row, state.desks.find((d) => d.id === row.id) || {}, fmtDay)),
+        )),
+      )
+      : empty('אין עדיין בוטים בספר — פתח בוט מהמחקר וההוכחה תרוץ לבד.'),
+    notice(
+      'הבדיקות רצות מעצמן בפתיחת העמוד, בכל מחזור אוטופיילוט ובשרת הבסיס. כל שינוי פרמטרים/נכס/טווח של בוט מבטל את המדדים הישנים שלו עד שיימדד מחדש, כך שלא מוצגים מספרים שאינם שייכים לבוט הנוכחי.',
+      'blue',
+    ),
+  ));
+
+  // Runs by itself: no bot needs to be opened by hand for the proof to happen.
+  autoProofSweep(ui);
 
   // Yonatan YouTube Gann & Strategy Creator Scout + Dedicated Bots Proof-of-Profitability Lab
   mount(root, renderYonatanYouTubeScoutCard(ui, { compact: false }));

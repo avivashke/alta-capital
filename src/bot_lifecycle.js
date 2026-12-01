@@ -19,7 +19,7 @@ export const LIFECYCLE_RULES = {
   retireScore: 18,
   retireAfterWeakReviews: 2,
   weakReviewScore: 44,
-  maxLiveDesks: 6,
+  maxLiveDesks: 12,
   decisionsCap: 150,
   archiveCap: 40,
 };
@@ -162,6 +162,18 @@ export function decideBot(desk) {
 
   if (status === 'retired') {
     return { ...s, action: 'stay-retired', reason: desk.lifecycle?.reason || 'הוצא מהמשחק' };
+  }
+
+  // A bot that proved profitability on its own full history keeps trading until its
+  // LIVE sample argues otherwise: a thin (or empty) live sample must not bench an
+  // edge that passed walk-forward and Monte Carlo.
+  const proofOk = !!desk.deepProof?.pass && !!desk.metricsStamp?.paramsHash;
+  if (proofOk && !s.sampleOk && (status === 'live' || status === 'dry-run')) {
+    return {
+      ...s,
+      action: status === 'live' ? 'keep-trading' : 'promote-candidate',
+      reason: `הוכחה מעמיקה עברה (${desk.deepProof.positiveFolds}/${desk.deepProof.foldsRun} חלונות · MC ${Math.round((desk.deepProof.monteCarlo?.probProfit || 0) * 100)}%) — ממשיך על סמך ההוכחה עד שיהיה מדגם חי`,
+    };
   }
 
   const canRetire = s.sampleOk && (

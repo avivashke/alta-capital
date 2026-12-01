@@ -466,6 +466,27 @@ async function fromOkx(symbol, tf, limit, endTime = null) {
   return [...byTs.values()].sort((a, b) => a.t - b.t).slice(-limit);
 }
 
+const TF_SPAN_MS = { '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000, '1w': 604800000 };
+
+/**
+ * Drop the still-forming last candle. A live bar keeps changing size, so a proof run
+ * minutes later would measure a different dataset and "stored metrics don't replay".
+ * Measurements always use closed candles only.
+ */
+export function dropFormingBars(candles, tf) {
+  const span = TF_SPAN_MS[tf] || 0;
+  if (!span || !Array.isArray(candles) || !candles.length) return candles;
+  const now = Date.now();
+  let end = candles.length;
+  while (end > 0 && Number(candles[end - 1]?.t || 0) + span > now) end -= 1;
+  if (end === candles.length || end === 0) return candles;
+  const closed = candles.slice(0, end);
+  for (const key of Object.keys(candles)) {
+    if (key.startsWith('__')) closed[key] = candles[key];
+  }
+  return closed;
+}
+
 export async function getCandles(symbol, tf, { limit = 700, endTime = null, force = false } = {}) {
   const key = `${symbol}|${tf}|${limit}|${endTime || 'latest'}`;
   const hit = cache.get(key);
@@ -485,26 +506,40 @@ export async function getCandles(symbol, tf, { limit = 700, endTime = null, forc
     : [
         ['Yahoo Finance / Stooq', () => fromYahoo(symbol, tf, limit, endTime)],
       ];
+  // A backtest is only as good as the history behind it, so a thin provider never
+  // wins over a deep one: the deepest successful response is kept, and the loop only
+  // stops early once the window is genuinely deep (Binance is authoritative for
+  // crypto and pages thousands of bars, while Kraken caps at 720 and Coinbase at a
+  // few hundred — those must not silently shrink a multi-year proof to weeks).
+  const targetBars = Math.min(Math.max(Number(limit) || 0, 60), 20000);
+  const deepEnough = Math.min(targetBars, 5000);
+  let best = null;
   for (const [name, fn] of providers) {
     try {
-      const candles = await fn();
-      if (candles.length >= 30) {
-        candles.__provider = name;
-        candles.__synthetic = false;
-        const lastBar = candles[candles.length - 1];
-        const prevBar = candles[candles.length - 2];
-        const existingQ = quotes[symbol];
-        if (lastBar?.c > 0 && (!existingQ || existingQ.synthetic || Date.now() - (existingQ.at || 0) > 60000)) {
-          const chg = prevBar?.c > 0 ? +(((lastBar.c - prevBar.c) / prevBar.c) * 100).toFixed(2) : 0;
-          quotes[symbol] = { price: lastBar.c, changePct: chg, at: Date.now(), provider: name, synthetic: false };
-        }
-        cache.set(key, { at: Date.now(), candles, provider: name, synthetic: false });
-        Object.assign(marketState, { provider: name, synthetic: false, fetchedAt: Date.now(), error: null });
-        return candles;
-      }
+      const candles = dropFormingBars(await fn(), tf);
+      if (candles.length < 30) continue;
+      candles.__provider = name;
+      candles.__synthetic = false;
+      if (!best || candles.length > best.candles.length) best = { name, candles };
+      const isAuthoritative = name === 'Binance' && candles.length >= 1000;
+      if (best.candles.length >= deepEnough || isAuthoritative) break;
     } catch (err) {
       errors.push(`${name}: ${err.message}`);
     }
+  }
+  if (best) {
+    const { name, candles } = best;
+    const lastBar = candles[candles.length - 1];
+    const prevBar = candles[candles.length - 2];
+    const existingQ = quotes[symbol];
+    if (lastBar?.c > 0 && (!existingQ || existingQ.synthetic || Date.now() - (existingQ.at || 0) > 60000)) {
+      const chg = prevBar?.c > 0 ? +(((lastBar.c - prevBar.c) / prevBar.c) * 100).toFixed(2) : 0;
+      quotes[symbol] = { price: lastBar.c, changePct: chg, at: Date.now(), provider: name, synthetic: false };
+    }
+    candles.__depth = { requested: targetBars, received: candles.length, adequate: candles.length >= Math.min(targetBars, 1000) };
+    cache.set(key, { at: Date.now(), candles, provider: name, synthetic: false });
+    Object.assign(marketState, { provider: name, synthetic: false, fetchedAt: Date.now(), error: errors.length ? errors.join(' · ') : null });
+    return candles;
   }
   const candles = syntheticCandles(symbol, tf, limit);
   candles.__provider = 'נתוני הדגמה';

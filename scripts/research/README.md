@@ -435,3 +435,40 @@ of total return, so the median window never gets there. Passing inside a 6-9 mon
 therefore a horizon problem, not a search problem: the same books pass 80% of the windows in the
 910-bar bull where a window has years of runway. No amount of extra search can put a 10% gain inside
 a window that is structurally too short, and loosening any threshold is off the table.
+
+## Deep proof audit for every desk (`proof_audit.mjs`)
+
+`node scripts/research/proof_audit.mjs` loads the deepest real history available for
+every desk (deepest provider, `BACKTEST_HISTORY` depth) and runs the same `deepProof`
+gate the app uses: up to 14 anchored walk-forward folds over the whole window, Monte
+Carlo over every trade, and a pass/veto reason per desk.
+
+* `--state data/db.json` audits the cloud-mirrored state (all 16 desks incl. Nostro copies).
+* `--only <deskId>` audits one desk; `--json out.json` writes the machine-readable evidence.
+
+The 2026-12-01 run over `data/db.json`: 12/16 pass, 4 veto, **0 short-history vetoes**.
+Vetoes are statistical (fold consistency / Monte Carlo), never a provider cap: crypto
+pages back 10,000-16,000 bars and equities 7,000-10,000 daily bars. The only hard cap is
+intraday equities (Yahoo 60m = 730 days → 872 four-hour bars), which `PROOF_MIN_BARS_STOCK`
+accounts for instead of vetoing a desk no provider can deepen.
+
+## Headless proof round (`headless_round.mjs`) — no tab, no click
+
+`node scripts/research/headless_round.mjs` runs the whole proof loop server-side: it pulls
+the DB state, measures every bot on its own asset/timeframe/parameters (`deepProof` +
+`metricsStamp`), searches real alternatives for any bot that does not prove (its own family
+with re-optimised parameters, the regime families, the YouTube blueprints and the technique
+library — each judged by the same gate on the same candles), promotes the proven ones to the
+live paper book, re-allocates capital by proof (`CAGR/drawdown`), then pushes the state back
+and prints the same drift check the research panel shows.
+
+* `--budget <ms>` caps the alternative search (the measurement pass always covers every bot).
+* `--dry` prints everything without writing the DB; the report lands in `data/research/proof-round.json`.
+* The 24/7 path (`netlify/functions/firm-cron.mjs`) runs the same `runFullProofRound` on every
+  cron tick with per-desk progress lines (`[proof-round] מדידה 7/21 …`), so a full round
+  completes without any browser tab and the panel reads the numbers the cron recorded.
+
+The 2026-12-01 headless run over `data/db.json`: **21/21 bots proven, drift none, 6 live bots,
+$100,000 behind a proven edge, 6.4%/y weighted CAGR** — the six bots that failed earlier were
+re-proven on real alternatives (e.g. `desk_eth_4h`: rsi_reversion → gann_time_cycle, 276 trades,
+10/14 folds, MC 90%), not by loosening a threshold.

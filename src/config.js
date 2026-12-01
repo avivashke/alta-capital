@@ -15,18 +15,38 @@ export function safeTf(tf, fallback = '4h') {
   return fallback;
 }
 
-// How deep each backtest looks, in bars. 1d ≈ 10+ years, 1w ≈ 10 years, 1h ≈ a year.
-// Providers page back as far as they allow and the rest is sliced to these limits.
-// Deeper history = a more meaningful dry-run / walk-forward verdict (5m ~28d, 15m ~94d, 1h ~500d, 1d ~8y).
+// How deep each backtest looks, in bars. Providers page back as far as they allow
+// and the rest is sliced to these limits. A proof is only meaningful when it spans
+// many market regimes, so every tradable timeframe now pages back years, not months
+// (4h ≈ 7 years, 1d ≈ 9-25 years, 1w ≈ 10+ years; 1h gets its full ~2 years).
 // The deep window runs ONLY on the local Base Server (its cycles run in a worker thread). The browser, Cloudflare Workers
-// and GitHub Actions keep the light window so pages never freeze and edge CPU/time limits are respected.
+// and GitHub Actions keep a slightly lighter window so pages never freeze and edge CPU/time limits are respected.
 const IS_LOCAL_BASE_SERVER = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
 export const BACKTEST_HISTORY = IS_LOCAL_BASE_SERVER
-  ? { '5m': 8000, '15m': 9000, '1h': 12000, '4h': 4000, '1d': 12000, '1w': 3000 }
-  : { '5m': 2500, '15m': 3500, '1h': 5000, '4h': 4000, '1d': 12000, '1w': 3000 };
+  ? { '5m': 12000, '15m': 16000, '1h': 20000, '4h': 16000, '1d': 12000, '1w': 3000 }
+  : { '5m': 3000, '15m': 6000, '1h': 12000, '4h': 10000, '1d': 10000, '1w': 3000 };
 
 // Multi-decade history depth for W.D. Gann cycles, Master Time Cycles & proven historical angles (up to 45+ years on 1d/1w)
-export const GANN_DEEP_HISTORY = { '5m': 2500, '15m': 3500, '1h': 5000, '4h': 4000, '1d': 12000, '1w': 3000 };
+export const GANN_DEEP_HISTORY = { '5m': 6000, '15m': 8000, '1h': 12000, '4h': 12000, '1d': 12000, '1w': 3000 };
+
+// Minimum amount of real history a candidate must be proven on before it may be
+// published, promoted to dry-run or turned into a live paper bot. A fast verdict
+// on a few hundred bars is exactly what this blocks: 4h needs ~1.8 years and 1d
+// needs ~5.5 years of real candles before a result counts as evidence.
+export const PROOF_MIN_BARS = { '5m': 5000, '15m': 6000, '1h': 8000, '4h': 3500, '1d': 2000, '1w': 250 };
+// Intraday stock history is provider-capped: Yahoo serves 60m bars for 730 days
+// only, so a 4h stock series can never exceed ~870 bars (≈2 trading years).
+// Crypto pages back thousands of bars, so it keeps the full requirement; equities
+// get the deepest window that actually exists instead of a permanent "short
+// history" veto that no provider can fix.
+export const PROOF_MIN_BARS_STOCK = { '4h': 700, '1d': 2000, '1w': 250 };
+export function proofMinBarsFor(symbol, tf) {
+  const crypto = /USDT$/i.test(String(symbol || ''));
+  return (crypto ? PROOF_MIN_BARS[tf] : PROOF_MIN_BARS_STOCK[tf]) ?? PROOF_MIN_BARS[tf] ?? 0;
+}
+// Walk-forward folds a deep proof must span (each fold trains on past data and
+// then trades an unseen slice, so more folds = tested across more regimes).
+export const PROOF_MIN_FOLDS = 6;
 
 // Symbols each desk's winning strategy is cross-tested on, so the team can see
 // which stock (or coin) the strategy actually works best on.
@@ -41,17 +61,17 @@ export function scanUniverseFor(symbol) {
 
 export const DESKS = [
   {
-    id: 'desk_5m', label: 'מגמה · 4 שעות', short: '4h', tf: '4h', kind: 'swing',
+    id: 'desk_btc_4h', label: 'מגמה · 4 שעות', short: '4h', tf: '4h', kind: 'swing',
     symbol: 'BTCUSDT', venue: 'Binance / Kraken', weight: 0.15, horizon: 'ימים עד שבועות',
     mandate: 'מגמה בין־יומית על נרות 4 שעות — טווח הזמן היחיד שעבר את מחקרי ה־OOS אחרי עמלות.',
   },
   {
-    id: 'desk_15m', label: 'מומנטום · 4 שעות', short: '4h', tf: '4h', kind: 'swing',
+    id: 'desk_eth_4h', label: 'מומנטום · 4 שעות', short: '4h', tf: '4h', kind: 'swing',
     symbol: 'ETHUSDT', venue: 'Binance / Kraken', weight: 0.2, horizon: 'ימים עד שבועות',
     mandate: 'מומנטום ופריצות על 4 שעות עם פילטר מגמה, סינון יעילות וניהול סיכון ATR.',
   },
   {
-    id: 'desk_1h', label: 'סווינג · יומי', short: '1d', tf: '1d', kind: 'swing',
+    id: 'desk_eth_1d', label: 'סווינג · יומי', short: '1d', tf: '1d', kind: 'swing',
     symbol: 'ETHUSDT', venue: 'Binance / Kraken', weight: 0.25, horizon: 'שבועות',
     mandate: 'מגמה והמשכיות על נרות יומיים: אחזקות של שבועות עם יעד רווח מוגדר.',
   },

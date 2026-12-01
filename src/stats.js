@@ -2,10 +2,51 @@
 // and a single 0-100 robustness score used by the promotion gates.
 
 import { runBacktest, evaluate } from './backtest.js';
-import { mutateParams } from './optimizer.js';
+import { PROOF_MIN_FOLDS, PROOF_MIN_BARS, proofMinBarsFor } from './config.js';
 import { STRATEGIES } from './strategies.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Deterministic PRNG: a proof must give the same verdict when it is re-run, so
+// Monte Carlo resampling is seeded from the trade sequence instead of Math.random.
+function seededRandom(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/**
+ * Deterministic re-training candidates for one walk-forward fold: instead of
+ * random mutations (which made fold pass-rates jitter between identical runs),
+ * each candidate nudges one parameter by a fixed fraction of its range.
+ */
+function foldCandidates(strategyId, params, count) {
+  const space = STRATEGIES[strategyId]?.space || {};
+  const keys = Object.keys(space);
+  const out = [params];
+  if (!keys.length) return out;
+  for (let i = 0; i < count; i++) {
+    const p = { ...params };
+    for (let step = 0; step < keys.length; step++) {
+      const key = keys[(i + step) % keys.length];
+      const spec = space[key];
+      if (!spec) continue;
+      if (spec.type === 'bool') {
+        p[key] = step === 0 ? !p[key] : p[key];
+        continue;
+      }
+      const dir = (i + step) % 2 === 0 ? 1 : -1;
+      const magnitude = 0.06 * (1 + Math.floor((i + step) / keys.length));
+      const base = Number(p[key]);
+      const v = clamp((Number.isFinite(base) ? base : spec.min) + dir * (spec.max - spec.min) * magnitude, spec.min, spec.max);
+      p[key] = spec.type === 'int' ? Math.round(v) : +v.toFixed(2);
+    }
+    out.push(p);
+  }
+  return out;
+}
 
 function stdev(values) {
   if (values.length < 2) return 0;
@@ -37,8 +78,7 @@ export function walkForward({ candles, strategyId, params, cfg, folds = 4, retra
     const test = candles.slice(Math.max(0, testStart - warmup), testEnd);
     let bestParams = params;
     let bestScore = -Infinity;
-    const candidates = [params];
-    for (let i = 0; i < retrainSamples; i++) candidates.push(mutateParams(strategyId, params, 0.25));
+    const candidates = foldCandidates(strategyId, params, retrainSamples);
     for (const candidate of candidates) {
       const ev = evaluate(train, strategyId, candidate, cfg);
       const sc = (ev.full?.returnPct ?? -1e9) + (ev.full?.profitFactor ?? 0) * 2 - (ev.full?.maxDrawdownPct ?? 0) * 0.4;
@@ -47,7 +87,10 @@ export function walkForward({ candles, strategyId, params, cfg, folds = 4, retra
         bestParams = candidate;
       }
     }
-    const res = runBacktest(test, strategyId, bestParams, cfg);
+    // `startIdx: warmup` guarantees the traded slice begins exactly at the fold's
+    // test start: the earlier bars in the slice are indicator warm-up only, so the
+    // fold never trades a bar it was trained on (no in-sample leakage).
+    const res = runBacktest(test, strategyId, bestParams, { ...cfg, startIdx: warmup });
     results.push({
       fold: f + 1,
       from: candles[testStart]?.t || null,
@@ -79,12 +122,13 @@ export function monteCarlo(trades, { iterations = 700, ruinDD = 35 } = {}) {
   const pcts = trades.map((t) => t.pnlPct);
   const returns = [];
   const dds = [];
+  const rand = seededRandom(pcts.length * 2654435761 + Math.round(pcts.reduce((s, v) => s + v * 100, 0)));
   for (let i = 0; i < iterations; i++) {
     let equity = 100;
     let peak = 100;
     let dd = 0;
     for (let k = 0; k < pcts.length; k++) {
-      equity *= 1 + pcts[Math.floor(Math.random() * pcts.length)] / 100;
+      equity *= 1 + pcts[Math.floor(rand() * pcts.length)] / 100;
       if (equity > peak) peak = equity;
       const cur = ((peak - equity) / peak) * 100;
       if (cur > dd) dd = cur;
@@ -187,5 +231,94 @@ export function assessStrategy({ candles, strategyId, params, cfg, isMetrics = n
     sensitivity: sens,
     trades: base.trades.length,
     assessedAt: Date.now(),
+  };
+}
+
+/** How many walk-forward folds a history deserves: one fold per ~250 usable bars. */
+export function foldsForHistory(bars) {
+  const warmup = Math.min(220, Math.floor(bars * 0.2));
+  return clamp(Math.floor((bars - warmup) / 250), 4, 14);
+}
+
+/**
+ * Deep profitability proof — the gate behind every published version, dry-run and
+ * live paper bot.
+ *
+ * It is deliberately expensive and broad: the ENTIRE available history is split
+ * into as many anchored walk-forward folds as the data supports (up to 14), each
+ * fold retrains on its past and then trades a slice it has never seen, and every
+ * trade is bootstrapped thousands of times. The verdict reports the evidence it
+ * used (bars, date window, years, per-fold results) so a verdict can never again
+ * hide behind "it ran fast": a thin history fails on bars, a regime-dependent
+ * edge fails on fold consistency, and a lucky sequence fails on Monte Carlo.
+ */
+export function deepProof({
+  candles,
+  strategyId,
+  params,
+  cfg = {},
+  minBars = null,
+  tf = null,
+  symbol = null,
+  folds = null,
+  mcIterations = 2000,
+  minPositiveFoldRatio = 0.6,
+  minTradesPerFold = null,
+}) {
+  const n = Array.isArray(candles) ? candles.length : 0;
+  const requiredBars = minBars ?? (tf ? proofMinBarsFor(symbol, tf) : 0) ?? 0;
+  const base = n ? runBacktest(candles, strategyId, params, cfg) : { trades: [], metrics: { trades: 0, returnPct: 0, profitFactor: 0, maxDrawdownPct: 0 } };
+  const foldCount = Math.max(1, Math.min(folds || foldsForHistory(n), foldsForHistory(n)));
+  const wf = walkForward({ candles, strategyId, params, cfg, folds: foldCount });
+  const mc = monteCarlo(base.trades, { iterations: mcIterations });
+  const from = n ? candles[0].t : null;
+  const to = n ? candles[n - 1].t : null;
+  const years = from && to ? +((to - from) / (365.25 * 86400 * 1000)).toFixed(1) : 0;
+  const foldTrades = wf.folds.reduce((s, f) => s + (f.trades || 0), 0);
+  const avgTradesPerFold = wf.folds.length ? +(foldTrades / wf.folds.length).toFixed(1) : 0;
+
+  // Trade-count thresholds scale with the history: a weekly strategy that trades
+  // ten times in eleven years is normal, while a 4h strategy needs dozens of trades.
+  const requiredTrades = clamp(Math.round(n / 400), 8, 25);
+  const requiredTradesPerFold = minTradesPerFold ?? (n < 1200 ? 2 : 3);
+
+  const reasons = [];
+  if (n < requiredBars) reasons.push(`היסטוריה קצרה מדי (${n}/${requiredBars} נרות)`);
+  if (!wf.totalFolds) reasons.push(wf.note || 'אין folds מספיקים ל-walk-forward');
+  else if (wf.totalFolds < Math.min(PROOF_MIN_FOLDS, foldCount)) reasons.push(`מעט מדי חלונות בדיקה (${wf.totalFolds})`);
+  if (wf.totalFolds && wf.consistency < minPositiveFoldRatio) {
+    reasons.push(`רק ${wf.positiveFolds}/${wf.totalFolds} חלונות חיוביים (${Math.round(wf.consistency * 100)}%)`);
+  }
+  if (wf.totalFolds && avgTradesPerFold < requiredTradesPerFold) reasons.push(`מעט מדי עסקאות לחלון (${avgTradesPerFold})`);
+  if (wf.totalFolds && !(wf.avgReturn > 0)) reasons.push(`תשואה ממוצעת לא חיובית בין החלונות (${wf.avgReturn}%)`);
+  if (wf.totalFolds && wf.worstReturn <= -20) reasons.push(`חלון אחד הפסיד ${wf.worstReturn}% — שבירות למשטר שוק`);
+  if (!mc.available) reasons.push('אין בסיס עסקאות ל-Monte Carlo');
+  else if (mc.probProfit < 0.55) reasons.push(`הסתברות רווח ב-Monte Carlo ${Math.round(mc.probProfit * 100)}%`);
+  if (!(base.metrics.trades >= requiredTrades)) reasons.push(`מעט מדי עסקאות בסך הכל (${base.metrics.trades}/${requiredTrades})`);
+
+  return {
+    pass: reasons.length === 0,
+    reasons,
+    bars: n,
+    requiredBars,
+    // True when the asset class itself caps intraday history (e.g. 4h equities).
+    assetLimited: requiredBars < (PROOF_MIN_BARS[tf] ?? requiredBars),
+    from,
+    to,
+    years,
+    strategyId,
+    folds: wf.folds,
+    foldsRun: wf.totalFolds,
+    positiveFolds: wf.positiveFolds,
+    consistency: wf.consistency,
+    avgReturn: wf.avgReturn,
+    worstReturn: wf.worstReturn,
+    dispersion: wf.dispersion,
+    avgTradesPerFold,
+    full: base.metrics,
+    monteCarlo: mc.available
+      ? { iterations: mc.iterations, probProfit: mc.probProfit, p05: mc.p05, p50: mc.p50, p95: mc.p95, ddP95: mc.ddP95 }
+      : { available: false },
+    at: Date.now(),
   };
 }

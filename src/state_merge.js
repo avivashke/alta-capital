@@ -2,6 +2,8 @@
 // Pure ES module shared by browser, Netlify functions, local Base Server, and GitHub Actions runner.
 // Guarantees monotonic progress: an empty/fresh device can NEVER reset total balance or wipe history.
 
+import { migrateDeskIdentities } from './identity.js';
+
 function toTs(val) {
   if (!val) return 0;
   if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
@@ -205,6 +207,33 @@ export function mergeDesks(baseDesks = [], incDesks = []) {
       .sort((a, b) => (b.at || 0) - (a.at || 0))
       .slice(0, 100);
 
+    // Measurement wins over shell: keep the newer metrics/deepProof/proof stamp even
+    // when the other device's desk shell looked "richer". Stale numbers must never
+    // overwrite a fresher measured result.
+    const primaryStamp = Number(primary?.metricsStamp?.at || primary?.deepProof?.at || 0);
+    const secondaryStamp = Number(secondary?.metricsStamp?.at || secondary?.deepProof?.at || 0);
+    if (secondaryStamp > primaryStamp) {
+      for (const key of ['strategyId', 'params', 'metrics', 'oosMetrics', 'isMetrics', 'deepProof', 'dataWindow', 'metricsStamp', 'equity']) {
+        if (secondary[key] !== undefined) merged[key] = clone(secondary[key]);
+      }
+    }
+
+    // Evidence is only valid for the parameters that produced it: a merge that
+    // pairs new parameters with someone else's old numbers drops the numbers.
+    reconcileStaleMeasurement(merged);
+
+    // Capital allocation is a portfolio decision with its own timestamp, so the
+    // newest allocation wins over a device that never ran the proof round.
+    const primaryAlloc = Number(primary?.weightAt || 0);
+    const secondaryAlloc = Number(secondary?.weightAt || 0);
+    if (secondaryAlloc > primaryAlloc) {
+      merged.weight = secondary.weight;
+      merged.weightAt = secondaryAlloc;
+    } else if (primaryAlloc) {
+      merged.weight = primary.weight;
+      merged.weightAt = primaryAlloc;
+    }
+
     // Preserve non-empty generatedCode / technical if primary lost it
     if (!merged.generatedCode && secondary.generatedCode) merged.generatedCode = secondary.generatedCode;
     if (!merged.technical && secondary.technical) merged.technical = clone(secondary.technical);
@@ -214,6 +243,40 @@ export function mergeDesks(baseDesks = [], incDesks = []) {
     merged.lastRunAt = Math.max(baseRun, incRun) || null;
     return merged;
   });
+}
+
+// Same hash as src/measure.js paramsHash — kept local so this pure module stays
+// importable by the browser, Netlify functions, the Base Server and CI.
+function deskParamsHash(desk) {
+  const params = desk?.params;
+  if (!params) return '';
+  return `${desk.strategyId}#${Object.keys(params).sort()
+    .map((k) => `${k}=${JSON.stringify(params[k])}`).join('&')}`;
+}
+
+function reconcileStaleMeasurement(desk) {
+  if (!desk) return desk;
+  const hasEvidence = !!(desk.metrics || desk.deepProof || desk.oosMetrics);
+  if (!hasEvidence) return desk;
+  const hash = deskParamsHash(desk);
+  const stamp = desk.metricsStamp?.paramsHash;
+  const legacyOk = typeof desk.deepProof?.key === 'string'
+    && desk.deepProof.key.startsWith(`${desk.strategyId}|${JSON.stringify(desk.params)}|`);
+  // Numbers and the proof that backs them must come from the same computation.
+  const sameComputation = !(desk.metrics && desk.deepProof?.full)
+    || desk.metrics.trades === desk.deepProof.full.trades;
+  const current = hash && sameComputation ? (stamp ? stamp === hash : legacyOk) : false;
+  if (current) return desk;
+  desk.metrics = null;
+  desk.oosMetrics = null;
+  desk.isMetrics = null;
+  desk.deepProof = null;
+  desk.metricsStamp = null;
+  desk.equity = [];
+  desk.proofStale = true;
+  desk.staleReason = 'המדדים שנשמרו אינם שייכים לפרמטרים/נכס/טווח הנוכחיים — נדרשת מדידה חדשה';
+  // Only a failed proof demotes a bot; clearing numbers never changes its status.
+  return desk;
 }
 
 function mergeEvents(baseEvents = [], incEvents = []) {
@@ -334,7 +397,14 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
     startedAt: startedCandidates.length ? Math.min(...startedCandidates) : Date.now(),
   };
 
+  // Repair identities on BOTH sides before merging desks: a device still holding
+  // legacy ids must not resurrect a renamed desk, duplicate it, or hand another
+  // asset's measurements to a desk. Runs on every merge path (browser, Base
+  // Server, Netlify functions, cron) — not only at page load.
+  try { migrateDeskIdentities(base); } catch (err) { console.warn('[state_merge] base identity migration failed', err); }
+  try { migrateDeskIdentities(incoming); } catch (err) { console.warn('[state_merge] incoming identity migration failed', err); }
   shell.desks = mergeDesks(base.desks, incoming.desks);
+  try { migrateDeskIdentities(shell); } catch (err) { console.warn('[state_merge] desk identity migration failed', err); }
   shell.paperPortfolio = mergePaperPortfolios(base.paperPortfolio, incoming.paperPortfolio);
   shell.events = mergeEvents(base.events, incoming.events);
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);
