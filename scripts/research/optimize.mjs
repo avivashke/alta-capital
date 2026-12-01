@@ -97,7 +97,13 @@ const { PROP_FIRM_PROFILES, NOSTRO_DEEP_SYMBOLS, DEFAULT_NOSTRO_RULES } = await 
 
 const FIRM = PROP_FIRM_PROFILES.find((f) => f.id === 'ftmo') || PROP_FIRM_PROFILES[0];
 const RULES = { ...DEFAULT_NOSTRO_RULES, accountSize: 100000 };
-const DEEP_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum', 'squeeze_breakout', 'ignition_continuation', 'regime_trend', 'regime_reversion', 'horizon_alignment'];
+// Every family the engine has, so the search can build books that behave differently in a
+// downtrend (regime_trend shorts it) and in chop (the reversion families).
+const DEEP_STRATEGIES = [
+  'ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum',
+  'squeeze_breakout', 'ignition_continuation', 'regime_trend', 'regime_reversion',
+  'horizon_alignment', 'mean_reversion_z', 'rsi_reversion', 'vol_breakout', 'structure_pullback',
+];
 
 async function loadCandles(symbol) {
   const file = path.join(CANDLE_DIR, `${symbol.replace(/[^A-Za-z0-9]/g, '_')}_1d.json`);
@@ -153,18 +159,24 @@ function sampleConfig(seed) {
   for (const id of ids) params[id] = sampleParams(rnd, id);
   const manages = [
     null,
+    { timeStopBars: 4 },
     { timeStopBars: 8 },
+    { timeStopBars: 12 },
     { timeStopBars: 21 },
+    { timeStopBars: 45 },
     { beAtR: 0.6, trailFromR: 1.2 },
     { trailFromR: 2.5, trailAtr: 2.2, trailR: 1.0 },
     { timeStopBars: 8, beAtR: 0.8 },
+    { timeStopBars: 21, beAtR: 1.0, trailFromR: 2.0 },
   ];
   return {
     strategies: ids,
     params,
-    legCount: pick(rnd, [6, 8, 10, 12, 15]),
-    volTargetPct: pick(rnd, [15, 16, 17, 18]),
+    legCount: pick(rnd, [4, 6, 8, 10, 12, 15]),
+    volTargetPct: pick(rnd, [15, 16, 17, 18, 20, 22]),
     maxPerSymbol: pick(rnd, [1, 2, 3]),
+    weighting: rnd() < 0.25 ? 'sharpetilt' : 'equal',
+    maxAssetWeightPct: 45,
     manage: pick(rnd, manages),
   };
 }
@@ -187,6 +199,8 @@ function runExperiment(cfg, universe) {
     calibrationOnly: true,
     walkForward: { folds: FOLDS },
     regimeFolds: true,
+    weighting: cfg.weighting || 'equal',
+    maxAssetWeightPct: cfg.maxAssetWeightPct || 100,
     manage: cfg.manage,
     firm: FIRM,
     rules: RULES,
@@ -230,7 +244,7 @@ function regimeSummary(regimes) {
 }
 
 function admissible(row) {
-  if (!(row.train.passRate >= 80 && row.train.breachRate <= 10 && row.leverage.leverageBreaches === 0)) return { ok: false, reason: 'train' };
+  if (!(row.train.passRate >= 80 && row.train.breachRate <= 10 && row.leverage.leverageBreaches === 0)) return { ok: false, reason: 'train', positive: 0, weakest: 0, median: 0 };
   const wf = walkForwardSummary(row.folds);
   // Always measure the regime gate, so a candidate that dies on folds still shows how it behaves
   // across bull/bear/sideways instead of reporting an empty cell.
@@ -272,6 +286,35 @@ function ruleLine() {
   return `${RULE_BASE}, >=${MIN_FOLDS} folds, >=${MIN_TRADES_PER_FOLD} trades and >0 payout in >=${Math.round(POSITIVE_FOLD_SHARE * 100)}% of folds${MIN_WEAKEST_FOLD ? `, weakest fold >= $${MIN_WEAKEST_FOLD}` : ''}, positive in every bull/bear/sideways period (>=${MIN_REGIME_PERIODS} periods, >=${MIN_REGIME_LABELS} labels, >=${MIN_REGIME_TRADES} trades each${MIN_WEAKEST_REGIME ? `, weakest period >= $${MIN_WEAKEST_REGIME}` : ''})${BLOCKED.length ? `, blocked ${BLOCKED.join(' | ')}` : ''}`;
 }
 
+/** Internal search objective (never a gate): a book that passes a challenge inside bear AND
+ * sideways, keeps every period above $500 and its weakest period above $1,000. */
+const GOAL = { minPeriodPass: 1, minPeriodPayout: 500, minWeakestRegime: 1000 };
+function goalSummary(regimes) {
+  const byLabel = (label) => (regimes || []).filter((r) => r.label === label);
+  const bear = byLabel('bear');
+  const side = byLabel('sideways');
+  const bearPass = bear.length ? Math.max(...bear.map((r) => r.passRate)) : 0;
+  const sidePass = side.length ? Math.max(...side.map((r) => r.passRate)) : 0;
+  const weakest = regimes?.length ? Math.min(...regimes.map((r) => r.payoutMedian)) : 0;
+  const hit = bearPass > 0 && sidePass > 0 && weakest >= GOAL.minWeakestRegime;
+  return { bearPass, sidePass, weakest, hit, score: (bearPass > 0 ? 1 : 0) + (sidePass > 0 ? 1 : 0) + Math.min(1, weakest / GOAL.minWeakestRegime) };
+}
+
+function updateGoalBoard(row, wf) {
+  const g = goalSummary(wf.regime?.rows);
+  const file = path.join(DIR, 'goals.json');
+  const board = readJson(file, { entries: [] });
+  const entries = (board.entries || []).filter((e) => e.id !== row.id);
+  entries.push({
+    id: row.id, goal: g.hit, bearPass: g.bearPass, sidePass: g.sidePass, weakestRegime: g.weakest,
+    weakestFold: wf.weakest ?? 0, medianFold: wf.median ?? 0, cfg: row.cfg, admissible: wf.ok,
+    regimes: (wf.regime?.rows || []).map((r) => ({ label: r.label, bars: r.bars, pass: r.passRate, trades: r.trades, payout: r.payoutMedian })), at: Date.now(),
+  });
+  entries.sort((a, b) => (Number(b.goal) - Number(a.goal)) || (b.weakestRegime - a.weakestRegime) || (b.weakestFold - a.weakestFold));
+  writeJsonAtomic(file, { updatedAt: Date.now(), goal: GOAL, entries: entries.slice(0, 30) });
+  return g;
+}
+
 function updateLeaderboard(row, wf) {
   const board = readJson(BEST, { updatedAt: 0, entries: [] });
   const entries = (board.entries || []).filter((e) => e.id !== row.id);
@@ -304,6 +347,7 @@ function printStatus() {
   const state = loadState();
   const board = readJson(BEST, { entries: [], updatedAt: 0 });
   const spent = spentLastDay(state);
+  console.log(`goal: bearPass>0 ${state.bearPassCount || 0} · sidewaysPass>0 ${state.sidePassCount || 0} · goal hit ${state.goalCount || 0}`);
   console.log(`experiments: ${state.experiments} · spent last 24h: ${(spent / 3600000).toFixed(2)}h of ${BUDGET_HOURS}h · seed ${state.seed} · admissible ${state.admissibleCount || 0} · walk-forward pass ${state.regimePassCount || 0} · regime-rejected ${state.regimeRejected || 0}`);
   console.log(`avg per experiment: ${state.experiments ? ((state.totalMs / state.experiments) / 1000).toFixed(1) : '0'}s · heartbeat: ${state.heartbeat ? new Date(state.heartbeat).toISOString() : '-'} · pid ${state.pid || '-'}`);
   console.log(`rule: ${ruleLine()}`);
@@ -417,6 +461,10 @@ while (running) {
       log(`#${state.experiments + 1} ${row.admissible ? 'ADMIT ' : 'reject'} worst $${row.weakestFold} median $${row.medianFold} folds ${wf.positive}/${row.folds.length} · train $${row.payout.medianPayoutUsd} ${row.train.passRate}%/${row.train.breachRate}% lev ${row.leverage.maxLeverageUsed}x ${row.cfg.strategies.join('+')} @${row.cfg.volTargetPct}% n=${row.cfg.legCount} cap=${row.cfg.maxPerSymbol} ${row.cfg.manage ? JSON.stringify(row.cfg.manage) : 'default'} (${(row.ms / 1000).toFixed(1)}s)`);
     }
     if (row.admissible) state.admissibleCount = (state.admissibleCount || 0) + 1;
+    const goal = updateGoalBoard(row, wf);
+    if (goal.hit) state.goalCount = (state.goalCount || 0) + 1;
+    if (goal.bearPass > 0) state.bearPassCount = (state.bearPassCount || 0) + 1;
+    if (goal.sidePass > 0) state.sidePassCount = (state.sidePassCount || 0) + 1;
     updateLeaderboard(row, wf);
   } else {
     log(`#${state.experiments + 1} skipped: ${row.reason}`);

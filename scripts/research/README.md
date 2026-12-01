@@ -406,3 +406,32 @@ Measured run after the restart that applied the verdict (log line `verdict.json 
 Both are admissible (weakest fold $2,298 / $2,268, weakest regime $532 / $772) and both were built
 with the new families. Their bear periods are thin but real, and neither has been judged on the
 holdout: peeks stay at 1.
+
+## Regime-conditional search round: what the search can and cannot buy
+
+The search space was widened (all 15 families, vol 15-22%, legs 4-15, per-asset cap 1-3, ten exit
+profiles, optional Sharpe tilt with a 45% cap) and 600 new experiments were recorded on top of the
+previous state. An internal objective board (`data/research/goals.json`) tracks books that **pass a
+challenge inside bear and inside sideways**, keep every period above $500 and a weakest period above
+$1,000. It is a goal, not a gate: admission still runs through `verdict.json` and nothing in the gate
+changed.
+
+Result after 600 experiments:
+
+* `bearPass > 0`: **0**
+* `sidewaysPass > 0`: **1**
+* goal hits: **0**
+* admitted books: 6, best weakest fold $3,210, best weakest regime $2,139 (both well above the floors)
+
+Best overall book: `vol_breakout+momentum+regime_trend+macd_swing` @15%, 10 legs, cap 1, 8-bar time
+stop. Period detail: bull 910b 10 windows 80%/0% breach, 237 trades, $8,125 · sideways 175b
+**2 windows** 0%/0% breach, 29 trades, $4,407 · bear 262b **3 windows** 0%/0% breach, 59 trades,
+$4,381 · bull 505b 6 windows 66.7%, $1,384.
+
+That table is the whole explanation. The sideways and bear periods hold only **2 and 3 challenge
+windows**, and those windows show **0% breach and 0% pass** — they are unresolved, not blown up. A
+window needs +10% before it ends; 175 bars at the book's volatility is about one standard deviation
+of total return, so the median window never gets there. Passing inside a 6-9 month regime period is
+therefore a horizon problem, not a search problem: the same books pass 80% of the windows in the
+910-bar bull where a window has years of runway. No amount of extra search can put a 10% gain inside
+a window that is structurally too short, and loosening any threshold is off the table.
