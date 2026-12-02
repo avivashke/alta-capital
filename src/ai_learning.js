@@ -11,6 +11,8 @@ import { optimize, detectMarketRegime } from './optimizer.js';
 import { chatDetailed, hasModelKey } from './llm.js';
 import { parseJsonReply, sanitizePlan } from './ai.js';
 import { toast } from './ui.js';
+import { loadInternalBrainReport } from './internal_brain.js';
+import { runStrictRealityProof } from './strict_reality_proof.js';
 
 /**
  * Ensures the firm's persistent AI learning memory structure exists in state.
@@ -95,6 +97,14 @@ export async function analyzeDeskWithFreeAi(desk, state = store.state) {
 3. בחר טווחי פרמטרים בתוך הטווחים המותרים בלבד: ${allowedRanges}.
 4. כתוב בעברית מקצועית, חדה, מתמטית ומעשית.`;
 
+  const brainReport = await loadInternalBrainReport().catch(() => null);
+  const priorLessons = getApplicableAiLessons(desk, state).relevantLessons.slice(0, 3);
+  const brainContextLines = [
+    ...(brainReport?.provenRules || []).slice(0, 3).map((r) => `- כלל מוכח: ${r.title}`),
+    ...(brainReport?.failurePatterns || []).slice(0, 2).map((f) => `- כשל נפוץ להימנע ממנו: ${f.title} → פתרון: ${f.fix}`),
+    ...priorLessons.map((l) => `- לקח עבר של השולחן: ${l.lessonLearned}`),
+  ];
+
   const userPrompt = `נתח את נתוני האמת של שולחן המסחר והפק המלצת מיטוב ולמידה:
 נתוני השולחן:
 - מזהה: ${desk.id} · נכס: ${desk.symbol} · טווח: ${desk.tf}
@@ -110,6 +120,7 @@ export async function analyzeDeskWithFreeAi(desk, state = store.state) {
 - משטר שוק נוכחי: ${regime.label || 'דשדוש'} (יחס יעילות ER: ${regime.er ?? '—'}, מכפיל תנודתיות Vol: ×${regime.volRatio ?? 1})
 - משפחות מומלצות למשטר: ${(regime.recommendedFamilies || []).join(', ')}
 - מאקרו: VIX: ${macro.vix ?? '—'}, DXY: ${macro.dxy ?? '—'}, 10Y Yield: ${macro.us10yYield ?? '—'}%
+${brainContextLines.length ? `\nזיכרון המוח הפנימי (חוקי מציאות מוכחים + לקחי עבר):\n${brainContextLines.join('\n')}` : ''}
 
 החזר JSON לפי המבנה הזה בדיוק:
 {
@@ -524,4 +535,76 @@ export async function runUnderperformingBotsAiImprovementLoop(state = store.stat
     consultations,
   };
 }
+
+/**
+ * Empirically tests an Internal Brain research proposal (BEFORE vs AFTER) on real candles
+ * under full Strict Reality Proof (next-bar open, gap stops, slippage, funding, 3-fold OOS, 2x stress)
+ * and persists the verified outcome into the firm's AI Lessons memory.
+ */
+export async function testBrainProposalLive(proposal, state = store.state) {
+  if (!proposal?.strategyId || !proposal?.symbol) {
+    return { ok: false, error: 'הצעת מחקר לא תקינה' };
+  }
+  ensureFirmMemory(state);
+  const tf = proposal.tf || '1d';
+  const candles = await getCandles(proposal.symbol, tf, { limit: BACKTEST_HISTORY[tf] || 3000, force: false });
+  if (!candles?.length || candles.length < 220) {
+    return { ok: false, error: 'אין מספיק נתוני אמת לבדיקת ההצעה' };
+  }
+
+  const baseParams = defaultsFor(proposal.strategyId);
+  const before = runStrictRealityProof({
+    botId: `${proposal.botId}_before`,
+    name: proposal.name,
+    symbol: proposal.symbol,
+    tf,
+    strategyId: proposal.strategyId,
+    params: baseParams,
+    filters: {},
+    candles,
+  });
+
+  const after = runStrictRealityProof({
+    botId: `${proposal.botId}_after`,
+    name: `${proposal.name} (הצעת מוח)`,
+    symbol: proposal.symbol,
+    tf,
+    strategyId: proposal.strategyId,
+    params: baseParams,
+    filters: proposal.suggestedFilters || {},
+    candles,
+  });
+
+  const improved = after.ok && before.ok && (
+    after.readinessScore > before.readinessScore
+    || (after.regular.oos.expectancyR > before.regular.oos.expectancyR + 0.02 && after.regular.stress2x.survives)
+  );
+
+  const lesson = {
+    id: `brain_exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    deskId: proposal.botId,
+    deskLabel: proposal.name,
+    symbol: proposal.symbol,
+    tf,
+    strategyId: proposal.strategyId,
+    diagnostic: `ניסוי מוח אוטומטי: ${proposal.hypothesis}`,
+    regimeFit: `לפני: ציון ${before.readinessScore}/100 (PF ${before.regular?.oos?.profitFactor}, 2xPF ${before.regular?.stress2x?.profitFactor}) → אחרי: ציון ${after.readinessScore}/100 (PF ${after.regular?.oos?.profitFactor}, 2xPF ${after.regular?.stress2x?.profitFactor})`,
+    riskManagementAdvice: improved ? 'ההצעה שדרגה את חוסן הבוט תחת תנאי אמת — מומלץ לאמץ' : 'ההצעה לא גברה על הבסיס תחת תנאי אמת — נשארים עם הבסיס',
+    paramBias: {},
+    lessonLearned: improved
+      ? `✅ אומת: ${proposal.hypothesis.slice(0, 95)} (${before.readinessScore}→${after.readinessScore}/100)`
+      : `🛡️ נדחה: ${proposal.hypothesis.slice(0, 95)} לא שיפר תחת חיכוך אמת`,
+    confidenceScore: improved ? 92 : 85,
+    provider: 'Internal Brain · Strict Reality Lab',
+    at: Date.now(),
+  };
+
+  state.aiLessons.unshift(lesson);
+  if (state.aiLessons.length > 40) state.aiLessons.pop();
+  store.log(improved ? 'ok' : 'info', '🧠 מוח המערכת', lesson.lessonLearned);
+  store.save();
+
+  return { ok: true, improved, before, after, lesson };
+}
+
 

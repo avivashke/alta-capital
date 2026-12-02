@@ -249,7 +249,7 @@ export const NAV = [
   { id: 'desks', label: 'שולחנות מסחר', icon: '▤' },
   { id: 'agents', label: 'הצוות', icon: '☻' },
   { id: 'lab', label: 'מעבדת אסטרטגיות', icon: '⚗' },
-  { id: 'bots', label: 'גרסאות ובוטים', icon: '⌥' },
+  { id: 'bots', label: 'כשירות, חיבורים ובוטים', icon: '🚦' },
   { id: 'research', label: 'מחקר וסריקה', icon: '⌁' },
   { id: 'sentiment', label: 'סנטימנט וחדשות', icon: '◉' },
   { id: 'portfolio', label: 'תיק מסחר', icon: '💼' },

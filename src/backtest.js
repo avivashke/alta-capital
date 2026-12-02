@@ -16,6 +16,14 @@ const DEFAULT_CFG = {
   exchangeFee: 0,
   minTrades: 10,
   barsPerYear: 8760,
+  // Realistic execution flags (opt-in so legacy callers stay 100% deterministic; enabled by Strict Reality Proof)
+  realisticMode: false,
+  nextBarOpen: false,
+  gapStopFill: false,
+  entrySlippageBps: 0,
+  stopSlippageBps: 0,
+  fundingRatePerDay: 0,
+  costMultiplier: 1.0,
 };
 
 function closingSideFee(price, units, fee) {
@@ -29,6 +37,7 @@ function impactCost(units, avgDailyVolume, dailyVolatility, impactFactor) {
 }
 
 function tradeFee(isTaker, price, units, cfg) {
+  const mult = Number(cfg.costMultiplier) > 0 ? Number(cfg.costMultiplier) : 1.0;
   const baseFee = isTaker ? cfg.takerFee : cfg.makerFee;
   // Half-spread per side (entry + exit = 1 full spread round-trip)
   const halfSpreadCost = price * (cfg.spread * 0.5) * Math.abs(units);
@@ -39,11 +48,23 @@ function tradeFee(isTaker, price, units, cfg) {
     cfg.impactFactor
   );
   const exchange = cfg.exchangeFee * price * Math.abs(units);
-  return baseFee * price * Math.abs(units) + halfSpreadCost + impact + exchange;
+  return (baseFee * price * Math.abs(units) + halfSpreadCost + impact + exchange) * mult;
 }
 
 export function runBacktest(candles, strategyId, params, cfg = {}) {
   const conf = { ...DEFAULT_CFG, ...cfg };
+  if (conf.realisticMode) {
+    if (cfg.nextBarOpen === undefined) conf.nextBarOpen = true;
+    if (cfg.gapStopFill === undefined) conf.gapStopFill = true;
+    if (cfg.entrySlippageBps === undefined) conf.entrySlippageBps = 4;
+    if (cfg.stopSlippageBps === undefined) conf.stopSlippageBps = 10;
+    if (cfg.fundingRatePerDay === undefined) conf.fundingRatePerDay = 0.00025; // ~9.1%/yr realistic carry/funding
+  }
+  const costMult = Number(conf.costMultiplier) > 0 ? Number(conf.costMultiplier) : 1.0;
+  const entrySlipFrac = ((Number(conf.entrySlippageBps) || 0) / 10000) * costMult;
+  const stopSlipFrac = ((Number(conf.stopSlippageBps) || 0) / 10000) * costMult;
+  const dailyFundingRate = (Number(conf.fundingRatePerDay) || 0) * costMult;
+
   const strat = STRATEGIES[strategyId];
   if (!strat || !candles || candles.length < 80) {
     return { metrics: emptyMetrics(), curve: [], trades: [] };
@@ -100,14 +121,26 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   // losses, so the book engine needs the real exposure path to enforce it.
   const exposure = [];
   let totalFees = 0;
+  let totalFunding = 0;
+  let totalSlippage = 0;
+  let totalGrossPnl = 0;
 
-  const closePosition = (i, price, reason, isTaker) => {
-    const gross = pos.dir * (price - pos.entry) * pos.units;
-    const exitFee = tradeFee(isTaker, price, pos.units, conf);
+  const closePosition = (i, rawPrice, reason, isTaker, slipFrac = 0) => {
+    const execPrice = slipFrac > 0
+      ? (pos.dir > 0 ? rawPrice * (1 - slipFrac) : rawPrice * (1 + slipFrac))
+      : rawPrice;
+    const slipCost = Math.abs(execPrice - rawPrice) * pos.units;
+    totalSlippage += slipCost;
+    const grossNoSlip = pos.dir * (rawPrice - pos.entryRaw) * pos.units;
+    totalGrossPnl += grossNoSlip;
+    const gross = pos.dir * (execPrice - pos.entry) * pos.units;
+    const exitFee = tradeFee(isTaker, execPrice, pos.units, conf);
     const roundTripFee = (pos.entryFee || 0) + exitFee;
-    const pnl = gross - exitFee; // entryFee already deducted from cash at entry
+    const fundingPaid = pos.fundingPaid || 0;
+    const pnl = gross - exitFee; // entryFee & fundingPaid already deducted from cash
     totalFees += exitFee;
     cash += pnl;
+    const netTradePnl = gross - roundTripFee - fundingPaid;
     const riskAmount = pos.risk;
     trades.push({
       dir: pos.dir,
@@ -115,42 +148,68 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
       entryIdx: pos.entryIdx,
       exitIdx: i,
       entry: +pos.entry.toFixed(6),
-      exit: +price.toFixed(6),
+      exit: +execPrice.toFixed(6),
       bars: i - pos.entryIdx,
-      pnl: +(gross - roundTripFee).toFixed(4),
-      pnlPct: +(((gross - roundTripFee) / conf.capital) * 100).toFixed(3),
-      rMultiple: riskAmount > 0 ? +((gross - roundTripFee) / riskAmount).toFixed(3) : 0,
+      pnl: +netTradePnl.toFixed(4),
+      pnlPct: +((netTradePnl / conf.capital) * 100).toFixed(3),
+      rMultiple: riskAmount > 0 ? +(netTradePnl / riskAmount).toFixed(3) : 0,
       reason,
       entryAt: candles[pos.entryIdx]?.t || null,
       at: candles[i]?.t || null,
       fee: +roundTripFee.toFixed(4),
+      funding: +fundingPaid.toFixed(4),
+      slippage: +((pos.entrySlip || 0) + slipCost).toFixed(4),
     });
     pos = null;
   };
 
   for (let i = startIdx; i < endIdx; i++) {
     const c = candles[i];
+    const prevC = i > 0 ? candles[i - 1] : null;
     const barAtr = atrArr[i] || 0;
     let closedThisBar = false;
+    let barWorstMtm = cash;
 
     if (pos) {
       barsInMarket++;
+      // Realistic overnight carry / funding / swap fee on open notional
+      if (dailyFundingRate > 0 && prevC?.t && c.t > prevC.t) {
+        const dtDays = Math.min(7, Math.max(0, (c.t - prevC.t) / 86400000));
+        const funding = Math.abs(pos.units * c.o) * dailyFundingRate * dtDays;
+        cash -= funding;
+        pos.fundingPaid = (pos.fundingPaid || 0) + funding;
+        totalFunding += funding;
+      }
+
+      // Track intrabar worst-case mark-to-market equity BEFORE close (crucial for Prop-Firm daily/trailing DD!)
+      const worstPx = pos.dir > 0 ? Math.min(c.o, c.l) : Math.max(c.o, c.h);
+      const boundedWorstPx = conf.gapStopFill
+        ? worstPx
+        : (pos.dir > 0 ? Math.max(pos.stop, worstPx) : Math.min(pos.stop, worstPx));
+      barWorstMtm = Math.min(barWorstMtm, cash + pos.dir * (boundedWorstPx - pos.entry) * pos.units);
+
       const hitStop = pos.dir > 0 ? c.l <= pos.stop : c.h >= pos.stop;
       const hitTarget = pos.dir > 0 ? c.h >= pos.target : c.l <= pos.target;
       if (hitStop) {
-        closePosition(i, pos.stop, pos.trailed ? 'trail' : 'stop', true);
+        // Real market gap-through stop fill: if bar opens past stop, fill at open (worse than stop!)
+        let stopFill = pos.stop;
+        if (conf.gapStopFill) {
+          if (pos.dir > 0 && c.o < pos.stop) stopFill = c.o;
+          if (pos.dir < 0 && c.o > pos.stop) stopFill = c.o;
+        }
+        closePosition(i, stopFill, pos.trailed ? 'trail' : 'stop', true, stopSlipFrac);
         closedThisBar = true;
       } else if (hitTarget) {
-        closePosition(i, pos.target, 'target', false);
+        closePosition(i, pos.target, 'target', false, 0);
         closedThisBar = true;
       } else if (desired[i] !== pos.dir && desired[i] !== 0 && i - pos.entryIdx >= minHoldBars) {
-        closePosition(i, c.c, 'flip', true);
+        closePosition(i, c.c, 'flip', true, entrySlipFrac);
         closedThisBar = true;
       } else if (desired[i] === 0 && i > pos.entryIdx + Math.max(1, minHoldBars)) {
-        closePosition(i, c.c, 'signal', true);
+        closePosition(i, c.c, 'signal', true, entrySlipFrac);
         closedThisBar = true;
       } else if (manage.timeStopBars > 0 && i - pos.entryIdx >= manage.timeStopBars) {
-        closePosition(i, c.c, 'time', true);
+        closePosition(i, c.c, 'time', true, entrySlipFrac);
         closedThisBar = true;
       } else {
         // Profit-lock ladder: breakeven at +beAtR, ATR Chandelier trail from +trailFromR.
@@ -178,56 +237,79 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
       }
     }
 
-    if (!pos && !closedThisBar && desired[i] !== 0 && confirmedByLevel(c.c, desired[i])) {
-      const a = barAtr;
-      if (a && Number.isFinite(a) && a > 0 && cash > 0) {
+    // In nextBarOpen mode, signal from bar i-1 close executes at bar i open (zero lookahead!)
+    const sigIdx = conf.nextBarOpen ? i - 1 : i;
+    const sigDir = sigIdx >= 0 ? desired[sigIdx] : 0;
+    const rawEntryPx = conf.nextBarOpen ? c.o : c.c;
+    const entryAtr = conf.nextBarOpen ? (atrArr[sigIdx] || barAtr) : barAtr;
+
+    if (!pos && !closedThisBar && sigDir !== 0 && confirmedByLevel(rawEntryPx, sigDir)) {
+      const a = entryAtr;
+      if (a && Number.isFinite(a) && a > 0 && cash > 0 && rawEntryPx > 0) {
         const stopDist = stopMult * a;
         let riskScale = 1;
         if (volTarget && atrPctMedians) {
-          const curPct = c.c > 0 ? (a / c.c) * 100 : null;
-          const medPct = atrPctMedians[i];
+          const curPct = rawEntryPx > 0 ? (a / rawEntryPx) * 100 : null;
+          const medPct = atrPctMedians[sigIdx >= 0 ? sigIdx : i];
           if (curPct > 0 && medPct > 0) riskScale = Math.max(0.45, Math.min(1.5, medPct / curPct));
         }
         const riskAmount = conf.riskPerTrade * cash * riskScale;
         const byRisk = riskAmount / stopDist;
-        const byCash = (cash * 0.99) / c.c;
+        const byCash = (cash * 0.99) / rawEntryPx;
         const units = Math.min(byRisk, byCash);
         if (units > 0 && Number.isFinite(units)) {
-          const dir = desired[i];
-          const target = targetFromLevels(c.c, dir, stopDist);
-          const entryFee = tradeFee(true, c.c, units, conf);
+          const dir = sigDir;
+          const entryExec = entrySlipFrac > 0
+            ? (dir > 0 ? rawEntryPx * (1 + entrySlipFrac) : rawEntryPx * (1 - entrySlipFrac))
+            : rawEntryPx;
+          const entrySlip = Math.abs(entryExec - rawEntryPx) * units;
+          totalSlippage += entrySlip;
+          const target = targetFromLevels(entryExec, dir, stopDist);
+          const entryFee = tradeFee(true, entryExec, units, conf);
           cash -= entryFee;
           totalFees += entryFee;
           pos = {
             dir,
             units,
-            entry: c.c,
-            peak: c.c,
+            entry: entryExec,
+            entryRaw: rawEntryPx,
+            entrySlip,
+            fundingPaid: 0,
+            peak: entryExec,
             stopDist,
-            stop: dir > 0 ? c.c - stopDist : c.c + stopDist,
+            stop: dir > 0 ? entryExec - stopDist : entryExec + stopDist,
             target,
-            rrTargeted: +(Math.abs(target - c.c) / Math.max(1e-9, stopDist)).toFixed(2),
+            rrTargeted: +(Math.abs(target - entryExec) / Math.max(1e-9, stopDist)).toFixed(2),
             entryIdx: i,
             risk: riskAmount,
             entryFee,
             trailed: false,
           };
+          // If entered at bar open, check intrabar adverse move on entry bar too
+          if (conf.nextBarOpen) {
+            const worstEntryPx = dir > 0 ? c.l : c.h;
+            barWorstMtm = Math.min(barWorstMtm, cash + dir * (worstEntryPx - entryExec) * units);
+          }
         }
       }
     }
 
     const mtm = cash + (pos ? pos.dir * (c.c - pos.entry) * pos.units : 0);
-    curve.push({ t: c.t, v: +mtm.toFixed(2) });
+    const lowMtm = Math.min(mtm, barWorstMtm);
+    curve.push({ t: c.t, v: +mtm.toFixed(2), low: +lowMtm.toFixed(2) });
     exposure.push(pos ? Math.abs(pos.units * c.c) : 0);
   }
 
-  if (pos) closePosition(endIdx - 1, candles[endIdx - 1].c, 'eod', true);
+  if (pos) closePosition(endIdx - 1, candles[endIdx - 1].c, 'eod', true, entrySlipFrac);
 
-  const metrics = summarize(trades, curve, conf, totalFees);
+  const metrics = summarize(trades, curve, conf, totalFees, totalFunding, totalSlippage, totalGrossPnl);
   const evalBars = Math.max(1, candles.length - startIdx);
   metrics.barsInMarket = barsInMarket;
   metrics.exposurePct = +(100 * barsInMarket / evalBars).toFixed(1);
   metrics.totalFees = +totalFees.toFixed(4);
+  metrics.totalFunding = +totalFunding.toFixed(4);
+  metrics.totalSlippage = +totalSlippage.toFixed(4);
+  metrics.grossReturnPct = +((totalGrossPnl / conf.capital) * 100).toFixed(2);
   return { metrics, curve, trades, exposure };
 }
 
@@ -251,26 +333,30 @@ function rollingMedian(values, window) {
 
 function emptyMetrics() {
   return {
-    returnPct: 0, maxDrawdownPct: 0, sharpe: 0, profitFactor: 0, winRate: 0,
+    returnPct: 0, grossReturnPct: 0, maxDrawdownPct: 0, intrabarMaxDrawdownPct: 0, sharpe: 0, profitFactor: 0, winRate: 0,
     trades: 0, avgR: 0, expectancy: 0, exposurePct: 0, barsInMarket: 0,
     bestTradePct: 0, worstTradePct: 0, finalEquity: DEFAULT_CFG.capital, curvePoints: 0,
-    totalFees: 0,
+    totalFees: 0, totalFunding: 0, totalSlippage: 0,
   };
 }
 
-function summarize(trades, curve, conf, totalFees = 0) {
+function summarize(trades, curve, conf, totalFees = 0, totalFunding = 0, totalSlippage = 0, totalGrossPnl = 0) {
   const capital = conf.capital;
   const finalEquity = curve.length ? curve[curve.length - 1].v : capital;
   const returnPct = ((finalEquity / capital) - 1) * 100;
 
   let peak = capital;
   let maxDD = 0;
+  let intrabarMaxDD = 0;
   const barReturns = [];
   let prev = capital;
   for (const p of curve) {
     if (p.v > peak) peak = p.v;
     const dd = peak > 0 ? ((peak - p.v) / peak) * 100 : 0;
     if (dd > maxDD) maxDD = dd;
+    const lowVal = Number.isFinite(p.low) ? p.low : p.v;
+    const intraDd = peak > 0 ? ((peak - lowVal) / peak) * 100 : 0;
+    if (intraDd > intrabarMaxDD) intrabarMaxDD = intraDd;
     barReturns.push(prev > 0 ? p.v / prev - 1 : 0);
     prev = p.v;
   }
@@ -293,7 +379,9 @@ function summarize(trades, curve, conf, totalFees = 0) {
 
   return {
     returnPct: +returnPct.toFixed(2),
+    grossReturnPct: +((totalGrossPnl / capital) * 100).toFixed(2),
     maxDrawdownPct: +maxDD.toFixed(2),
+    intrabarMaxDrawdownPct: +intrabarMaxDD.toFixed(2),
     sharpe: +sharpe.toFixed(2),
     profitFactor: +Math.min(profitFactor, 99).toFixed(2),
     winRate: +(trades.length ? (wins.length / trades.length) * 100 : 0).toFixed(1),
@@ -306,6 +394,8 @@ function summarize(trades, curve, conf, totalFees = 0) {
     finalEquity: +finalEquity.toFixed(2),
     curvePoints: curve.length,
     totalFees: +totalFees.toFixed(4),
+    totalFunding: +totalFunding.toFixed(4),
+    totalSlippage: +totalSlippage.toFixed(4),
   };
 }
 

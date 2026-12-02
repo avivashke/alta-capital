@@ -135,18 +135,34 @@ export function renderPortfolio(root, ui) {
     ),
 
     // Multi-broker connections panel
-    h('div', { class: 'broker-panel', style: { marginBottom: '16px', background: 'linear-gradient(180deg, rgba(15,23,42,0.8), rgba(20,28,50,0.9))', borderRadius: '6px', padding: '10px' } },
-      h('div', { class: 'row', style: { gap: '12px', alignItems: 'center', flexWrap: 'wrap' } },
-        h('div', { class: 'metric', style: { flex: 1, minWidth: '200px' } },
-          h('span', { text: 'ברוקרים מחוברים' }),
-          ...allBrokerStatuses.map((bs) => h('div', { class: 'pill ' + (bs.connected ? 'pill-live' : 'pill-warn'), style: { fontSize: '12px', marginBottom: '4px' } }, h('span', { text: `${bs.name}: ${bs.connected ? 'מחובר' : 'לא מחובר'}` }))),
+    (() => {
+      const boundCount = Object.keys(state.brokerRouter?.bindings || {}).length;
+      const killActive = !!state.brokerRouter?.killSwitch?.active;
+      const connectedBrokers = allBrokerStatuses.filter((bs) => bs.connected);
+      return h('div', {
+        class: 'broker-panel card',
+        style: {
+          marginBottom: '16px',
+          background: 'linear-gradient(180deg, rgba(15,23,42,0.9), rgba(20,28,50,0.92))',
+          borderColor: killActive ? 'rgba(239,68,68,0.6)' : 'rgba(56,189,248,0.35)',
+          padding: '12px 14px',
+        },
+      },
+        h('div', { class: 'row between wrap', style: { gap: '10px', alignItems: 'center', marginBottom: '8px' } },
+          h('div', {},
+            h('strong', { style: { fontSize: '13.5px' }, text: '🔌 תשתית חיבור ברוקרים ותיקים אמיתיים (רגיל + נוסטרו)' }),
+            h('div', { class: 'tiny muted', text: `${connectedBrokers.length}/${allBrokerStatuses.length} ברוקרים מחוברים · ${boundCount} בוטים משויכים · מצב מגן: ${killActive ? '🛑 KILL-SWITCH פעיל' : '🛡️ שער כשירות + Dry-Run פעיל'}` }),
+          ),
+          h('button', { class: 'btn btn-primary btn-sm', onclick: () => ui.go('bots') }, '🚦 פתח מרכז כשירות וחיבורים ←'),
         ),
-        h('div', { class: 'metric' },
-          h('span', { text: 'נתב בוטים' }),
-          h('span', { class: 'small muted', text: botRouting.brokerId ? `מופנה ל-${botRouting.broker.name}` : 'לא מוגדר' }),
+        h('div', { class: 'row wrap', style: { gap: '6px' } },
+          ...allBrokerStatuses.map((bs) => tag(
+            `${bs.track === 'nostro' ? '🏆' : bs.track === 'regular' ? '💼' : '🧪'} ${bs.name}: ${bs.armed ? 'LIVE' : bs.connected ? 'מחובר (Dry-Run)' : 'לא מחובר'}`,
+            bs.armed ? 'paused' : bs.connected ? 'live' : 'dry',
+          )),
         ),
-      ),
-    ),
+      );
+    })(),
 
     h('div', { class: 'portfolio-grid' },
       h('div', { class: 'card positions-card' },

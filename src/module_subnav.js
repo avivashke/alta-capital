@@ -46,6 +46,12 @@ const CURATED_GROUPS = {
     { key: 'trading', label: '⚙️ פרמטרי מסחר וסיכון', match: /סיכון|עמלות|מסחר|שולחן|ברירת מחדל|סנכרון|ענן|גיבוי/i },
     { key: 'integrations', label: '📱 ערוצים ואינטגרציות', match: /WhatsApp|וואטסאפ|X |טוויטר|Telegram|טלגרם|PWA|אפליקציה/i },
   ],
+  bots: [
+    { key: 'qual', label: '🚦 לוח כשירות (רגיל + נוסטרו)', match: /לוח כשירות|הוכחת מציאות/i },
+    { key: 'connect', label: '🔌 חיבור ברוקרים ותיקים', match: /תשתית חיבור לתיקים/i },
+    { key: 'brain', label: '🧠 המוח הפנימי והידע', match: /המוח הפנימי|מרכז הידע/i },
+    { key: 'code', label: '📦 גרסאות וקוד פתוח', match: /גרסאות|קוד לפלטפורמות/i },
+  ],
 };
 
 function classifyElement(el, route) {

@@ -77,6 +77,26 @@ export function renderOverview(root, ui) {
       );
     })(),
 
+    h('div', {
+      class: 'card',
+      style: {
+        marginBottom: '14px',
+        cursor: 'pointer',
+        border: '1px solid rgba(167, 139, 250, 0.45)',
+        background: 'linear-gradient(90deg, rgba(88, 28, 135, 0.22), rgba(15, 23, 42, 0.85))',
+        padding: '10px 14px',
+      },
+      onclick: () => ui.go('bots'),
+    },
+      h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+        h('div', {},
+          h('strong', { style: { color: '#c4b5fd', fontSize: '13.8px' }, text: '🚦 מרכז כשירות לחיבור אמיתי + 🧠 המוח הפנימי (מסחר רגיל ונוסטרו)' }),
+          h('div', { class: 'tiny muted', text: `צפה אילו בוטים עברו הוכחת מציאות קשיחה (Next-Bar Open, פערי סטופ, מימון לילה, עומס ×2 ו-Monte Carlo), חבר לברוקר/נוסטרו ובדוק את מסקנות המוח (${(state.aiLessons || []).length} לקחים שמורים).` }),
+        ),
+        h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
+      ),
+    ),
+
     h('div', { class: 'grid cols-4', style: { marginBottom: '14px' } },
       kpi('הון מנוהל (נייר)', money(equity), equityChangePct, null, equityChangePct >= 0 ? 'green' : 'red'),
       kpi('הון התחלתי / מזומן', money(initial) + ' / ' + money(report.cash ?? 0), null, null),

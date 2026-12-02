@@ -14,6 +14,8 @@ import { handleMarketRequest } from './market.js';
 import { handlePredictionsRequest } from './predictions.js';
 import { runFirmCronJob } from './cron.js';
 import { runResearchPassCf, getResearchNotesCf } from './research.js';
+import { handlePropBridgeRequest } from './prop-bridge.js';
+import { handleBrokerBridgeRequest } from './broker-bridge.js';
 
 function corsHeaders(origin = '*') {
   return {
@@ -113,6 +115,16 @@ export default {
       } catch (err) {
         return jsonResponse({ ok: false, error: err.message }, 502);
       }
+    }
+
+    // Prop-Firm Bridge API: /api/prop-bridge
+    if (pathname === '/api/prop-bridge') {
+      return handlePropBridgeRequest(request, env);
+    }
+
+    // Regular Broker Bridge API: /api/broker-bridge
+    if (pathname === '/api/broker-bridge') {
+      return handleBrokerBridgeRequest(request, env);
     }
 
     // Firm Autonomous Cron API: /api/firm-cron

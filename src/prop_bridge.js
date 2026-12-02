@@ -151,7 +151,7 @@ export const LUCID_TRADING_ONBOARDING = {
   signupUrl: 'https://lucidtrading.com/',
   bridgeSignupUrl: 'https://app.metaapi.cloud/',
   recommendedAccount: 'Lucid 2-Step Evaluation · MetaTrader 5 (MT5)',
-  challengeCost: '~$150 לתיק $50,000 ( DCHECK pricing)',
+  challengeCost: '~$150 לתיק $50,000 (תוכנית 2-Step · 90% חלוקת רווחים)',
   payoutAndRules: {
     firstPayout: '14 יום קלנדריים מהעסקה הראשונה',
     recurringPayout: 'כל 14 יום',

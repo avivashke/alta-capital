@@ -21,6 +21,7 @@
     "wa-agent:scan": "node scripts/whatsapp-browser-agent.mjs --scan",
     "firm": "node runner/run.mjs --cycles=5",
     "firm:deep": "node runner/run.mjs --cycles=5 --deep",
+    "strict:qualify": "node scripts/run_strict_qualification.mjs",
     "cf:dev": "npx wrangler dev",
     "cf:deploy": "npx wrangler deploy",
     "cf:d1:init": "npx wrangler d1 execute alta-db --file=cloudflare/schema.sql",
