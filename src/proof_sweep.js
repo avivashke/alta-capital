@@ -8,6 +8,7 @@
 // base server: every entry point shares one in-flight guard and one cooldown.
 
 import { store } from './store.js';
+import { syncLiveLabel } from './research_book.js';
 import {
   measureDesk,
   commitDeskMeasurement,
@@ -443,6 +444,7 @@ export function promoteProvenDesks({ settings = store.state.settings } = {}) {
     if (!blockers.length && liveCount < LIVE_RISK.maxLiveDesks) {
       desk.status = 'live';
       desk.liveSince = desk.liveSince || Date.now();
+      syncLiveLabel(desk);
       desk.promotionReason = `הוכחה מעמיקה עברה (${numbers.folds} חלונות · MC ${numbers.mc}% · ${numbers.trades} עסקאות) — הון מוקצה`;
       desk.liveDecision = { at: Date.now(), live: true, reason: desk.promotionReason, numbers };
       liveCount += 1;

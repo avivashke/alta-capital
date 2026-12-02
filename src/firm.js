@@ -26,7 +26,7 @@ import { recordVersionInDb, recordTradeInDb, recordCycleInDb, scheduleDatabasePu
 import { runAiDirector } from './ai.js';
 import { getApplicableAiLessons, analyzeDeskWithFreeAi } from './ai_learning.js';
 import { runBotLifecycle } from './bot_lifecycle.js';
-import { adoptResearchParams } from './research_book.js';
+import { adoptResearchParams, syncLiveLabel } from './research_book.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
 // backtest is not decided by a few weeks of one market regime.
@@ -932,6 +932,7 @@ export async function runDeskCycle(desk, opts = {}) {
       if (desk.dryRunCycles >= 3) {
         desk.status = 'live';
         desk.liveSince = Date.now();
+        syncLiveLabel(desk);
         store.log('ok', 'אוריה · CIO', `${desk.label}: אושרה הרצה חיה על נייר (מאומתת אמיר ${audit.score}/100, הוכחה מעמיקה על ${desk.deepProof?.bars || 0} נרות) · ${desk.version}`);
       }
     } else {
@@ -1551,6 +1552,7 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
   desk.riskPerTrade = risk;
   desk.status = 'live';
   desk.liveSince = Date.now();
+  syncLiveLabel(desk);
   desk.pausedAt = null;
   desk.pauseReason = null;
   desk.livePnl = 0;
@@ -1606,6 +1608,7 @@ export async function promoteDryRuns() {
     if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && profitableAfterFees && auditOk && desk.deepProof?.pass) {
       desk.status = 'live';
       desk.liveSince = Date.now();
+      syncLiveLabel(desk);
       pf.activate({
         reason: `אסטרטגיה ${desk.strategyId} על ${desk.label} הרוויחה ${desk.metrics.returnPct}% בבקטסט אחרי עמלות (מאומת אמיר)`,
       });

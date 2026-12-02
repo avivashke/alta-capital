@@ -78,6 +78,8 @@ let bookError = null;
 let aligning = false;      // guards the one-shot desk alignment loop
 
 let bookFetching = false;
+let bookFetchStartedAt = 0;
+let bookSnapshotKey = '';
 
 /**
  * Read every file the card prints in ONE batch and store it as a single snapshot, so the screen can
@@ -85,9 +87,11 @@ let bookFetching = false;
  * screen until the new one lands (no flicker), and concurrent calls collapse into the running one.
  */
 function ensureBook(ui, { force = false } = {}) {
-  if (bookFetching) return;
+  // A fetch that never settles must not freeze the card on an old snapshot: after 8s, take over.
+  if (bookFetching && Date.now() - bookFetchStartedAt < 8000) return;
   if (!force && (bookSnapshot || bookError)) return;
   bookFetching = true;
+  bookFetchStartedAt = Date.now();
   Promise.all([loadResearchBook({ force: true }), loadResearchState(), loadStrategyBoard(), loadBaselineBooks()])
     .then(async ([book, rs, strategyBoard, baselines]) => {
       // The card claims these bots run the book, so it makes that true for the research desks
@@ -100,11 +104,23 @@ function ensureBook(ui, { force = false } = {}) {
         try { if (await adoptResearchParams(desk)) changed += 1; } catch { /* keep local parameters */ }
       }
       if (changed) store.save();
+      // Repaint only when the numbers actually moved. The daemon writes state.json every few
+      // experiments, so a 1s read with an unconditional repaint would rebuild this heavy screen
+      // dozens of times for no visible change and leave the main thread too busy to keep up.
+      const key = [
+        book.updatedAt || '',
+        strategyBoard?.updatedAt || '',
+        rs.experiments, rs.regimePassCount, rs.bearPassCount, rs.sidePassCount, rs.admissibleCount,
+        winningEntry(book)?.id || '', changed,
+      ].join('|');
+      const moved = key !== bookSnapshotKey;
+      bookSnapshotKey = key;
       bookSnapshot = { book, rs, strategyBoard, baselines, at: Date.now() };
       bookError = null;
+      if (moved) ui.rerender();
     })
-    .catch((err) => { bookError = err; })
-    .then(() => { bookFetching = false; ui.rerender(); });
+    .catch((err) => { bookError = err; ui.rerender(); })
+    .then(() => { bookFetching = false; });
 }
 
 const bookCell = (label, value, sub) => h('div', { class: 'metric' },
@@ -293,8 +309,8 @@ function keepBookFresh(ui) {
       bookRefreshTimer = null;
       return;
     }
+    // Only the read is periodic; ensureBook repaints by itself when the numbers changed.
     ensureBook(ui, { force: true });
-    ui.rerender();
   }, 1_000);
 }
 

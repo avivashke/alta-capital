@@ -8,6 +8,7 @@
 // writes an actionable lesson back into the team's persistent memory.
 
 import { store } from './store.js';
+import { syncLiveLabel } from './research_book.js';
 import { chatDetailed } from './llm.js';
 import { parseJsonReply } from './ai.js';
 
@@ -386,7 +387,7 @@ function applyDecision(desk, decision, state, aiInfo) {
       `${desk.label}: יורד לכוונון ולשיפור — ${decision.reason}. הקצאת ההון הופחתה ל-${Math.round((desk.weight / base) * 100)}% מהבסיס`);
     addDeskLesson(state, desk, `הבוט ירד לכוונון (ציון ${decision.score}/100): ${decision.reason}. יש לבדוק מחדש טווחי פרמטרים, התאמה למשטר השוק ועמלות לפני קידום חוזר.`);
   } else if (action === 'keep-trading') {
-    if (desk.status !== 'live') desk.status = 'live';
+    if (desk.status !== 'live') { desk.status = 'live'; syncLiveLabel(desk); }
     desk.weight = +Math.min(0.4, Math.max(base, base * 1.3)).toFixed(3);
     store.log('ok', 'דניאל · מחזור חיים',
       `${desk.label}: אלוף — ${decision.reason}. ממשיך לסחור עם הקצאה מוגדלת`);

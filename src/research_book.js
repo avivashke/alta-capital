@@ -141,6 +141,23 @@ export function bookSummary(entry) {
  * that puts it back, so the invariant does not depend on which screen happens to be open.
  * Returns how many desks it moved.
  */
+/**
+ * A live desk is live only because its own proof passed, so its label describes that evidence.
+ * When the parameters it proved came from the book, the label must say local-proof and the book id
+ * survives in researchBook for provenance. Called from every promotion path, so no window exists
+ * where a just-promoted desk still advertises a book id as its proof.
+ */
+export function syncLiveLabel(desk) {
+  if (!desk || desk.status !== 'live') return desk;
+  const src = String(desk.paramsSource || '');
+  if (!src || src === 'local-proof') return desk;
+  // Whatever produced them, a live desk is live on its own proof, so its label is local-proof. The
+  // origin (a book id, or local-search) is kept in paramsOrigin for provenance.
+  desk.paramsOrigin = src;
+  desk.paramsSource = 'local-proof';
+  return desk;
+}
+
 export async function alignResearchDesks(desks) {
   const list = (desks || []).filter((d) => d && d.status !== 'live' && d.status !== 'retired');
   if (!list.length) return 0;
@@ -163,10 +180,9 @@ export async function alignResearchDesks(desks) {
   // the parameters it proved came from the book (the book id stays in researchBook for provenance).
   for (const desk of desks || []) {
     if (!desk || desk.status !== 'live') continue;
-    if (/^(leaderboard|by-strategy)#/.test(String(desk.paramsSource || ''))) {
-      desk.paramsSource = 'local-proof';
-      changed += 1;
-    }
+    const before = String(desk.paramsSource || '');
+    syncLiveLabel(desk);
+    if (desk.paramsSource !== before) changed += 1;
   }
   return changed;
 }
