@@ -14,6 +14,7 @@ import { registerPwaServiceWorker, initPwaInstallButton, initMobileShell } from 
 import { applyModuleSubnav } from './module_subnav.js';
 import { h, timeAgo, num, toast } from './ui.js';
 import { patchView } from './dom_patch.js';
+import { alignResearchDesks } from './research_book.js';
 
 import { renderOverview } from './views/overview.js';
 import { renderDesks } from './views/desks.js';
@@ -317,10 +318,26 @@ function scheduleBackgroundRender() {
   }
 }
 
+// The research book is the parameters' owner, not any saved copy of a desk: repair every research
+// desk against the file on disk at boot and every minute, so a cloud merge, a stale local state or
+// a local measurement cannot leave a bot labelled with a book it no longer runs.
+const RESEARCH_ALIGN_MS = 15_000;
+function alignResearch(immediate = false) {
+  alignResearchDesks(store.state.desks)
+    .then((n) => {
+      if (!n) return;
+      store.save(immediate);
+      render({ force: true });
+    })
+    .catch(() => {});
+}
+
 function boot() {
   store.load();
   const magicSync = applyMagicSyncFromHash(store.state);
   ensureDeskFields();
+  alignResearch(true);
+  setInterval(() => alignResearch(false), RESEARCH_ALIGN_MS);
   ui.selectedDesk = store.state.desks[0]?.id || null;
   if (!store.state.advisor.messages.length) {
     store.state.advisor.messages.push(openingMessage());

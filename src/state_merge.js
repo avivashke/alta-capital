@@ -246,11 +246,15 @@ export function mergeDesks(baseDesks = [], incDesks = []) {
     // cloud copy wins the merge. Without this, a merge can keep a desk's book label
     // (paramsSource / researchBook) while replacing its parameters with local values — the exact
     // "bot claims the book but does not run it" state this app must never show.
-    const bookSide = [primary, secondary].find((side) => side
-      && side.status !== 'live'
-      && side.researchBook?.admissible
-      && side.params
-      && /^(leaderboard|by-strategy)#/.test(String(side.paramsSource || '')));
+    // Prefer the freshest adoption: an old copy can carry a book label beside parameters it no
+    // longer matches, and copying that pair forward would preserve exactly the broken state.
+    const bookSide = [primary, secondary]
+      .filter((side) => side
+        && side.status !== 'live'
+        && side.researchBook?.admissible
+        && side.params
+        && /^(leaderboard|by-strategy)#/.test(String(side.paramsSource || '')))
+      .sort((a, b) => Number(b.researchBook?.at || 0) - Number(a.researchBook?.at || 0))[0];
     if (bookSide) {
       merged.params = clone(bookSide.params);
       merged.strategyId = bookSide.strategyId;

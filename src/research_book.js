@@ -124,6 +124,33 @@ export function bookSummary(entry) {
  * proof measured — its evidence must stay bound to the numbers it was proven on — but it
  * still records which book it was compared against.
  */
+/**
+ * Repair every research desk against the book on disk. Any state merge, cloud pull or local
+ * measurement can leave a desk labelled with a book it no longer matches; this is the one place
+ * that puts it back, so the invariant does not depend on which screen happens to be open.
+ * Returns how many desks it moved.
+ */
+export async function alignResearchDesks(desks) {
+  const list = (desks || []).filter((d) => d && d.status !== 'live' && d.status !== 'retired');
+  if (!list.length) return 0;
+  let book;
+  let strategyBoard;
+  try {
+    [book, strategyBoard] = await Promise.all([loadResearchBook({ force: true }), loadStrategyBoard()]);
+  } catch {
+    return 0;
+  }
+  let changed = 0;
+  for (const desk of list) {
+    if (deskRunsBook(desk, book, strategyBoard)) continue;
+    try {
+      const entry = await adoptResearchParams(desk);
+      if (entry) changed += 1;
+    } catch { /* a desk keeps its local parameters if the book cannot be read */ }
+  }
+  return changed;
+}
+
 export async function adoptResearchParams(desk) {
   if (!desk) return null;
   const [book, strategyBoard] = await Promise.all([loadResearchBook(), loadStrategyBoard()]);

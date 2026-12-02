@@ -7,6 +7,7 @@
 import { store } from './store.js';
 import { pullFromDatabase, pushStateToDatabase, onCanonicalStateFromServer, dbState } from './db.js';
 import { mergeFirmStates, remoteHasMoreOrNewerData, isStateFreshEmpty } from './state_merge.js';
+import { alignResearchDesks } from './research_book.js';
 
 const REMOTE_URL = './data/state.json';
 const GITHUB_RAW_STATE_URL = 'https://raw.githubusercontent.com/avivashke/alta-capital/main/data/state.json';
@@ -205,8 +206,11 @@ export function mergeRemote(state, remote) {
 // Automatically converge whenever a server push returns richer canonical state from another device
 onCanonicalStateFromServer((canonical, provider) => {
   mergeRemote(store.state, { ...canonical, source: provider || canonical.source || 'cloud' });
-  store.save(true);
-  store.emit();
+  // A server copy can carry a desk whose book label no longer matches its parameters; put the
+  // research desks back on the book immediately after the merge instead of waiting for a screen.
+  alignResearchDesks(store.state.desks)
+    .then(() => { store.save(true); store.emit(); })
+    .catch(() => { store.save(true); store.emit(); });
 });
 
 export async function syncFromCloud({ force = false, pushIfLocalAhead = true } = {}) {

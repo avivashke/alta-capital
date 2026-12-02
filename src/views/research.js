@@ -272,7 +272,25 @@ function renderWinningBookCard(ui) {
   );
 }
 
+// The daemon rewrites data/research every few seconds, so a snapshot taken when the card mounted
+// goes stale within a minute. While this view is open, re-read the file on a timer and re-render,
+// so every number on the screen is the number on disk right now.
+let bookRefreshTimer = null;
+function keepBookFresh(ui) {
+  if (bookRefreshTimer) return;
+  bookRefreshTimer = setInterval(() => {
+    if (!String(location.hash || '').startsWith('#/research')) {
+      clearInterval(bookRefreshTimer);
+      bookRefreshTimer = null;
+      return;
+    }
+    ensureBook(ui, { force: true });
+    ui.rerender();
+  }, 3_000);
+}
+
 export function renderResearch(root, ui) {
+  keepBookFresh(ui);
   const state = store.state;
   const budgets = budgetSnapshot();
   const targetDesk = state.desks.find((d) => d.id === ui.selectedDesk) || state.desks[0];
