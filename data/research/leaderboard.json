@@ -1,8 +1,473 @@
 {
-  "updatedAt": 1796199477671,
+  "updatedAt": 1796202579289,
   "rule": "rank by weakest walk-forward fold payout (then median fold payout, then train payout); admit only with train pass>=80%, train breach<=10%, 0 train leverage breaches, >=5 folds, >=8 trades and >0 payout in >=100% of folds, weakest fold >= $2000, positive in every bull/bear/sideways period (>=3 periods, >=2 labels, >=8 trades each, weakest period >= $500), blocked breakout+ema_trend+momentum+squeeze_breakout",
   "folds": 5,
   "entries": [
+    {
+      "id": "1crma8b",
+      "cfg": {
+        "strategies": [
+          "gann_time_cycle",
+          "regime_trend",
+          "squeeze_breakout",
+          "regime_reversion"
+        ],
+        "params": {
+          "gann_time_cycle": {
+            "cycle": 183,
+            "mom": 17,
+            "emaFast": 10,
+            "emaSlow": 113,
+            "atrStop": 2.8,
+            "rr": 1.8
+          },
+          "regime_trend": {
+            "fast": 20,
+            "slow": 52,
+            "slopeThreshold": 0,
+            "volCalm": 0.6,
+            "atrStop": 2.2,
+            "rr": 1.6
+          },
+          "squeeze_breakout": {
+            "bbP": 26,
+            "squeezePct": 37,
+            "volMult": 1.3,
+            "look": 159,
+            "atrStop": 3.3,
+            "rr": 2.4
+          },
+          "regime_reversion": {
+            "period": 15,
+            "z": 2.1,
+            "volCalm": 0.7,
+            "atrStop": 2.4,
+            "rr": 2.3
+          }
+        },
+        "legCount": 10,
+        "volTargetPct": 18,
+        "maxPerSymbol": 2,
+        "weighting": "equal",
+        "maxAssetWeightPct": 45,
+        "manage": {
+          "timeStopBars": 8
+        }
+      },
+      "admissible": true,
+      "weakestFold": 5433,
+      "medianFold": 6298,
+      "positiveFolds": "5/5",
+      "folds": [
+        {
+          "i": 0,
+          "pass": 75,
+          "breach": 0,
+          "trades": 67,
+          "cycles": 26,
+          "passed": 6,
+          "payout": 6298
+        },
+        {
+          "i": 1,
+          "pass": 25,
+          "breach": 25,
+          "trades": 78,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 6861
+        },
+        {
+          "i": 2,
+          "pass": 50,
+          "breach": 0,
+          "trades": 48,
+          "cycles": 26,
+          "passed": 2,
+          "payout": 12096
+        },
+        {
+          "i": 3,
+          "pass": 25,
+          "breach": 50,
+          "trades": 72,
+          "cycles": 26,
+          "passed": 3,
+          "payout": 5433
+        },
+        {
+          "i": 4,
+          "pass": 75,
+          "breach": 0,
+          "trades": 74,
+          "cycles": 26,
+          "passed": 3,
+          "payout": 5579
+        }
+      ],
+      "regimes": [
+        {
+          "label": "bull",
+          "bars": 911,
+          "window": 10,
+          "pass": 70,
+          "trades": 177,
+          "cycles": 65,
+          "passed": 11,
+          "payout": 3581
+        },
+        {
+          "label": "sideways",
+          "bars": 175,
+          "window": 2,
+          "pass": 0,
+          "trades": 13,
+          "cycles": 12,
+          "passed": 2,
+          "payout": 7549
+        },
+        {
+          "label": "bear",
+          "bars": 264,
+          "window": 3,
+          "pass": 0,
+          "trades": 43,
+          "cycles": 18,
+          "passed": 1,
+          "payout": 890
+        },
+        {
+          "label": "bull",
+          "bars": 502,
+          "window": 6,
+          "pass": 83.3,
+          "trades": 106,
+          "cycles": 35,
+          "passed": 6,
+          "payout": 6710
+        }
+      ],
+      "regimesEvaluated": 4,
+      "regimesPositive": 4,
+      "regimeWeakest": 890,
+      "trainPass": 85.7,
+      "trainBreach": 9.5,
+      "trainPayout": 3305,
+      "maxLev": 3.75,
+      "levBreaches": 0,
+      "legs": 10,
+      "at": 1796202548940
+    },
+    {
+      "id": "1efw8hh",
+      "cfg": {
+        "strategies": [
+          "gann_time_cycle",
+          "regime_trend",
+          "squeeze_breakout",
+          "regime_reversion"
+        ],
+        "params": {
+          "gann_time_cycle": {
+            "cycle": 176,
+            "mom": 14,
+            "emaFast": 11,
+            "emaSlow": 99,
+            "atrStop": 2.7,
+            "rr": 1.5
+          },
+          "regime_trend": {
+            "fast": 20,
+            "slow": 52,
+            "slopeThreshold": 0,
+            "volCalm": 0.6,
+            "atrStop": 2.2,
+            "rr": 1.6
+          },
+          "squeeze_breakout": {
+            "bbP": 28,
+            "squeezePct": 40,
+            "volMult": 1.2,
+            "look": 126,
+            "atrStop": 3,
+            "rr": 3.9
+          },
+          "regime_reversion": {
+            "period": 28,
+            "z": 1.8,
+            "volCalm": 0.5,
+            "atrStop": 2.7,
+            "rr": 2.4
+          }
+        },
+        "legCount": 10,
+        "volTargetPct": 18,
+        "maxPerSymbol": 3,
+        "weighting": "equal",
+        "maxAssetWeightPct": 45,
+        "manage": {
+          "timeStopBars": 8
+        }
+      },
+      "admissible": true,
+      "weakestFold": 5051,
+      "medianFold": 5720,
+      "positiveFolds": "5/5",
+      "folds": [
+        {
+          "i": 0,
+          "pass": 75,
+          "breach": 0,
+          "trades": 60,
+          "cycles": 26,
+          "passed": 3,
+          "payout": 6471
+        },
+        {
+          "i": 1,
+          "pass": 25,
+          "breach": 50,
+          "trades": 71,
+          "cycles": 26,
+          "passed": 3,
+          "payout": 5450
+        },
+        {
+          "i": 2,
+          "pass": 25,
+          "breach": 25,
+          "trades": 50,
+          "cycles": 26,
+          "passed": 1,
+          "payout": 9820
+        },
+        {
+          "i": 3,
+          "pass": 50,
+          "breach": 50,
+          "trades": 76,
+          "cycles": 26,
+          "passed": 2,
+          "payout": 5051
+        },
+        {
+          "i": 4,
+          "pass": 75,
+          "breach": 0,
+          "trades": 69,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 5720
+        }
+      ],
+      "regimes": [
+        {
+          "label": "bull",
+          "bars": 911,
+          "window": 10,
+          "pass": 70,
+          "trades": 165,
+          "cycles": 65,
+          "passed": 7,
+          "payout": 6471
+        },
+        {
+          "label": "sideways",
+          "bars": 175,
+          "window": 2,
+          "pass": 0,
+          "trades": 13,
+          "cycles": 12,
+          "passed": 1,
+          "payout": 1824
+        },
+        {
+          "label": "bear",
+          "bars": 264,
+          "window": 3,
+          "pass": 0,
+          "trades": 44,
+          "cycles": 18,
+          "passed": 2,
+          "payout": 3624
+        },
+        {
+          "label": "bull",
+          "bars": 502,
+          "window": 6,
+          "pass": 83.3,
+          "trades": 104,
+          "cycles": 35,
+          "passed": 4,
+          "payout": 4296
+        }
+      ],
+      "regimesEvaluated": 4,
+      "regimesPositive": 4,
+      "regimeWeakest": 1824,
+      "trainPass": 85.7,
+      "trainBreach": 9.5,
+      "trainPayout": 3746,
+      "maxLev": 3.82,
+      "levBreaches": 0,
+      "legs": 10,
+      "at": 1796202455770
+    },
+    {
+      "id": "o19kkw",
+      "cfg": {
+        "strategies": [
+          "gann_time_cycle",
+          "regime_trend",
+          "squeeze_breakout",
+          "regime_reversion"
+        ],
+        "params": {
+          "gann_time_cycle": {
+            "cycle": 208,
+            "mom": 16,
+            "emaFast": 9,
+            "emaSlow": 94,
+            "atrStop": 2.7,
+            "rr": 1.9
+          },
+          "regime_trend": {
+            "fast": 20,
+            "slow": 52,
+            "slopeThreshold": 0,
+            "volCalm": 0.6,
+            "atrStop": 2.2,
+            "rr": 1.6
+          },
+          "squeeze_breakout": {
+            "bbP": 33,
+            "squeezePct": 33,
+            "volMult": 1.2,
+            "look": 132,
+            "atrStop": 1.4,
+            "rr": 1.5
+          },
+          "regime_reversion": {
+            "period": 21,
+            "z": 1.8,
+            "volCalm": 0.8,
+            "atrStop": 1.9,
+            "rr": 1.4
+          }
+        },
+        "legCount": 10,
+        "volTargetPct": 18,
+        "maxPerSymbol": 1,
+        "weighting": "equal",
+        "maxAssetWeightPct": 45,
+        "manage": {
+          "timeStopBars": 8
+        }
+      },
+      "admissible": true,
+      "weakestFold": 4247,
+      "medianFold": 4977,
+      "positiveFolds": "5/5",
+      "folds": [
+        {
+          "i": 0,
+          "pass": 75,
+          "breach": 0,
+          "trades": 66,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 4247
+        },
+        {
+          "i": 1,
+          "pass": 25,
+          "breach": 50,
+          "trades": 92,
+          "cycles": 26,
+          "passed": 3,
+          "payout": 6631
+        },
+        {
+          "i": 2,
+          "pass": 100,
+          "breach": 0,
+          "trades": 61,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 6545
+        },
+        {
+          "i": 3,
+          "pass": 0,
+          "breach": 50,
+          "trades": 75,
+          "cycles": 26,
+          "passed": 1,
+          "payout": 4977
+        },
+        {
+          "i": 4,
+          "pass": 75,
+          "breach": 0,
+          "trades": 68,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 4634
+        }
+      ],
+      "regimes": [
+        {
+          "label": "bull",
+          "bars": 911,
+          "window": 10,
+          "pass": 70,
+          "trades": 189,
+          "cycles": 65,
+          "passed": 10,
+          "payout": 3936
+        },
+        {
+          "label": "sideways",
+          "bars": 175,
+          "window": 2,
+          "pass": 50,
+          "trades": 23,
+          "cycles": 12,
+          "passed": 1,
+          "payout": 11761
+        },
+        {
+          "label": "bear",
+          "bars": 264,
+          "window": 3,
+          "pass": 0,
+          "trades": 49,
+          "cycles": 18,
+          "passed": 2,
+          "payout": 6683
+        },
+        {
+          "label": "bull",
+          "bars": 502,
+          "window": 6,
+          "pass": 83.3,
+          "trades": 101,
+          "cycles": 35,
+          "passed": 4,
+          "payout": 4190
+        }
+      ],
+      "regimesEvaluated": 4,
+      "regimesPositive": 4,
+      "regimeWeakest": 3936,
+      "trainPass": 90.5,
+      "trainBreach": 4.8,
+      "trainPayout": 2219,
+      "maxLev": 3.44,
+      "levBreaches": 0,
+      "legs": 10,
+      "at": 1796201742046
+    },
     {
       "id": "104l9c6",
       "cfg": {
@@ -731,6 +1196,162 @@
       "levBreaches": 0,
       "legs": 10,
       "at": 1796193417148
+    },
+    {
+      "id": "1srxofi",
+      "cfg": {
+        "strategies": [
+          "gann_time_cycle",
+          "regime_trend",
+          "squeeze_breakout",
+          "regime_reversion"
+        ],
+        "params": {
+          "gann_time_cycle": {
+            "cycle": 199,
+            "mom": 13,
+            "emaFast": 13,
+            "emaSlow": 95,
+            "atrStop": 2.7,
+            "rr": 1.4
+          },
+          "regime_trend": {
+            "fast": 20,
+            "slow": 52,
+            "slopeThreshold": 0,
+            "volCalm": 0.6,
+            "atrStop": 2.2,
+            "rr": 1.6
+          },
+          "squeeze_breakout": {
+            "bbP": 23,
+            "squeezePct": 27,
+            "volMult": 2,
+            "look": 157,
+            "atrStop": 1.7,
+            "rr": 3.3
+          },
+          "regime_reversion": {
+            "period": 27,
+            "z": 2,
+            "volCalm": 0.7,
+            "atrStop": 1.6,
+            "rr": 2.1
+          }
+        },
+        "legCount": 12,
+        "volTargetPct": 18,
+        "maxPerSymbol": 2,
+        "weighting": "equal",
+        "maxAssetWeightPct": 45,
+        "manage": {
+          "timeStopBars": 8,
+          "beAtR": 0.8
+        }
+      },
+      "admissible": true,
+      "weakestFold": 3303,
+      "medianFold": 6205,
+      "positiveFolds": "5/5",
+      "folds": [
+        {
+          "i": 0,
+          "pass": 50,
+          "breach": 0,
+          "trades": 78,
+          "cycles": 26,
+          "passed": 5,
+          "payout": 3303
+        },
+        {
+          "i": 1,
+          "pass": 75,
+          "breach": 0,
+          "trades": 116,
+          "cycles": 26,
+          "passed": 7,
+          "payout": 3398
+        },
+        {
+          "i": 2,
+          "pass": 50,
+          "breach": 0,
+          "trades": 62,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 7268
+        },
+        {
+          "i": 3,
+          "pass": 0,
+          "breach": 50,
+          "trades": 78,
+          "cycles": 26,
+          "passed": 2,
+          "payout": 7386
+        },
+        {
+          "i": 4,
+          "pass": 100,
+          "breach": 0,
+          "trades": 91,
+          "cycles": 26,
+          "passed": 6,
+          "payout": 6205
+        }
+      ],
+      "regimes": [
+        {
+          "label": "bull",
+          "bars": 911,
+          "window": 10,
+          "pass": 90,
+          "trades": 234,
+          "cycles": 65,
+          "passed": 13,
+          "payout": 4814
+        },
+        {
+          "label": "sideways",
+          "bars": 175,
+          "window": 2,
+          "pass": 0,
+          "trades": 14,
+          "cycles": 12,
+          "passed": 1,
+          "payout": 1566
+        },
+        {
+          "label": "bear",
+          "bars": 264,
+          "window": 3,
+          "pass": 0,
+          "trades": 51,
+          "cycles": 18,
+          "passed": 1,
+          "payout": 1990
+        },
+        {
+          "label": "bull",
+          "bars": 502,
+          "window": 6,
+          "pass": 83.3,
+          "trades": 126,
+          "cycles": 35,
+          "passed": 6,
+          "payout": 4899
+        }
+      ],
+      "regimesEvaluated": 4,
+      "regimesPositive": 4,
+      "regimeWeakest": 1566,
+      "trainPass": 90.5,
+      "trainBreach": 4.8,
+      "trainPayout": 4814,
+      "maxLev": 4.15,
+      "levBreaches": 0,
+      "legs": 12,
+      "at": 1796202314309
     },
     {
       "id": "1762xl1",
@@ -4969,6 +5590,161 @@
       "at": 1796144353598
     },
     {
+      "id": "1ev767p",
+      "cfg": {
+        "strategies": [
+          "gann_time_cycle",
+          "regime_trend",
+          "squeeze_breakout",
+          "regime_reversion"
+        ],
+        "params": {
+          "gann_time_cycle": {
+            "cycle": 241,
+            "mom": 19,
+            "emaFast": 10,
+            "emaSlow": 94,
+            "atrStop": 2.8,
+            "rr": 1.9
+          },
+          "regime_trend": {
+            "fast": 20,
+            "slow": 52,
+            "slopeThreshold": 0,
+            "volCalm": 0.6,
+            "atrStop": 2.2,
+            "rr": 1.6
+          },
+          "squeeze_breakout": {
+            "bbP": 23,
+            "squeezePct": 27,
+            "volMult": 2,
+            "look": 157,
+            "atrStop": 1.7,
+            "rr": 3.3
+          },
+          "regime_reversion": {
+            "period": 30,
+            "z": 2.1,
+            "volCalm": 0.6,
+            "atrStop": 2,
+            "rr": 2
+          }
+        },
+        "legCount": 15,
+        "volTargetPct": 18,
+        "maxPerSymbol": 2,
+        "weighting": "equal",
+        "maxAssetWeightPct": 45,
+        "manage": {
+          "timeStopBars": 8
+        }
+      },
+      "admissible": true,
+      "weakestFold": 2495,
+      "medianFold": 4678,
+      "positiveFolds": "5/5",
+      "folds": [
+        {
+          "i": 0,
+          "pass": 75,
+          "breach": 0,
+          "trades": 105,
+          "cycles": 26,
+          "passed": 6,
+          "payout": 4799
+        },
+        {
+          "i": 1,
+          "pass": 75,
+          "breach": 0,
+          "trades": 123,
+          "cycles": 26,
+          "passed": 7,
+          "payout": 3959
+        },
+        {
+          "i": 2,
+          "pass": 75,
+          "breach": 0,
+          "trades": 85,
+          "cycles": 26,
+          "passed": 5,
+          "payout": 2495
+        },
+        {
+          "i": 3,
+          "pass": 25,
+          "breach": 50,
+          "trades": 101,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 4678
+        },
+        {
+          "i": 4,
+          "pass": 75,
+          "breach": 0,
+          "trades": 92,
+          "cycles": 26,
+          "passed": 4,
+          "payout": 5764
+        }
+      ],
+      "regimes": [
+        {
+          "label": "bull",
+          "bars": 911,
+          "window": 10,
+          "pass": 70,
+          "trades": 273,
+          "cycles": 65,
+          "passed": 14,
+          "payout": 4799
+        },
+        {
+          "label": "sideways",
+          "bars": 175,
+          "window": 2,
+          "pass": 50,
+          "trades": 32,
+          "cycles": 12,
+          "passed": 1,
+          "payout": 11496
+        },
+        {
+          "label": "bear",
+          "bars": 264,
+          "window": 3,
+          "pass": 0,
+          "trades": 66,
+          "cycles": 18,
+          "passed": 2,
+          "payout": 5244
+        },
+        {
+          "label": "bull",
+          "bars": 502,
+          "window": 6,
+          "pass": 83.3,
+          "trades": 135,
+          "cycles": 35,
+          "passed": 5,
+          "payout": 5744
+        }
+      ],
+      "regimesEvaluated": 4,
+      "regimesPositive": 4,
+      "regimeWeakest": 4799,
+      "trainPass": 90.5,
+      "trainBreach": 4.8,
+      "trainPayout": 3873,
+      "maxLev": 3.7,
+      "levBreaches": 0,
+      "legs": 15,
+      "at": 1796201574400
+    },
+    {
       "id": "wbcp3w",
       "cfg": {
         "strategies": [
@@ -5112,728 +5888,6 @@
       "levBreaches": 0,
       "legs": 8,
       "at": 1796194223552
-    },
-    {
-      "id": "29c4ia",
-      "cfg": {
-        "strategies": [
-          "momentum",
-          "regime_trend"
-        ],
-        "params": {
-          "momentum": {
-            "period": 11,
-            "threshold": 0.5,
-            "atrStop": 1.9,
-            "rr": 2
-          },
-          "regime_trend": {
-            "fast": 24,
-            "slow": 42,
-            "slopeThreshold": 0,
-            "volCalm": 0.7,
-            "atrStop": 3.4,
-            "rr": 2.8
-          }
-        },
-        "legCount": 8,
-        "volTargetPct": 20,
-        "maxPerSymbol": 3,
-        "weighting": "equal",
-        "maxAssetWeightPct": 45,
-        "manage": {
-          "timeStopBars": 8,
-          "beAtR": 0.8
-        }
-      },
-      "admissible": true,
-      "weakestFold": 2491,
-      "medianFold": 5536,
-      "positiveFolds": "5/5",
-      "folds": [
-        {
-          "i": 0,
-          "pass": 75,
-          "breach": 0,
-          "trades": 82,
-          "cycles": 26,
-          "passed": 3,
-          "payout": 3035
-        },
-        {
-          "i": 1,
-          "pass": 100,
-          "breach": 0,
-          "trades": 87,
-          "cycles": 26,
-          "passed": 6,
-          "payout": 5536
-        },
-        {
-          "i": 2,
-          "pass": 50,
-          "breach": 0,
-          "trades": 58,
-          "cycles": 26,
-          "passed": 1,
-          "payout": 10950
-        },
-        {
-          "i": 3,
-          "pass": 50,
-          "breach": 50,
-          "trades": 81,
-          "cycles": 26,
-          "passed": 3,
-          "payout": 2491
-        },
-        {
-          "i": 4,
-          "pass": 100,
-          "breach": 0,
-          "trades": 80,
-          "cycles": 26,
-          "passed": 4,
-          "payout": 9026
-        }
-      ],
-      "regimes": [
-        {
-          "label": "bull",
-          "bars": 910,
-          "window": 10,
-          "pass": 90,
-          "trades": 209,
-          "cycles": 64,
-          "passed": 8,
-          "payout": 5135
-        },
-        {
-          "label": "sideways",
-          "bars": 175,
-          "window": 2,
-          "pass": 0,
-          "trades": 16,
-          "cycles": 12,
-          "passed": 1,
-          "payout": 964
-        },
-        {
-          "label": "bear",
-          "bars": 262,
-          "window": 3,
-          "pass": 0,
-          "trades": 51,
-          "cycles": 18,
-          "passed": 2,
-          "payout": 629
-        },
-        {
-          "label": "bull",
-          "bars": 505,
-          "window": 6,
-          "pass": 83.3,
-          "trades": 112,
-          "cycles": 36,
-          "passed": 8,
-          "payout": 4472
-        }
-      ],
-      "regimesEvaluated": 4,
-      "regimesPositive": 4,
-      "regimeWeakest": 629,
-      "trainPass": 85.7,
-      "trainBreach": 9.5,
-      "trainPayout": 3035,
-      "maxLev": 3.67,
-      "levBreaches": 0,
-      "legs": 8,
-      "at": 1796093175289
-    },
-    {
-      "id": "1mouk0b",
-      "cfg": {
-        "strategies": [
-          "macd_swing",
-          "momentum"
-        ],
-        "params": {
-          "macd_swing": {
-            "fast": 7,
-            "slow": 27,
-            "signal": 12,
-            "atrStop": 2.2,
-            "rr": 1.5
-          },
-          "momentum": {
-            "period": 12,
-            "threshold": 2.1,
-            "atrStop": 2.9,
-            "rr": 1.5
-          }
-        },
-        "legCount": 8,
-        "volTargetPct": 18,
-        "maxPerSymbol": 2,
-        "weighting": "equal",
-        "maxAssetWeightPct": 45,
-        "manage": {
-          "timeStopBars": 8
-        }
-      },
-      "admissible": true,
-      "weakestFold": 2488,
-      "medianFold": 3036,
-      "positiveFolds": "5/5",
-      "folds": [
-        {
-          "i": 0,
-          "pass": 75,
-          "breach": 0,
-          "trades": 76,
-          "cycles": 26,
-          "passed": 3,
-          "payout": 3036
-        },
-        {
-          "i": 1,
-          "pass": 100,
-          "breach": 0,
-          "trades": 98,
-          "cycles": 26,
-          "passed": 9,
-          "payout": 2488
-        },
-        {
-          "i": 2,
-          "pass": 100,
-          "breach": 0,
-          "trades": 65,
-          "cycles": 26,
-          "passed": 6,
-          "payout": 5434
-        },
-        {
-          "i": 3,
-          "pass": 100,
-          "breach": 0,
-          "trades": 61,
-          "cycles": 26,
-          "passed": 7,
-          "payout": 2789
-        },
-        {
-          "i": 4,
-          "pass": 75,
-          "breach": 0,
-          "trades": 82,
-          "cycles": 26,
-          "passed": 3,
-          "payout": 4367
-        }
-      ],
-      "regimes": [
-        {
-          "label": "bull",
-          "bars": 910,
-          "window": 10,
-          "pass": 90,
-          "trades": 214,
-          "cycles": 64,
-          "passed": 11,
-          "payout": 8141
-        },
-        {
-          "label": "sideways",
-          "bars": 175,
-          "window": 2,
-          "pass": 100,
-          "trades": 22,
-          "cycles": 12,
-          "passed": 3,
-          "payout": 711
-        },
-        {
-          "label": "bear",
-          "bars": 262,
-          "window": 3,
-          "pass": 0,
-          "trades": 33,
-          "cycles": 18,
-          "passed": 2,
-          "payout": 578
-        },
-        {
-          "label": "bull",
-          "bars": 505,
-          "window": 6,
-          "pass": 83.3,
-          "trades": 113,
-          "cycles": 36,
-          "passed": 9,
-          "payout": 4709
-        }
-      ],
-      "regimesEvaluated": 4,
-      "regimesPositive": 4,
-      "regimeWeakest": 578,
-      "trainPass": 95.2,
-      "trainBreach": 0,
-      "trainPayout": 5724,
-      "maxLev": 2.88,
-      "levBreaches": 0,
-      "legs": 8,
-      "at": 1796196695617
-    },
-    {
-      "id": "z6s0af",
-      "cfg": {
-        "strategies": [
-          "vol_breakout",
-          "structure_pullback",
-          "regime_reversion"
-        ],
-        "params": {
-          "vol_breakout": {
-            "emaP": 30,
-            "atrP": 11,
-            "mult": 1.1,
-            "erP": 13,
-            "erMin": 0.5,
-            "atrStop": 2,
-            "rr": 1.7
-          },
-          "structure_pullback": {
-            "fast": 9,
-            "slow": 65,
-            "pullbackBars": 5,
-            "rsiMid": 42,
-            "atrStop": 2.7,
-            "rr": 2.5
-          },
-          "regime_reversion": {
-            "period": 38,
-            "z": 2.8,
-            "volCalm": 0.7,
-            "atrStop": 2.9,
-            "rr": 2.6
-          }
-        },
-        "legCount": 15,
-        "volTargetPct": 15,
-        "maxPerSymbol": 1,
-        "weighting": "sharpetilt",
-        "maxAssetWeightPct": 45,
-        "manage": {
-          "timeStopBars": 8,
-          "beAtR": 0.8
-        }
-      },
-      "admissible": true,
-      "weakestFold": 2481,
-      "medianFold": 3139,
-      "positiveFolds": "5/5",
-      "folds": [
-        {
-          "i": 0,
-          "pass": 75,
-          "breach": 0,
-          "trades": 119,
-          "cycles": 26,
-          "passed": 4,
-          "payout": 3474
-        },
-        {
-          "i": 1,
-          "pass": 75,
-          "breach": 0,
-          "trades": 133,
-          "cycles": 26,
-          "passed": 7,
-          "payout": 2481
-        },
-        {
-          "i": 2,
-          "pass": 50,
-          "breach": 0,
-          "trades": 97,
-          "cycles": 26,
-          "passed": 4,
-          "payout": 3326
-        },
-        {
-          "i": 3,
-          "pass": 50,
-          "breach": 0,
-          "trades": 84,
-          "cycles": 26,
-          "passed": 4,
-          "payout": 2927
-        },
-        {
-          "i": 4,
-          "pass": 100,
-          "breach": 0,
-          "trades": 110,
-          "cycles": 26,
-          "passed": 4,
-          "payout": 3139
-        }
-      ],
-      "regimes": [
-        {
-          "label": "bull",
-          "bars": 910,
-          "window": 10,
-          "pass": 90,
-          "trades": 300,
-          "cycles": 64,
-          "passed": 10,
-          "payout": 3795
-        },
-        {
-          "label": "sideways",
-          "bars": 175,
-          "window": 2,
-          "pass": 0,
-          "trades": 39,
-          "cycles": 12,
-          "passed": 2,
-          "payout": 4866
-        },
-        {
-          "label": "bear",
-          "bars": 262,
-          "window": 3,
-          "pass": 0,
-          "trades": 56,
-          "cycles": 18,
-          "passed": 2,
-          "payout": 732
-        },
-        {
-          "label": "bull",
-          "bars": 505,
-          "window": 6,
-          "pass": 83.3,
-          "trades": 148,
-          "cycles": 36,
-          "passed": 6,
-          "payout": 3959
-        }
-      ],
-      "regimesEvaluated": 4,
-      "regimesPositive": 4,
-      "regimeWeakest": 732,
-      "trainPass": 90.5,
-      "trainBreach": 4.8,
-      "trainPayout": 3380,
-      "maxLev": 2.09,
-      "levBreaches": 0,
-      "legs": 11,
-      "at": 1796092847896
-    },
-    {
-      "id": "1w3rjf7",
-      "cfg": {
-        "strategies": [
-          "horizon_alignment",
-          "ema_trend",
-          "macd_swing",
-          "vol_breakout"
-        ],
-        "params": {
-          "horizon_alignment": {
-            "brk": 25,
-            "volMax": 1,
-            "atrStop": 1.3,
-            "rr": 3.1
-          },
-          "ema_trend": {
-            "fast": 9,
-            "slow": 92,
-            "atrStop": 1.6,
-            "rr": 2.1,
-            "trendFilter": false
-          },
-          "macd_swing": {
-            "fast": 11,
-            "slow": 41,
-            "signal": 9,
-            "atrStop": 2.8,
-            "rr": 1.8
-          },
-          "vol_breakout": {
-            "emaP": 35,
-            "atrP": 15,
-            "mult": 1.8,
-            "erP": 17,
-            "erMin": 0.4,
-            "atrStop": 1.3,
-            "rr": 4.1
-          }
-        },
-        "legCount": 8,
-        "volTargetPct": 16,
-        "maxPerSymbol": 2,
-        "weighting": "equal",
-        "maxAssetWeightPct": 45,
-        "manage": {
-          "timeStopBars": 8
-        }
-      },
-      "admissible": true,
-      "weakestFold": 2476,
-      "medianFold": 4351,
-      "positiveFolds": "5/5",
-      "folds": [
-        {
-          "i": 0,
-          "pass": 25,
-          "breach": 0,
-          "trades": 74,
-          "cycles": 26,
-          "passed": 2,
-          "payout": 4771
-        },
-        {
-          "i": 1,
-          "pass": 100,
-          "breach": 0,
-          "trades": 84,
-          "cycles": 26,
-          "passed": 6,
-          "payout": 4351
-        },
-        {
-          "i": 2,
-          "pass": 50,
-          "breach": 0,
-          "trades": 58,
-          "cycles": 26,
-          "passed": 3,
-          "payout": 4321
-        },
-        {
-          "i": 3,
-          "pass": 75,
-          "breach": 0,
-          "trades": 66,
-          "cycles": 26,
-          "passed": 5,
-          "payout": 2476
-        },
-        {
-          "i": 4,
-          "pass": 100,
-          "breach": 0,
-          "trades": 73,
-          "cycles": 26,
-          "passed": 6,
-          "payout": 8074
-        }
-      ],
-      "regimes": [
-        {
-          "label": "bull",
-          "bars": 911,
-          "window": 10,
-          "pass": 100,
-          "trades": 193,
-          "cycles": 65,
-          "passed": 7,
-          "payout": 4771
-        },
-        {
-          "label": "sideways",
-          "bars": 175,
-          "window": 2,
-          "pass": 0,
-          "trades": 18,
-          "cycles": 12,
-          "passed": 2,
-          "payout": 6986
-        },
-        {
-          "label": "bear",
-          "bars": 264,
-          "window": 3,
-          "pass": 0,
-          "trades": 39,
-          "cycles": 18,
-          "passed": 2,
-          "payout": 1545
-        },
-        {
-          "label": "bull",
-          "bars": 502,
-          "window": 6,
-          "pass": 83.3,
-          "trades": 105,
-          "cycles": 35,
-          "passed": 7,
-          "payout": 5021
-        }
-      ],
-      "regimesEvaluated": 4,
-      "regimesPositive": 4,
-      "regimeWeakest": 1545,
-      "trainPass": 95.2,
-      "trainBreach": 0,
-      "trainPayout": 5474,
-      "maxLev": 3.34,
-      "levBreaches": 0,
-      "legs": 8,
-      "at": 1796198393224
-    },
-    {
-      "id": "v5pylc",
-      "cfg": {
-        "strategies": [
-          "momentum",
-          "gann_swing_sq9",
-          "rsi_reversion",
-          "mean_reversion_z"
-        ],
-        "params": {
-          "momentum": {
-            "period": 26,
-            "threshold": 2.3,
-            "atrStop": 2.4,
-            "rr": 1.6
-          },
-          "gann_swing_sq9": {
-            "lookback": 68,
-            "stepDiv": 11,
-            "atrStop": 2.9,
-            "rr": 2.9
-          },
-          "rsi_reversion": {
-            "period": 13,
-            "oversold": 30,
-            "overbought": 82,
-            "atrStop": 2.6,
-            "rr": 2.6
-          },
-          "mean_reversion_z": {
-            "period": 25,
-            "z": 1.2,
-            "atrStop": 2.2,
-            "rr": 2.4
-          }
-        },
-        "legCount": 15,
-        "volTargetPct": 16,
-        "maxPerSymbol": 2,
-        "weighting": "equal",
-        "maxAssetWeightPct": 45,
-        "manage": {
-          "timeStopBars": 12
-        }
-      },
-      "admissible": true,
-      "weakestFold": 2476,
-      "medianFold": 3567,
-      "positiveFolds": "5/5",
-      "folds": [
-        {
-          "i": 0,
-          "pass": 50,
-          "breach": 0,
-          "trades": 121,
-          "cycles": 26,
-          "passed": 5,
-          "payout": 2485
-        },
-        {
-          "i": 1,
-          "pass": 75,
-          "breach": 0,
-          "trades": 143,
-          "cycles": 26,
-          "passed": 7,
-          "payout": 5314
-        },
-        {
-          "i": 2,
-          "pass": 50,
-          "breach": 0,
-          "trades": 101,
-          "cycles": 26,
-          "passed": 7,
-          "payout": 3567
-        },
-        {
-          "i": 3,
-          "pass": 0,
-          "breach": 0,
-          "trades": 102,
-          "cycles": 26,
-          "passed": 4,
-          "payout": 2476
-        },
-        {
-          "i": 4,
-          "pass": 75,
-          "breach": 0,
-          "trades": 116,
-          "cycles": 27,
-          "passed": 6,
-          "payout": 6545
-        }
-      ],
-      "regimes": [
-        {
-          "label": "bull",
-          "bars": 950,
-          "window": 11,
-          "pass": 90.9,
-          "trades": 324,
-          "cycles": 67,
-          "passed": 19,
-          "payout": 3353
-        },
-        {
-          "label": "sideways",
-          "bars": 175,
-          "window": 2,
-          "pass": 0,
-          "trades": 38,
-          "cycles": 12,
-          "passed": 2,
-          "payout": 3387
-        },
-        {
-          "label": "bear",
-          "bars": 262,
-          "window": 3,
-          "pass": 0,
-          "trades": 68,
-          "cycles": 18,
-          "passed": 3,
-          "payout": 1102
-        },
-        {
-          "label": "bull",
-          "bars": 505,
-          "window": 6,
-          "pass": 83.3,
-          "trades": 153,
-          "cycles": 36,
-          "passed": 11,
-          "payout": 2703
-        }
-      ],
-      "regimesEvaluated": 4,
-      "regimesPositive": 4,
-      "regimeWeakest": 1102,
-      "trainPass": 90.5,
-      "trainBreach": 4.8,
-      "trainPayout": 3353,
-      "maxLev": 3.18,
-      "levBreaches": 0,
-      "legs": 15,
-      "at": 1796097801605
     }
   ]
 }

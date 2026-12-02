@@ -184,6 +184,155 @@ function sampleConfig(seed) {
   };
 }
 
+// ------------------------------------------------------- focused sweep ----
+// `--focus=<strategy>` replaces the uniform draw over the whole strategy registry with a
+// stratified sweep of one family's parameter box: key j moves as ((i*(2j+1)) mod N)/N, so every
+// parameter is covered evenly across the box and no two parameters travel together (a lattice
+// does, and then a whole band of the box is never seen). Partners around the focus family are
+// still drawn from the registry, and the book knobs (legs, sizing, exits) are still sampled.
+const focusArg = argv.find((a) => a.startsWith('--focus='));
+const FOCUS = focusArg ? focusArg.slice('--focus='.length) : null;
+if (FOCUS && !STRATEGIES[FOCUS]) {
+  console.error(`--focus: unknown strategy ${FOCUS}`);
+  process.exit(2);
+}
+const runsArg = argv.indexOf('--runs');
+const FOCUS_RUNS = runsArg >= 0 ? Math.max(1, Number(argv[runsArg + 1]) || 200) : 200;
+const SWEEP_N = 997;
+
+function focusParams(index) {
+  const space = STRATEGIES[FOCUS]?.space || {};
+  const out = {};
+  Object.keys(space).sort().forEach((key, j) => {
+    const spec = space[key];
+    const u = ((index * (2 * j + 1) + 13 * j) % SWEEP_N + 0.5) / SWEEP_N;
+    if (spec.type === 'bool') out[key] = u > 0.5;
+    else if (spec.type === 'int') out[key] = Math.round(spec.min + u * (spec.max - spec.min));
+    else out[key] = Math.round((spec.min + u * (spec.max - spec.min)) * 10) / 10;
+  });
+  return out;
+}
+
+function focusConfig(seed, index) {
+  const rnd = mulberry32(seed);
+  const base = sampleConfig(seed);
+  const pool = DEEP_STRATEGIES.filter((id) => id !== FOCUS);
+  const partners = [];
+  const k = 1 + Math.floor(rnd() * 3);
+  while (partners.length < k) {
+    const id = pick(rnd, pool);
+    if (!partners.includes(id)) partners.push(id);
+  }
+  const strategies = [FOCUS, ...partners];
+  const params = { [FOCUS]: focusParams(index) };
+  for (const id of partners) params[id] = sampleParams(mulberry32((seed ^ hash(id).length * 7919) >>> 0), id);
+  return { ...base, strategies, params };
+}
+
+// `--from=<entry id>` turns the focused sweep into a hill climb around one measured book: the
+// focus family's parameters move by up to ±12.5% of their box, the partners keep their measured
+// parameters most of the time and the sizing/exit knobs stay as recorded. This is how a book that
+// misses one gate by a small margin (weakest regime $391 vs a $500 floor) gets refined on purpose
+// instead of waiting for a uniform draw to land there again.
+const withArg = argv.find((a) => a.startsWith('--with='));
+const WITH = withArg ? withArg.slice('--with='.length).split(',').map((s) => s.trim()).filter(Boolean) : [];
+for (const id of WITH) if (!STRATEGIES[id]) { console.error(`--with: unknown strategy ${id}`); process.exit(2); }
+
+/** Force a family into the book when the missing gate is coverage: a book that never trades chop
+ * cannot be positive in a sideways period, so a reversion leg has to be in the book on purpose. */
+function withPartners(cfg, seed) {
+  if (!WITH.length) return cfg;
+  const rnd = mulberry32((seed ^ 0x5bf03635) >>> 0);
+  for (const id of WITH) {
+    if (cfg.strategies.includes(id)) continue;
+    cfg.strategies = [...cfg.strategies, id];
+    cfg.params[id] = sampleParams(rnd, id);
+  }
+  return cfg;
+}
+
+/** Best recorded experiment that contains the focus family, ranked by the gate itself: an
+ * admissible book first, then a book positive in every regime, then the weakest fold. */
+function bestFocusRow() {
+  if (!fs.existsSync(RESULTS)) return null;
+  let best = null;
+  let bestScore = null;
+  for (const line of fs.readFileSync(RESULTS, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    let row;
+    try { row = JSON.parse(line); } catch { continue; }
+    if (!row?.cfg?.strategies?.includes(FOCUS) || !row.folds?.length) continue;
+    const wf = walkForwardSummary(row.folds);
+    const rg = regimeSummary(row.regimes || []);
+    const score = [Number(wf.ok && rg.ok), Number(rg.ok), wf.weakest || 0, wf.median || 0];
+    const better = !bestScore || score.some((v, i) => v !== bestScore[i] && v > bestScore[i] && score.slice(0, i).every((x, j) => x === bestScore[j]));
+    if (better) { best = row; bestScore = score; }
+  }
+  return best;
+}
+
+let FROM_ENTRY = null;
+if (argv.includes('--from-best')) {
+  const row = bestFocusRow();
+  if (!row) { console.error(`--from-best: no recorded experiment contains ${FOCUS}`); process.exit(2); }
+  FROM_ENTRY = {
+    id: row.id,
+    cfg: row.cfg,
+    params: row.cfg.params?.[FOCUS],
+    weakestFold: row.weakestFold ?? 0,
+    medianFold: row.medianFold ?? 0,
+    positiveFolds: '',
+    regimeWeakest: row.regimeWeakest ?? 0,
+    reason: 'seed',
+  };
+}
+
+const fromArg = argv.find((a) => a.startsWith('--from='));
+const FROM = fromArg ? fromArg.slice('--from='.length) : null;
+if (!FROM_ENTRY && FROM) {
+  for (const board of [readJson(BY_STRATEGY, { entries: [] }), readJson(BEST, { entries: [] })]) {
+    const found = (board.entries || []).find((e) => e.id === FROM);
+    if (found) { FROM_ENTRY = found; break; }
+  }
+  if (!FROM_ENTRY) {
+    console.error(`--from: no recorded book ${FROM}`);
+    process.exit(2);
+  }
+}
+
+function mutateFocusParams(rnd, from) {
+  const space = STRATEGIES[FOCUS]?.space || {};
+  const out = {};
+  for (const [key, spec] of Object.entries(space)) {
+    const start = Number(from?.[key] ?? (spec.min + spec.max) / 2);
+    const v = start + (rnd() - 0.5) * (spec.max - spec.min) * 0.25;
+    const clamped = Math.min(spec.max, Math.max(spec.min, v));
+    out[key] = spec.type === 'int' ? Math.round(clamped) : Math.round(clamped * 10) / 10;
+  }
+  return out;
+}
+
+function fromConfig(seed) {
+  const rnd = mulberry32(seed);
+  const src = FROM_ENTRY.cfg || {};
+  const jitter = sampleConfig(seed);
+  const strategies = [...(src.strategies || [FOCUS])];
+  const params = {};
+  for (const id of strategies) {
+    if (id === FOCUS) params[id] = mutateFocusParams(rnd, FROM_ENTRY.params || src.params?.[id]);
+    else params[id] = src.params?.[id] && rnd() < 0.65 ? { ...src.params[id] } : sampleParams(rnd, id);
+  }
+  return {
+    ...src,
+    strategies,
+    params,
+    legCount: rnd() < 0.7 ? src.legCount : jitter.legCount,
+    volTargetPct: rnd() < 0.7 ? src.volTargetPct : jitter.volTargetPct,
+    maxPerSymbol: rnd() < 0.7 ? src.maxPerSymbol : jitter.maxPerSymbol,
+    manage: rnd() < 0.7 ? src.manage : jitter.manage,
+  };
+}
+
 // ------------------------------------------------------------- running ----
 function runExperiment(cfg, universe) {
   const specs = [];
@@ -359,6 +508,12 @@ function updateStrategyBoard(row, wf) {
       cfg: row.cfg,
       params: paramsFor[strategy],
       admissible: wf.ok,
+      // The failing gate travels with the record, so a family that stays below the bar is shown
+      // with its real numbers AND the reason instead of a softened "not yet" line.
+      reason: wf.ok ? null : (wf.reason || 'gate'),
+      regimeOk: !!wf.regime?.ok,
+      regimeWeakest: wf.regime?.weakest ?? 0,
+      regimePositive: `${wf.regime?.positive ?? 0}/${wf.regime?.evaluated ?? 0}`,
       weakestFold: wf.weakest ?? 0,
       medianFold: wf.median ?? 0,
       positiveFolds: `${wf.positive ?? 0}/${row.folds.length}`,
@@ -377,7 +532,19 @@ function updateStrategyBoard(row, wf) {
     if (ra > ca || (ra === ca && (rw > cw || (rw === cw && (rm > cm || (rm === cm && rt > ct)))))) entries[i] = rec;
   }
   entries.sort((a, b) => a.strategy.localeCompare(b.strategy));
-  writeJsonAtomic(BY_STRATEGY, { updatedAt: Date.now(), entries });
+  writeJsonAtomic(BY_STRATEGY, {
+    updatedAt: Date.now(),
+    gate: {
+      minWeakestFold: MIN_WEAKEST_FOLD,
+      positiveShare: POSITIVE_FOLD_SHARE,
+      minTradesPerFold: MIN_TRADES_PER_FOLD,
+      minWeakestRegime: MIN_WEAKEST_REGIME,
+      minRegimeTrades: MIN_REGIME_TRADES,
+      minRegimePeriods: MIN_REGIME_PERIODS,
+      minRegimeLabels: MIN_REGIME_LABELS,
+    },
+    entries,
+  });
 }
 
 function printStatus() {
@@ -439,6 +606,10 @@ const stop = () => { running = false; log('stop requested'); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 
+let focusRuns = 0;
+if (FOCUS) log(`focused sweep: ${FOCUS} · ${FOCUS_RUNS} runs · stratified over ${Object.keys(STRATEGIES[FOCUS]?.space || {}).sort().join(',')}`);
+if (FROM_ENTRY) log(`hill climb from ${FROM_ENTRY.id}: weakest $${FROM_ENTRY.weakestFold} median $${FROM_ENTRY.medianFold} regimes weak $${FROM_ENTRY.regimeWeakest || 0}${WITH.length ? ` · forcing ${WITH.join('+')}` : ''}`);
+
 let sinceWrite = 0;
 while (running) {
   const spent = spentLastDay(state);
@@ -455,7 +626,12 @@ while (running) {
   let cfg = null;
   let id = null;
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const candidate = sampleConfig((seed + attempt * 7919) >>> 0);
+    const cfgSeed = (seed + attempt * 7919) >>> 0;
+    const candidate = withPartners(FROM_ENTRY
+      ? fromConfig(cfgSeed)
+      : FOCUS
+        ? focusConfig(cfgSeed, state.experiments + attempt)
+        : sampleConfig(cfgSeed), cfgSeed);
     const key = hash(JSON.stringify(candidate));
     if (seen.has(key)) continue;
     if (BLOCKED.includes([...candidate.strategies].sort().join('+'))) continue;
@@ -519,6 +695,10 @@ while (running) {
     sinceWrite = 0;
   }
   if (ONCE) break;
+  if (FOCUS) {
+    focusRuns += 1;
+    if (focusRuns >= FOCUS_RUNS) { log(`focused sweep reached ${focusRuns} runs — stopping`); break; }
+  }
   // Yield to the event loop every iteration, so SIGTERM/SIGINT are handled and the heartbeat is
   // written even while the search is saturated.
   await new Promise((r) => setTimeout(r, 0));

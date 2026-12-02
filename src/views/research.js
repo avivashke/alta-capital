@@ -14,6 +14,22 @@ import { describeParams } from '../strategies.js';
 let connResults = null;
 import { strategyName } from './shared.js';
 
+/** Why a measured book did not clear the admission gate, in the gate's own numbers. */
+function gapReason(entry, gate) {
+  const g = gate || {};
+  const folds = entry?.positiveFolds || '0/0';
+  switch (entry?.reason) {
+    case 'weak-fold': return `weakest fold ${money(entry.weakestFold)} מתחת לסף ${money(g.minWeakestFold ?? 0)}`;
+    case 'unstable': return `רק ${folds} חלונות חיוביים (נדרש ${Math.round((g.positiveShare ?? 1) * 100)}%)`;
+    case 'thin-fold': return `פחות מ-${g.minTradesPerFold ?? 5} עסקאות בחלון`;
+    case 'folds': return 'אין מספיק חלונות walk-forward';
+    case 'train': return `שער האימון לא עבר (pass ${entry.trainPass}% · breach ${entry.trainBreach}%)`;
+    case 'regime-loss': return `אינו חיובי בכל משטר — weakest משטר ${money(entry.regimeWeakest)}`;
+    case 'weak-regime': return `weakest משטר ${money(entry.regimeWeakest)} מתחת לסף ${money(g.minWeakestRegime ?? 0)}`;
+    default: return `לא עבר את השער (${entry?.reason || 'gate'})`;
+  }
+}
+
 
 /** One row of the proof table: evidence, verdict, and where the bot trades (or why not). */
 const renderProofRow = (row, desk, fmtDay) => h('tr', {},
@@ -126,13 +142,21 @@ function renderWinningBookCard(ui) {
   }
   const params = entry.cfg?.params || {};
   const desks = store.state.desks || [];
-  const runsBook = desks.filter((d) => deskRunsBook(d, book, strategyBoard)).length;
+  const strategyBoardGate = strategyBoard?.gate || null;
+  const used = [...new Set(desks.map((d) => d.strategyId))];
+  const booksByStrategy = new Map(used.map((id) => [id, winningParams(book, id, strategyBoard)]));
+  // "Runs the book" counts only a book that passed the admission gate: a desk wired to a record
+  // that failed the gate is running real numbers, but not a proven book, and is reported apart.
+  const proven = (id) => Boolean(booksByStrategy.get(id)?.entry?.admissible);
+  const matches = (d) => deskRunsBook(d, book, strategyBoard);
+  const runsBook = desks.filter((d) => matches(d) && proven(d.strategyId)).length;
   const nonLive = desks.filter((d) => d.status !== 'live' && d.status !== 'retired');
-  const nonLiveRunning = nonLive.filter((d) => deskRunsBook(d, book, strategyBoard)).length;
-  // A desk whose strategy has no board at all is a real gap in the research pipeline, not
-  // something to round away: it is listed with its reason on the card.
-  const noBook = desks.filter((d) => !winningParams(book, d.strategyId, strategyBoard));
-  const missingStrategies = [...new Set(noBook.map((d) => d.strategyId))];
+  const nonLiveRunning = nonLive.filter((d) => matches(d) && proven(d.strategyId)).length;
+  const unprovenRuns = desks.filter((d) => matches(d) && !proven(d.strategyId)).length;
+  // A strategy with no board at all, or with a board that fails the gate, is a real gap in the
+  // research pipeline: it is listed with its measured numbers and the failing reason.
+  const noRecord = used.filter((id) => !booksByStrategy.get(id));
+  const unproven = used.filter((id) => booksByStrategy.get(id) && !proven(id));
   const fmt$ = (v) => (v == null ? '—' : money(v));
 
   return h('div', { class: 'card', style: { marginTop: '14px', borderColor: 'rgba(0, 229, 255, 0.4)' } },
@@ -141,7 +165,7 @@ function renderWinningBookCard(ui) {
       bookCell('weakest fold (החלון החלש)', fmt$(sum.weakestFold), `מתוך ${sum.folds.length} חלונות walk-forward`),
       bookCell('median fold', fmt$(sum.medianFold), `${sum.positiveFolds} חלונות חיוביים`),
       bookCell('ספר זוכה', `#${sum.id}`, `${sum.strategies.length} אסטרטגיות · ${sum.legCount} רגליים · vol ${sum.volTargetPct}%`),
-      bookCell('בוטים שמריצים את הספר', `${runsBook}/${desks.length}`, `לא־Live: ${nonLiveRunning}/${nonLive.length} · admissible=${sum.admissible}`),
+      bookCell('בוטים שמריצים את הספר', `${runsBook}/${desks.length}`, `לא־Live: ${nonLiveRunning}/${nonLive.length} · ספרים מוכחים בלבד · לא־מוכח: ${unprovenRuns} בוטים`),
     ),
     h('div', { class: 'tiny muted', style: { marginTop: '8px' },
       text: `state.json · ניסויים ${num(rs.experiments)} · regime pass ${num(rs.regimePassCount)} · bear pass ${num(rs.bearPassCount)} · side pass ${num(rs.sidePassCount)} · admissible ${num(rs.admissibleCount)}` }),
@@ -191,17 +215,28 @@ function renderWinningBookCard(ui) {
           h('td', { class: 'small', text: strategyName(d.strategyId) }),
           h('td', { class: 'tiny mono', text: describeParams(d.strategyId, d.params) }),
           h('td', { class: 'tiny mono', text: d.paramsSource || 'ברירת מחדל / חיפוש מקומי' }),
-          h('td', {}, deskRunsBook(d, book, strategyBoard) ? tag('✓ הספר', 'live') : tag('מקומי', 'opt')),
+          h('td', {}, matches(d)
+        ? (proven(d.strategyId) ? tag('✓ הספר', 'live') : tag('ספר לא־מוכח', 'opt'))
+        : tag('מקומי', 'opt')),
         ))),
       ))
       : null,
     h('div', { class: 'small', style: { marginTop: '10px' } },
-      missingStrategies.length
+      noRecord.length
         ? h('div', { class: 'red',
-          text: `פער פתוח · אין רשומת ספר לאסטרטגיה: ${missingStrategies.map((id) => strategyName(id)).join(', ')} — ${noBook.length} בוטים: ${noBook.slice(0, 5).map((d) => d.label || d.id).join(' · ')}` })
-        : h('div', { class: 'green', text: `לכל ${new Set(desks.map((d) => d.strategyId)).size} האסטרטגיות שהבוטים מריצים יש רשומת ספר ב-leaderboard.json.` }),
+          text: `פער פתוח · אין רשומת ספר לאסטרטגיה: ${noRecord.map((id) => strategyName(id)).join(', ')} — בוטים: ${desks.filter((d) => noRecord.includes(d.strategyId)).slice(0, 5).map((d) => d.label || d.id).join(' · ')}` })
+        : null,
+      unproven.map((id) => {
+        const e = booksByStrategy.get(id).entry;
+        const holders = desks.filter((d) => d.strategyId === id);
+        return h('div', { class: 'red',
+          text: `פער פתוח · ${strategyName(id)} — ספר #${e.id} weakest ${fmt$(e.weakestFold)} · median ${fmt$(e.medianFold)} · ${e.positiveFolds} חלונות · משטרים ${e.regimePositive || '—'} חיוביים · ${gapReason(e, strategyBoardGate)} · ${holders.length} בוטים (${holders.map((d) => d.status).join('/')})` });
+      }),
+      !noRecord.length && !unproven.length
+        ? h('div', { class: 'green', text: `לכל ${used.length} האסטרטגיות שהבוטים מריצים יש ספר שעבר את שער האדמיסיביליות.` })
+        : null,
       h('div', { class: 'tiny muted',
-        text: `בוטים live שומרים את הפרמטרים המוכחים שלהם (${desks.filter((d) => d.status === 'live').length}) · בוטים במחקר/dry-run ניזונים מהספר (${nonLiveRunning}/${nonLive.length})` }),
+        text: `בוטים live שומרים את הפרמטרים המוכחים שלהם (${desks.filter((d) => d.status === 'live').length}) · בוטים במחקר/dry-run על ספר מוכח (${nonLiveRunning}/${nonLive.length})` }),
     ),
     notice('הבוטים קוראים את הספר בכל מחזור (firm.js → adoptResearchParams), ולכן שינוי זוכה אצל הדימון מחייב מדידה חדשה של הבוטים שהוא נוגע בהם — אין מספרים שמשויכים לפרמטרים אחרים.', 'blue'),
   );
