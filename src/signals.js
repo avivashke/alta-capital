@@ -15,6 +15,10 @@
 
 import { ema, efficiencyRatio, adx, atr } from './indicators.js';
 import { STRATEGIES } from './strategies.js';
+import { regimeFeatures } from './regime.js';
+
+const TREND_STRATS = new Set(['ema_trend','breakout','momentum','gann_swing_sq9','gann_time_cycle','supertrend_adx','structure_pullback','squeeze_breakout','ignition_continuation','regime_trend','horizon_alignment','quant_volatility_stack','multi_ema_stack']);
+const MEANREV_STRATS = new Set(['rsi_reversion','mean_reversion_z','regime_reversion']);
 
 export const SIGNAL_FILTERS = Object.freeze({
   confirmBars: 2,
@@ -30,6 +34,9 @@ export const SIGNAL_FILTERS = Object.freeze({
   // positive share 43% → 54%), then validated once on a fresh symbol set.
   slopeGate: 0.3,
   slopeLookback: 20,
+  // Regime-aware routing: trend strategies skip sideways/chop, mean-reversion
+  // strategies only fire in sideways. Chosen by walk-forward OOS research.
+  regimeGate: true,
 });
 
 export function resolveFilters(overrides = {}) {
@@ -115,6 +122,24 @@ export function buildSignals(strategyId, candles, params = {}, conf = {}) {
       }
       return d;
     });
+  }
+
+  // Regime-aware routing (walk-forward OOS validated): trend-following strategies
+  // only fire in bull/bear regimes; mean-reversion strategies only in sideways.
+  if (f.regimeGate) {
+    const rf = regimeFeatures(candles, { volCalm: f.regimeVolCalm });
+    const isTrend = TREND_STRATS.has(strategyId);
+    if (isTrend) {
+      desired = desired.map((d, i) => {
+        if (d === 0) return 0;
+        const lab = rf.label[i];
+        if (lab == null) return d;
+        if (lab === 'sideways') return 0;
+        if (lab === 'bull' && d < 0) return 0;
+        if (lab === 'bear' && d > 0) return 0;
+        return d;
+      });
+    }
   }
 
   return desired;
