@@ -429,9 +429,11 @@ export async function consultFreeAiAndBacktestImprovement(desk, state = store.st
     && afterSnap.profitFactor >= Math.max(1.05, beforeSnap.profitFactor)
     && afterSnap.maxDrawdownPct <= Math.max(beforeSnap.maxDrawdownPct + 3, 18);
 
-  if (improved) {
+  const bookLocked = desk.status !== 'live' && desk.researchBook?.admissible;
+  if (improved && !bookLocked) {
     desk.strategyId = advisedStrategy;
     desk.params = bestCand.params;
+    desk.paramsSource = 'local-search';
     desk.metrics = am;
     if (bestCand.evaluation?.oos) desk.oosMetrics = bestCand.evaluation.oos;
     if (bestCand.evaluation?.is) desk.isMetrics = bestCand.evaluation.is;

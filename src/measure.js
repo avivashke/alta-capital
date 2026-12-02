@@ -196,6 +196,15 @@ export async function measureDesk(desk, { settings = {}, force = true, mcIterati
  */
 export function commitDeskMeasurement(desk, measurement) {
   if (!desk || !measurement) return desk;
+  // A research desk runs the book. A measurement of some other parameters does not get to replace
+  // them — and its numbers must not be attached to the book's parameters either — so the commit is
+  // refused for a desk whose admissible book it would break.
+  if (desk.status !== 'live' && desk.researchBook?.admissible) {
+    const a = desk.params || {};
+    const b = measurement.params || {};
+    const same = Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => String(a[k]) === String(b[k]));
+    if (!same) return desk;
+  }
   desk.strategyId = measurement.strategyId;
   desk.params = measurement.params;
   desk.metrics = measurement.metrics;

@@ -241,6 +241,23 @@ export function mergeDesks(baseDesks = [], incDesks = []) {
       merged.livePnl = +merged.liveTrades.reduce((s, t) => s + (Number(t.pct) || 0), 0).toFixed(3);
     }
     merged.lastRunAt = Math.max(baseRun, incRun) || null;
+
+    // A research desk's parameters belong to the book it adopted, not to whichever device or old
+    // cloud copy wins the merge. Without this, a merge can keep a desk's book label
+    // (paramsSource / researchBook) while replacing its parameters with local values — the exact
+    // "bot claims the book but does not run it" state this app must never show.
+    const bookSide = [primary, secondary].find((side) => side
+      && side.status !== 'live'
+      && side.researchBook?.admissible
+      && side.params
+      && /^(leaderboard|by-strategy)#/.test(String(side.paramsSource || '')));
+    if (bookSide) {
+      merged.params = clone(bookSide.params);
+      merged.strategyId = bookSide.strategyId;
+      merged.paramsSource = bookSide.paramsSource;
+      merged.researchBook = clone(bookSide.researchBook);
+      reconcileStaleMeasurement(merged);
+    }
     return merged;
   });
 }
