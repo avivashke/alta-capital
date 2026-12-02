@@ -5,6 +5,9 @@
 // just wrote (with a short in-memory TTL so one render does not hammer the server).
 
 export const RESEARCH_BOOK_URL = './data/research/leaderboard.json';
+// Best measured book per strategy family. The top-40 board drops families that never land in a
+// top book, which left desks like gann_time_cycle with no record to follow; this file keeps one.
+export const RESEARCH_BY_STRATEGY_URL = './data/research/by-strategy.json';
 export const RESEARCH_STATE_URL = './data/research/state.json';
 export const RESEARCH_GOALS_URL = './data/research/goals.json';
 // Earlier books, kept by the research scripts. They are the baseline the current winner
@@ -28,6 +31,14 @@ export async function loadResearchBook({ force = false } = {}) {
   const book = await getJson(RESEARCH_BOOK_URL);
   cache = { book, at: Date.now() };
   return book;
+}
+
+export async function loadStrategyBoard() {
+  try {
+    return await getJson(RESEARCH_BY_STRATEGY_URL);
+  } catch {
+    return { entries: [] };
+  }
 }
 
 export const loadResearchState = () => getJson(RESEARCH_STATE_URL);
@@ -70,10 +81,24 @@ export function bestEntryForStrategy(book, strategyId) {
   })[0];
 }
 
-export function winningParams(book, strategyId) {
+function bestFromStrategyBoard(strategyBoard, strategyId) {
+  const rows = (Array.isArray(strategyBoard?.entries) ? strategyBoard.entries : [])
+    .filter((e) => e?.strategy === strategyId || e?.cfg?.params?.[strategyId]);
+  if (!rows.length) return null;
+  const score = (e) => [Number(e.admissible), Number(e.weakestFold ?? -Infinity), Number(e.medianFold ?? -Infinity)];
+  return rows.slice().sort((a, b) => {
+    const [aa, aw, am] = score(a);
+    const [ba, bw, bm] = score(b);
+    return (ba - aa) || (bw - aw) || (bm - am);
+  })[0];
+}
+
+export function winningParams(book, strategyId, strategyBoard = null) {
   const entry = bestEntryForStrategy(book, strategyId);
-  const params = entry?.cfg?.params?.[strategyId];
-  return params ? { entry, params } : null;
+  if (entry?.cfg?.params?.[strategyId]) return { entry, params: entry.cfg.params[strategyId], source: 'leaderboard' };
+  const alt = bestFromStrategyBoard(strategyBoard, strategyId);
+  const altParams = alt?.params?.[strategyId] || alt?.cfg?.params?.[strategyId];
+  return altParams ? { entry: alt, params: altParams, source: 'by-strategy' } : null;
 }
 
 export function bookSummary(entry) {
@@ -101,8 +126,8 @@ export function bookSummary(entry) {
  */
 export async function adoptResearchParams(desk) {
   if (!desk) return null;
-  const book = await loadResearchBook();
-  const win = winningParams(book, desk.strategyId);
+  const [book, strategyBoard] = await Promise.all([loadResearchBook(), loadStrategyBoard()]);
+  const win = winningParams(book, desk.strategyId, strategyBoard);
   if (!win) {
     desk.researchBook = null;
     return null;
@@ -110,6 +135,7 @@ export async function adoptResearchParams(desk) {
   const entry = win.entry;
   desk.researchBook = {
     id: entry.id,
+    source: win.source,
     weakestFold: entry.weakestFold ?? null,
     medianFold: entry.medianFold ?? null,
     positiveFolds: entry.positiveFolds ?? null,
@@ -118,7 +144,7 @@ export async function adoptResearchParams(desk) {
   };
   if (desk.status !== 'live') {
     desk.params = { ...win.params };
-    desk.paramsSource = `leaderboard#${entry.id}`;
+    desk.paramsSource = `${win.source}#${entry.id}`;
   } else if (!desk.paramsSource) {
     desk.paramsSource = 'local-proof';
   }
@@ -126,9 +152,9 @@ export async function adoptResearchParams(desk) {
 }
 
 /** True when the desk is running exactly the parameters the winning book publishes. */
-export function deskRunsBook(desk, book) {
+export function deskRunsBook(desk, book, strategyBoard = null) {
   if (!desk || !desk.params || !book) return false;
-  const win = winningParams(book, desk.strategyId);
+  const win = winningParams(book, desk.strategyId, strategyBoard);
   if (!win) return false;
   const a = win.params;
   const b = desk.params;

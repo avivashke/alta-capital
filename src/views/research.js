@@ -8,7 +8,7 @@ import { testAllFeeds } from '../conncheck.js';
 import { runYonatanYouTubeScout } from '../youtube_scout.js';
 import { renderYonatanYouTubeScoutCard } from '../youtube_scout_ui.js';
 import { autoProofSweep, runFullProofRound, proofLedger, sweepRuntime, proofSweepDue, proofPlan, proofDriftCheck, fullRoundDue } from '../proof_sweep.js';
-import { loadResearchBook, loadResearchState, loadBaselineBooks, winningEntry, bookSummary, deskRunsBook, adoptResearchParams, RESEARCH_BOOK_URL } from '../research_book.js';
+import { loadResearchBook, loadResearchState, loadStrategyBoard, loadBaselineBooks, winningEntry, winningParams, bookSummary, deskRunsBook, adoptResearchParams, RESEARCH_BOOK_URL } from '../research_book.js';
 import { describeParams } from '../strategies.js';
 
 let connResults = null;
@@ -63,9 +63,9 @@ let bookError = null;
 function ensureBook(ui, { force = false } = {}) {
   if (force) { bookSnapshot = null; bookError = null; }
   if (bookSnapshot || bookError) return;
-  Promise.all([loadResearchBook({ force }), loadResearchState(), loadBaselineBooks()])
-    .then(([book, rs, baselines]) => {
-      bookSnapshot = { book, rs, baselines, at: Date.now() };
+  Promise.all([loadResearchBook({ force }), loadResearchState(), loadStrategyBoard(), loadBaselineBooks()])
+    .then(([book, rs, strategyBoard, baselines]) => {
+      bookSnapshot = { book, rs, strategyBoard, baselines, at: Date.now() };
       bookError = null;
     })
     .catch((err) => { bookError = err; })
@@ -117,7 +117,7 @@ function renderWinningBookCard(ui) {
       h('div', { class: 'small muted', text: `טוען ${RESEARCH_BOOK_URL}…` }));
   }
 
-  const { book, rs, baselines } = bookSnapshot;
+  const { book, rs, strategyBoard, baselines } = bookSnapshot;
   const entry = winningEntry(book);
   const sum = bookSummary(entry);
   if (!sum) {
@@ -126,7 +126,13 @@ function renderWinningBookCard(ui) {
   }
   const params = entry.cfg?.params || {};
   const desks = store.state.desks || [];
-  const runsBook = desks.filter((d) => deskRunsBook(d, book)).length;
+  const runsBook = desks.filter((d) => deskRunsBook(d, book, strategyBoard)).length;
+  const nonLive = desks.filter((d) => d.status !== 'live' && d.status !== 'retired');
+  const nonLiveRunning = nonLive.filter((d) => deskRunsBook(d, book, strategyBoard)).length;
+  // A desk whose strategy has no board at all is a real gap in the research pipeline, not
+  // something to round away: it is listed with its reason on the card.
+  const noBook = desks.filter((d) => !winningParams(book, d.strategyId, strategyBoard));
+  const missingStrategies = [...new Set(noBook.map((d) => d.strategyId))];
   const fmt$ = (v) => (v == null ? '—' : money(v));
 
   return h('div', { class: 'card', style: { marginTop: '14px', borderColor: 'rgba(0, 229, 255, 0.4)' } },
@@ -135,7 +141,7 @@ function renderWinningBookCard(ui) {
       bookCell('weakest fold (החלון החלש)', fmt$(sum.weakestFold), `מתוך ${sum.folds.length} חלונות walk-forward`),
       bookCell('median fold', fmt$(sum.medianFold), `${sum.positiveFolds} חלונות חיוביים`),
       bookCell('ספר זוכה', `#${sum.id}`, `${sum.strategies.length} אסטרטגיות · ${sum.legCount} רגליים · vol ${sum.volTargetPct}%`),
-      bookCell('בוטים שמריצים את הספר', `${runsBook}/${desks.length}`, `admissible=${sum.admissible}`),
+      bookCell('בוטים שמריצים את הספר', `${runsBook}/${desks.length}`, `לא־Live: ${nonLiveRunning}/${nonLive.length} · admissible=${sum.admissible}`),
     ),
     h('div', { class: 'tiny muted', style: { marginTop: '8px' },
       text: `state.json · ניסויים ${num(rs.experiments)} · regime pass ${num(rs.regimePassCount)} · bear pass ${num(rs.bearPassCount)} · side pass ${num(rs.sidePassCount)} · admissible ${num(rs.admissibleCount)}` }),
@@ -185,10 +191,18 @@ function renderWinningBookCard(ui) {
           h('td', { class: 'small', text: strategyName(d.strategyId) }),
           h('td', { class: 'tiny mono', text: describeParams(d.strategyId, d.params) }),
           h('td', { class: 'tiny mono', text: d.paramsSource || 'ברירת מחדל / חיפוש מקומי' }),
-          h('td', {}, deskRunsBook(d, book) ? tag('✓ הספר', 'live') : tag('מקומי', 'opt')),
+          h('td', {}, deskRunsBook(d, book, strategyBoard) ? tag('✓ הספר', 'live') : tag('מקומי', 'opt')),
         ))),
       ))
       : null,
+    h('div', { class: 'small', style: { marginTop: '10px' } },
+      missingStrategies.length
+        ? h('div', { class: 'red',
+          text: `פער פתוח · אין רשומת ספר לאסטרטגיה: ${missingStrategies.map((id) => strategyName(id)).join(', ')} — ${noBook.length} בוטים: ${noBook.slice(0, 5).map((d) => d.label || d.id).join(' · ')}` })
+        : h('div', { class: 'green', text: `לכל ${new Set(desks.map((d) => d.strategyId)).size} האסטרטגיות שהבוטים מריצים יש רשומת ספר ב-leaderboard.json.` }),
+      h('div', { class: 'tiny muted',
+        text: `בוטים live שומרים את הפרמטרים המוכחים שלהם (${desks.filter((d) => d.status === 'live').length}) · בוטים במחקר/dry-run ניזונים מהספר (${nonLiveRunning}/${nonLive.length})` }),
+    ),
     notice('הבוטים קוראים את הספר בכל מחזור (firm.js → adoptResearchParams), ולכן שינוי זוכה אצל הדימון מחייב מדידה חדשה של הבוטים שהוא נוגע בהם — אין מספרים שמשויכים לפרמטרים אחרים.', 'blue'),
   );
 }

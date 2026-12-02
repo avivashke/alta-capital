@@ -29,6 +29,10 @@ const CANDLE_DIR = path.join(DIR, 'candles');
 const RESULTS = path.join(DIR, 'results.jsonl');
 const SEEN_FILE = path.join(DIR, 'seen.jsonl');
 const BEST = path.join(DIR, 'leaderboard.json');
+// The top-40 board only keeps the strongest books overall, so a family that never lands in a
+// top book (gann_time_cycle) had no record at all and the desks running it could not follow
+// the book. This board keeps the best measured book per family, with the same real numbers.
+const BY_STRATEGY = path.join(DIR, 'by-strategy.json');
 const STATE_FILE = path.join(DIR, 'state.json');
 const LOG = path.join(DIR, 'optimizer.log');
 
@@ -98,12 +102,11 @@ const { PROP_FIRM_PROFILES, NOSTRO_DEEP_SYMBOLS, DEFAULT_NOSTRO_RULES } = await 
 const FIRM = PROP_FIRM_PROFILES.find((f) => f.id === 'ftmo') || PROP_FIRM_PROFILES[0];
 const RULES = { ...DEFAULT_NOSTRO_RULES, accountSize: 100000 };
 // Every family the engine has, so the search can build books that behave differently in a
-// downtrend (regime_trend shorts it) and in chop (the reversion families).
-const DEEP_STRATEGIES = [
-  'ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum',
-  'squeeze_breakout', 'ignition_continuation', 'regime_trend', 'regime_reversion',
-  'horizon_alignment', 'mean_reversion_z', 'rsi_reversion', 'vol_breakout', 'structure_pullback',
-];
+// downtrend (regime_trend shorts it) and in chop (the reversion families). This used to be a
+// hand-written list that silently dropped gann_time_cycle and quant_volatility_stack: the
+// daemon then never produced a board for a strategy the desks actually run. It is now read
+// from the engine registry, so a family added to src/strategies.js is searchable immediately.
+const DEEP_STRATEGIES = Object.keys(STRATEGIES);
 
 async function loadCandles(symbol) {
   const file = path.join(CANDLE_DIR, `${symbol.replace(/[^A-Za-z0-9]/g, '_')}_1d.json`);
@@ -343,6 +346,40 @@ function updateLeaderboard(row, wf) {
   writeJsonAtomic(BEST, { updatedAt: Date.now(), rule: ruleLine(), folds: FOLDS, entries: entries.slice(0, 40) });
 }
 
+const strategyRank = (e) => [Number(e.admissible), Number(e.weakestFold || 0), Number(e.medianFold || 0), Number(e.trainPayout || 0)];
+
+function updateStrategyBoard(row, wf) {
+  const board = readJson(BY_STRATEGY, { updatedAt: 0, entries: [] });
+  const entries = (board.entries || []).slice();
+  const paramsFor = row.cfg?.params || {};
+  for (const strategy of Object.keys(paramsFor)) {
+    const rec = {
+      strategy,
+      id: row.id,
+      cfg: row.cfg,
+      params: paramsFor[strategy],
+      admissible: wf.ok,
+      weakestFold: wf.weakest ?? 0,
+      medianFold: wf.median ?? 0,
+      positiveFolds: `${wf.positive ?? 0}/${row.folds.length}`,
+      foldsRun: row.folds.length,
+      folds: row.folds.map((f) => ({ i: f.index, pass: f.passRate, breach: f.breachRate, trades: f.trades, payout: f.payoutMedian })),
+      regimes: (wf.regime?.rows || []).map((r) => ({ label: r.label, bars: r.bars, pass: r.passRate, trades: r.trades, payout: r.payoutMedian })),
+      trainPass: row.train.passRate,
+      trainBreach: row.train.breachRate,
+      trainPayout: row.payout.medianPayoutUsd,
+      at: Date.now(),
+    };
+    const i = entries.findIndex((e) => e.strategy === strategy);
+    if (i === -1) { entries.push(rec); continue; }
+    const [ra, rw, rm, rt] = strategyRank(rec);
+    const [ca, cw, cm, ct] = strategyRank(entries[i]);
+    if (ra > ca || (ra === ca && (rw > cw || (rw === cw && (rm > cm || (rm === cm && rt > ct)))))) entries[i] = rec;
+  }
+  entries.sort((a, b) => a.strategy.localeCompare(b.strategy));
+  writeJsonAtomic(BY_STRATEGY, { updatedAt: Date.now(), entries });
+}
+
 function printStatus() {
   const state = loadState();
   const board = readJson(BEST, { entries: [], updatedAt: 0 });
@@ -466,6 +503,7 @@ while (running) {
     if (goal.bearPass > 0) state.bearPassCount = (state.bearPassCount || 0) + 1;
     if (goal.sidePass > 0) state.sidePassCount = (state.sidePassCount || 0) + 1;
     updateLeaderboard(row, wf);
+    updateStrategyBoard(row, wf);
   } else {
     log(`#${state.experiments + 1} skipped: ${row.reason}`);
   }

@@ -771,6 +771,9 @@ export async function runDeskCycle(desk, opts = {}) {
       const minor = desk.version ? Number(desk.version.split('.')[1]) + 1 : 0;
       desk.version = `v1.${minor}`;
       desk.params = winner.params;
+      // These parameters come from the desk's own search, not from the research book, so the
+      // provenance follows the parameters instead of leaving a stale leaderboard#id claim.
+      desk.paramsSource = 'local-search';
       desk.strategyId = candStrategyId;
       desk.bestReturn = +ev.oos.returnPct.toFixed(2);
       desk.baselineReturn = desk.baselineReturn ?? +ev.oos.returnPct.toFixed(2);
@@ -843,6 +846,7 @@ export async function runDeskCycle(desk, opts = {}) {
       // Working hypothesis: keep the best candidate so the desk is measurable, but publish
       // nothing until out-of-sample turns positive AND Amir verifies truth.
       desk.params = winner.params;
+      desk.paramsSource = 'local-search';
       desk.strategyId = candStrategyId;
       desk.metrics = ev.full;
       desk.oosMetrics = ev.oos;
