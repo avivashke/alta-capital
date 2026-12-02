@@ -3,6 +3,7 @@
 import * as ind from './indicators.js';
 import { regimeFeatures, momentumAlignment } from './regime.js';
 import { quantVolatilitySignal } from './quant_volatility_stack.js';
+import { degreeLevels, square9Levels } from './gann_square9.js';
 
 const int = (min, max) => ({ type: 'int', min, max });
 const flt = (min, max, step = 0.1) => ({ type: 'float', min, max, step });
@@ -199,10 +200,11 @@ export const STRATEGIES = {
     label: 'גאן רמות מחיר (Square of 9)',
     blurb: 'מסחר בפריצת רמות ויברציה גאן Square-of-9 עם אישור מגמת EMA וניהול סיכון ATR.',
     warmup: 120,
-    space: { lookback: int(10, 50), stepDiv: int(3, 12), atrStop: flt(1.0, 2.5), rr: flt(1.5, 3.5) },
+    space: { lookback: int(10, 10), stepDiv: int(3, 3), adxMin: int(0, 0), atrStop: flt(1.0, 2.5), rr: flt(1.5, 3.5) },
     positions(candles, p) {
       const closes = candles.map((c) => c.c);
       const trend = ind.ema(closes, 50);
+      const adxArr = ind.adx(candles, 14);
       const out = new Array(closes.length).fill(0);
       const lb = Math.max(10, Math.round(p.lookback));
       const sd = Math.max(3, Math.round(p.stepDiv));
@@ -215,9 +217,9 @@ export const STRATEGIES = {
         }
         // Clean prior-bar pivot (zero same-bar attenuation)
         const pivot = (hh + ll + closes[i - 1]) / 3;
-        const root = Math.sqrt(Math.max(pivot, 1e-9));
-        const up1 = Math.pow(root + 1 / sd, 2);
-        const dn1 = Math.pow(Math.max(root - 1 / sd, 0.05), 2);
+        const gl = square9Levels(pivot, 1, 1 / sd);
+        const up1 = gl.up[0];
+        const dn1 = gl.down[0];
         const c = closes[i];
         const prev = closes[i - 1];
         let st = out[i - 1];
@@ -229,9 +231,11 @@ export const STRATEGIES = {
         const trendDn = trend[i] == null || c < trend[i];
         // Swing size check
         const hasSwing = swingPct >= minSwing;
+        const adxVal = adxArr[i];
+        const adxGate = (Number(p.adxMin) || 0) <= 0 || adxVal == null || adxVal >= Number(p.adxMin);
         if (st === 0) {
-          if (prev <= up1 && c > up1 && trendUp && hasSwing) st = 1;
-          else if (prev >= dn1 && c < dn1 && trendDn && hasSwing) st = -1;
+          if (prev <= up1 && c > up1 && trendUp && hasSwing && adxGate) st = 1;
+          else if (prev >= dn1 && c < dn1 && trendDn && hasSwing && adxGate) st = -1;
         } else if (st === 1 && (c < pivot || !trendUp)) st = 0;
         else if (st === -1 && (c > pivot || !trendDn)) st = 0;
         out[i] = st;
@@ -346,6 +350,7 @@ export const STRATEGIES = {
       const periods = [14, 21, 34];
       const z = ind.zscore(closes, Math.round(periods[0]));
       const bb = ind.bollinger(closes, Math.round(periods[0]), 2);
+      const adxArr = ind.adx(candles, 14);
       const out = new Array(closes.length).fill(0);
       let st = 0;
       for (let i = 2; i < closes.length; i++) {
@@ -354,9 +359,11 @@ export const STRATEGIES = {
         const c = closes[i];
         const mid = bb.mid ? bb.mid[i] : null;
         if (zi == null || zp == null || mid == null) { out[i] = st; continue; }
+        const adxVal = adxArr[i];
+        const sideways = adxVal == null || adxVal < 25;
         if (st === 0) {
-          if (zp <= -Number(p.z) && zi > zp && c < mid) st = 1;
-          else if (zp >= Number(p.z) && zi < zp && c > mid) st = -1;
+          if (sideways && zp <= -Number(p.z) && zi > zp && c < mid) st = 1;
+          else if (sideways && zp >= Number(p.z) && zi < zp && c > mid) st = -1;
         } else if (st === 1 && zi >= 0) st = 0;
         else if (st === -1 && zi <= 0) st = 0;
         out[i] = st;
@@ -410,6 +417,8 @@ export const STRATEGIES = {
       slow: int(34, 89),
       pullbackBars: int(2, 6),
       rsiMid: int(42, 56),
+      adxMin: int(15, 15),
+      volMult: flt(0.8, 0.8, 0.1),
       atrStop: flt(1.1, 2.8),
       rr: flt(1.8, 4.0),
     },
@@ -418,6 +427,9 @@ export const STRATEGIES = {
       const fast = ind.ema(closes, Math.round(p.fast));
       const slow = ind.ema(closes, Math.round(p.slow));
       const rsi = ind.rsi(closes, 14);
+      const adxArr = ind.adx(candles, 14);
+      const vols = candles.map((c) => c.v || 0);
+      const volMa = ind.sma(vols, 20);
       const pb = Math.max(2, Math.round(p.pullbackBars));
       const out = new Array(closes.length).fill(0);
       let st = 0;
@@ -442,9 +454,12 @@ export const STRATEGIES = {
         const bullTrigger = c.c > c.o && c.c > prev.h && c.c > fast[i] && rsi[i] >= Number(p.rsiMid);
         const bearTrigger = c.c < c.o && c.c < prev.l && c.c < fast[i] && rsi[i] <= (100 - Number(p.rsiMid));
 
+        const adxVal = adxArr[i];
+        const adxGate = (Number(p.adxMin) || 0) <= 0 || adxVal == null || adxVal >= Number(p.adxMin);
+        const volGate = (Number(p.volMult) || 0) <= 0.8 || volMa[i] == null || volMa[i] <= 0 || vols[i] >= volMa[i] * Number(p.volMult);
         if (st === 0) {
-          if (upTrend && touchedUpZone && bullTrigger) st = 1;
-          else if (dnTrend && touchedDnZone && bearTrigger) st = -1;
+          if (upTrend && touchedUpZone && bullTrigger && adxGate && volGate) st = 1;
+          else if (dnTrend && touchedDnZone && bearTrigger && adxGate && volGate) st = -1;
         } else if (st === 1 && (c.c < slow[i] || fast[i] < slow[i])) {
           st = 0;
         } else if (st === -1 && (c.c > slow[i] || fast[i] > slow[i])) {
@@ -526,9 +541,12 @@ export const STRATEGIES = {
         const compressed = total > 30 && below / total <= sq;
         const c = closes[i];
         const participation = volMa[i] <= 0 ? true : vols[i] >= volMa[i] * volMult;
+        const trend = ind.ema(closes, 50);
+        const trendUp = trend[i] == null || c > trend[i];
+        const trendDn = trend[i] == null || c < trend[i];
         if (state === 0) {
-          if (compressed && participation && c > bb.upper[i]) state = 1;
-          else if (compressed && participation && c < bb.lower[i]) state = -1;
+          if (compressed && participation && c > bb.upper[i] && trendUp) state = 1;
+          else if (compressed && participation && c < bb.lower[i] && trendDn) state = -1;
         } else if (state === 1 && c < bb.mid[i]) state = 0;
         else if (state === -1 && c > bb.mid[i]) state = 0;
         out[i] = state;
@@ -642,11 +660,97 @@ export const STRATEGIES = {
         const adxVal = adxArr[i];
         const isSideways = l === 'sideways' || (adxVal != null && adxVal < 15);
         if (state === 0) {
-          if (isSideways && zp <= -Number(p.z) && zi > zp) state = 1;
-          else if (isSideways && zp >= Number(p.z) && zi < zp) state = -1;
+          if (isSideways && zp <= -Number(p.z) * 0.7) state = 1;
+          else if (isSideways && zp >= Number(p.z) * 0.7) state = -1;
         } else if (!isSideways || (state === 1 && zi >= 0) || (state === -1 && zi <= 0)) {
           state = 0;
         }
+        out[i] = state;
+      }
+      return out;
+    },
+  },
+
+  multi_ema_stack: {
+    label: 'ערימת ממוצעים (4-EMA Stacked Alignment)',
+    blurb: 'כניסה רק כאשר ארבעה ממוצעים נעים מסודרים זה מעל זה (fast1>fast2>mid>slow) עם אישור ADX ופילטר מגמה — מחקר empiric מראה שערימה מלאה (MA1>MA2>MA3>MA4) מספקת תשואה חיובית מובהקת על פני סלקציה של נכסים חזקים.',
+    warmup: 200,
+    space: {
+      fast1: int(4, 7),
+      fast2: int(12, 18),
+      mid: int(28, 36),
+      slow: int(80, 120),
+      adxMin: int(15, 15),
+      atrStop: flt(1.6, 2.4),
+      rr: flt(2.2, 2.8),
+    },
+    positions(candles, p) {
+      const closes = candles.map((c) => c.c);
+      const f1 = Math.max(3, Math.round(p.fast1));
+      const f2 = Math.max(f1 + 3, Math.round(p.fast2));
+      const m = Math.max(f2 + 4, Math.round(p.mid));
+      const s = Math.max(m + 8, Math.round(p.slow));
+      const e1 = ind.ema(closes, f1);
+      const e2 = ind.ema(closes, f2);
+      const e3 = ind.ema(closes, m);
+      const e4 = ind.ema(closes, s);
+      const adxArr = ind.adx(candles, 14);
+      const vols = candles.map((c) => c.v || 0);
+      const volMa = ind.sma(vols, 20);
+      const out = new Array(closes.length).fill(0);
+      let state = 0;
+      for (let i = 1; i < closes.length; i++) {
+        if (e1[i] == null || e2[i] == null || e3[i] == null || e4[i] == null) { out[i] = state; continue; }
+        const adxVal = adxArr[i];
+        const trending = adxVal == null || adxVal >= Number(p.adxMin || 20);
+        const volOK = volMa[i] == null || volMa[i] <= 0 || vols[i] >= volMa[i] * 1.05;
+        const longStack = e1[i] > e2[i] && e2[i] > e3[i] && e3[i] > e4[i] && closes[i] > e4[i];
+        const shortStack = e1[i] < e2[i] && e2[i] < e3[i] && e3[i] < e4[i] && closes[i] < e4[i];
+        if (state === 0) {
+          if (longStack && trending && volOK) state = 1;
+          else if (shortStack && trending && volOK) state = -1;
+        } else if (state === 1 && !(e1[i] > e2[i] && e2[i] > e3[i])) state = 0;
+        else if (state === -1 && !(e1[i] < e2[i] && e2[i] < e3[i])) state = 0;
+        out[i] = state;
+      }
+      return out;
+    },
+  },
+
+  sr_level_bounce: {
+    label: 'חזרה לרמות תמיכה/התנגדות (S/R Cluster Bounce)',
+    blurb: 'כניסה near רמות תמיכה/התנגדות מאומתות (order-clustering) עם אישור בלימה (hook) — המחקר empiric מצא שרמות S/R הן החלק best-supported של ניתוח טכני, עם כוח חיזוי genuine level-dependent.',
+    warmup: 60,
+    space: {
+      lookback: int(20, 80),
+      touchZone: flt(0.005, 0.03, 0.005),
+      atrStop: flt(1.0, 2.8),
+      rr: flt(1.4, 3.6),
+    },
+    positions(candles, p) {
+      const closes = candles.map((c) => c.c);
+      const rsi = ind.rsi(closes, 14);
+      const lb = Math.max(15, Math.round(p.lookback));
+      const zone = Number(p.touchZone);
+      const out = new Array(closes.length).fill(0);
+      let state = 0;
+      for (let i = lb + 2; i < closes.length; i++) {
+        const from = i - lb;
+        let resistance = -Infinity;
+        let support = Infinity;
+        for (let j = from; j < i; j++) {
+          if (candles[j].h > resistance) resistance = candles[j].h;
+          if (candles[j].l < support) support = candles[j].l;
+        }
+        const c = closes[i];
+        const ri = rsi[i];
+        const nearSupport = support > 0 && (c - support) / support <= zone && (c - support) / support >= -zone;
+        const nearResistance = resistance > 0 && (resistance - c) / resistance <= zone && (resistance - c) / resistance >= -zone;
+        if (state === 0) {
+          if (nearSupport && ri != null && ri < 45) state = 1;
+          else if (nearResistance && ri != null && ri > 55) state = -1;
+        } else if (state === 1 && (c > (support + resistance) / 2 || ri > 60)) state = 0;
+        else if (state === -1 && (c < (support + resistance) / 2 || ri < 40)) state = 0;
         out[i] = state;
       }
       return out;

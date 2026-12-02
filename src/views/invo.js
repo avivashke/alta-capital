@@ -9,6 +9,7 @@ import { getInvoState, updateInvoState, toggleCopyTrader } from '../invo.js';
 import { fetchLeaders, fetchPositions, fetchHistory } from '../traders.js';
 import { syncMirrors, startMirrorLoop } from '../copy_mirror.js';
 import { getPaperPortfolio } from '../firm.js';
+import { ensureCopyBrain, runCopyBrainCycle, startCopyBrainLoop } from '../copy_brain.js';
 
 const LEADS_TTL_MS = 60_000;
 
@@ -221,6 +222,8 @@ function traderCard(trader, ui, state) {
 
 export function renderInvo(root, ui) {
   const state = getInvoState();
+  const brain = ensureCopyBrain(state);
+  startCopyBrainLoop();
   const subscriptions = state.activeSubscriptions || [];
   const mirrors = Object.values(state.mirrors || {});
   const closedTrades = (state.replicatedTrades || []).filter((t) => t.action === 'CLOSE');
@@ -314,6 +317,79 @@ export function renderInvo(root, ui) {
     ? notice(`טעינת נתוני הסוחרים נכשלה: ${viewState.error}. ודא שהשרת פעיל ונסה לרענן.`, 'bad')
     : notice('הנתונים בעמוד נטענים בזמן אמת מ-OKX Copy Trading (API ציבורי, ללא מפתח). חשבון Invo עצמו דורש טוקן אישי ולכן אינו מחובר כאן — החיקוי מתבצע על תיק הנייר.', 'blue');
 
+  const brainSummary = brain?.lastSummary;
+  const promoted = brain?.promoted || [];
+
+  const brainCard = h('div', { class: 'card', style: { marginTop: '14px', padding: '12px 14px' } },
+    h('div', { class: 'card-head' },
+      h('div', {},
+        h('h2', { text: '🧠 מוח מרכזי · למידה מסוחרים מוצלחים' }),
+        h('div', { class: 'card-sub', text: 'מדרג את הסוחרים המוצלחים ביותר שנצפו, מקדם אוטומטית את הרווחיים לתיק הדמה (נייר), ומשאיר מתג לחיבור עתידי לתיק אמיתי.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        h('label', { class: 'row', style: { gap: '6px', alignItems: 'center', fontSize: '12.5px' } },
+          h('input', { type: 'checkbox', checked: brain.enabled !== false, onchange: (e) => { brain.enabled = e.target.checked; updateInvoState({ copyBrain: { ...brain } }); toast(e.target.checked ? 'מוח מרכזי הופעל' : 'מוח מרכזי כבוי', 'ok'); ui.rerender(); } }),
+          'למידה אוטומטית',
+        ),
+        h('button', {
+          class: 'btn btn-sm btn-primary',
+          disabled: viewState.syncing,
+          onclick: async () => {
+            viewState.syncing = true; ui.rerender();
+            try {
+              const res = await runCopyBrainCycle({ force: true });
+              toast(res.ok ? `מוח: ${res.scanned} נסרקו · ${res.eligible} מתאימים · ${res.promoted} מקודמים` : (res.reason || 'fail'), res.ok ? 'ok' : 'bad');
+            } catch (err) {
+              toast(err.message, 'bad');
+            } finally {
+              viewState.syncing = false; ui.rerender();
+            }
+          },
+        }, viewState.syncing ? '⏳ לומד…' : '🔄 הרץ למידה עכשיו'),
+      ),
+    ),
+    h('div', { class: 'grid cols-4', style: { marginTop: '10px', gap: '6px' } },
+      h('div', { class: 'metric' }, h('span', { text: 'נסרקו' }), h('b', { class: 'mono', text: `${brainSummary?.scanned ?? '—'}` })),
+      h('div', { class: 'metric' }, h('span', { text: 'מתאימים' }), h('b', { class: 'mono', text: `${brainSummary?.eligible ?? '—'}` })),
+      h('div', { class: 'metric' }, h('span', { text: 'מקודמים לתיק דמה' }), h('b', { class: 'mono', text: `${promoted.length}` })),
+      h('div', { class: 'metric' }, h('span', { text: 'סנכרון אחרון' }), h('b', { class: 'mono', text: brain.lastRunAt ? new Date(brain.lastRunAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : 'טרם רץ' })),
+    ),
+    promoted.length
+      ? h('div', { style: { marginTop: '10px' } },
+          h('div', { class: 'small muted', style: { marginBottom: '6px' }, text: 'סוחרים רווחיים שקודמו לתיק הדמה:' }),
+          h('div', { class: 'table-wrap' },
+            h('table', { class: 'table' },
+              h('thead', {}, h('tr', {},
+                h('th', { text: 'סוחר' }),
+                h('th', { text: 'ניקוד' }),
+                h('th', { text: 'ROI' }),
+                h('th', { text: 'Win rate' }),
+                h('th', { text: 'PnL ממומש' }),
+                h('th', { text: 'רווח נייר (חיקוי)' }),
+              )),
+              h('tbody', {},
+                promoted.map((p) => h('tr', {},
+                  h('td', { class: 'mono small', text: p.name || p.traderId }),
+                  h('td', { class: 'mono', text: `${p.score}` }),
+                  h('td', { class: (Number(p.roiPct) >= 0 ? 'green' : 'red') + ' mono', text: `${Number(p.roiPct).toFixed(1)}%` }),
+                  h('td', { class: 'mono', text: `${Number(p.winRatePct).toFixed(1)}%` }),
+                  h('td', { class: (Number(p.pnlUsd) >= 0 ? 'green' : 'red') + ' mono', text: `$${Number(p.pnlUsd).toLocaleString()}` }),
+                  h('td', { class: (Number(p.paperRealizedPnl) >= 0 ? 'green' : 'red') + ' mono', text: `$${Number(p.paperRealizedPnl || 0).toFixed(2)}` }),
+                )),
+              ),
+            ),
+          ),
+        )
+      : h('div', { class: 'small muted', style: { marginTop: '10px' }, text: 'טרם קודמו סוחרים. לחץ "הרץ למידה עכשיו" כדי לנתח ול קודם את הרווחיים.' }),
+    h('div', { class: 'row wrap', style: { gap: '10px', marginTop: '10px', alignItems: 'center' } },
+      h('label', { class: 'row', style: { gap: '6px', alignItems: 'center', fontSize: '12.5px' } },
+        h('input', { type: 'checkbox', checked: !!brain.connectToRealPortfolio, onchange: (e) => { brain.connectToRealPortfolio = e.target.checked; updateInvoState({ copyBrain: { ...brain } }); toast(e.target.checked ? 'סומן לחיבור עתידי לתיק אמיתי' : 'חיבור לתיק אמיתי בוטל', 'ok'); ui.rerender(); } }),
+        'REDENTIAL לחיבור עתידי לתיק אמיתי (לא שולח פקודות כרגע)',
+      ),
+      h('div', { class: 'tiny muted', text: 'תיק הנייר (paper portfolio) משותף עם מנוע החיקוי; כשיופעל חיבור אמיתי, אותם סוחרים יועתקו לתיק אמיתי.' }),
+    ),
+  );
+
   const tradersBlock = viewState.status === 'loading' && !viewState.traders.length
     ? h('div', { class: 'card', style: { marginTop: '14px' } }, h('div', { class: 'small muted', text: 'טוען סוחרים מצליחים בזמן אמת…' }))
     : h('div', { class: 'grid cols-2', style: { gap: '14px', marginTop: '10px' } },
@@ -365,5 +441,5 @@ export function renderInvo(root, ui) {
     `תיק הנייר: הון ${money(report.equity)} · מזומן ${money(report.cash)} · ${report.tradeCount} עסקאות · ${mirrors.length} פוזיציות ממועות פתוחות.`,
   );
 
-  mount(root, header, kpis, sourceNote, controls, tradersBlock, tableSection, portfolioNote);
+  mount(root, header, kpis, sourceNote, controls, brainCard, tradersBlock, tableSection, portfolioNote);
 }

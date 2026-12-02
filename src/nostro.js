@@ -1451,7 +1451,7 @@ export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 
  * 1d depth measured: crypto majors 2017-2019 (2876-3393 bars), SPY 8517, NVDA 7007, QQQ 6975,
  * GC=F 6588 — versus SOL at 2303, which was the old clock. */
 export const NOSTRO_DEEP_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'LTCUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'SPY', 'QQQ', 'NVDA', 'GC=F'];
-export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum'];
+export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum', 'multi_ema_stack', 'horizon_alignment', 'regime_trend', 'quant_volatility_stack', 'structure_pullback', 'vol_breakout', 'gann_time_cycle', 'ignition_continuation'];
 export const NOSTRO_BOOKS = [
   // Chosen on the training slice, judged once on the holdout under the original gate (every start
   // counts, an unresolved window is not a pass). Widening the universe to ten symbols and cutting

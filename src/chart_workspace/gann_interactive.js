@@ -12,6 +12,7 @@
 import { store } from '../store.js';
 import { toast } from '../ui.js';
 import { formatPrice } from './i18n.js';
+import { square9FromTwoPoints } from '../gann_square9.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -724,6 +725,24 @@ export class GannInteractiveManager {
       const xx = left + w * e.r; // matching time division
       el('line', { x1: xx, x2: xx, y1: top, y2: bot, stroke: color, 'stroke-width': 0.8, 'stroke-opacity': e.half ? 0.6 : 0.3, 'stroke-dasharray': '2,4', 'pointer-events': 'none' }, grp);
     }
+    // Square of 9 levels driven by the two selected anchors (merged up/down + range eighths)
+    try {
+      const sq9 = square9FromTwoPoints(o.p1, o.p2);
+      const sq9Set = new Set((sq9.levels || []).map((v) => +Number(v).toFixed(6)));
+      for (const price of sq9Set) {
+        if (!Number.isFinite(price)) continue;
+        const yy = this.y(price);
+        if (yy == null || yy < top || yy > bot) continue;
+        el('line', { x1: left, x2: right, y1: yy, y2: yy, stroke: '#c084fc', 'stroke-width': 0.9, 'stroke-opacity': 0.6, 'stroke-dasharray': '1,2', 'pointer-events': 'none' }, grp);
+      }
+      // range eighths from the two-point square, labeled
+      for (const price of sq9.eighths || []) {
+        const yy = this.y(price);
+        if (yy == null || yy < top - 1 || yy > bot + 1) continue;
+        el('circle', { cx: right + 2, cy: yy, r: 2, fill: '#c084fc', 'pointer-events': 'none' }, grp);
+      }
+    } catch { /* noop */ }
+
     // 1x1 diagonals, both directions
     el('line', { x1: left, y1: bot, x2: right, y2: top, stroke: '#34d399', 'stroke-width': 1.3, 'stroke-opacity': 0.75, 'pointer-events': 'none' }, grp);
     el('line', { x1: left, y1: top, x2: right, y2: bot, stroke: '#fb7185', 'stroke-width': 1.3, 'stroke-opacity': 0.75, 'pointer-events': 'none' }, grp);

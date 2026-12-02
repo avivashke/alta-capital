@@ -5,7 +5,7 @@ import { defaultsFor } from './src/strategies.js';
 const cfg = { capital: 25000, riskPerTrade: 0.015, feeRate: 0.0004, minTrades: 10, barsPerYear: 252 };
 
 const symbols = ['BTCUSDT', 'ETHUSDT', 'SPY', 'NVDA'];
-const strats = ['ema_trend', 'rsi_reversion', 'breakout', 'momentum', 'gann_swing_sq9', 'gann_time_cycle', 'supertrend_adx', 'mean_reversion_z', 'structure_pullback', 'squeeze_breakout', 'ignition_continuation', 'regime_trend', 'regime_reversion', 'horizon_alignment', 'quant_volatility_stack'];
+const strats = ['ema_trend', 'rsi_reversion', 'breakout', 'momentum', 'gann_swing_sq9', 'gann_time_cycle', 'supertrend_adx', 'mean_reversion_z', 'structure_pullback', 'squeeze_breakout', 'ignition_continuation', 'regime_trend', 'regime_reversion', 'horizon_alignment', 'quant_volatility_stack', 'multi_ema_stack', 'sr_level_bounce'];
 
 for (const sym of symbols) {
   const data = JSON.parse(readFileSync(`data/research/candles/${sym}_1d.json`, 'utf8'));

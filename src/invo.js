@@ -18,6 +18,18 @@ const DEFAULT_COPY_STATE = {
   replicatedTrades: [],
   lastMirrorAt: null,
   lastMirrorError: null,
+  copyBrain: {
+    enabled: true,
+    minRoiPct: 10,
+    minWinRatePct: 55,
+    minLeadDays: 30,
+    minPnlUsd: 1000,
+    maxPromoted: 5,
+    promoted: [],
+    lastRunAt: null,
+    lastSummary: null,
+    connectToRealPortfolio: false,
+  },
 };
 
 function clone(value) {
