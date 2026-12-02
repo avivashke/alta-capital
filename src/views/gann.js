@@ -40,6 +40,7 @@ let gannViewState = {
   customSymbol: '',
   tf: '1d',
   chartMode: 'tv', // 'tv' (TradingView grade workspace) | 'classic' (SVG map)
+  mainTab: 'chart', // 'chart' | 'calc' | 'radar' | 'tools' | 'calendar' | 'proof' | 'ai' | 'library'
   chartWorkspace: null,
   manualPrice: '',
   manualDate: '',
@@ -2416,8 +2417,44 @@ export function renderGann(root, ui) {
       : null,
   );
 
+  // Top-level tabs: chart in its own tab; other wings grouped by context.
+  mount(root,
+    h('div', { class: 'card', style: { marginTop: '10px', padding: '8px 10px' } },
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        [
+          ['chart', '🕯️ גרף ומניפות'],
+          ['calc', '🧮 חישובים (Sq9/MSJ/ג׳נקינס)'],
+          ['radar', '🔮 רדר ותחזיות'],
+          ['tools', '📐 כלים והוכחות'],
+          ['calendar', '📅 לוחות שנה'],
+          ['pct', '🎼 PriceChartingTool'],
+          ['proof', '⚡ הוכחות ואירועים'],
+          ['ai', '🤖 AI והצעות'],
+          ['library', '📚 ספרייה'],
+        ].map(([id, lbl]) =>
+          h('button', {
+            class: `btn btn-sm ${gannViewState.mainTab === id ? 'btn-primary' : ''}`,
+            onclick: () => { gannViewState.mainTab = id; ui.rerender(); },
+          }, lbl)
+        ),
+      ),
+    ),
+  );
+
   // Accessible module map ("what you see") + the proof lab that gates every forecast.
-  mount(root, renderGannModuleMapCard(a, getGannzillaConfig(), gannViewState.symbol));
+  if (gannViewState.mainTab === 'chart' || gannViewState.mainTab === 'tools') {
+    mount(root, renderGannModuleMapCard(a, getGannzillaConfig(), gannViewState.symbol));
+  }
+  if (gannViewState.mainTab === 'chart' || gannViewState.mainTab === 'tools') {
+    mount(root, renderGannProofLabCard({
+    candles: gannViewState.candles,
+    symbol: gannViewState.symbol,
+    tf: gannViewState.tf,
+    lookback: gannViewState.labLookback || 12,
+    a,
+    onLookback: (lb) => { gannViewState.labLookback = lb; ui.rerender(); },
+  }));
+  }
   mount(root, renderGannProofLabCard({
     candles: gannViewState.candles,
     symbol: gannViewState.symbol,
@@ -2687,8 +2724,10 @@ export function renderGann(root, ui) {
     style: { width: '16px', height: '16px', verticalAlign: 'middle', marginInlineEnd: '5px', filter: 'invert(1) brightness(1.3)', borderRadius: '2px' },
   });
 
-  mount(root,
-    iniInput,
+  // Keep the hidden Gannzilla.ini file input available on every tab.
+  mount(root, iniInput);
+
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'chart') mount(root,
     // KPI Row
     h('div', { class: 'grid cols-4', style: { marginTop: '14px' } },
       h('div', { class: 'metric' }, h('span', { text: 'ציון התכנסות גאן (Gann Explained)' }), h('b', { class: (a.confluence?.score || 0) >= 65 ? 'green mono' : 'gold mono', text: `${a.confluence?.score ?? 0}/100 · ${a.swingChart?.trend === 'bullish' ? 'סווינג עולה' : a.swingChart?.trend === 'bearish' ? 'סווינג יורד' : 'דשדוש'}` })),
@@ -2901,10 +2940,14 @@ export function renderGann(root, ui) {
         ? h('div', { class: 'small muted', style: { marginTop: '8px' }, text: a.gannFan.ruleOfAllAngles })
         : null,
     ),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'radar') mount(root,
     // Real-Time Gann Radar, Proven S/R & Forward Forecast Card
     renderGannRealTimeRadarCard(a, cfg, ui),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'calc') mount(root,
     // Gannzilla Pro v8.3 Interactive Wheel (+ Gannzilla.ini Import/Export) + MSJ_GannSQ9 / Gann Fan / Jenkins Suite
     h('div', { class: 'grid cols-2', style: { marginTop: '14px' } },
       h('div', { class: 'card' },
@@ -3148,7 +3191,9 @@ export function renderGann(root, ui) {
                   ),
       ),
     ),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'tools') mount(root,
     // W.D. Gann Trading Tools — Gann Explained Confluence Checklist + Swing Trend & Cosmogram Aspects
     h('div', { class: 'grid cols-2', style: { marginTop: '14px' } },
       h('div', { class: 'card' },
@@ -3205,7 +3250,9 @@ export function renderGann(root, ui) {
           : h('div', { class: 'small muted', text: 'אין היבט פלנטרי הדוק (±5°) בדיוק היום.' }),
       ),
     ),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'proof') mount(root,
     // PriceChartingTool / printPriceTimeInfoDatetimes.py Compatible Ephemeris & Price-Time Info Panel
     a.priceTimeInfo ? (() => {
       const pt = a.priceTimeInfo;
@@ -3295,7 +3342,9 @@ export function renderGann(root, ui) {
         ),
       );
     })() : null,
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'proof') mount(root,
     // Gann vs. Fundamental Events Proof Section
     h('div', { class: 'card', style: { marginTop: '14px' } },
       h('div', { class: 'card-head' },
@@ -3337,7 +3386,9 @@ export function renderGann(root, ui) {
         )
         : empty('אין אירועי מאקרו בטווח הזמן של גרף זה (נסה טווח יומי או שבועי)'),
     ),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'radar') mount(root,
     // Future Forecast + Historical Pivots with Annotations
     h('div', { class: 'grid cols-2', style: { marginTop: '14px' } },
       h('div', { class: 'card' },
@@ -3396,7 +3447,9 @@ export function renderGann(root, ui) {
           : empty('לא נמצאו פגיעות בטווח זה'),
       ),
     ),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'calendar') mount(root,
     // Expansive Gannzilla Calendars (Zodiac 12, Planetary Harmonics, Master Squares 52/90/144, Seasonal)
     h('div', { class: 'card', style: { marginTop: '14px' } },
       h('div', { class: 'card-head' },
@@ -3467,10 +3520,14 @@ export function renderGann(root, ui) {
               ),
             ),
     ),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'pct') mount(root,
     // rluu-pricechartingtool-f05e608 Suite: Price Circles, Musical Octave Ratios & Lookback Multiple
     renderPriceChartingToolPanel(a, ui),
+  );
 
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'ai') mount(root,
     // Smart AI Working Proposals Panel
     h('div', { class: 'card', style: { marginTop: '14px', borderColor: 'rgba(167, 139, 250, 0.45)' } },
       h('div', { class: 'card-head' },
@@ -3521,7 +3578,7 @@ export function renderGann(root, ui) {
   }
   const filteredLib = searchGannLibrary(lib.items || [], gannViewState.libQuery, gannViewState.libKind);
 
-  mount(root,
+  if (gannViewState.mainTab === 'all' || gannViewState.mainTab === 'library') mount(root,
     h('div', { class: 'card', style: { marginTop: '14px' } },
       h('div', { class: 'card-head' },
         h('div', {},
