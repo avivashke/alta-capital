@@ -26,6 +26,7 @@ import { recordVersionInDb, recordTradeInDb, recordCycleInDb, scheduleDatabasePu
 import { runAiDirector } from './ai.js';
 import { getApplicableAiLessons, analyzeDeskWithFreeAi } from './ai_learning.js';
 import { runBotLifecycle } from './bot_lifecycle.js';
+import { adoptResearchParams } from './research_book.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
 // backtest is not decided by a few weeks of one market regime.
@@ -349,6 +350,16 @@ export async function runDeskCycle(desk, opts = {}) {
   const s = state.settings;
   const cfg = cfgFor(desk);
   const gates = gateSettings(desk);
+
+  // The optimizer daemon is the one place parameters are searched, and its winning book is
+  // read here at cycle time: a desk still in research is seeded with — and trades — those
+  // winning parameters (`desk.paramsSource` records the book id), instead of starting from
+  // defaults. A live, already-proven desk keeps the parameters its own proof measured.
+  try {
+    await adoptResearchParams(desk);
+  } catch (err) {
+    store.log('warn', 'ליה · אופטימיזציה', `${desk.label}: ספר המחקר לא נקרא (${err.message}) — ממשיכים עם הפרמטרים המקומיים`);
+  }
 
   desk.lastRunAt = Date.now();
   if (desk.status !== 'live') desk.status = 'optimizing';

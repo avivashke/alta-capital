@@ -8,6 +8,8 @@ import { testAllFeeds } from '../conncheck.js';
 import { runYonatanYouTubeScout } from '../youtube_scout.js';
 import { renderYonatanYouTubeScoutCard } from '../youtube_scout_ui.js';
 import { autoProofSweep, runFullProofRound, proofLedger, sweepRuntime, proofSweepDue, proofPlan, proofDriftCheck, fullRoundDue } from '../proof_sweep.js';
+import { loadResearchBook, loadResearchState, loadBaselineBooks, winningEntry, bookSummary, deskRunsBook, adoptResearchParams, RESEARCH_BOOK_URL } from '../research_book.js';
+import { describeParams } from '../strategies.js';
 
 let connResults = null;
 import { strategyName } from './shared.js';
@@ -51,6 +53,145 @@ const renderProofRow = (row, desk, fmtDay) => h('tr', {},
       : null,
   ),
 );
+
+// --- the winning research book, and what the bots actually run ---------------
+// Every number here comes from data/research at render time: the same file the optimizer
+// daemon writes and the firm reads when it seeds a desk's parameters.
+let bookSnapshot = null;   // { book, rs, baselines, at }
+let bookError = null;
+
+function ensureBook(ui, { force = false } = {}) {
+  if (force) { bookSnapshot = null; bookError = null; }
+  if (bookSnapshot || bookError) return;
+  Promise.all([loadResearchBook({ force }), loadResearchState(), loadBaselineBooks()])
+    .then(([book, rs, baselines]) => {
+      bookSnapshot = { book, rs, baselines, at: Date.now() };
+      bookError = null;
+    })
+    .catch((err) => { bookError = err; })
+    .then(() => ui.rerender());
+}
+
+const bookCell = (label, value, sub) => h('div', { class: 'metric' },
+  h('span', { text: label }),
+  h('b', { class: 'mono', text: value }),
+  sub ? h('div', { class: 'tiny muted', text: sub }) : null,
+);
+
+function renderWinningBookCard(ui) {
+  ensureBook(ui);
+  const head = h('div', { class: 'card-head' },
+    h('div', {},
+      h('h2', { text: '🏁 ספר המחקר הזוכה · הפרמטרים שהבוטים מריצים' }),
+      h('div', { class: 'card-sub', text: 'מקור אמת אחד: data/research/leaderboard.json — נכתב על ידי דימון האופטימיזציה ונקרא בזמן ריצה. בוט שנמצא במחקר מקבל את הפרמטרים הזוכים של האסטרטגיה שלו (paramsSource = leaderboard#id); בוט חי שומר את הפרמטרים שהוכחו אצלו.' }),
+    ),
+    h('div', { class: 'row wrap', style: { gap: '6px' } },
+      h('button', {
+        class: 'btn btn-sm btn-primary',
+        onclick: async () => {
+          const list = (store.state.desks || []).filter((d) => d.status !== 'retired');
+          let n = 0;
+          for (const d of list) {
+            try {
+              if (await adoptResearchParams(d)) n += 1;
+            } catch { /* a desk keeps its local parameters if the book cannot be read */ }
+          }
+          store.save();
+          toast(`הפרמטרים הזוכים מהספר הוחלו על ${n} בוטים`, 'ok');
+          ui.rerender();
+        },
+      }, '⤓ החל את הספר על הבוטים'),
+      h('button', {
+        class: 'btn btn-sm',
+        onclick: () => { ensureBook(ui, { force: true }); ui.rerender(); },
+      }, '⟳ רענן מהקובץ'),
+    ),
+  );
+
+  if (bookError) {
+    return h('div', { class: 'card', style: { marginTop: '14px' } }, head,
+      h('div', { class: 'small red', text: `טעינת הספר נכשלה: ${bookError.message}` }));
+  }
+  if (!bookSnapshot) {
+    return h('div', { class: 'card', style: { marginTop: '14px' } }, head,
+      h('div', { class: 'small muted', text: `טוען ${RESEARCH_BOOK_URL}…` }));
+  }
+
+  const { book, rs, baselines } = bookSnapshot;
+  const entry = winningEntry(book);
+  const sum = bookSummary(entry);
+  if (!sum) {
+    return h('div', { class: 'card', style: { marginTop: '14px' } }, head,
+      h('div', { class: 'small', text: 'הספר ריק — הדימון עדיין לא כתב זוכה.' }));
+  }
+  const params = entry.cfg?.params || {};
+  const desks = store.state.desks || [];
+  const runsBook = desks.filter((d) => deskRunsBook(d, book)).length;
+  const fmt$ = (v) => (v == null ? '—' : money(v));
+
+  return h('div', { class: 'card', style: { marginTop: '14px', borderColor: 'rgba(0, 229, 255, 0.4)' } },
+    head,
+    h('div', { class: 'grid cols-4' },
+      bookCell('weakest fold (החלון החלש)', fmt$(sum.weakestFold), `מתוך ${sum.folds.length} חלונות walk-forward`),
+      bookCell('median fold', fmt$(sum.medianFold), `${sum.positiveFolds} חלונות חיוביים`),
+      bookCell('ספר זוכה', `#${sum.id}`, `${sum.strategies.length} אסטרטגיות · ${sum.legCount} רגליים · vol ${sum.volTargetPct}%`),
+      bookCell('בוטים שמריצים את הספר', `${runsBook}/${desks.length}`, `admissible=${sum.admissible}`),
+    ),
+    h('div', { class: 'tiny muted', style: { marginTop: '8px' },
+      text: `state.json · ניסויים ${num(rs.experiments)} · regime pass ${num(rs.regimePassCount)} · bear pass ${num(rs.bearPassCount)} · side pass ${num(rs.sidePassCount)} · admissible ${num(rs.admissibleCount)}` }),
+    h('div', { class: 'table-wrap', style: { marginTop: '10px' } }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', { text: 'אסטרטגיה בספר הזוכה' }), h('th', { text: 'פרמטרים (מהקובץ)' }))),
+      h('tbody', {}, Object.entries(params).map(([id, p]) => h('tr', {},
+        h('td', { class: 'small', text: strategyName(id) }),
+        h('td', { class: 'tiny mono', text: describeParams(id, p) }),
+      ))),
+    )),
+    h('div', { class: 'grid cols-2', style: { marginTop: '12px' } },
+      h('div', {},
+        h('div', { class: 'tiny muted', text: 'ביצועים לפי משטר (payout לכל חלון)' }),
+        h('div', { class: 'table-wrap' }, h('table', {},
+          h('thead', {}, h('tr', {}, h('th', { text: 'משטר' }), h('th', { class: 'num', text: 'pass %' }), h('th', { class: 'num', text: 'עסקאות' }), h('th', { class: 'num', text: 'payout' }))),
+          h('tbody', {}, sum.regimes.map((r) => h('tr', {},
+            h('td', { class: 'small', text: r.label }),
+            h('td', { class: 'num mono', text: `${r.pass}%` }),
+            h('td', { class: 'num mono', text: num(r.trades) }),
+            h('td', { class: r.payout >= 0 ? 'num mono green' : 'num mono red', text: fmt$(r.payout) }),
+          ))),
+        )),
+      ),
+      h('div', {},
+        h('div', { class: 'tiny muted', text: 'מול לוחות קודמים (אותם קבצים, לפני השיפור)' }),
+        h('div', { class: 'table-wrap' }, h('table', {},
+          h('thead', {}, h('tr', {}, h('th', { text: 'לוח' }), h('th', { class: 'num', text: 'weakest' }), h('th', { class: 'num', text: 'median' }), h('th', { class: 'num', text: 'Δ weakest' }))),
+          h('tbody', {}, baselines.map((b) => {
+            const e = b.entry;
+            const d = e?.weakestFold != null && sum.weakestFold != null ? sum.weakestFold - e.weakestFold : null;
+            return h('tr', {},
+              h('td', { class: 'small', text: b.label }),
+              h('td', { class: 'num mono', text: fmt$(e?.weakestFold ?? null) }),
+              h('td', { class: 'num mono', text: fmt$(e?.medianFold ?? null) }),
+              h('td', { class: d == null ? 'num mono' : d >= 0 ? 'num mono green' : 'num mono red', text: d == null ? '—' : `${d >= 0 ? '+' : ''}${money(d)}` }),
+            );
+          })),
+        )),
+      ),
+    ),
+    desks.length
+      ? h('div', { class: 'table-wrap', style: { marginTop: '12px' } }, h('table', {},
+        h('thead', {}, h('tr', {}, h('th', { text: 'בוט' }), h('th', { text: 'נכס · טווח' }), h('th', { text: 'אסטרטגיה' }), h('th', { text: 'פרמטרים פעילים' }), h('th', { text: 'מקור' }), h('th', { text: 'רץ עם הספר?' }))),
+        h('tbody', {}, desks.map((d) => h('tr', {},
+          h('td', { class: 'small', text: d.label || d.id }),
+          h('td', { class: 'tiny mono', text: `${d.symbol || '—'} · ${d.tf || '—'}` }),
+          h('td', { class: 'small', text: strategyName(d.strategyId) }),
+          h('td', { class: 'tiny mono', text: describeParams(d.strategyId, d.params) }),
+          h('td', { class: 'tiny mono', text: d.paramsSource || 'ברירת מחדל / חיפוש מקומי' }),
+          h('td', {}, deskRunsBook(d, book) ? tag('✓ הספר', 'live') : tag('מקומי', 'opt')),
+        ))),
+      ))
+      : null,
+    notice('הבוטים קוראים את הספר בכל מחזור (firm.js → adoptResearchParams), ולכן שינוי זוכה אצל הדימון מחייב מדידה חדשה של הבוטים שהוא נוגע בהם — אין מספרים שמשויכים לפרמטרים אחרים.', 'blue'),
+  );
+}
 
 export function renderResearch(root, ui) {
   const state = store.state;
@@ -178,6 +319,9 @@ export function renderResearch(root, ui) {
 
   // Runs by itself: no bot needs to be opened by hand for the proof to happen.
   autoProofSweep(ui);
+
+  // The winning book from data/research, next to the bots that run it.
+  mount(root, renderWinningBookCard(ui));
 
   // Yonatan YouTube Gann & Strategy Creator Scout + Dedicated Bots Proof-of-Profitability Lab
   mount(root, renderYonatanYouTubeScoutCard(ui, { compact: false }));
