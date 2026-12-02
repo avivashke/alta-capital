@@ -44,9 +44,17 @@ export async function loadResearchBook({ force = false } = {}) {
   return book;
 }
 
+let boardCache = null;
+const BOARD_TTL_MS = 5_000;
+
 export async function loadStrategyBoard() {
+  // The card adopts parameters once per desk, so without a cache a single pass fetched this file
+  // 21 times. The daemon rewrites it every couple of seconds, so 5s is fresh enough to label with.
+  if (boardCache && Date.now() - boardCache.at < BOARD_TTL_MS) return boardCache.board;
   try {
-    return await getJson(RESEARCH_BY_STRATEGY_URL);
+    const board = await getJson(RESEARCH_BY_STRATEGY_URL);
+    boardCache = { board, at: Date.now() };
+    return board;
   } catch {
     return { entries: [] };
   }

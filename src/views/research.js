@@ -77,23 +77,30 @@ let bookSnapshot = null;   // { book, rs, strategyBoard, baselines, at }
 let bookError = null;
 let aligning = false;      // guards the one-shot desk alignment loop
 
-/** Cheap freshness probe: has the daemon written a new state since the snapshot? */
+/**
+ * The daemon writes state.json every few experiments; it is under a kilobyte, so read it the moment a
+ * ping says it changed and repaint just the counters. Routing this through the throttled full book
+ * read left the five numbers one write (about 1.5s) behind disk.
+ */
+let statePolling = false;
 function pollResearchState(ui) {
-  if (bookFetching || !bookSnapshot) return;
+  if (statePolling || !bookSnapshot) return;
+  statePolling = true;
   Promise.resolve()
     .then(() => loadResearchState())
     .then((rs) => {
       const prev = bookSnapshot.rs || {};
-      if (rs.experiments !== prev.experiments
-        || rs.regimePassCount !== prev.regimePassCount
-        || rs.bearPassCount !== prev.bearPassCount
-        || rs.sidePassCount !== prev.sidePassCount
-        || rs.admissibleCount !== prev.admissibleCount) {
-        ensureBook(ui, { force: true });
-      }
+      const moved = COUNTED_STATE_FIELDS.some((k) => rs[k] !== prev[k]);
+      if (!moved) return;
+      bookSnapshot = { ...bookSnapshot, rs, at: Date.now() };
+      bookSnapshotKey = '';      // let the next full read repaint once with the merged snapshot
+      repaintBookCard(ui);
     })
-    .catch(() => {});
+    .catch(() => {})
+    .then(() => { statePolling = false; });
 }
+
+const COUNTED_STATE_FIELDS = ['experiments', 'regimePassCount', 'bearPassCount', 'sidePassCount', 'admissibleCount'];
 
 let bookFetching = false;
 let bookFetchStartedAt = 0;
@@ -119,8 +126,13 @@ function ensureBook(ui, { force = false } = {}) {
       for (const desk of store.state.desks || []) {
         if (desk.status === 'live' || desk.status === 'retired') continue;
         if (deskRunsBook(desk, book, strategyBoard)) continue;
-        try { if (await adoptResearchParams(desk)) changed += 1; } catch { /* keep local parameters */ }
+        const before = JSON.stringify(desk.params || null);
+        try {
+          if (await adoptResearchParams(desk) && JSON.stringify(desk.params || null) !== before) changed += 1;
+        } catch { /* keep local parameters */ }
       }
+      // Persisting is a synchronous write of the whole state (about 5MB), so only do it when a
+      // desk's parameters actually moved rather than on every book rewrite.
       if (changed) store.save();
       // Repaint only when the numbers actually moved. The daemon writes state.json every few
       // experiments, so a 1s read with an unconditional repaint would rebuild this heavy screen
@@ -158,11 +170,30 @@ const bookCell = (label, value, sub) => h('div', { class: 'metric' },
   sub ? h('div', { class: 'tiny muted', text: sub }) : null,
 );
 
+/** Live health of the card's refresh path, used by the soak test. */
+export function researchCardHealth() {
+  return {
+    vis: document.visibilityState,
+    stream: bookStream ? bookStream.readyState : null,
+    fetching: bookFetching,
+    fetchAge: bookFetching ? Date.now() - bookFetchStartedAt : 0,
+    lastRunAgo: bookLastRunAt ? Date.now() - bookLastRunAt : null,
+    pending: pendingBookRefresh,
+    snapshotAge: bookSnapshot ? Date.now() - bookSnapshot.at : null,
+    error: bookError ? String(bookError.message || bookError) : null,
+    host: Boolean(bookCardHost && bookCardHost.isConnected),
+  };
+}
+
 /** Repaint only the winning-book card when its numbers moved. */
 function repaintBookCard(ui) {
-  if (bookCardHost && bookCardHost.isConnected) {
-    clear(bookCardHost);
-    mount(bookCardHost, renderWinningBookCard(ui));
+  // Look the host up by id: a full page render replaces the element, and a cached reference then
+  // pointed at a detached node, which silently sent every refresh back through the heavy path.
+  const host = document.getElementById('winning-book-card') || (bookCardHost?.isConnected ? bookCardHost : null);
+  if (host) {
+    bookCardHost = host;
+    clear(host);
+    mount(host, renderWinningBookCard(ui));
     return;
   }
   ui.rerender();
