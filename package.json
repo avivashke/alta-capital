@@ -23,6 +23,7 @@
     "firm:deep": "node runner/run.mjs --cycles=5 --deep",
     "strict:qualify": "node scripts/run_strict_qualification.mjs",
     "factory:evolve": "node scripts/run_deterministic_factory.mjs",
+    "portfolios:build": "node scripts/build_institutional_portfolios.mjs",
     "cf:dev": "npx wrangler dev",
     "cf:deploy": "npx wrangler deploy",
     "cf:d1:init": "npx wrangler d1 execute alta-db --file=cloudflare/schema.sql",

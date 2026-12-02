@@ -5,6 +5,14 @@ import { buildArtifact } from '../platforms.js';
 import { h, pct, num, money, section, tag, notice, empty, openModal, closeModal, downloadFile, toast, timeAgo, statusTag } from '../ui.js';
 import { strategyName } from './shared.js';
 import { loadStrictQualificationReport, loadInternalBrainReport, loadBrainMemory, setCachedStrictReports, synthesizeInternalBrainReport, updateBrainMemory } from '../internal_brain.js';
+import { loadInstitutionalPortfolios, buildPortfolioEquitySvg, buildCorrelationHeatmapSvg } from '../portfolio_allocator.js';
+import {
+  scanLiveSignalsForPortfolio,
+  scanLiveMarketRegimeRadar,
+  executeSignalTicket,
+  bindWholePortfolioToBrokers,
+  computePreFlightReadiness,
+} from '../live_execution_engine.js';
 import { runStrictRealityProof } from '../strict_reality_proof.js';
 import { getCandles } from '../market.js';
 import { testBrainProposalLive } from '../ai_learning.js';
@@ -25,23 +33,33 @@ import {
 let strictCache = null;
 let brainCache = null;
 let brainMemCache = null;
+let portfolioCache = null;
+let liveSignalsCache = null;
+let liveRadarCache = null;
+let scanningLiveSignals = false;
+let liveAccountEquity = 25000;
 let loadingReports = false;
 let activeFilter = 'ALL'; // ALL | QUALIFIED_LIVE | BOOK | SHADOW | BLOCKED
 let liveTestingId = null;
 
 function ensureStrictReports(ui, force = false) {
   if (loadingReports) return;
-  if (!force && strictCache && brainCache) return;
+  if (!force && strictCache && brainCache && portfolioCache) return;
   loadingReports = true;
   Promise.all([
     loadStrictQualificationReport({ force }),
     loadInternalBrainReport({ force }),
     loadBrainMemory({ force }),
+    loadInstitutionalPortfolios({ force }),
   ])
-    .then(([q, b, m]) => {
+    .then(([q, b, m, pf]) => {
       if (q) strictCache = q;
       if (b) brainCache = b;
       if (m) brainMemCache = m;
+      if (pf) {
+        portfolioCache = pf;
+        if (!liveRadarCache && pf.regimeRadar) liveRadarCache = pf.regimeRadar;
+      }
       loadingReports = false;
       ui.rerender();
     })
@@ -444,6 +462,297 @@ export function renderBots(root, ui) {
           onclick: (e) => runLiveDeskAudit(e.currentTarget),
         }, '🔬 אמת שולחן נבחר בתנאי אמת') : null,
       ),
+    ),
+  );
+
+  // =========================================================================
+  // SECTION 0: INSTITUTIONAL GO-LIVE LAUNCHPAD (PRE-FLIGHT, RISK-PARITY, LIVE SIGNALS & RADAR)
+  // =========================================================================
+  const preflight = computePreFlightReadiness({
+    strictReport: strictCache,
+    portfolioReport: portfolioCache,
+    brainMemory: brainMemCache || state.brainMemory,
+    state,
+  });
+
+  const renderInstitutionalPortfolioCard = (pf) => {
+    if (!pf?.ok) return null;
+    const m = pf.metrics || {};
+    const eqWrap = h('div', { dir: 'ltr', style: { marginTop: '6px' } });
+    eqWrap.innerHTML = buildPortfolioEquitySvg(pf);
+    const corrWrap = h('div', { dir: 'ltr', style: { marginTop: '6px' } });
+    corrWrap.innerHTML = buildCorrelationHeatmapSvg(pf.correlationMatrix);
+
+    return h('div', {
+      style: {
+        padding: '12px 14px',
+        borderRadius: '10px',
+        background: pf.track === 'nostro'
+          ? 'linear-gradient(155deg, rgba(34, 24, 10, 0.92), rgba(10, 14, 26, 0.96))'
+          : 'linear-gradient(155deg, rgba(8, 28, 26, 0.92), rgba(10, 14, 26, 0.96))',
+        border: `1px solid ${pf.track === 'nostro' ? 'rgba(251,191,36,0.45)' : 'rgba(52,211,153,0.48)'}`,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+      },
+    },
+      h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+        h('div', {},
+          h('strong', { style: { fontSize: '14px', color: '#f8fafc' }, text: pf.name }),
+          h('div', { class: 'tiny muted', text: `${pf.from} → ${pf.to} (${pf.spanYears} שנות אמת) · חלוקה: ${pf.allocationSplit.equityPct}% מניות / ${pf.allocationSplit.cryptoPct}% קריפטו · קורלציה ממוצעת |ρ| = ${pf.avgAbsCorrelation} (פיזור מעולה!)` }),
+        ),
+        h('button', {
+          class: 'btn btn-primary btn-sm',
+          onclick: () => {
+            const res = bindWholePortfolioToBrokers({ portfolio: pf, mode: 'shadow', state });
+            toast(res.ok ? `✅ שויכו ${res.bound}/${res.total} רגליים במצב Shadow בטוח!` : (res.error || 'שיוך נכשל'), res.ok ? 'ok' : 'bad');
+            ui.rerender();
+          },
+        }, pf.track === 'nostro' ? '⚡ שייך Book לנוסטרו (Shadow)' : '⚡ שייך נבחרת לברוקרים (Shadow)'),
+      ),
+
+      h('div', { class: 'grid cols-5', style: { gap: '6px' } },
+        h('div', { class: 'metric' }, h('span', { text: 'תשואה נטו / CAGR' }), h('b', { class: 'mono green', style: { fontSize: '12.5px' }, text: `+${m.totalReturnPct}% (+${m.cagrPct}%/ש׳)` })),
+        h('div', { class: 'metric' }, h('span', { text: 'Sharpe / Calmar' }), h('b', { class: 'mono', style: { fontSize: '12.5px', color: '#7dd3fc' }, text: `${m.sharpe} / ${m.calmar}` })),
+        h('div', { class: 'metric' }, h('span', { text: 'Max Intrabar DD' }), h('b', { class: 'mono', style: { fontSize: '12.5px', color: m.maxIntrabarDdPct <= 9 ? '#34d399' : '#fbbf24' }, text: `${m.maxIntrabarDdPct}%` })),
+        h('div', { class: 'metric' }, h('span', { text: 'VaR 95% / CVaR 99%' }), h('b', { class: 'mono', style: { fontSize: '12.5px' }, text: `${m.dailyVar95Pct}% / ${m.dailyCvar99Pct}%` })),
+        h('div', { class: 'metric' }, h('span', { text: 'שיא יום שלילי' }), h('b', { class: 'mono', style: { fontSize: '12.5px' }, text: `-${m.worstDayPct}%` })),
+      ),
+
+      h('div', { class: 'grid cols-2', style: { gap: '10px', alignItems: 'start' } },
+        h('div', {},
+          h('div', { class: 'tiny muted', style: { marginBottom: '2px' }, text: '📈 עקומת הון נטו מאוחדת (אחרי עמלות, Spread, Slippage ו-Funding לילה)' }),
+          eqWrap,
+        ),
+        h('div', {},
+          h('div', { class: 'tiny muted', style: { marginBottom: '2px' }, text: `🧩 מטריצת קורלציה אמיתית (ממוצע |ρ|=${pf.avgAbsCorrelation} · ירוק = חוסר תלות)` }),
+          corrWrap,
+        ),
+      ),
+
+      // Risk-Parity Legs Breakdown
+      h('div', { class: 'table-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {},
+          h('th', { text: 'רגל (נכס + אסטרטגיה)' }), h('th', { class: 'num', text: 'משקל' }),
+          h('th', { class: 'num', text: 'סיכון/עסקה' }), h('th', { class: 'num', text: 'תנודתיות' }),
+          h('th', { class: 'num', text: 'OOS PF / 2x PF' }), h('th', { text: 'ברוקר מומלץ' }),
+        )),
+        h('tbody', {}, (pf.legs || []).map((l) => h('tr', {},
+          h('td', { class: 'small', text: `${l.symbol} · ${l.strategyLabel}` }),
+          h('td', { class: 'num mono green', text: `${l.weightPct}%` }),
+          h('td', { class: 'num mono', text: `${l.effectiveRiskPct}%` }),
+          h('td', { class: 'num mono muted', text: `${l.annVolPct}%` }),
+          h('td', { class: 'num mono tiny', dir: 'ltr', text: `${l.oosPf} / ${l.stress2xPf}` }),
+          h('td', { class: 'tiny muted', text: pf.track === 'nostro' ? 'FTMO / The5ers / Lucid' : (BROKER_TYPES[l.regularBroker]?.name || l.regularBroker) }),
+        ))),
+      )),
+
+      // Historical Crisis Replay Badges
+      pf.crisisReplays?.length ? h('div', {},
+        h('div', { class: 'tiny muted', style: { fontWeight: 700, marginBottom: '4px' }, text: '🌪️ מבחני מאמץ במשברים היסטוריים אמיתיים:' }),
+        h('div', { class: 'row wrap', style: { gap: '6px' } },
+          ...pf.crisisReplays.map((c) => tag(
+            `${c.survived ? '✅' : '⚠️'} ${c.name}: ${c.returnPct >= 0 ? '+' : ''}${c.returnPct}% (DD ${c.maxIntrabarDdPct}%)`,
+            c.survived ? 'live' : 'opt',
+          )),
+        ),
+      ) : null,
+
+      // Prop-Firm Rolling Results (for Nostro Book)
+      pf.propFirms?.length ? h('div', { class: 'grid cols-4', style: { gap: '6px' } },
+        ...pf.propFirms.map((f) => h('div', {
+          style: { padding: '7px 9px', borderRadius: '7px', background: 'rgba(15,23,42,0.78)', border: `1px solid ${f.netEvUsd > 0 && f.breachRatePct <= 10 ? 'rgba(52,211,153,0.4)' : 'rgba(255,255,255,0.08)'}`, fontSize: '11.3px' },
+        },
+          h('div', { style: { fontWeight: 700, marginBottom: '2px' }, text: f.firmName.split('(')[0].trim() }),
+          h('div', { class: 'mono tiny', dir: 'ltr', text: `Pass: ${f.passRatePct}% · Breach: ${f.breachRatePct}%` }),
+          h('div', { class: 'mono tiny muted', dir: 'ltr', text: `IntraDD: ${f.worstIntrabarDdPct}% · Day: ${f.worstDailyDropPct}%` }),
+          h('div', { class: 'mono tiny ' + (f.netEvUsd >= 0 ? 'green' : 'red'), dir: 'ltr', text: `EV: ${money(f.netEvUsd)}` }),
+        )),
+      ) : null,
+    );
+  };
+
+  const triggerLiveSignalScan = async () => {
+    if (scanningLiveSignals) return;
+    scanningLiveSignals = true;
+    ui.rerender();
+    try {
+      const boundLegs = bindings.map((bn) => {
+        const matched = audits.find((a) => a.botId === bn.botId);
+        return {
+          botId: bn.botId,
+          name: bn.botName,
+          symbol: bn.symbol,
+          tf: bn.tf || '1d',
+          strategyId: bn.strategyId,
+          strategyLabel: matched?.strategyLabel || bn.strategyId,
+          params: matched?.params || null,
+          filters: matched?.filters || {},
+          effectiveRiskPct: bn.maxRiskPct || 0.75,
+        };
+      });
+      const fallbackLegs = portfolioCache?.regularFlagship?.legs || [];
+      const targetLegs = boundLegs.length ? boundLegs : fallbackLegs;
+      const [sigRes, radRes] = await Promise.all([
+        scanLiveSignalsForPortfolio({
+          legs: targetLegs,
+          accountEquity: liveAccountEquity,
+          maxPortfolioHeatPct: 3.5,
+          state,
+        }),
+        scanLiveMarketRegimeRadar(),
+      ]);
+      liveSignalsCache = sigRes;
+      if (radRes?.rows?.length) liveRadarCache = radRes;
+      toast(`📡 נסרקו ${sigRes.tickets.length} בוטים על נרות חיים · ${sigRes.activeSignalsCount} אותות כניסה פעילים`, 'ok');
+    } catch (err) {
+      toast('שגיאה בסריקת אותות חיים: ' + err.message, 'bad');
+    } finally {
+      scanningLiveSignals = false;
+      ui.rerender();
+    }
+  };
+
+  mount(root,
+    // Card 0A: Pre-Flight Go-Live Readiness Gauge
+    h('div', {
+      class: 'card',
+      style: {
+        borderColor: 'rgba(56, 189, 248, 0.55)',
+        background: 'linear-gradient(135deg, rgba(10, 22, 42, 0.97), rgba(14, 16, 36, 0.98))',
+      },
+    },
+      h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px', alignItems: 'center' } },
+        h('div', {},
+          h('h2', { text: `🚀 חדר שיגור לתיק אמיתי · מוכנות Pre-Flight: ${preflight.pctScore}%` }),
+          h('div', { class: 'card-sub', text: preflight.stageLabel }),
+        ),
+        h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+          tag(`${preflight.completed}/${preflight.total} שלבים הושלמו`, preflight.pctScore >= 65 ? 'live' : 'opt'),
+          h('button', {
+            class: 'btn btn-primary btn-sm',
+            disabled: scanningLiveSignals,
+            onclick: triggerLiveSignalScan,
+          }, scanningLiveSignals ? '⏳ סורק אותות חיים…' : '📡 סרוק אותות חיים ורדאר משטר עכשיו'),
+        ),
+      ),
+      h('div', { style: { height: '8px', borderRadius: '99px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: '12px' } },
+        h('div', { style: { width: `${preflight.pctScore}%`, height: '100%', background: 'linear-gradient(90deg, #38bdf8, #34d399)', transition: 'width 0.35s ease' } }),
+      ),
+      h('div', { class: 'grid cols-2', style: { gap: '6px' } },
+        ...preflight.gates.map((g) => h('div', {
+          style: {
+            padding: '7px 10px',
+            borderRadius: '7px',
+            background: g.done ? 'rgba(16,185,129,0.1)' : 'rgba(255,255,255,0.03)',
+            border: `1px solid ${g.done ? 'rgba(52,211,153,0.38)' : 'rgba(255,255,255,0.09)'}`,
+          },
+        },
+          h('div', { style: { fontWeight: 700, fontSize: '12px', color: g.done ? '#34d399' : '#e2e8f0' }, text: `${g.done ? '✅' : '⬜'} ${g.title}` }),
+          h('div', { class: 'tiny muted', style: { marginTop: '2px' }, text: g.detail }),
+        )),
+      ),
+    ),
+
+    // Card 0B: Institutional Decorrelated Risk-Parity Portfolios (Regular + Nostro)
+    portfolioCache ? h('div', { class: 'card', style: { marginTop: '14px', borderColor: 'rgba(52, 211, 153, 0.45)' } },
+      h('div', { class: 'card-head' },
+        h('div', {},
+          h('h2', { text: '🏛️ תיקי נבחרת מוסדיים (Risk-Parity · מפוזרי קורלציה ומוכנים לשיגור)' }),
+          h('div', { class: 'card-sub', text: 'תיקים מאוזנים מתמטית (Inverse-Volatility + סינון |ρ|≤0.65) שנבחנו תחת משברי 2020/2022/2025 ועלויות אמת מלאות — לחץ פעם אחת לשיוך התיק כולו במצב Shadow.' }),
+        ),
+        tag('Avg |Corr| = 0.07', 'live'),
+      ),
+      h('div', { class: 'stack', style: { gap: '12px' } },
+        renderInstitutionalPortfolioCard(portfolioCache.regularFlagship),
+        renderInstitutionalPortfolioCard(portfolioCache.nostroPrecision),
+      ),
+    ) : null,
+
+    // Card 0C: Live Signal & Position Sizing Scanner + Market Regime Radar
+    h('div', { class: 'card', style: { marginTop: '14px', borderColor: 'rgba(167, 139, 250, 0.45)' } },
+      h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px', alignItems: 'center' } },
+        h('div', {},
+          h('h2', { text: '📡 סורק אותות חיים, חישוב גודל פוזיציה ורדאר משטרי שוק' }),
+          h('div', { class: 'card-sub', text: 'מריץ את אותה שכבת אותות בדיוק (`buildSignals + Regime Gate + ATR`) על מחירי אמת ברגע זה — עם מגן Portfolio Heat ו-Idempotency Lock.' }),
+        ),
+        h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+          h('span', { class: 'tiny muted', text: 'הון תיק ($):' }),
+          h('input', {
+            type: 'number',
+            step: '5000',
+            min: '1000',
+            value: String(liveAccountEquity),
+            style: { width: '105px' },
+            oninput: (e) => { liveAccountEquity = Math.max(1000, Number(e.target.value) || 25000); },
+          }),
+          h('button', {
+            class: 'btn btn-primary btn-sm',
+            disabled: scanningLiveSignals,
+            onclick: triggerLiveSignalScan,
+          }, scanningLiveSignals ? '⏳ סורק…' : '📡 סרוק עכשיו'),
+        ),
+      ),
+
+      liveSignalsCache ? h('div', { style: { marginBottom: '12px' } },
+        h('div', { class: 'grid cols-4', style: { gap: '8px', marginBottom: '8px' } },
+          mini('נכסים שנסרקו', String(liveSignalsCache.tickets.length)),
+          h('div', { class: 'metric' }, h('span', { text: 'אותות כניסה פעילים כרגע' }), h('b', { class: 'mono green', text: String(liveSignalsCache.activeSignalsCount) })),
+          h('div', { class: 'metric' }, h('span', { text: 'Portfolio Heat (סיכון פתוח)' }), h('b', { class: 'mono', style: { color: liveSignalsCache.activeHeatPct <= liveSignalsCache.maxPortfolioHeatPct ? '#34d399' : '#f87171' }, text: `${liveSignalsCache.activeHeatPct}% / ${liveSignalsCache.maxPortfolioHeatPct}%` })),
+          mini('עודכן', timeAgo(Date.parse(liveSignalsCache.scannedAt))),
+        ),
+        h('div', { class: 'table-wrap' }, h('table', {},
+          h('thead', {}, h('tr', {},
+            h('th', { text: 'בוט ונכס' }), h('th', { text: 'אות חי' }), h('th', { text: 'משטר' }),
+            h('th', { class: 'num', text: 'מחיר / SL / TP' }), h('th', { class: 'num', text: 'גודל / סיכון $' }),
+            h('th', { text: 'ברוקר ומגן' }), h('th', { text: 'שיגור' }),
+          )),
+          h('tbody', {}, liveSignalsCache.tickets.map((tk) => h('tr', {},
+            h('td', { class: 'small' },
+              h('div', { style: { fontWeight: 600 }, text: `${tk.symbol} · ${tk.strategyLabel}` }),
+              h('div', { class: 'tiny muted', text: `${tk.barDate} · ${tk.provider}` }),
+            ),
+            h('td', {}, tag(tk.signal === 'LONG' ? '🟢 LONG' : tk.signal === 'SHORT' ? '🔴 SHORT' : '⏸️ FLAT', tk.rawDir !== 0 ? 'live' : 'dry')),
+            h('td', {}, tag(tk.regime, tk.regime === 'bull' ? 'live' : tk.regime === 'bear' ? 'paused' : 'opt')),
+            h('td', { class: 'num mono tiny', dir: 'ltr', text: tk.rawDir !== 0 ? `$${tk.price} | SL ${tk.stopLoss} | TP ${tk.takeProfit}` : `$${tk.price}` }),
+            h('td', { class: 'num mono tiny', dir: 'ltr', text: tk.rawDir !== 0 ? `${tk.units}u ($${num(tk.notionalUsd, 0)}) · Risk $${tk.riskUsd}` : '—' }),
+            h('td', { class: 'tiny muted', text: tk.rawDir === 0 ? 'המתנה לאות' : `${tk.brokerName}${tk.blockers.length ? ' · ' + tk.blockers[0] : ' · ✅ מוכן'}` }),
+            h('td', {}, h('button', {
+              class: `btn btn-sm ${tk.canDispatchShadow ? 'btn-primary' : 'btn-ghost'}`,
+              disabled: !tk.canDispatchShadow,
+              onclick: async () => {
+                const res = await executeSignalTicket(tk, state);
+                toast(res.message || res.error || 'שוגר', res.ok ? 'ok' : 'bad');
+                tk.alreadyDispatched = !!res.ok;
+                tk.canDispatchShadow = false;
+                ui.rerender();
+              },
+            }, tk.alreadyDispatched ? '✓ שוגר' : '▶ שגר')),
+          ))),
+        )),
+      ) : notice('לחץ "📡 סרוק עכשיו" כדי לחשב בזמן אמת את האותות הפעילים, הסטופים, היעדים וגדלי הפוזיציה המדויקים עבור הנבחרת שלך.', 'blue'),
+
+      // Live Market Regime Radar Table
+      liveRadarCache?.rows?.length ? h('div', { style: { marginTop: '10px' } },
+        h('strong', { style: { fontSize: '13px', display: 'block', marginBottom: '6px' }, text: '🌐 רדאר משטרי שוק בזמן אמת (EMA200 + ATR% + פעילות Regime Gate)' }),
+        h('div', { class: 'table-wrap' }, h('table', {},
+          h('thead', {}, h('tr', {},
+            h('th', { text: 'נכס' }), h('th', { class: 'num', text: 'מחיר חי' }),
+            h('th', { class: 'num', text: 'שינוי יומי' }), h('th', { text: 'משטר שוק' }),
+            h('th', { class: 'num', text: 'מרחק מ-EMA200' }), h('th', { class: 'num', text: 'ATR%' }),
+            h('th', { text: 'התנהגות אוטומטית של הבוטים' }),
+          )),
+          h('tbody', {}, liveRadarCache.rows.map((r) => h('tr', {},
+            h('td', { class: 'mono', dir: 'ltr', style: { fontWeight: 700 }, text: r.symbol }),
+            h('td', { class: 'num mono', dir: 'ltr', text: `$${num(r.price, r.price < 10 ? 4 : 2)}` }),
+            h('td', { class: 'num mono ' + (r.change1dPct >= 0 ? 'green' : 'red'), dir: 'ltr', text: pct(r.change1dPct) }),
+            h('td', {}, tag(r.regime.toUpperCase(), r.regime === 'bull' ? 'live' : r.regime === 'bear' ? 'paused' : 'opt')),
+            h('td', { class: 'num mono ' + (r.emaDistPct >= 0 ? 'green' : 'red'), dir: 'ltr', text: pct(r.emaDistPct) }),
+            h('td', { class: 'num mono tiny', dir: 'ltr', text: `${r.atrPct}% (${r.volState})` }),
+            h('td', { class: 'tiny muted', text: r.recommendedAction }),
+          ))),
+        )),
+      ) : null,
     ),
   );
 

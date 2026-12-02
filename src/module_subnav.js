@@ -47,6 +47,7 @@ const CURATED_GROUPS = {
     { key: 'integrations', label: '📱 ערוצים ואינטגרציות', match: /WhatsApp|וואטסאפ|X |טוויטר|Telegram|טלגרם|PWA|אפליקציה/i },
   ],
   bots: [
+    { key: 'launch', label: '🚀 חדר שיגור לתיק אמיתי', match: /חדר שיגור|Pre-Flight|תיקי נבחרת מוסדיים|סורק אותות חיים/i },
     { key: 'qual', label: '🚦 לוח כשירות (רגיל + נוסטרו)', match: /לוח כשירות|הוכחת מציאות/i },
     { key: 'connect', label: '🔌 חיבור ברוקרים ותיקים', match: /תשתית חיבור לתיקים/i },
     { key: 'brain', label: '🧠 המוח הפנימי והידע', match: /המוח הפנימי|מרכז הידע/i },
