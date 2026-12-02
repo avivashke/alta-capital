@@ -949,6 +949,13 @@ export async function runDeskCycle(desk, opts = {}) {
       desk.aiPlan = { ...aiPlan, consumed: true, appliedAt: Date.now() };
     }
 
+    // The book owns a research desk's parameters: whatever the cycle's own search published, the
+    // desk ends the cycle on the current winning parameters, so "the bots run the book" holds
+    // between cycles instead of only for the seconds right after an adoption.
+    if (desk.status !== 'live') {
+      try { await adoptResearchParams(desk); } catch { /* keep what the cycle produced */ }
+    }
+
     idleAgents();
     liveEmit(true);
     recordCycleInDb({
@@ -1538,6 +1545,7 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
 
   desk.strategyId = candBot.strategyId;
   desk.params = cloneParams(candBot.params);
+  desk.paramsSource = 'local-search';
   desk.label = labelForIdentity(`${desk.short} · ${candBot.name} [מוסמך נוסטרו]`, desk.symbol, desk.tf);
   desk.identity = { id: desk.id, symbol: desk.symbol, tf: desk.tf, ok: true };
   desk.riskPerTrade = risk;

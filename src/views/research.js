@@ -73,14 +73,27 @@ const renderProofRow = (row, desk, fmtDay) => h('tr', {},
 // --- the winning research book, and what the bots actually run ---------------
 // Every number here comes from data/research at render time: the same file the optimizer
 // daemon writes and the firm reads when it seeds a desk's parameters.
-let bookSnapshot = null;   // { book, rs, baselines, at }
+let bookSnapshot = null;   // { book, rs, strategyBoard, baselines, at }
 let bookError = null;
+let aligning = false;      // guards the one-shot desk alignment loop
 
 function ensureBook(ui, { force = false } = {}) {
   if (force) { bookSnapshot = null; bookError = null; }
   if (bookSnapshot || bookError) return;
-  Promise.all([loadResearchBook({ force }), loadResearchState(), loadStrategyBoard(), loadBaselineBooks()])
-    .then(([book, rs, strategyBoard, baselines]) => {
+  // A forced refresh (and the alignment below) must never read a cached book: a stale book hides
+  // exactly the mismatches this card is supposed to report.
+  Promise.all([loadResearchBook({ force: true }), loadResearchState(), loadStrategyBoard(), loadBaselineBooks()])
+    .then(async ([book, rs, strategyBoard, baselines]) => {
+      // The card claims these bots run the book, so it makes that true for the research desks
+      // first. The daemon rewrites the boards every few seconds; without this the screen would
+      // report a gap that is only the last write landing after the last adoption.
+      let changed = 0;
+      for (const desk of store.state.desks || []) {
+        if (desk.status === 'live' || desk.status === 'retired') continue;
+        if (deskRunsBook(desk, book, strategyBoard)) continue;
+        try { if (await adoptResearchParams(desk)) changed += 1; } catch { /* keep local parameters */ }
+      }
+      if (changed) store.save();
       bookSnapshot = { book, rs, strategyBoard, baselines, at: Date.now() };
       bookError = null;
     })
@@ -134,6 +147,23 @@ function renderWinningBookCard(ui) {
   }
 
   const { book, rs, strategyBoard, baselines } = bookSnapshot;
+  // Desks arrive after the first render (the store hydrates async), so the alignment in ensureBook
+  // can run before there is any desk to align. Re-check here, once per stale batch, and re-render.
+  if (!aligning) {
+    const stale = (store.state.desks || []).filter((d) => d.status !== 'live' && d.status !== 'retired'
+      && !deskRunsBook(d, book, strategyBoard));
+    if (stale.length) {
+      aligning = true;
+      (async () => {
+        for (const desk of stale) {
+          try { await adoptResearchParams(desk); } catch { /* keep local parameters */ }
+        }
+        store.save();
+        aligning = false;
+        ui.rerender();
+      })();
+    }
+  }
   const entry = winningEntry(book);
   const sum = bookSummary(entry);
   if (!sum) {

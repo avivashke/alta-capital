@@ -87,10 +87,17 @@ function mulberry32(seed) {
   };
 }
 
+// Two independent 32-bit mixes: a single FNV-1a id collided at this volume, and a collision means
+// the board replaced one book with another under the same id while desks had adopted the first.
 function hash(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i += 1) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
-  return (h >>> 0).toString(36);
+  let h1 = 2166136261;
+  let h2 = 2166136261 ^ 0x9e3779b9;
+  for (let i = 0; i < str.length; i += 1) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619);
+    h2 = Math.imul(h2 ^ (c + i), 2246822519) ^ (h2 >>> 13);
+  }
+  return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
 }
 
 // ---------------------------------------------------------------- data ----

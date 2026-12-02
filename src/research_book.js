@@ -136,6 +136,7 @@ export async function adoptResearchParams(desk) {
   desk.researchBook = {
     id: entry.id,
     source: win.source,
+    admissible: Boolean(entry.admissible),
     weakestFold: entry.weakestFold ?? null,
     medianFold: entry.medianFold ?? null,
     positiveFolds: entry.positiveFolds ?? null,
