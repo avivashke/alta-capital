@@ -1,4 +1,4 @@
-import { mount } from '../ui.js';
+import { mount, clear } from '../ui.js';
 import { store } from '../store.js';
 import { RESEARCH_SOURCES } from '../config.js';
 import { h, pct, num, money, section, tag, notice, empty, toast, timeAgo, downloadFile, openModal } from '../ui.js';
@@ -125,20 +125,31 @@ function ensureBook(ui, { force = false } = {}) {
       // Repaint only when the numbers actually moved. The daemon writes state.json every few
       // experiments, so a 1s read with an unconditional repaint would rebuild this heavy screen
       // dozens of times for no visible change and leave the main thread too busy to keep up.
+      // Only values the card actually prints: the daemon rewrites updatedAt every couple of seconds
+      // and a repaint keyed on it rebuilt this whole screen on every write.
+      const win = winningEntry(book);
       const key = [
-        book.updatedAt || '',
-        strategyBoard?.updatedAt || '',
+        win?.id || '', win?.weakestFold, win?.medianFold, win?.positiveFolds, win?.legs,
+        (win?.cfg?.strategies || []).join(','), win?.cfg?.volTargetPct,
+        JSON.stringify(win?.cfg?.params?.gann_time_cycle || {}),
         rs.experiments, rs.regimePassCount, rs.bearPassCount, rs.sidePassCount, rs.admissibleCount,
-        winningEntry(book)?.id || '', changed,
+        Array.isArray(baselines) ? baselines.length : '', changed,
       ].join('|');
       const moved = key !== bookSnapshotKey;
       bookSnapshotKey = key;
       bookSnapshot = { book, rs, strategyBoard, baselines, at: Date.now() };
       bookError = null;
-      if (moved) ui.rerender();
+      if (moved) repaintBookCard(ui);
     })
     .catch((err) => { bookError = err; ui.rerender(); })
-    .then(() => { bookFetching = false; });
+    .then(() => {
+      bookFetching = false;
+      if (pendingBookRefresh) {
+        pendingBookRefresh = false;
+        bookLastRunAt = Date.now();
+        ensureBook(ui, { force: true });
+      }
+    });
 }
 
 const bookCell = (label, value, sub) => h('div', { class: 'metric' },
@@ -146,6 +157,16 @@ const bookCell = (label, value, sub) => h('div', { class: 'metric' },
   h('b', { class: 'mono', text: value }),
   sub ? h('div', { class: 'tiny muted', text: sub }) : null,
 );
+
+/** Repaint only the winning-book card when its numbers moved. */
+function repaintBookCard(ui) {
+  if (bookCardHost && bookCardHost.isConnected) {
+    clear(bookCardHost);
+    mount(bookCardHost, renderWinningBookCard(ui));
+    return;
+  }
+  ui.rerender();
+}
 
 function renderWinningBookCard(ui) {
   // Numbers must describe the file as it is now: if the snapshot is older than a second, read the
@@ -318,18 +339,67 @@ function renderWinningBookCard(ui) {
 // The daemon rewrites data/research every few seconds, so a snapshot taken when the card mounted
 // goes stale within a minute. While this view is open, re-read the file on a timer and re-render,
 // so every number on the screen is the number on disk right now.
+/** Push channel: the server pings when a data/research file is replaced (see server.mjs). */
+let bookStream = null;
+let bookLastRunAt = 0;
+let pendingBookRefresh = false;
+let bookCardHost = null;
+function openBookStream(ui) {
+  if (bookStream) return;
+  try {
+    bookStream = new EventSource('/api/research/stream');
+    // The daemon writes several files a second; coalesce the pings so one read covers the burst.
+    // No timer is used for that: a timer is exactly what the browser clamps in a hidden tab. A ping
+    // that arrives during a read sets pendingBookRefresh, and the read's completion flushes it.
+    bookStream.onmessage = (ev) => {
+      if (!String(location.hash || '').startsWith('#/research')) return;
+      let file = '';
+      try { file = JSON.parse(ev.data || '{}').file || ''; } catch { /* heartbeat */ }
+      // state.json is tiny and drives five of the card's numbers: read it now, cheaply.
+      if (file === 'state.json' || !file) { pollResearchState(ui); return; }
+      // The boards are rewritten every couple of seconds even when the winner is unchanged, so the
+      // full batch read is throttled; a ping during a read is flushed when that read finishes.
+      if (file !== 'leaderboard.json' && file !== 'by-strategy.json') return;
+      if (Date.now() - bookLastRunAt < 4_000) { pendingBookRefresh = true; return; }
+      bookLastRunAt = Date.now();
+      pendingBookRefresh = false;
+      ensureBook(ui, { force: true });
+    };
+    bookStream.onerror = () => { /* the browser reconnects on its own (retry: 3000) */ };
+  } catch {
+    bookStream = null;
+  }
+}
+
 let bookRefreshTimer = null;
+let bookWakeHooked = false;
 function keepBookFresh(ui) {
+  // A hidden tab has its timers clamped (Chrome runs them about once a minute), so returning to
+  // this screen would otherwise show numbers the daemon passed a while ago. Coming back to the tab
+  // is exactly when the card must be right, so re-read the files on that event.
+  if (!bookWakeHooked) {
+    bookWakeHooked = true;
+    const wake = () => {
+      if (!String(location.hash || '').startsWith('#/research')) return;
+      if (document.visibilityState === 'hidden') return;
+      bookSnapshot = null;            // force a full batch even though a snapshot exists
+      ensureBook(ui, { force: true });
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', wake);
+  }
   if (bookRefreshTimer) return;
+  openBookStream(ui);
   bookRefreshTimer = setInterval(() => {
     if (!String(location.hash || '').startsWith('#/research')) {
       clearInterval(bookRefreshTimer);
       bookRefreshTimer = null;
       return;
     }
-    // The tick is deliberately cheap: poll the small state file, and only pull the full book when a
-    // counter actually moved. Fetching four files a second saturated the main thread here and the
-    // card aged out while the fetch queue caught up.
+    // Cheap fallback only: while the push channel is open the server tells us the moment the file
+    // changed, and a timer here would just be throttled anyway. If the stream is down, poll.
+    if (bookStream && bookStream.readyState === 1) return;
     pollResearchState(ui);
   }, 1_000);
 }
@@ -462,8 +532,13 @@ export function renderResearch(root, ui) {
   // Runs by itself: no bot needs to be opened by hand for the proof to happen.
   autoProofSweep(ui);
 
-  // The winning book from data/research, next to the bots that run it.
-  mount(root, renderWinningBookCard(ui));
+  // The winning book from data/research, next to the bots that run it. It gets its own host so a
+  // fresh read can repaint just this card instead of rebuilding the whole research screen (which
+  // is large enough that doing it every few seconds kept the main thread busy).
+  const bookHost = h('div', { id: 'winning-book-card' });
+  bookCardHost = bookHost;
+  mount(bookHost, renderWinningBookCard(ui));
+  mount(root, bookHost);
 
   // Yonatan YouTube Gann & Strategy Creator Scout + Dedicated Bots Proof-of-Profitability Lab
   mount(root, renderYonatanYouTubeScoutCard(ui, { compact: false }));

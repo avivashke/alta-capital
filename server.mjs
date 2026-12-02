@@ -566,6 +566,47 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Server-sent events for data/research. A browser tab is throttled to roughly one timer tick a
+  // minute while it is hidden or unfocused, so any polling loop inside the page falls minutes behind
+  // the optimizer daemon. Network events are not throttled: the server watches the directory and
+  // pushes a ping the moment a file is replaced, and the open screen re-reads the files then.
+  if (pathname === '/api/research/stream') {
+    res.writeHead(200, {
+      ...CORS_HEADERS,
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.write('retry: 3000\n\n');
+    res.write(`event: hello\ndata: {"at":${Date.now()}}\n\n`);
+    const researchDir = path.join(ROOT, 'data', 'research');
+    let pending = null;
+    const push = (file) => {
+      if (pending) clearTimeout(pending);
+      pending = setTimeout(() => {
+        pending = null;
+        try { res.write(`data: {"at":${Date.now()},"file":${JSON.stringify(file)}}\n\n`); } catch { /* client gone */ }
+      }, 250);
+    };
+    let watcher = null;
+    try {
+      watcher = fs.watch(researchDir, (_event, file) => {
+        if (file && !String(file).endsWith('.json')) return;
+        push(String(file || ''));
+      });
+    } catch { /* directory missing: the heartbeat below still keeps the stream open */ }
+    const beat = setInterval(() => { try { res.write(': ping\n\n'); } catch { /* closed */ } }, 20_000);
+    const close = () => {
+      clearInterval(beat);
+      if (pending) clearTimeout(pending);
+      if (watcher) { try { watcher.close(); } catch { /* already closed */ } }
+    };
+    req.on('close', close);
+    res.on('close', close);
+    return;
+  }
+
   if (pathname === '/api/sync') {
     if (!isAuthorized(req)) {
       res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
