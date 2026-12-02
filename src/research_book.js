@@ -21,9 +21,20 @@ const TTL_MS = 20_000;
 let cache = null;
 
 async function getJson(url) {
-  const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
-  return res.json();
+  // The optimizer daemon rewrites these files every few seconds (atomically, via rename), and a
+  // single failed parse must not freeze the screen on an old snapshot: retry briefly, then give up.
+  let lastErr = null;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 60 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
 }
 
 export async function loadResearchBook({ force = false } = {}) {
@@ -147,6 +158,15 @@ export async function alignResearchDesks(desks) {
       const entry = await adoptResearchParams(desk);
       if (entry) changed += 1;
     } catch { /* a desk keeps its local parameters if the book cannot be read */ }
+  }
+  // A live desk is live because its own proof passed, so its label must say local-proof even when
+  // the parameters it proved came from the book (the book id stays in researchBook for provenance).
+  for (const desk of desks || []) {
+    if (!desk || desk.status !== 'live') continue;
+    if (/^(leaderboard|by-strategy)#/.test(String(desk.paramsSource || ''))) {
+      desk.paramsSource = 'local-proof';
+      changed += 1;
+    }
   }
   return changed;
 }

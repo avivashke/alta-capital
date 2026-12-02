@@ -77,11 +77,17 @@ let bookSnapshot = null;   // { book, rs, strategyBoard, baselines, at }
 let bookError = null;
 let aligning = false;      // guards the one-shot desk alignment loop
 
+let bookFetching = false;
+
+/**
+ * Read every file the card prints in ONE batch and store it as a single snapshot, so the screen can
+ * never mix a fresh book with an old state counter. A forced read keeps the previous snapshot on
+ * screen until the new one lands (no flicker), and concurrent calls collapse into the running one.
+ */
 function ensureBook(ui, { force = false } = {}) {
-  if (force) { bookSnapshot = null; bookError = null; }
-  if (bookSnapshot || bookError) return;
-  // A forced refresh (and the alignment below) must never read a cached book: a stale book hides
-  // exactly the mismatches this card is supposed to report.
+  if (bookFetching) return;
+  if (!force && (bookSnapshot || bookError)) return;
+  bookFetching = true;
   Promise.all([loadResearchBook({ force: true }), loadResearchState(), loadStrategyBoard(), loadBaselineBooks()])
     .then(async ([book, rs, strategyBoard, baselines]) => {
       // The card claims these bots run the book, so it makes that true for the research desks
@@ -98,7 +104,7 @@ function ensureBook(ui, { force = false } = {}) {
       bookError = null;
     })
     .catch((err) => { bookError = err; })
-    .then(() => ui.rerender());
+    .then(() => { bookFetching = false; ui.rerender(); });
 }
 
 const bookCell = (label, value, sub) => h('div', { class: 'metric' },
@@ -108,7 +114,10 @@ const bookCell = (label, value, sub) => h('div', { class: 'metric' },
 );
 
 function renderWinningBookCard(ui) {
-  ensureBook(ui);
+  // Numbers must describe the file as it is now: if the snapshot is older than a second, read the
+  // disk again before the next paint instead of showing a stale counter beside a fresh book.
+  const age = bookSnapshot ? Date.now() - bookSnapshot.at : Infinity;
+  ensureBook(ui, { force: age > 1200 });
   const head = h('div', { class: 'card-head' },
     h('div', {},
       h('h2', { text: '🏁 ספר המחקר הזוכה · הפרמטרים שהבוטים מריצים' }),
@@ -286,7 +295,7 @@ function keepBookFresh(ui) {
     }
     ensureBook(ui, { force: true });
     ui.rerender();
-  }, 3_000);
+  }, 1_000);
 }
 
 export function renderResearch(root, ui) {
