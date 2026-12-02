@@ -86,6 +86,26 @@ function openStrictProofModal(audit) {
       'blue',
     ),
 
+    // Anti-Hallucination Zero-AI Mathematical Receipt (if verified by Deterministic Factory)
+    audit.antiHallucination ? h('div', {
+      style: {
+        padding: '10px 12px',
+        borderRadius: '8px',
+        background: audit.antiHallucination.passed ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.1)',
+        border: `1px solid ${audit.antiHallucination.passed ? 'rgba(52,211,153,0.5)' : 'rgba(251,191,36,0.4)'}`,
+      },
+    },
+      h('div', { class: 'row between wrap', style: { gap: '6px', marginBottom: '6px', alignItems: 'center' } },
+        h('strong', { style: { fontSize: '13px', color: '#34d399' }, text: '🛡️ אישור הוכחה מתמטית טהורה (ZERO AI HALLUCINATION)' }),
+        tag(audit.antiHallucination.evidenceHash || 'verified', 'live'),
+      ),
+      h('div', { class: 'grid cols-3', style: { gap: '6px' } },
+        mini('🔒 Holdout 25% נעול (לא נראה)', `${pct(audit.antiHallucination.holdout?.returnPct)} · PF ${audit.antiHallucination.holdout?.profitFactor} (${audit.antiHallucination.holdout?.trades} עסק׳)`),
+        mini('📐 יציבות שכנים ±15% (אנטי-Overfit)', `${audit.antiHallucination.stability?.stabilityPct}% (${audit.antiHallucination.stability?.profitable}/${audit.antiHallucination.stability?.tested} שכנים רווחיים)`),
+        mini('💪 Holdout תחת עומס ×2', `${pct(audit.antiHallucination.holdout?.stress2xReturnPct)} · PF ${audit.antiHallucination.holdout?.stress2xPf}`),
+      ),
+    ) : null,
+
     // Gross -> Net Friction Waterfall + Stress + MC KPIs
     h('div', { class: 'grid cols-4', style: { gap: '8px' } },
       mini('תשואת OOS ברוטו → נטו', `${pct(oos.grossReturnPct)} → ${pct(oos.totalReturnPct)}`),

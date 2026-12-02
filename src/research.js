@@ -1,6 +1,6 @@
 // Research radar: free public APIs for strategy mining, market sentiment and context building.
 
-import { RESEARCH_SOURCES } from './config.js';
+import { RESEARCH_SOURCES, safeTf } from './config.js';
 import { store, uid } from './store.js';
 import { getCandles } from './market.js';
 import { rsi, sma } from './indicators.js';
@@ -78,31 +78,110 @@ async function fetchJson(url, headers = {}, timeout = 9000) {
   }
 }
 
-function guessStrategy(text) {
+export function guessStrategy(text) {
   const t = (text || '').toLowerCase();
-  if (t.includes('rsi') || t.includes('mean reversion') || t.includes('revers')) return 'rsi_reversion';
-  if (t.includes('macd')) return 'macd_swing';
-  if (t.includes('breakout') || t.includes('donchian') || t.includes('channel')) return 'breakout';
-  if (t.includes('momentum') || t.includes('trend')) return 'ema_trend';
-  if (t.includes('scalp') || t.includes('grid')) return 'momentum';
+  if (/square of 9|sq9|gann.*swing|gann.*angle|gann.*box|gann.*square/.test(t)) return 'gann_swing_sq9';
+  if (/gann.*cycle|gann.*time|planetary|astro.*gann|wd gann|w\.d\. gann/.test(t)) return 'gann_time_cycle';
+  if (/supertrend|adx.*trend/.test(t)) return 'supertrend_adx';
+  if (/multi[- ]?ema|ema.*stack|ribbon|moving average align|4[- ]?ema/.test(t)) return 'multi_ema_stack';
+  if (/multi[- ]?horizon|time[- ]?series momentum|tsmom|horizon.*align/.test(t)) return 'horizon_alignment';
+  if (/volatility.*stack|vol.*target|atr.*regime|garch|volatility.*cluster/.test(t)) return 'quant_volatility_stack';
+  if (/structure.*pullback|pullback|retracement|bos|choch|market structure|order block/.test(t)) return 'structure_pullback';
+  if (/squeeze|bollinger.*keltner|ttm.*squeeze|volatility.*compression/.test(t)) return 'squeeze_breakout';
+  if (/vol.*breakout|volatility.*breakout|range.*expansion|atr.*breakout/.test(t)) return 'vol_breakout';
+  if (/ignition|continuation|impulse|volume.*surge/.test(t)) return 'ignition_continuation';
+  if (/regime.*trend|regime.*switch|hmm|hidden markov/.test(t)) return 'regime_trend';
+  if (/z[- ]?score|stat.*arb|cointegrat|mean[- ]?reversion/.test(t)) return 'mean_reversion_z';
+  if (/macd/.test(t)) return 'macd_swing';
+  if (/breakout|donchian|turtle|channel/.test(t)) return 'breakout';
+  if (/rsi|oversold|overbought/.test(t)) return 'rsi_reversion';
+  if (/trend|ema|moving average|cta/.test(t)) return 'ema_trend';
+  if (/momentum|factor|cross[- ]?sectional/.test(t)) return 'momentum';
   return null;
 }
 
-function guessTimeframe(text) {
+export function guessTimeframe(text) {
   const t = (text || '').toLowerCase();
-  if (t.includes('scalp') || t.includes('1m') || t.includes('5m') || t.includes('high frequency')) return '5m';
-  if (t.includes('15m') || t.includes('intraday') || t.includes('day trad')) return '15m';
-  if (t.includes('4h') || t.includes('1h')) return '1h';
-  if (t.includes('swing') || t.includes('daily') || t.includes('1d')) return '1d';
-  if (t.includes('invest') || t.includes('long term') || t.includes('weekly')) return '1w';
-  return null;
+  // Walk-forward proof rejected 5m/15m/1h after real fees: map all ideas strictly onto tradable frames (4h/1d/1w).
+  if (/weekly|1w|long[- ]?term|macro/.test(t)) return '1w';
+  if (/daily|1d|swing|position|eod|end[- ]?of[- ]?day|portfolio|equity|stock|etf/.test(t)) return '1d';
+  if (/4h|intraday|crypto|perpetual|futures|binance|bybit/.test(t)) return '4h';
+  return safeTf('1d', '1d');
+}
+
+export function guessSymbol(text) {
+  const t = (text || '').toLowerCase();
+  for (const [sym, words] of Object.entries(ASSET_WORDS)) {
+    if (words.some((w) => t.includes(w))) return sym;
+  }
+  if (/qqq|nasdaq/.test(t)) return 'QQQ';
+  if (/crypto|altcoin|defi|binance|bybit/.test(t)) return 'BTCUSDT';
+  if (/stock|equity|s&p|sp500|etf|wall street/.test(t)) return 'SPY';
+  return 'BTCUSDT';
+}
+
+export function extractFilterHints(text) {
+  const t = (text || '').toLowerCase();
+  const hints = {};
+  if (/vol.*target|volatility.*scal|risk.*parity/.test(t)) hints.volTarget = true;
+  if (/long[- ]?only|spot[- ]?only|buy[- ]?only/.test(t)) hints.longOnly = true;
+  if (/adx|strong trend|trend strength/.test(t)) hints.adxGate = 20;
+  if (/efficiency|kaufman|chop filter|noise filter/.test(t)) hints.erGate = 0.35;
+  if (/low turnover|swing|reduce fees|cost[- ]?aware/.test(t)) hints.minHoldBars = 10;
+  return hints;
+}
+
+export function scoreIdeaQuality(idea) {
+  let score = 40;
+  const src = String(idea?.source || '').toLowerCase();
+  if (src.includes('arxiv')) score += 28;
+  else if (src.includes('github')) score += Math.min(26, Math.round(Math.log10(Math.max(10, Number(idea.stars) || 10)) * 8));
+  else if (src.includes('youtube')) score += 16;
+  else if (src.includes('reddit') || src.includes('hacker')) score += 12;
+
+  const strat = idea?.strategy || idea?.suggestedStrategy;
+  // Empirical prior from Dual-Track Strict Reality Proof (families that survive 2x friction)
+  const highEdge = new Set(['macd_swing', 'horizon_alignment', 'vol_breakout', 'gann_swing_sq9', 'gann_time_cycle', 'quant_volatility_stack', 'supertrend_adx', 'breakout', 'multi_ema_stack']);
+  if (highEdge.has(strat)) score += 20;
+  else if (strat) score += 8;
+
+  if (idea?.timeframe === '1d') score += 8;
+  else if (idea?.timeframe === '4h') score += 4;
+  return Math.max(10, Math.min(99, score));
 }
 
 function addIdea(idea) {
   const state = store.state;
   if (state.ideas.some((i) => i.url === idea.url)) return false;
-  state.ideas.unshift({ id: uid('idea'), at: Date.now(), tested: false, ...idea });
-  if (state.ideas.length > 80) state.ideas.length = 80;
+  const hay = `${idea.title || ''} ${idea.desc || ''} ${(idea.tags || []).join(' ')}`;
+  const strategy = idea.strategy || guessStrategy(hay) || idea.suggestedStrategy || 'horizon_alignment';
+  const tf = safeTf(idea.timeframe || guessTimeframe(hay), '1d');
+  const symbol = idea.symbol || guessSymbol(hay);
+  const filterHints = idea.filterHints || extractFilterHints(hay);
+  const enriched = {
+    id: uid('idea'),
+    at: Date.now(),
+    tested: false,
+    ...idea,
+    strategy,
+    suggestedStrategy: strategy,
+    timeframe: tf,
+    symbol,
+    filterHints,
+    blueprint: {
+      symbol,
+      tf,
+      strategyId: strategy,
+      filterHints,
+      source: idea.source || 'Research',
+      title: idea.title || strategy,
+      url: idea.url || null,
+    },
+  };
+  enriched.qualityScore = scoreIdeaQuality(enriched);
+  state.ideas.unshift(enriched);
+  state.ideas.sort((a, b) => (Number(a.tested) - Number(b.tested)) || ((b.qualityScore || 0) - (a.qualityScore || 0)));
+  if (state.ideas.length > 100) state.ideas.length = 100;
   return true;
 }
 

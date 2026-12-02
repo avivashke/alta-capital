@@ -226,6 +226,50 @@ try {
   console.warn('[runner] youtube scout:', err.message);
 }
 
+// Zero-Hallucination Deterministic Research & Bot Evolution Factory (pure math, ZERO LLM)
+// Runs every 4 hours: harvests structured ideas, evolves candidates on 75% train only,
+// verifies on locked 25% holdout + ±15% neighbor stability + 7-gate reality proof, and promotes winners.
+try {
+  const lastFactoryAt = Number(store.state.deterministicFactoryLastAt || 0);
+  if (Date.now() - lastFactoryAt > 4 * 3600_000) {
+    const { evolveBotToProfitability, buildAutonomousBlueprints } = await import('../src/deterministic_research_factory.js');
+    const { getCandles } = await import('../src/market.js');
+    const bps = buildAutonomousBlueprints({
+      collectedIdeas: store.state.ideas || [],
+      existingAudits: [],
+      availableMarkets: ['BTCUSDT_1d', 'ETHUSDT_1d', 'SOLUSDT_1d', 'NVDA_1d', 'SPY_1d', 'AAPL_1d'],
+      maxBlueprints: 4,
+    });
+    let graduatedCount = 0;
+    for (const bp of bps) {
+      const candles = await getCandles(bp.symbol, bp.tf, { limit: 2500, force: false }).catch(() => null);
+      if (!candles?.length || candles.__synthetic || candles.length < 300) continue;
+      const ev = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25 });
+      if (ev.graduated) {
+        graduatedCount += 1;
+        const hash = ev.evolutionSummary?.evidenceHash || '';
+        store.log('ok', '🏭 מפעל מחקר (ללא AI)', `בוט חדש עבר הוכחה קשיחה (${ev.status}): ${ev.name} · Holdout +${ev.evolutionSummary?.finalHoldoutPct}% · Stability ${ev.evolutionSummary?.stabilityPct}% [${hash}]`);
+        const existingFactoryDesks = (store.state.desks || []).filter((d) => d.source === 'deterministic_factory');
+        if (existingFactoryDesks.length < 4 && !(store.state.desks || []).some((d) => d.id === ev.botId)) {
+          await firm.spawnDedicatedStrategyBot({
+            deskId: ev.botId,
+            label: ev.name,
+            symbol: ev.symbol,
+            tf: ev.tf,
+            strategyId: ev.strategyId,
+            params: ev.winningParams,
+            source: 'deterministic_factory',
+          }, { runNow: false });
+        }
+      }
+    }
+    store.state.deterministicFactoryLastAt = Date.now();
+    console.log(`[runner] Deterministic Factory (Zero-AI): evolved ${bps.length} blueprints · ${graduatedCount} mathematically graduated`);
+  }
+} catch (err) {
+  console.warn('[runner] deterministic factory:', err.message);
+}
+
 fs.mkdirSync(strategiesDir, { recursive: true });
 for (const desk of store.state.desks) {
   if (!desk.version || !desk.params) continue;

@@ -3,15 +3,20 @@ import { store } from '../store.js';
 import { RESEARCH_SOURCES } from '../config.js';
 import { h, pct, num, money, section, tag, notice, empty, toast, timeAgo, downloadFile, openModal } from '../ui.js';
 import { budgetSnapshot, scanGitHub, scanFearGreed, scanTrending, scanReddit, scanNews, scanYouTube, scanArxivQuant, scanHackerNews, refreshSentiment, saveContextToGitHub, buildContextDocument, scoreText, CURATED_GITHUB_INTEL, runNadavGitHubScout } from '../research.js';
-import { testIdea } from '../firm.js';
+import { testIdea, spawnDedicatedStrategyBot } from '../firm.js';
+import { getCandles } from '../market.js';
 import { testAllFeeds } from '../conncheck.js';
 import { runYonatanYouTubeScout } from '../youtube_scout.js';
 import { renderYonatanYouTubeScoutCard } from '../youtube_scout_ui.js';
 import { autoProofSweep, runFullProofRound, proofLedger, sweepRuntime, proofSweepDue, proofPlan, proofDriftCheck, fullRoundDue } from '../proof_sweep.js';
 import { loadResearchBook, loadResearchState, loadStrategyBoard, loadBaselineBooks, winningEntry, winningParams, bookSummary, deskRunsBook, adoptResearchParams, RESEARCH_BOOK_URL } from '../research_book.js';
 import { describeParams } from '../strategies.js';
+import { loadDeterministicFactoryReport, setCachedFactoryReport, evolveBotToProfitability, buildAutonomousBlueprints } from '../deterministic_research_factory.js';
 
 let connResults = null;
+let factoryReportCache = null;
+let factoryLoading = false;
+let factoryRunningLive = false;
 import { strategyName } from './shared.js';
 
 /** Why a measured book did not clear the admission gate, in the gate's own numbers. */
@@ -469,6 +474,190 @@ export function renderResearch(root, ui) {
     ),
   );
 
+  // --- Zero-Hallucination Deterministic Research & Autonomous Bot Evolution Factory ---
+  if (!factoryReportCache && !factoryLoading) {
+    factoryLoading = true;
+    loadDeterministicFactoryReport()
+      .then((rep) => {
+        if (rep) factoryReportCache = rep;
+        factoryLoading = false;
+        ui.rerender();
+      })
+      .catch(() => { factoryLoading = false; });
+  }
+
+  const runLiveBrowserFactoryCycle = async () => {
+    if (factoryRunningLive) return;
+    factoryRunningLive = true;
+    ui.rerender();
+    try {
+      toast('מתחיל סבב איסוף + אבולוציה + הוכחה מתמטית טהורה (ללא AI)…', '');
+      const bps = buildAutonomousBlueprints({
+        collectedIdeas: state.ideas || [],
+        existingAudits: [],
+        availableMarkets: ['BTCUSDT_1d', 'ETHUSDT_1d', 'SOLUSDT_1d', 'NVDA_1d', 'SPY_1d', 'AAPL_1d'],
+        maxBlueprints: 4,
+      });
+      const newGrad = [];
+      const newRej = [];
+      let evals = 0;
+      for (const bp of bps) {
+        const candles = await getCandles(bp.symbol, bp.tf, { limit: 2500, force: false }).catch(() => null);
+        if (!candles?.length || candles.__synthetic || candles.length < 300) continue;
+        const ev = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25 });
+        evals += ev.evaluationsRun || 0;
+        if (ev.graduated) {
+          newGrad.push({
+            ...ev,
+            readinessScore: ev.strictAudit?.readinessScore ?? 0,
+            oosMetrics: ev.strictAudit?.regular?.oos || null,
+            stress2x: ev.strictAudit?.regular?.stress2x || null,
+            antiHallucination: ev.strictAudit?.antiHallucination || null,
+            regularBroker: ev.strictAudit?.regularBroker || null,
+          });
+        } else {
+          newRej.push({ ...ev, readinessScore: ev.strictAudit?.readinessScore ?? 0 });
+        }
+      }
+      if (factoryReportCache) {
+        const mergedGrad = [...newGrad, ...(factoryReportCache.graduatedBots || []).filter((g) => !newGrad.some((n) => n.botId === g.botId))];
+        const mergedRej = [...newRej, ...(factoryReportCache.rejectedGraveyard || []).filter((r) => !newRej.some((n) => n.botId === r.botId))];
+        factoryReportCache = {
+          ...factoryReportCache,
+          generatedAt: new Date().toISOString(),
+          summary: {
+            ...(factoryReportCache.summary || {}),
+            blueprintsEvolved: (factoryReportCache.summary?.blueprintsEvolved || 0) + bps.length,
+            evaluationsRun: (factoryReportCache.summary?.evaluationsRun || 0) + evals,
+            graduatedTotal: mergedGrad.length,
+            rejectedCount: mergedRej.length,
+          },
+          graduatedBots: mergedGrad,
+          rejectedGraveyard: mergedRej.slice(0, 25),
+        };
+        setCachedFactoryReport(factoryReportCache);
+      }
+      toast(`סבב אבולוציה הושלם (ללא AI): ${newGrad.length} בוטים עברו את כל שערי המציאות · ${newRej.length} נפסלו`, newGrad.length ? 'ok' : '');
+    } catch (err) {
+      toast('שגיאה במפעל הדטרמיניסטי: ' + err.message, 'bad');
+    } finally {
+      factoryRunningLive = false;
+      ui.rerender();
+    }
+  };
+
+  const fac = factoryReportCache;
+  const facSum = fac?.summary || null;
+  const facGrad = fac?.graduatedBots || [];
+  const facRej = fac?.rejectedGraveyard || [];
+
+  mount(root, h('div', {
+    class: 'card',
+    style: {
+      marginTop: '14px',
+      borderColor: 'rgba(56, 189, 248, 0.55)',
+      background: 'linear-gradient(180deg, rgba(10, 22, 38, 0.96), rgba(8, 12, 24, 0.98))',
+    },
+  },
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+      h('div', {},
+        h('h2', { text: '🏭 מפעל מחקר והפקת בוטים אוטונומי (מתמטי טהור · ללא הזיות AI)' }),
+        h('div', { class: 'card-sub', text: 'אוסף רעיונות מ-GitHub / arXiv / יוטיוב, מריץ אבולוציה ב-3 דורות על 75% אימון בלבד, ובוחן פעם אחת על 25% Holdout נעול + יציבות פרמטרים ±15% + עומס ×2 עלויות אמת.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+        tag('🛡️ ZERO AI HALLUCINATION', 'live'),
+        h('button', {
+          class: 'btn btn-primary btn-sm',
+          disabled: factoryRunningLive,
+          onclick: runLiveBrowserFactoryCycle,
+        }, factoryRunningLive ? '⏳ מריץ אבולוציה והוכחה…' : '⚡ הרץ סבב אבולוציה והוכחה (ללא AI)'),
+        h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ui.go('bots') }, '🚦 חבר בוטים מוכחים ←'),
+      ),
+    ),
+
+    fac?.zeroAiHallucinationGuardrails?.length ? h('div', { class: 'row wrap', style: { gap: '5px', marginBottom: '10px' } },
+      ...fac.zeroAiHallucinationGuardrails.map((g) => tag(`✓ ${g}`, 'opt')),
+    ) : null,
+
+    facSum ? h('div', { class: 'grid cols-5', style: { gap: '8px', marginBottom: '12px' } },
+      h('div', { class: 'metric' }, h('span', { text: 'בלופרינטים שעברו אבולוציה' }), h('b', { class: 'mono', text: `${facSum.blueprintsEvolved}` })),
+      h('div', { class: 'metric' }, h('span', { text: 'בקטסטים ריאליסטיים שרצו' }), h('b', { class: 'mono', text: num(facSum.evaluationsRun) })),
+      h('div', { class: 'metric' }, h('span', { text: '🏆 הושבחו ועברו את כל השערים' }), h('b', { class: 'mono green', text: `${facSum.graduatedEvolved}` })),
+      h('div', { class: 'metric' }, h('span', { text: '✅ בסיס נקי שעבר הוכחה' }), h('b', { class: 'mono green', text: `${facSum.graduatedBaseline}` })),
+      h('div', { class: 'metric' }, h('span', { text: '⛔ נפסלו (Holdout / Overfit)' }), h('b', { class: 'mono red', text: `${facSum.rejectedCount}` })),
+    ) : h('div', { class: 'small muted', text: 'טוען דוח מפעל המחקר הדטרמיניסטי…' }),
+
+    facGrad.length ? h('div', { class: 'table-wrap', style: { marginBottom: '10px' } },
+      h('strong', { style: { fontSize: '13px', display: 'block', marginBottom: '5px' }, text: `🏆 בוטים שהופקו והוכחו מתמטית (${facGrad.length}) — מוכנים לקידום ולחיבור` }),
+      h('table', {},
+        h('thead', {}, h('tr', {},
+          h('th', { text: 'בוט / מקור' }),
+          h('th', { text: 'שוק' }),
+          h('th', { text: 'שיפור שנמצא (75% Train)' }),
+          h('th', { class: 'num', text: 'ציון לפני→אחרי' }),
+          h('th', { class: 'num', text: '🔒 Holdout 25%' }),
+          h('th', { class: 'num', text: '📐 יציבות ±15%' }),
+          h('th', { class: 'num', text: '💪 2x PF' }),
+          h('th', { text: 'חתימה / פעולה' }),
+        )),
+        h('tbody', {}, facGrad.map((g) => {
+          const ev = g.evolutionSummary || {};
+          const existsAsDesk = (state.desks || []).some((d) => d.id === g.botId);
+          return h('tr', {},
+            h('td', { class: 'small' },
+              h('div', { style: { fontWeight: 600 }, text: `${g.status === 'GRADUATED_EVOLVED' ? '🏆' : '✅'} ${g.strategyLabel || g.strategyId}` }),
+              h('div', { class: 'tiny muted', text: g.source || 'Factory' }),
+            ),
+            h('td', { class: 'mono tiny', dir: 'ltr', text: `${g.symbol} ${g.tf}` }),
+            h('td', { class: 'tiny muted', style: { maxWidth: '210px' }, text: ev.mutationApplied || 'בסיס נקי' }),
+            h('td', { class: 'num mono tiny', dir: 'ltr', style: { fontWeight: 700, color: '#34d399' }, text: `${ev.baselineReadiness}→${ev.finalReadiness}` }),
+            h('td', { class: 'num mono tiny green', dir: 'ltr', text: pct(ev.finalHoldoutPct) }),
+            h('td', { class: 'num mono tiny', dir: 'ltr', style: { color: (ev.stabilityPct || 0) >= 80 ? '#34d399' : '#fbbf24' }, text: `${ev.stabilityPct}%` }),
+            h('td', { class: 'num mono tiny', dir: 'ltr', text: String(ev.finalStress2xPf ?? '—') }),
+            h('td', {},
+              h('div', { class: 'row wrap', style: { gap: '4px', alignItems: 'center' } },
+                h('span', { class: 'tiny mono muted', dir: 'ltr', text: ev.evidenceHash || '' }),
+                h('button', {
+                  class: `btn btn-sm ${existsAsDesk ? 'btn-ghost' : 'btn-primary'}`,
+                  disabled: existsAsDesk,
+                  onclick: async () => {
+                    await spawnDedicatedStrategyBot({
+                      deskId: g.botId,
+                      label: g.name,
+                      symbol: g.symbol,
+                      tf: g.tf,
+                      strategyId: g.strategyId,
+                      params: g.winningParams,
+                      source: 'deterministic_factory',
+                    }, { runNow: false });
+                    toast(`הבוט ${g.name} נוסף לשולחנות המערכת!`, 'ok');
+                    ui.rerender();
+                  },
+                }, existsAsDesk ? '✓ במערכת' : '➕ הוסף כבוט'),
+              ),
+            ),
+          );
+        })),
+      ),
+    ) : null,
+
+    facRej.length ? h('details', { style: { marginTop: '6px' } },
+      h('summary', { class: 'tiny muted', style: { cursor: 'pointer' }, text: `🪦 בית קברות לבוטים שנפסלו ע״י שער המציאות (${facRej.length}) — מונע הזיות ו-Overfitting` }),
+      h('div', { class: 'stack', style: { gap: '4px', marginTop: '6px' } },
+        ...facRej.slice(0, 12).map((r) => {
+          const ev = r.evolutionSummary || {};
+          return h('div', {
+            class: 'tiny',
+            style: { padding: '6px 8px', borderRadius: '6px', background: 'rgba(239,68,68,0.08)', borderRight: '3px solid #f87171' },
+          },
+            h('strong', { text: `⛔ ${r.symbol} ${r.tf} · ${r.strategyLabel || r.strategyId} (${r.source})` }),
+            h('span', { class: 'muted', text: ` — Holdout25%: ${pct(ev.finalHoldoutPct)} · יציבות ±15%: ${ev.stabilityPct}% · סיבה: ${(r.rejectionReasons || []).join(' · ')}` }),
+          );
+        }),
+      ),
+    ) : null,
+  ));
+
   // --- Autonomous profit-proof lab: every bot, proven without a click --------
   const ledger = proofLedger(state);
   const pendingPlan = proofPlan(state);
@@ -745,29 +934,65 @@ export function renderResearch(root, ui) {
     state.ideas.length
       ? h('div', { class: 'table-wrap' }, h('table', {},
         h('thead', {}, h('tr', {},
-          h('th', { text: 'רעיון' }), h('th', { text: 'מקור' }), h('th', { text: 'משפחה' }),
-          h('th', { text: 'טווח' }), h('th', { text: 'סטטוס' }), h('th', { text: '' }),
+          h('th', { text: 'רעיון' }), h('th', { text: 'מקור / איכות' }), h('th', { text: 'משפחה ונכס' }),
+          h('th', { text: 'טווח' }), h('th', { text: 'סטטוס' }), h('th', { text: 'פעולה' }),
         )),
         h('tbody', {}, state.ideas.slice(0, 30).map((idea) => h('tr', {},
           h('td', {},
             h('a', { href: idea.url, target: '_blank', rel: 'noreferrer', style: { fontWeight: 600 }, text: idea.title }),
             h('div', { class: 'tiny muted', text: (idea.desc || '').slice(0, 90) }),
           ),
-          h('td', { class: 'tiny muted', text: `${idea.source}${idea.stars ? ' · ★' + idea.stars : ''}` }),
-          h('td', { class: 'tiny', text: idea.strategy ? strategyName(idea.strategy) : '—' }),
-          h('td', { class: 'tiny', text: idea.timeframe || '—' }),
+          h('td', { class: 'tiny muted' },
+            h('div', { text: `${idea.source}${idea.stars ? ' · ★' + idea.stars : ''}` }),
+            idea.qualityScore ? tag(`ציון ${idea.qualityScore}/100`, idea.qualityScore >= 75 ? 'live' : 'opt') : null,
+          ),
+          h('td', { class: 'tiny', text: `${idea.strategy ? strategyName(idea.strategy) : '—'}${idea.symbol ? ' · ' + idea.symbol : ''}` }),
+          h('td', { class: 'tiny mono', dir: 'ltr', text: idea.timeframe || '1d' }),
           h('td', {},
             idea.tested ? tag(idea.result || 'נבדק', 'dry') : tag('ממתין', ''),
           ),
           h('td', {},
-            h('button', {
-              class: 'btn btn-sm',
-              onclick: async () => {
-                toast('שולח לבדיקה...', '');
-                await testIdea(idea.id, targetDesk.id);
-                ui.rerender();
-              },
-            }, 'בדוק עכשיו'),
+            h('div', { class: 'row', style: { gap: '4px', flexWrap: 'nowrap' } },
+              h('button', {
+                class: 'btn btn-sm',
+                onclick: async () => {
+                  toast('שולח לבדיקה...', '');
+                  await testIdea(idea.id, targetDesk.id);
+                  ui.rerender();
+                },
+              }, 'בדוק'),
+              h('button', {
+                class: 'btn btn-sm btn-primary',
+                onclick: async (e) => {
+                  const btn = e.currentTarget;
+                  btn.disabled = true;
+                  btn.textContent = 'מוכיח…';
+                  try {
+                    const sym = idea.symbol || targetDesk.symbol || 'BTCUSDT';
+                    const tf = idea.timeframe || '1d';
+                    const stratId = idea.strategy || idea.suggestedStrategy || 'horizon_alignment';
+                    const candles = await getCandles(sym, tf, { limit: 2500, force: false });
+                    const ev = evolveBotToProfitability({
+                      blueprint: { symbol: sym, tf, strategyId: stratId, filterHints: idea.filterHints || {}, source: `Idea: ${idea.source}`, title: idea.title, url: idea.url },
+                      candles,
+                      holdoutFrac: 0.25,
+                    });
+                    idea.tested = true;
+                    idea.result = ev.graduated
+                      ? `🏆 עבר הוכחה (Holdout +${ev.evolutionSummary.finalHoldoutPct}%, Stab ${ev.evolutionSummary.stabilityPct}%)`
+                      : `⛔ נפסל: ${(ev.rejectionReasons || [])[0] || 'שער מציאות'}`;
+                    store.save();
+                    toast(idea.result, ev.graduated ? 'ok' : 'bad');
+                  } catch (err) {
+                    toast('שגיאה: ' + err.message, 'bad');
+                  } finally {
+                    btn.disabled = false;
+                    btn.textContent = '🏭 הפק והוכח';
+                    ui.rerender();
+                  }
+                },
+              }, '🏭 הפק והוכח'),
+            ),
           ),
         ))),
       ))

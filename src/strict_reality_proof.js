@@ -728,19 +728,21 @@ export function runStrictRealityProof({
  * realistic MT5 friction, overnight swap, and conservative intrabar worst-case equity).
  */
 export function auditMultiAssetNostroBook({ legs = [], candleMap, riskPerLeg = 0.007, maxLegs = 8 } = {}) {
-  // Select diversified legs (max 2 per symbol, distinct strategy per symbol)
+  // Select truly diversified legs: max 1 leg per symbol and max 3 crypto legs total
+  // so a single correlated crypto flash-crash cannot trigger a 5% prop-firm daily breach.
   const chosen = [];
   const symCounts = new Map();
-  const seenPair = new Set();
+  let cryptoLegs = 0;
   for (const leg of legs) {
     if (chosen.length >= maxLegs) break;
     const sc = symCounts.get(leg.symbol) || 0;
-    const pk = `${leg.symbol}:${leg.strategyId}`;
-    if (sc >= 2 || seenPair.has(pk)) continue;
+    if (sc >= 1) continue;
+    const crypto = isCryptoSymbol(leg.symbol);
+    if (crypto && cryptoLegs >= 3) continue;
     const candles = candleMap?.get?.(`${leg.symbol}_${leg.tf}`);
     if (!candles || candles.length < 300) continue;
-    seenPair.add(pk);
     symCounts.set(leg.symbol, sc + 1);
+    if (crypto) cryptoLegs += 1;
     chosen.push({ ...leg, candles });
   }
 
