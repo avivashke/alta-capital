@@ -17,6 +17,7 @@ import { runBacktest } from './backtest.js';
 import { STRATEGIES, defaultsFor } from './strategies.js';
 import { BARS_PER_YEAR, safeTf } from './config.js';
 import { runStrictRealityProof, realityProfileFor } from './strict_reality_proof.js';
+import { rankMutationsWithBrain, scoreBlueprintWithBrain } from './internal_brain.js';
 
 export const FACTORY_REPORT_URL = 'data/research/deterministic-factory.json';
 
@@ -289,7 +290,7 @@ function scoreOnTrainSlice(trainCandles, strategyId, params, filters, symbol, tf
  *
  * Promotes ONLY if mathematically proven without AI hallucinations!
  */
-export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.25 }) {
+export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.25, brainMemory = null }) {
   const symbol = blueprint.symbol;
   const tf = safeTf(blueprint.tf, '1d');
   const strategyId = blueprint.strategyId;
@@ -311,6 +312,7 @@ export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.2
   evaluations += 2;
   let best = {
     generation: 0,
+    mutationId: 'base',
     mutationLabel: 'בסיס מקורי',
     params: { ...baseParams },
     filters: { ...baseFilters },
@@ -319,14 +321,16 @@ export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.2
     trainStress2x: gen0.m2,
   };
 
-  // --- GEN 1: Deterministic Filter & Risk Architecture Sweep on 75% Train ---
-  for (const mut of EVOLUTION_FILTER_MUTATIONS) {
+  // --- GEN 1: Brain-Guided Deterministic Filter & Risk Architecture Sweep on 75% Train ---
+  const orderedMutations = rankMutationsWithBrain(EVOLUTION_FILTER_MUTATIONS, symbol, brainMemory);
+  for (const mut of orderedMutations) {
     const mergedFilters = { ...baseFilters, ...mut.cfg };
     const ev = scoreOnTrainSlice(trainCandles, strategyId, baseParams, mergedFilters, symbol, tf);
     evaluations += ev.m2 ? 2 : 1;
     if (ev.score > best.trainScore + 0.5 && ev.stressOk) {
       best = {
         generation: 1,
+        mutationId: mut.id,
         mutationLabel: mut.label,
         params: { ...baseParams },
         filters: mergedFilters,
@@ -361,6 +365,7 @@ export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.2
         appliedParamChanges.push(`${key}:${curVal}→${candVal}`);
         best = {
           generation: 2,
+          mutationId: best.mutationId || 'base',
           mutationLabel: `${best.mutationLabel} + ${appliedParamChanges.join(', ')}`,
           params: { ...curParams },
           filters: { ...best.filters },
@@ -417,7 +422,7 @@ export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.2
   let winnerProof = evolvedChanged && evolvedProof.ok && (!baseProof.ok || evolvedProof.strict.readinessScore > baseProof.strict.readinessScore)
     ? evolvedProof
     : baseProof;
-  let winningConfig = { params: baseParams, filters: baseFilters, generation: 0, mutationLabel: 'בסיס מקורי' };
+  let winningConfig = { params: baseParams, filters: baseFilters, generation: 0, mutationId: 'base', mutationLabel: 'בסיס מקורי' };
 
   if (evolvedBeatsBase) {
     status = 'GRADUATED_EVOLVED';
@@ -426,6 +431,7 @@ export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.2
       params: best.params,
       filters: best.filters,
       generation: best.generation,
+      mutationId: best.mutationId || 'base',
       mutationLabel: best.mutationLabel,
     };
   } else if (baseProof.ok && baseProof.passed) {
@@ -465,6 +471,11 @@ export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.2
     status,
     graduated,
     evaluationsRun: evaluations,
+    mutationTelemetry: {
+      bestMutationId: winningConfig.mutationId,
+      bestMutationLabel: winningConfig.mutationLabel,
+      attemptedMutationId: best.mutationId || 'base',
+    },
     evolutionSummary: {
       bestGeneration: winningConfig.generation,
       mutationApplied: winningConfig.mutationLabel,
@@ -488,16 +499,18 @@ export function evolveBotToProfitability({ blueprint, candles, holdoutFrac = 0.2
 }
 
 /**
- * Harvest & prioritize concrete Bot Blueprints from:
- *   1) External collected ideas (GitHub / arXiv q-fin / YouTube / Reddit)
- *   2) Near-miss Shadow/Paper bots from Strict Qualification (upgrade candidates!)
+ * Harvest & prioritize concrete Bot Blueprints using Closed-Loop Brain UCB1 Scoring:
+ *   1) Near-miss Shadow/Paper bots from Strict Qualification (upgrade candidates!)
+ *   2) External collected ideas (GitHub / arXiv q-fin / YouTube / Reddit)
  *   3) Unexplored high-edge Strategy × Market frontier combinations
+ * Automatically skips dead-ends currently in Brain Cooldown!
  */
 export function buildAutonomousBlueprints({
   collectedIdeas = [],
   existingAudits = [],
   availableMarkets = [],
   maxBlueprints = 24,
+  brainMemory = null,
 } = {}) {
   const blueprints = [];
   const seen = new Set();
@@ -511,7 +524,14 @@ export function buildAutonomousBlueprints({
     const dedup = `${bp.strategyId}:${bp.symbol}:${tf}`;
     if (seen.has(dedup)) return;
     seen.add(dedup);
-    blueprints.push({ ...bp, tf });
+    const brainEval = scoreBlueprintWithBrain({ ...bp, tf }, brainMemory);
+    if (!brainEval.allowed) return; // Automatically skip Graveyard dead-ends in cooldown!
+    blueprints.push({
+      ...bp,
+      tf,
+      priority: brainEval.score,
+      brainReason: brainEval.reason,
+    });
   };
 
   // 1) Near-miss Shadow bots from Strict Qualification (highest ROI: 1–2 gates away from live!)

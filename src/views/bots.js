@@ -4,7 +4,7 @@ import { PLATFORMS, BACKTEST_HISTORY } from '../config.js';
 import { buildArtifact } from '../platforms.js';
 import { h, pct, num, money, section, tag, notice, empty, openModal, closeModal, downloadFile, toast, timeAgo, statusTag } from '../ui.js';
 import { strategyName } from './shared.js';
-import { loadStrictQualificationReport, loadInternalBrainReport, setCachedStrictReports, synthesizeInternalBrainReport } from '../internal_brain.js';
+import { loadStrictQualificationReport, loadInternalBrainReport, loadBrainMemory, setCachedStrictReports, synthesizeInternalBrainReport, updateBrainMemory } from '../internal_brain.js';
 import { runStrictRealityProof } from '../strict_reality_proof.js';
 import { getCandles } from '../market.js';
 import { testBrainProposalLive } from '../ai_learning.js';
@@ -24,6 +24,7 @@ import {
 
 let strictCache = null;
 let brainCache = null;
+let brainMemCache = null;
 let loadingReports = false;
 let activeFilter = 'ALL'; // ALL | QUALIFIED_LIVE | BOOK | SHADOW | BLOCKED
 let liveTestingId = null;
@@ -35,10 +36,12 @@ function ensureStrictReports(ui, force = false) {
   Promise.all([
     loadStrictQualificationReport({ force }),
     loadInternalBrainReport({ force }),
+    loadBrainMemory({ force }),
   ])
-    .then(([q, b]) => {
+    .then(([q, b, m]) => {
       if (q) strictCache = q;
       if (b) brainCache = b;
+      if (m) brainMemCache = m;
       loadingReports = false;
       ui.rerender();
     })
@@ -696,13 +699,46 @@ export function renderBots(root, ui) {
   );
 
   // =========================================================================
-  // SECTION 3: UNIFIED INTERNAL BRAIN & ACCESSIBLE KNOWLEDGE HUB
+  // SECTION 3: UNIFIED SELF-LEARNING INTERNAL BRAIN & ACCESSIBLE KNOWLEDGE HUB
   // =========================================================================
   const rules = brainCache?.provenRules || [];
   const stratRank = brainCache?.strategyRanking || [];
   const failures = brainCache?.failurePatterns || [];
   const proposals = brainCache?.nextResearchProposals || [];
   const aiLessons = state.aiLessons || [];
+  const cum = brainCache?.cumulativeLearning || null;
+  const discoveredLaws = cum?.autoDiscoveredLaws || [];
+  const bayesianPriors = cum?.bayesianPriors || [];
+  const mutBoard = cum?.mutationLeaderboard || [];
+  const cooldowns = cum?.activeCooldowns || [];
+  const liveDrift = cum?.liveDrift || null;
+  const learnHist = cum?.history || [];
+
+  const runLiveBrainConsolidation = () => {
+    const nextMem = updateBrainMemory({
+      memory: brainMemCache || state.brainMemory || null,
+      factoryResults: [],
+      strictAudits: strictCache?.audits || [],
+      appState: state,
+    });
+    brainMemCache = nextMem;
+    brainCache = synthesizeInternalBrainReport({
+      strictAudits: strictCache?.audits || [],
+      aiLessons: state.aiLessons || [],
+      brainMemory: nextMem,
+    });
+    setCachedStrictReports(strictCache, brainCache, nextMem);
+    state.brainMemory = {
+      generation: nextMem.generation,
+      totalObservations: nextMem.totalObservations,
+      updatedAt: nextMem.updatedAt,
+      autoDiscoveredLaws: nextMem.autoDiscoveredLaws,
+      liveDrift: nextMem.liveDrift,
+    };
+    store.save();
+    toast(`🧠 המוח הפנימי עודכן לדור #${nextMem.generation} (${nextMem.totalObservations} תצפיות מצטברות)`, 'ok');
+    ui.rerender();
+  };
 
   mount(root,
     h('div', {
@@ -715,11 +751,108 @@ export function renderBots(root, ui) {
     },
       h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
         h('div', {},
-          h('h2', { text: '🧠 המוח הפנימי ומרכז הידע המונגש (Internal Brain & Auto-Research)' }),
-          h('div', { class: 'card-sub', text: `סינתזה אוטומטית של ${num(summary?.researchExperiments || 0)} ניסויי אופטימיזציה, ${summary?.totalAudited || 0} הוכחות מציאות קשיחות ו-${aiLessons.length} לקחי AI מתמשכים.` }),
+          h('h2', { text: `🧠 המוח הפנימי הלומד · דור למידה #${cum?.generation || summary?.learningGeneration || 1}` }),
+          h('div', { class: 'card-sub', text: `למידה מצטברת בייסיאנית (ללא הזיות AI) מתוך ${num(cum?.totalObservations || summary?.totalCumulativeObservations || 0)} תצפיות אמת, ${num(summary?.researchExperiments || 0)} ניסויי אופטימיזציה ועסקאות התיק החי.` }),
         ),
-        tag('למידה אבולוציונית פעילה', 'live'),
+        h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+          tag(`דור #${cum?.generation || 1} · ${num(cum?.totalObservations || 0)} תצפיות`, 'live'),
+          h('button', { class: 'btn btn-sm btn-primary', onclick: runLiveBrainConsolidation }, '🧠 עדכן למידת מוח עכשיו'),
+        ),
       ),
+
+      // Cumulative Learning Telemetry KPI Strip
+      cum ? h('div', { class: 'grid cols-5', style: { gap: '8px', marginBottom: '12px' } },
+        mini('דור למידה מצטבר', `#${cum.generation}`),
+        mini('תצפיות אמת בזיכרון', num(cum.totalObservations)),
+        mini('ניסויי מפעל Holdout', num(cum.totalFactoryExperiments)),
+        h('div', { class: 'metric' }, h('span', { text: 'מבוי סתום בהשהיה (חיסכון)' }), h('b', { class: 'mono', style: { color: '#fbbf24' }, text: `${cooldowns.length} שילובים` })),
+        h('div', { class: 'metric' }, h('span', { text: 'Live-vs-Backtest עסקאות' }), h('b', { class: 'mono', text: liveDrift?.totalLiveTrades ? `${liveDrift.totalLiveTrades} (WR ${liveDrift.overallWinRatePct}%)` : 'ממתין לעסקאות חיות' })),
+      ) : null,
+
+      // Live Drift Alerts (if any real live trade performance diverges from backtest)
+      liveDrift?.alerts?.length ? h('div', { class: 'stack', style: { gap: '5px', marginBottom: '10px' } },
+        ...liveDrift.alerts.map((al) => notice(al, 'bad')),
+      ) : null,
+
+      // Auto-Discovered Cumulative Laws from Real Data
+      discoveredLaws.length ? h('div', { style: { marginBottom: '12px' } },
+        h('strong', { style: { fontSize: '13px', display: 'block', marginBottom: '6px' }, text: '⚡ תובנות וחוקים שהמוח גילה לבד מהנתונים המצטברים' }),
+        h('div', { class: 'grid cols-2', style: { gap: '8px' } },
+          ...discoveredLaws.map((law) => h('div', {
+            style: {
+              padding: '9px 11px',
+              borderRadius: '8px',
+              background: law.kind === 'avoidance' ? 'rgba(239,68,68,0.09)' : 'rgba(139,92,246,0.12)',
+              border: `1px solid ${law.kind === 'avoidance' ? 'rgba(239,68,68,0.35)' : 'rgba(167,139,250,0.4)'}`,
+            },
+          },
+            h('div', { style: { fontWeight: 700, fontSize: '12.5px', marginBottom: '3px', color: '#f8fafc' }, text: `🧠 ${law.title}` }),
+            h('div', { class: 'tiny muted', text: law.detail }),
+          )),
+        ),
+      ) : null,
+
+      // Bayesian Strategy Posteriors + Learned Holdout Mutation Leaderboard
+      (bayesianPriors.length || mutBoard.length) ? h('div', { class: 'grid cols-2', style: { gap: '12px', marginBottom: '12px' } },
+        h('div', {},
+          h('strong', { style: { fontSize: '13px', display: 'block', marginBottom: '6px' }, text: '📊 הסתברות בייסיאנית אפוסטריורית (קריפטו מול מניות)' }),
+          bayesianPriors.length ? h('div', { class: 'table-wrap', style: { maxHeight: '260px', overflowY: 'auto' } }, h('table', {},
+            h('thead', {}, h('tr', {},
+              h('th', { text: 'אסטרטגיה' }), h('th', { text: 'שוק' }),
+              h('th', { class: 'num', text: 'הסתברות' }), h('th', { class: 'num', text: 'תצפיות' }),
+              h('th', { class: 'num', text: 'EMA Holdout' }), h('th', { class: 'num', text: 'EMA 2xPF' }),
+            )),
+            h('tbody', {}, bayesianPriors.slice(0, 14).map((bp) => h('tr', {},
+              h('td', { class: 'small', text: bp.strategyLabel }),
+              h('td', {}, tag(bp.assetClass === 'crypto' ? 'קריפטו' : 'מניות', bp.assetClass === 'crypto' ? 'opt' : 'live')),
+              h('td', { class: 'num mono', style: { fontWeight: 700, color: bp.posteriorProb >= 0.65 ? '#34d399' : bp.posteriorProb >= 0.4 ? '#fbbf24' : '#f87171' }, text: `${Math.round(bp.posteriorProb * 100)}%` }),
+              h('td', { class: 'num mono tiny', text: `${bp.graduated}/${bp.observations}` }),
+              h('td', { class: 'num mono tiny ' + (bp.emaHoldoutPct >= 0 ? 'green' : 'red'), dir: 'ltr', text: pct(bp.emaHoldoutPct) }),
+              h('td', { class: 'num mono tiny', dir: 'ltr', text: String(bp.ema2xPf) }),
+            ))),
+          )) : empty('ממתין לתצפיות מצטברות…'),
+        ),
+        h('div', {},
+          h('strong', { style: { fontSize: '13px', display: 'block', marginBottom: '6px' }, text: '🧬 מוטציות שיפור שהמוח למד שעובדות על Holdout (מוזרקות חזרה לאבולוציה)' }),
+          mutBoard.length ? h('div', { class: 'table-wrap', style: { maxHeight: '260px', overflowY: 'auto' } }, h('table', {},
+            h('thead', {}, h('tr', {},
+              h('th', { text: 'מוטציה' }), h('th', { text: 'שוק' }),
+              h('th', { class: 'num', text: 'הצלחה' }), h('th', { class: 'num', text: 'שיפור ציון' }),
+              h('th', { class: 'num', text: 'משקל מוח' }),
+            )),
+            h('tbody', {}, mutBoard.map((m) => h('tr', {},
+              h('td', { class: 'small', text: m.label }),
+              h('td', {}, tag(m.assetClass === 'crypto' ? 'קריפטו' : 'מניות', m.assetClass === 'crypto' ? 'opt' : 'live')),
+              h('td', { class: 'num mono tiny', text: `${m.graduations}/${m.tries}` }),
+              h('td', { class: 'num mono tiny ' + (m.emaScoreLift >= 0 ? 'green' : 'red'), dir: 'ltr', text: `${m.emaScoreLift >= 0 ? '+' : ''}${m.emaScoreLift}` }),
+              h('td', { class: 'num mono', style: { fontWeight: 700, color: m.empiricalWeight >= 1.2 ? '#34d399' : '#cbd5e1' }, dir: 'ltr', text: `×${m.empiricalWeight}` }),
+            ))),
+          )) : empty('טרם נמדדו מוטציות.'),
+        ),
+      ) : null,
+
+      // Learning Generations Progress History + Active Cooldowns
+      learnHist.length ? h('details', { style: { marginBottom: '12px' } },
+        h('summary', { class: 'tiny muted', style: { cursor: 'pointer' }, text: `📈 היסטוריית דורות הלמידה של המוח (${learnHist.length} דורות) + שילובים בהשהיה (${cooldowns.length})` }),
+        h('div', { class: 'table-wrap', style: { marginTop: '6px' } }, h('table', {},
+          h('thead', {}, h('tr', {},
+            h('th', { text: 'דור' }), h('th', { text: 'זמן' }), h('th', { class: 'num', text: 'תצפיות חדשות' }),
+            h('th', { class: 'num', text: 'סה״כ בזיכרון' }), h('th', { class: 'num', text: 'כשירים לחי' }),
+            h('th', { class: 'num', text: 'עברו במפעל' }), h('th', { class: 'num', text: 'ממוצע Holdout' }),
+            h('th', { class: 'num', text: 'השהיות פעילות' }),
+          )),
+          h('tbody', {}, [...learnHist].reverse().map((gh) => h('tr', {},
+            h('td', { class: 'mono', text: `#${gh.gen}` }),
+            h('td', { class: 'tiny muted', text: timeAgo(Date.parse(gh.at)) }),
+            h('td', { class: 'num mono green', text: `+${gh.newObservations}` }),
+            h('td', { class: 'num mono', text: num(gh.totalObservations) }),
+            h('td', { class: 'num mono green', text: String(gh.qualifiedRegular) }),
+            h('td', { class: 'num mono', text: String(gh.factoryGraduatedThisRun) }),
+            h('td', { class: 'num mono', dir: 'ltr', text: pct(gh.avgGraduatedHoldoutPct) }),
+            h('td', { class: 'num mono muted', text: String(gh.activeCooldowns) }),
+          ))),
+        )),
+      ) : null,
 
       // Proven Empirical Rules
       rules.length ? h('div', { style: { marginBottom: '12px' } },

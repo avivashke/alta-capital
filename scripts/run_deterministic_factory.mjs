@@ -19,7 +19,7 @@ import { getCandles } from '../src/market.js';
 import { guessStrategy, guessSymbol, guessTimeframe, extractFilterHints, scoreIdeaQuality } from '../src/research.js';
 import { evolveBotToProfitability, buildAutonomousBlueprints } from '../src/deterministic_research_factory.js';
 import { auditMultiAssetNostroBook } from '../src/strict_reality_proof.js';
-import { synthesizeInternalBrainReport, buildStrictConnectionManifest } from '../src/internal_brain.js';
+import { synthesizeInternalBrainReport, buildStrictConnectionManifest, ensureBrainMemory, updateBrainMemory } from '../src/internal_brain.js';
 
 const FACTORY_MARKETS = [
   { symbol: 'BTCUSDT', tf: '1d', limit: 2500 },
@@ -160,9 +160,12 @@ async function main() {
   }
 
   const prevQual = readJsonSafe('data/research/strict-qualification.json', { audits: [] });
+  const prevBrainMemory = ensureBrainMemory(readJsonSafe('data/research/brain-memory.json', null));
   const appState = readJsonSafe('data/state.json', {});
   const researchState = readJsonSafe('data/research/state.json', null);
   const verdict = readJsonSafe('data/research/verdict.json', null);
+
+  console.log(`[brain] Loaded cumulative Brain Memory: Gen #${prevBrainMemory.generation} · ${prevBrainMemory.totalObservations} observations · ${Object.keys(prevBrainMemory.graveyardMemory || {}).length} tracked combos`);
 
   const combinedIdeas = [...intel.ideas, ...(appState?.ideas || [])];
   const blueprints = buildAutonomousBlueprints({
@@ -170,16 +173,17 @@ async function main() {
     existingAudits: prevQual?.audits || [],
     availableMarkets: Array.from(candleMap.keys()),
     maxBlueprints,
+    brainMemory: prevBrainMemory,
   });
 
-  console.log(`\n[factory] Evolving ${blueprints.length} prioritized blueprints (75% Train ONLY → Locked 25% Holdout + ±15% Stability + 7-Gate Strict Proof)...`);
+  console.log(`\n[factory] Evolving ${blueprints.length} Brain-prioritized blueprints (75% Train ONLY → Locked 25% Holdout + ±15% Stability + 7-Gate Strict Proof)...`);
   const results = [];
   let totalEvaluations = 0;
 
   for (const bp of blueprints) {
     const candles = candleMap.get(`${bp.symbol}_${bp.tf}`);
     if (!candles) continue;
-    const res = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25 });
+    const res = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25, brainMemory: prevBrainMemory });
     results.push(res);
     totalEvaluations += res.evaluationsRun || 0;
     const ev = res.evolutionSummary || {};
@@ -214,6 +218,14 @@ async function main() {
   }
   const mergedAudits = Array.from(mergedById.values()).sort((a, b) => (b.readinessScore || 0) - (a.readinessScore || 0));
 
+  // CLOSED-LOOP LEARNING: Update persistent Brain Memory from this run's factory results, strict audits & live trades!
+  const updatedBrainMemory = updateBrainMemory({
+    memory: prevBrainMemory,
+    factoryResults: results,
+    strictAudits: mergedAudits,
+    appState,
+  });
+
   // Audit truly diversified Multi-Asset Nostro Book (max 1 leg per symbol, max 3 crypto legs, volTarget ON)
   const bookCandidates = mergedAudits.filter((a) => a.regular?.verdict === 'QUALIFIED_LIVE' && a.regular?.stress2x?.survives);
   const nostroBook = auditMultiAssetNostroBook({
@@ -228,10 +240,12 @@ async function main() {
     researchState,
     verdict,
     aiLessons: appState?.aiLessons || [],
+    brainMemory: updatedBrainMemory,
   });
   brainReport.nostroBook = nostroBook;
   brainReport.factoryStats = {
     lastRunAt: new Date().toISOString(),
+    learningGeneration: updatedBrainMemory.generation,
     intelHarvested: intel.ideas.length,
     blueprintsEvolved: results.length,
     evaluationsRun: totalEvaluations,
@@ -250,8 +264,9 @@ async function main() {
   manifest.nostroBook = nostroBook;
 
   const factoryReport = {
-    version: '1.0-zero-hallucination',
+    version: '1.1-zero-hallucination+cumulative-brain',
     generatedAt: new Date().toISOString(),
+    learningGeneration: updatedBrainMemory.generation,
     durationMs: Date.now() - startedAt,
     zeroAiHallucinationGuardrails: [
       'ללא LLM/AI בתהליך ההוכחה, הציון או הקידום — מתמטיקה דטרמיניסטית בלבד',
@@ -259,7 +274,7 @@ async function main() {
       'פיצול 75% אימון / 25% Holdout נעול (האבולוציה לעולם לא רואה את ה-25% האחרונים)',
       'בדיקת יציבות שכנים ±15% על כל פרמטר (נדרש ≥65% שכנים רווחיים למניעת Overfitting)',
       'ביצוע אמיתי: פתיחת נר הבא + פערי Gap בסטופ + סליפג׳ + מימון לילה + מבחן עומס ×2',
-      'חתימת Evidence Hash דטרמיניסטית לשחזור וביקורת של כל בוט שמקודם',
+      'למידה מצטברת בייסיאנית (UCB1 + משקלי מוטציות + השהיית מבוי סתום)',
     ],
     intelCollected: {
       total: intel.ideas.length,
@@ -301,7 +316,7 @@ async function main() {
 
   const qualificationPayload = {
     ...(prevQual || {}),
-    version: '2.1-strict-reality+factory',
+    version: '2.2-strict-reality+cumulative-brain',
     generatedAt: new Date().toISOString(),
     summary: brainReport.executiveSummary,
     nostroBook,
@@ -309,17 +324,20 @@ async function main() {
   };
 
   fs.mkdirSync('data/research', { recursive: true });
+  fs.writeFileSync('data/research/brain-memory.json', JSON.stringify(updatedBrainMemory, null, 2));
   fs.writeFileSync('data/research/deterministic-factory.json', JSON.stringify(factoryReport, null, 2));
   fs.writeFileSync('data/research/strict-qualification.json', JSON.stringify(qualificationPayload, null, 2));
   fs.writeFileSync('data/research/internal-brain-report.json', JSON.stringify(brainReport, null, 2));
   fs.writeFileSync('data/research/bot-connection-manifest.json', JSON.stringify(manifest, null, 2));
 
-  console.log('\n=== ZERO-HALLUCINATION FACTORY COMPLETE ===');
+  console.log(`\n=== CUMULATIVE BRAIN GEN #${updatedBrainMemory.generation} COMPLETE ===`);
+  console.log(`Cumulative Observations: ${updatedBrainMemory.totalObservations} | Active Cooldowns: ${brainReport.cumulativeLearning?.activeCooldowns?.length || 0} | Discovered Laws: ${updatedBrainMemory.autoDiscoveredLaws.length}`);
   console.log(`Blueprints Evolved: ${results.length} | Backtests Run: ${totalEvaluations} | Duration: ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
-  console.log(`🏆 Graduated Evolved : ${graduatedEvolved.length}`);
-  console.log(`✅ Graduated Baseline: ${graduatedBaseline.length}`);
-  console.log(`⛔ Rejected by Gate  : ${rejected.length}`);
+  console.log(`🏆 Graduated Evolved : ${graduatedEvolved.length} | ✅ Graduated Baseline: ${graduatedBaseline.length} | ⛔ Rejected: ${rejected.length}`);
   console.log(`📊 Total Qualified Regular Live Fleet: ${brainReport.executiveSummary.qualifiedRegularCount}`);
+  for (const law of updatedBrainMemory.autoDiscoveredLaws) {
+    console.log(`  🧠 ${law.title}`);
+  }
   if (nostroBook?.ok) {
     console.log(`\n=== DIVERSIFIED MULTI-ASSET NOSTRO BOOK (${nostroBook.legs.length} LEGS · max 1/symbol, max 3 crypto) ===`);
     console.log(`Verdict: ${nostroBook.label} | Combined Return: +${nostroBook.combinedMetrics.totalReturnPct}% | PF: ${nostroBook.combinedMetrics.profitFactor} | Trades: ${nostroBook.combinedMetrics.trades}`);

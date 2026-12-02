@@ -226,25 +226,35 @@ try {
   console.warn('[runner] youtube scout:', err.message);
 }
 
-// Zero-Hallucination Deterministic Research & Bot Evolution Factory (pure math, ZERO LLM)
-// Runs every 4 hours: harvests structured ideas, evolves candidates on 75% train only,
-// verifies on locked 25% holdout + ±15% neighbor stability + 7-gate reality proof, and promotes winners.
+// Zero-Hallucination Deterministic Research & Cumulative Self-Learning Brain (pure math, ZERO LLM)
+// Updates live-vs-backtest drift on every cycle; evolves Brain-guided blueprints every 4 hours.
 try {
+  const { evolveBotToProfitability, buildAutonomousBlueprints } = await import('../src/deterministic_research_factory.js');
+  const { ensureBrainMemory, updateBrainMemory } = await import('../src/internal_brain.js');
+  const { getCandles } = await import('../src/market.js');
+  const brainMemFile = path.join(dataDir, 'research', 'brain-memory.json');
+  let brainMem = ensureBrainMemory(
+    fs.existsSync(brainMemFile)
+      ? JSON.parse(fs.readFileSync(brainMemFile, 'utf8'))
+      : (store.state.brainMemory || null),
+  );
+
+  const factoryResults = [];
   const lastFactoryAt = Number(store.state.deterministicFactoryLastAt || 0);
   if (Date.now() - lastFactoryAt > 4 * 3600_000) {
-    const { evolveBotToProfitability, buildAutonomousBlueprints } = await import('../src/deterministic_research_factory.js');
-    const { getCandles } = await import('../src/market.js');
     const bps = buildAutonomousBlueprints({
       collectedIdeas: store.state.ideas || [],
       existingAudits: [],
-      availableMarkets: ['BTCUSDT_1d', 'ETHUSDT_1d', 'SOLUSDT_1d', 'NVDA_1d', 'SPY_1d', 'AAPL_1d'],
+      availableMarkets: ['BTCUSDT_1d', 'ETHUSDT_1d', 'SOLUSDT_1d', 'NVDA_1d', 'SPY_1d', 'AAPL_1d', 'QQQ_1d', 'MSFT_1d'],
       maxBlueprints: 4,
+      brainMemory: brainMem,
     });
     let graduatedCount = 0;
     for (const bp of bps) {
       const candles = await getCandles(bp.symbol, bp.tf, { limit: 2500, force: false }).catch(() => null);
       if (!candles?.length || candles.__synthetic || candles.length < 300) continue;
-      const ev = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25 });
+      const ev = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25, brainMemory: brainMem });
+      factoryResults.push(ev);
       if (ev.graduated) {
         graduatedCount += 1;
         const hash = ev.evolutionSummary?.evidenceHash || '';
@@ -266,8 +276,26 @@ try {
     store.state.deterministicFactoryLastAt = Date.now();
     console.log(`[runner] Deterministic Factory (Zero-AI): evolved ${bps.length} blueprints · ${graduatedCount} mathematically graduated`);
   }
+
+  // Always update cumulative Brain Memory from live/paper desk trades + any new factory evolutions
+  brainMem = updateBrainMemory({
+    memory: brainMem,
+    factoryResults,
+    strictAudits: [],
+    appState: store.state,
+  });
+  store.state.brainMemory = {
+    generation: brainMem.generation,
+    totalObservations: brainMem.totalObservations,
+    updatedAt: brainMem.updatedAt,
+    autoDiscoveredLaws: brainMem.autoDiscoveredLaws,
+    liveDrift: brainMem.liveDrift,
+  };
+  fs.mkdirSync(path.dirname(brainMemFile), { recursive: true });
+  fs.writeFileSync(brainMemFile, JSON.stringify(brainMem, null, 2));
+  console.log(`[runner] Cumulative Brain Memory updated → Gen #${brainMem.generation} · ${brainMem.totalObservations} obs · ${brainMem.autoDiscoveredLaws.length} laws`);
 } catch (err) {
-  console.warn('[runner] deterministic factory:', err.message);
+  console.warn('[runner] deterministic factory / brain memory:', err.message);
 }
 
 fs.mkdirSync(strategiesDir, { recursive: true });

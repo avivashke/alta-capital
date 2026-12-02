@@ -1,12 +1,12 @@
 {
-  "version": "2.0-strict-reality",
-  "generatedAt": "2026-12-02T14:15:40.774Z",
-  "totalAuditedBots": 132,
-  "totalQualifiedBots": 50,
+  "version": "3.0-cumulative-learning",
+  "generatedAt": "2026-12-02T14:52:20.421Z",
+  "totalAuditedBots": 136,
+  "totalQualifiedBots": 54,
   "summary": {
-    "regularLiveReady": 50,
+    "regularLiveReady": 54,
     "nostroReady": 0,
-    "nostroBookReady": 50,
+    "nostroBookReady": 53,
     "shadowOnly": 10,
     "blocked": 72
   },
@@ -34,6 +34,7 @@
       "mc95DrawdownPct": 3.11,
       "mcProbPositivePct": 98.5,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -56,7 +57,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:30.467Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -82,6 +83,7 @@
       "mc95DrawdownPct": 4.39,
       "mcProbPositivePct": 95,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -103,7 +105,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:30.586Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -129,6 +131,7 @@
       "mc95DrawdownPct": 7.2,
       "mcProbPositivePct": 97,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -151,7 +154,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:39.360Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -177,6 +180,7 @@
       "mc95DrawdownPct": 6.81,
       "mcProbPositivePct": 97,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -198,7 +202,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:39.519Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -224,6 +228,33 @@
       "mc95DrawdownPct": 5.48,
       "mcProbPositivePct": 95,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_a1dcab346fff",
+        "holdout": {
+          "from": "2023-06-07",
+          "to": "2026-12-01",
+          "bars": 875,
+          "trades": 8,
+          "returnPct": 3.38,
+          "grossReturnPct": 3.82,
+          "profitFactor": 4.2,
+          "expectancyR": 0.42,
+          "intrabarMaxDdPct": 2.49,
+          "stress2xReturnPct": 2.94,
+          "stress2xPf": 3.69,
+          "passed": true
+        },
+        "stability": {
+          "tested": 16,
+          "profitable": 16,
+          "stabilityPct": 100,
+          "avgPf": 2.13,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:52:15.946Z"
+      },
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -250,8 +281,8 @@
         "requireStopLoss": true,
         "defaultMode": "shadow"
       },
-      "evaluatedAt": "2026-12-02T14:14:48.611Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluatedAt": "2026-12-02T14:52:15.946Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -277,6 +308,33 @@
       "mc95DrawdownPct": 10.49,
       "mcProbPositivePct": 98.5,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_7164b28e752d",
+        "holdout": {
+          "from": "2023-06-07",
+          "to": "2026-12-01",
+          "bars": 875,
+          "trades": 21,
+          "returnPct": 13.6,
+          "grossReturnPct": 15.11,
+          "profitFactor": 4.95,
+          "expectancyR": 0.554,
+          "intrabarMaxDdPct": 4.63,
+          "stress2xReturnPct": 12.08,
+          "stress2xPf": 4.3,
+          "passed": true
+        },
+        "stability": {
+          "tested": 12,
+          "profitable": 12,
+          "stabilityPct": 100,
+          "avgPf": 1.77,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:52:18.897Z"
+      },
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -304,8 +362,8 @@
         "requireStopLoss": true,
         "defaultMode": "shadow"
       },
-      "evaluatedAt": "2026-12-02T14:14:51.488Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluatedAt": "2026-12-02T14:52:18.896Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -320,17 +378,44 @@
       "nostroQualified": false,
       "compatibleNostroFirms": [],
       "profitFactor": 1.85,
-      "expectancyR": 0.285,
+      "expectancyR": 0.283,
       "winRate": 64.4,
       "totalTrades": 73,
-      "netReturnPct": 22.97,
-      "grossReturnPct": 27.78,
+      "netReturnPct": 22.89,
+      "grossReturnPct": 27.7,
       "frictionDragPct": 4.81,
       "stress2xProfitFactor": 1.64,
       "stress2xSurvives": true,
-      "mc95DrawdownPct": 10.59,
+      "mc95DrawdownPct": 10.63,
       "mcProbPositivePct": 97.8,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_80e176015305",
+        "holdout": {
+          "from": "2023-06-07",
+          "to": "2026-12-01",
+          "bars": 875,
+          "trades": 24,
+          "returnPct": 10.26,
+          "grossReturnPct": 11.85,
+          "profitFactor": 2.87,
+          "expectancyR": 0.377,
+          "intrabarMaxDdPct": 3.58,
+          "stress2xReturnPct": 8.67,
+          "stress2xPf": 2.53,
+          "passed": true
+        },
+        "stability": {
+          "tested": 14,
+          "profitable": 14,
+          "stabilityPct": 100,
+          "avgPf": 1.81,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:52:14.301Z"
+      },
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -357,8 +442,8 @@
         "requireStopLoss": true,
         "defaultMode": "shadow"
       },
-      "evaluatedAt": "2026-12-02T14:14:56.015Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluatedAt": "2026-12-02T14:52:14.301Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -384,6 +469,33 @@
       "mc95DrawdownPct": 4.38,
       "mcProbPositivePct": 97,
       "positiveFolds": "3/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_f33670d154cf",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 8,
+          "returnPct": 6.04,
+          "grossReturnPct": 6.35,
+          "profitFactor": 6.12,
+          "expectancyR": 0.745,
+          "intrabarMaxDdPct": 2.72,
+          "stress2xReturnPct": 5.75,
+          "stress2xPf": 5.41,
+          "passed": true
+        },
+        "stability": {
+          "tested": 8,
+          "profitable": 8,
+          "stabilityPct": 100,
+          "avgPf": 2.12,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:15:21.222Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -405,7 +517,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T14:15:21.222Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -431,6 +543,33 @@
       "mc95DrawdownPct": 3.39,
       "mcProbPositivePct": 99,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_e1dacb89617a",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 13,
+          "returnPct": 5.01,
+          "grossReturnPct": 5.47,
+          "profitFactor": 4.04,
+          "expectancyR": 0.381,
+          "intrabarMaxDdPct": 2.81,
+          "stress2xReturnPct": 4.56,
+          "stress2xPf": 3.52,
+          "passed": true
+        },
+        "stability": {
+          "tested": 10,
+          "profitable": 10,
+          "stabilityPct": 100,
+          "avgPf": 2.22,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:15:22.826Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -453,7 +592,81 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T14:15:22.826Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
+      "status": "ready-regular-live"
+    },
+    {
+      "botId": "factory_horizon_alignment_NVDA_1d",
+      "name": "🏭 יישור אופקים (Multi-Horizon Momentum) · NVDA 1d",
+      "symbol": "NVDA",
+      "timeframe": "1d",
+      "strategyId": "horizon_alignment",
+      "readinessScore": 95,
+      "recommendedTrack": "regular",
+      "regularQualified": true,
+      "nostroQualified": false,
+      "compatibleNostroFirms": [],
+      "profitFactor": 2.11,
+      "expectancyR": 0.297,
+      "winRate": 65.2,
+      "totalTrades": 46,
+      "netReturnPct": 14.57,
+      "grossReturnPct": 17.05,
+      "frictionDragPct": 2.48,
+      "stress2xProfitFactor": 1.88,
+      "stress2xSurvives": true,
+      "mc95DrawdownPct": 7.08,
+      "mcProbPositivePct": 97,
+      "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_79174be53562",
+        "holdout": {
+          "from": "2023-06-07",
+          "to": "2026-12-01",
+          "bars": 875,
+          "trades": 14,
+          "returnPct": 6.61,
+          "grossReturnPct": 7.47,
+          "profitFactor": 3.55,
+          "expectancyR": 0.463,
+          "intrabarMaxDdPct": 2.72,
+          "stress2xReturnPct": 5.75,
+          "stress2xPf": 3.06,
+          "passed": true
+        },
+        "stability": {
+          "tested": 8,
+          "profitable": 8,
+          "stabilityPct": 100,
+          "avgPf": 2.11,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:51:58.839Z"
+      },
+      "platform": "interactivebrokers",
+      "brokerType": "interactivebrokers",
+      "regularBroker": "interactivebrokers",
+      "nostroBroker": "ftmo",
+      "connector": "tws-api",
+      "accountType": "regular",
+      "params": {
+        "brk": 20,
+        "volMax": 0.8,
+        "atrStop": 2.4,
+        "rr": 2.8
+      },
+      "filters": {},
+      "riskGuard": {
+        "maxRiskPerTradePct": 1,
+        "maxDailyLossPct": 3,
+        "maxTotalDdPct": 12,
+        "requireStopLoss": true,
+        "defaultMode": "shadow"
+      },
+      "evaluatedAt": "2026-12-02T14:51:58.839Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -479,6 +692,7 @@
       "mc95DrawdownPct": 4.84,
       "mcProbPositivePct": 91,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -505,7 +719,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:22.137Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -531,6 +745,7 @@
       "mc95DrawdownPct": 4.18,
       "mcProbPositivePct": 86.5,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -552,7 +767,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:28.162Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -578,6 +793,7 @@
       "mc95DrawdownPct": 4.78,
       "mcProbPositivePct": 91.5,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -602,7 +818,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:28.676Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -628,6 +844,7 @@
       "mc95DrawdownPct": 5.37,
       "mcProbPositivePct": 85.3,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -652,7 +869,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:32.604Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -678,6 +895,33 @@
       "mc95DrawdownPct": 3.05,
       "mcProbPositivePct": 96.3,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_6d38719a5304",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 10,
+          "returnPct": 1.52,
+          "grossReturnPct": 2.21,
+          "profitFactor": 1.98,
+          "expectancyR": 0.153,
+          "intrabarMaxDdPct": 2.19,
+          "stress2xReturnPct": 0.85,
+          "stress2xPf": 1.43,
+          "passed": true
+        },
+        "stability": {
+          "tested": 14,
+          "profitable": 14,
+          "stabilityPct": 100,
+          "avgPf": 2.71,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:52:20.086Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -704,8 +948,8 @@
         "requireStopLoss": true,
         "defaultMode": "shadow"
       },
-      "evaluatedAt": "2026-12-02T14:14:42.774Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluatedAt": "2026-12-02T14:52:20.086Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -731,6 +975,33 @@
       "mc95DrawdownPct": 4.6,
       "mcProbPositivePct": 95.8,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_8c39563f278e",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 14,
+          "returnPct": 2.78,
+          "grossReturnPct": 3.65,
+          "profitFactor": 2.1,
+          "expectancyR": 0.198,
+          "intrabarMaxDdPct": 2.18,
+          "stress2xReturnPct": 1.92,
+          "stress2xPf": 1.69,
+          "passed": true
+        },
+        "stability": {
+          "tested": 10,
+          "profitable": 10,
+          "stabilityPct": 100,
+          "avgPf": 2.81,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:52:08.031Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -754,8 +1025,8 @@
         "requireStopLoss": true,
         "defaultMode": "shadow"
       },
-      "evaluatedAt": "2026-12-02T14:14:43.756Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluatedAt": "2026-12-02T14:52:08.031Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -781,6 +1052,33 @@
       "mc95DrawdownPct": 3.12,
       "mcProbPositivePct": 91.8,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_8e1835897e63",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 7,
+          "returnPct": 3.21,
+          "grossReturnPct": 3.61,
+          "profitFactor": 99,
+          "expectancyR": 0.453,
+          "intrabarMaxDdPct": 1.2,
+          "stress2xReturnPct": 2.81,
+          "stress2xPf": 31.62,
+          "passed": true
+        },
+        "stability": {
+          "tested": 8,
+          "profitable": 8,
+          "stabilityPct": 100,
+          "avgPf": 3.43,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:14:59.623Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -804,7 +1102,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T14:14:59.623Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -830,6 +1128,33 @@
       "mc95DrawdownPct": 4.83,
       "mcProbPositivePct": 89.3,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_5a33324b7425",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 7,
+          "returnPct": 1.49,
+          "grossReturnPct": 1.93,
+          "profitFactor": 1.8,
+          "expectancyR": 0.215,
+          "intrabarMaxDdPct": 1.97,
+          "stress2xReturnPct": 1.05,
+          "stress2xPf": 1.52,
+          "passed": true
+        },
+        "stability": {
+          "tested": 12,
+          "profitable": 12,
+          "stabilityPct": 100,
+          "avgPf": 2.18,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:15:14.459Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -855,7 +1180,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T14:15:14.459Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -881,6 +1206,33 @@
       "mc95DrawdownPct": 7.49,
       "mcProbPositivePct": 93.8,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_ff84ad37c401",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 12,
+          "returnPct": 3.48,
+          "grossReturnPct": 4.03,
+          "profitFactor": 1.82,
+          "expectancyR": 0.23,
+          "intrabarMaxDdPct": 3.55,
+          "stress2xReturnPct": 2.97,
+          "stress2xPf": 1.65,
+          "passed": true
+        },
+        "stability": {
+          "tested": 4,
+          "profitable": 4,
+          "stabilityPct": 100,
+          "avgPf": 1.83,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:51:56.882Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -906,8 +1258,84 @@
         "requireStopLoss": true,
         "defaultMode": "shadow"
       },
-      "evaluatedAt": "2026-12-02T14:15:26.507Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluatedAt": "2026-12-02T14:51:56.882Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
+      "status": "ready-regular-live"
+    },
+    {
+      "botId": "factory_idea_horizon_alignment_BTCUSDT_1d",
+      "name": "📡 יישור אופקים (Multi-Horizon Momentum) · BTCUSDT 1d [Evolved G2]",
+      "symbol": "BTCUSDT",
+      "timeframe": "1d",
+      "strategyId": "horizon_alignment",
+      "readinessScore": 88,
+      "recommendedTrack": "regular",
+      "regularQualified": true,
+      "nostroQualified": false,
+      "compatibleNostroFirms": [],
+      "profitFactor": 2.37,
+      "expectancyR": 0.155,
+      "winRate": 66.7,
+      "totalTrades": 24,
+      "netReturnPct": 3.79,
+      "grossReturnPct": 4.94,
+      "frictionDragPct": 1.15,
+      "stress2xProfitFactor": 1.84,
+      "stress2xSurvives": true,
+      "mc95DrawdownPct": 3.19,
+      "mcProbPositivePct": 89.3,
+      "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_8e1835897e63",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 7,
+          "returnPct": 3.21,
+          "grossReturnPct": 3.61,
+          "profitFactor": 99,
+          "expectancyR": 0.453,
+          "intrabarMaxDdPct": 1.2,
+          "stress2xReturnPct": 2.81,
+          "stress2xPf": 31.62,
+          "passed": true
+        },
+        "stability": {
+          "tested": 8,
+          "profitable": 8,
+          "stabilityPct": 100,
+          "avgPf": 3.43,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:51:18.067Z"
+      },
+      "platform": "bybit",
+      "brokerType": "bybit",
+      "regularBroker": "bybit",
+      "nostroBroker": "ftmo",
+      "connector": "bybit-api",
+      "accountType": "regular",
+      "params": {
+        "brk": 20,
+        "volMax": 0.96,
+        "atrStop": 2.88,
+        "rr": 2.8
+      },
+      "filters": {
+        "adxGate": 18
+      },
+      "riskGuard": {
+        "maxRiskPerTradePct": 1,
+        "maxDailyLossPct": 4,
+        "maxTotalDdPct": 15,
+        "requireStopLoss": true,
+        "defaultMode": "shadow"
+      },
+      "evaluatedAt": "2026-12-02T14:51:18.067Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -933,6 +1361,7 @@
       "mc95DrawdownPct": 7.18,
       "mcProbPositivePct": 90.5,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -955,7 +1384,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:29.257Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -981,6 +1410,7 @@
       "mc95DrawdownPct": 5.38,
       "mcProbPositivePct": 85,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1003,7 +1433,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:32.201Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1029,6 +1459,7 @@
       "mc95DrawdownPct": 7.58,
       "mcProbPositivePct": 96.3,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -1051,7 +1482,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:43.261Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1077,6 +1508,7 @@
       "mc95DrawdownPct": 6.65,
       "mcProbPositivePct": 94.3,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -1098,7 +1530,81 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:43.407Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
+      "status": "ready-regular-live"
+    },
+    {
+      "botId": "factory_horizon_alignment_AAPL_1d",
+      "name": "🏭 יישור אופקים (Multi-Horizon Momentum) · AAPL 1d",
+      "symbol": "AAPL",
+      "timeframe": "1d",
+      "strategyId": "horizon_alignment",
+      "readinessScore": 83,
+      "recommendedTrack": "regular",
+      "regularQualified": true,
+      "nostroQualified": false,
+      "compatibleNostroFirms": [],
+      "profitFactor": 1.9,
+      "expectancyR": 0.203,
+      "winRate": 57.1,
+      "totalTrades": 49,
+      "netReturnPct": 10.37,
+      "grossReturnPct": 15.11,
+      "frictionDragPct": 4.74,
+      "stress2xProfitFactor": 1.4,
+      "stress2xSurvives": true,
+      "mc95DrawdownPct": 6.55,
+      "mcProbPositivePct": 95.5,
+      "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_4ea46b359e08",
+        "holdout": {
+          "from": "2023-06-07",
+          "to": "2026-12-01",
+          "bars": 875,
+          "trades": 15,
+          "returnPct": 1.34,
+          "grossReturnPct": 2.7,
+          "profitFactor": 1.26,
+          "expectancyR": 0.094,
+          "intrabarMaxDdPct": 4.78,
+          "stress2xReturnPct": 0.03,
+          "stress2xPf": 1,
+          "passed": true
+        },
+        "stability": {
+          "tested": 8,
+          "profitable": 8,
+          "stabilityPct": 100,
+          "avgPf": 1.28,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:52:01.933Z"
+      },
+      "platform": "interactivebrokers",
+      "brokerType": "interactivebrokers",
+      "regularBroker": "interactivebrokers",
+      "nostroBroker": "ftmo",
+      "connector": "tws-api",
+      "accountType": "regular",
+      "params": {
+        "brk": 20,
+        "volMax": 0.8,
+        "atrStop": 2.4,
+        "rr": 2.8
+      },
+      "filters": {},
+      "riskGuard": {
+        "maxRiskPerTradePct": 1,
+        "maxDailyLossPct": 3,
+        "maxTotalDdPct": 12,
+        "requireStopLoss": true,
+        "defaultMode": "shadow"
+      },
+      "evaluatedAt": "2026-12-02T14:52:01.932Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1124,6 +1630,7 @@
       "mc95DrawdownPct": 4.62,
       "mcProbPositivePct": 85.8,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1149,7 +1656,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:20.333Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1175,6 +1682,7 @@
       "mc95DrawdownPct": 7.34,
       "mcProbPositivePct": 85,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1203,7 +1711,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:20.863Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1229,6 +1737,7 @@
       "mc95DrawdownPct": 6.46,
       "mcProbPositivePct": 81.8,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1254,7 +1763,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:26.311Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1280,6 +1789,7 @@
       "mc95DrawdownPct": 7.36,
       "mcProbPositivePct": 81.8,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1302,7 +1812,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:26.747Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1328,6 +1838,7 @@
       "mc95DrawdownPct": 6.17,
       "mcProbPositivePct": 86.3,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1351,7 +1862,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:27.943Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1377,6 +1888,7 @@
       "mc95DrawdownPct": 8.2,
       "mcProbPositivePct": 86.8,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1399,7 +1911,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:28.937Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1425,6 +1937,7 @@
       "mc95DrawdownPct": 6.13,
       "mcProbPositivePct": 89.3,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1446,7 +1959,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:29.021Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1472,6 +1985,7 @@
       "mc95DrawdownPct": 7.83,
       "mcProbPositivePct": 80,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1493,7 +2007,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:29.101Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1519,6 +2033,7 @@
       "mc95DrawdownPct": 7.8,
       "mcProbPositivePct": 86,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1542,7 +2057,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:30.862Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1568,6 +2083,7 @@
       "mc95DrawdownPct": 7.16,
       "mcProbPositivePct": 89.8,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1593,7 +2109,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:30.963Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1619,6 +2135,7 @@
       "mc95DrawdownPct": 6.12,
       "mcProbPositivePct": 88.5,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1643,7 +2160,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:31.039Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1669,6 +2186,7 @@
       "mc95DrawdownPct": 7.9,
       "mcProbPositivePct": 89.3,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1693,7 +2211,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:31.128Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1719,6 +2237,7 @@
       "mc95DrawdownPct": 7.28,
       "mcProbPositivePct": 77.5,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1744,7 +2263,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:31.218Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1770,6 +2289,7 @@
       "mc95DrawdownPct": 7.18,
       "mcProbPositivePct": 82.8,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1792,7 +2312,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:31.529Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1818,6 +2338,7 @@
       "mc95DrawdownPct": 9.07,
       "mcProbPositivePct": 75.3,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1843,7 +2364,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:32.542Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1869,6 +2390,7 @@
       "mc95DrawdownPct": 6.86,
       "mcProbPositivePct": 79.5,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -1894,7 +2416,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:32.729Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1920,6 +2442,7 @@
       "mc95DrawdownPct": 10.05,
       "mcProbPositivePct": 93,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -1942,7 +2465,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:36.440Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -1968,6 +2491,7 @@
       "mc95DrawdownPct": 8.86,
       "mcProbPositivePct": 90,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -1989,7 +2513,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:36.547Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2015,6 +2539,7 @@
       "mc95DrawdownPct": 9.43,
       "mcProbPositivePct": 92.5,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -2036,7 +2561,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:36.647Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2062,6 +2587,7 @@
       "mc95DrawdownPct": 9.4,
       "mcProbPositivePct": 87.3,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -2085,7 +2611,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:36.757Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2111,6 +2637,7 @@
       "mc95DrawdownPct": 10.84,
       "mcProbPositivePct": 91.8,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -2134,7 +2661,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:39.671Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2160,6 +2687,7 @@
       "mc95DrawdownPct": 13.02,
       "mcProbPositivePct": 82.5,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -2183,7 +2711,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:39.909Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2209,6 +2737,7 @@
       "mc95DrawdownPct": 13.07,
       "mcProbPositivePct": 85.5,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -2233,7 +2762,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:40.233Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2259,6 +2788,33 @@
       "mc95DrawdownPct": 6.84,
       "mcProbPositivePct": 88,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_11865b305b2b",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 8,
+          "returnPct": 3.34,
+          "grossReturnPct": 4.04,
+          "profitFactor": 2.65,
+          "expectancyR": 0.419,
+          "intrabarMaxDdPct": 2.9,
+          "stress2xReturnPct": 2.68,
+          "stress2xPf": 2.14,
+          "passed": true
+        },
+        "stability": {
+          "tested": 4,
+          "profitable": 4,
+          "stabilityPct": 100,
+          "avgPf": 2.65,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:51:55.530Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -2282,8 +2838,8 @@
         "requireStopLoss": true,
         "defaultMode": "shadow"
       },
-      "evaluatedAt": "2026-12-02T14:15:00.414Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluatedAt": "2026-12-02T14:51:55.530Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2309,6 +2865,33 @@
       "mc95DrawdownPct": 7.92,
       "mcProbPositivePct": 89.8,
       "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_df6e5a649125",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 15,
+          "returnPct": 4.88,
+          "grossReturnPct": 6.2,
+          "profitFactor": 2,
+          "expectancyR": 0.326,
+          "intrabarMaxDdPct": 4.21,
+          "stress2xReturnPct": 3.61,
+          "stress2xPf": 1.65,
+          "passed": true
+        },
+        "stability": {
+          "tested": 12,
+          "profitable": 12,
+          "stabilityPct": 100,
+          "avgPf": 2.16,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:15:16.782Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -2334,7 +2917,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T14:15:16.782Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2360,6 +2943,33 @@
       "mc95DrawdownPct": 6.82,
       "mcProbPositivePct": 83.5,
       "positiveFolds": "3/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_6ad1384ac719",
+        "holdout": {
+          "from": "2025-03-16",
+          "to": "2026-11-30",
+          "bars": 625,
+          "trades": 15,
+          "returnPct": 2.63,
+          "grossReturnPct": 3.2,
+          "profitFactor": 1.57,
+          "expectancyR": 0.178,
+          "intrabarMaxDdPct": 2.81,
+          "stress2xReturnPct": 2.06,
+          "stress2xPf": 1.42,
+          "passed": true
+        },
+        "stability": {
+          "tested": 14,
+          "profitable": 14,
+          "stabilityPct": 100,
+          "avgPf": 1.46,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:15:24.399Z"
+      },
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -2384,7 +2994,82 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T14:15:24.399Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
+      "status": "ready-regular-live"
+    },
+    {
+      "botId": "factory_gann_swing_sq9_SOLUSDT_1d",
+      "name": "🏭 גאן רמות מחיר (Square of 9) · SOLUSDT 1d",
+      "symbol": "SOLUSDT",
+      "timeframe": "1d",
+      "strategyId": "gann_swing_sq9",
+      "readinessScore": 80,
+      "recommendedTrack": "regular",
+      "regularQualified": true,
+      "nostroQualified": false,
+      "compatibleNostroFirms": [],
+      "profitFactor": 1.55,
+      "expectancyR": 0.183,
+      "winRate": 62.5,
+      "totalTrades": 24,
+      "netReturnPct": 4.51,
+      "grossReturnPct": 5.49,
+      "frictionDragPct": 0.98,
+      "stress2xProfitFactor": 1.39,
+      "stress2xSurvives": true,
+      "mc95DrawdownPct": 6.47,
+      "mcProbPositivePct": 81,
+      "positiveFolds": "2/3",
+      "antiHallucination": {
+        "verifiedWithoutAi": true,
+        "passed": true,
+        "evidenceHash": "proof_a2101a3db611",
+        "holdout": {
+          "from": "2025-09-07",
+          "to": "2026-11-30",
+          "bars": 450,
+          "trades": 7,
+          "returnPct": 3.77,
+          "grossReturnPct": 4.07,
+          "profitFactor": 3.94,
+          "expectancyR": 0.536,
+          "intrabarMaxDdPct": 2.43,
+          "stress2xReturnPct": 3.48,
+          "stress2xPf": 3.54,
+          "passed": true
+        },
+        "stability": {
+          "tested": 4,
+          "profitable": 4,
+          "stabilityPct": 100,
+          "avgPf": 1.65,
+          "passed": true
+        },
+        "verifiedAt": "2026-12-02T14:51:57.269Z"
+      },
+      "platform": "bybit",
+      "brokerType": "bybit",
+      "regularBroker": "bybit",
+      "nostroBroker": "ftmo",
+      "connector": "bybit-api",
+      "accountType": "regular",
+      "params": {
+        "lookback": 10,
+        "stepDiv": 3,
+        "adxMin": 0,
+        "atrStop": 1.8,
+        "rr": 2.5
+      },
+      "filters": {},
+      "riskGuard": {
+        "maxRiskPerTradePct": 1,
+        "maxDailyLossPct": 4,
+        "maxTotalDdPct": 15,
+        "requireStopLoss": true,
+        "defaultMode": "shadow"
+      },
+      "evaluatedAt": "2026-12-02T14:51:57.269Z",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2410,6 +3095,7 @@
       "mc95DrawdownPct": 8.12,
       "mcProbPositivePct": 81.8,
       "positiveFolds": "2/3",
+      "antiHallucination": null,
       "platform": "bybit",
       "brokerType": "bybit",
       "regularBroker": "bybit",
@@ -2433,7 +3119,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:32.365Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     },
     {
@@ -2459,6 +3145,7 @@
       "mc95DrawdownPct": 8,
       "mcProbPositivePct": 89.5,
       "positiveFolds": "3/3",
+      "antiHallucination": null,
       "platform": "interactivebrokers",
       "brokerType": "interactivebrokers",
       "regularBroker": "interactivebrokers",
@@ -2483,7 +3170,7 @@
         "defaultMode": "shadow"
       },
       "evaluatedAt": "2026-12-02T13:40:43.962Z",
-      "evaluationCriteria": "Strict Reality Proof: Next-Bar Open + Gap Stop + Slippage + Overnight Funding + 3-Fold OOS + 2x Cost Stress + 400-Path MC",
+      "evaluationCriteria": "Strict Reality Proof + Zero-Hallucination Holdout & ±15% Stability",
       "status": "ready-regular-live"
     }
   ],
@@ -2493,7 +3180,7 @@
     "name": "Alta Strict Multi-Asset Nostro Book (5 רגליים מאומתות)",
     "riskPerLegPct": 0.85,
     "from": "2020-05-07",
-    "to": "2026-11-30",
+    "to": "2026-12-01",
     "legs": [
       {
         "botId": "strict_macd_swing_ETHUSDT_1d",
@@ -2548,7 +3235,7 @@
         "strategyLabel": "MACD + פילטר מגמה",
         "trades": 82,
         "pf": 1.33,
-        "returnPct": 7.17
+        "returnPct": 7.18
       }
     ],
     "combinedMetrics": {
@@ -2575,9 +3262,9 @@
         "breachRatePct": 0,
         "worstIntrabarDdPct": 3.96,
         "worstDailyDropPct": 4.1,
-        "avgBestTradeSharePct": 23.7,
-        "medianDaysToPass": 294,
-        "netEvUsd": 358,
+        "avgBestTradeSharePct": 23.6,
+        "medianDaysToPass": 293,
+        "netEvUsd": 368,
         "qualified": false
       },
       {
@@ -2591,9 +3278,9 @@
         "breachRatePct": 0,
         "worstIntrabarDdPct": 3.96,
         "worstDailyDropPct": 4.1,
-        "avgBestTradeSharePct": 23.7,
-        "medianDaysToPass": 294,
-        "netEvUsd": 231,
+        "avgBestTradeSharePct": 23.6,
+        "medianDaysToPass": 293,
+        "netEvUsd": 237,
         "qualified": false
       },
       {
@@ -2607,9 +3294,9 @@
         "breachRatePct": 0,
         "worstIntrabarDdPct": 3.96,
         "worstDailyDropPct": 4.1,
-        "avgBestTradeSharePct": 23.7,
-        "medianDaysToPass": 300,
-        "netEvUsd": 78,
+        "avgBestTradeSharePct": 23.6,
+        "medianDaysToPass": 299,
+        "netEvUsd": 88,
         "qualified": false
       },
       {
@@ -2623,12 +3310,12 @@
         "breachRatePct": 33.3,
         "worstIntrabarDdPct": 4.57,
         "worstDailyDropPct": 4.1,
-        "avgBestTradeSharePct": 46.4,
+        "avgBestTradeSharePct": 44.3,
         "medianDaysToPass": 112,
         "netEvUsd": -81,
         "qualified": false
       }
     ],
-    "auditedAt": "2026-12-02T14:15:40.717Z"
+    "auditedAt": "2026-12-02T14:52:20.394Z"
   }
 }

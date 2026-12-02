@@ -12,6 +12,7 @@ import { autoProofSweep, runFullProofRound, proofLedger, sweepRuntime, proofSwee
 import { loadResearchBook, loadResearchState, loadStrategyBoard, loadBaselineBooks, winningEntry, winningParams, bookSummary, deskRunsBook, adoptResearchParams, RESEARCH_BOOK_URL } from '../research_book.js';
 import { describeParams } from '../strategies.js';
 import { loadDeterministicFactoryReport, setCachedFactoryReport, evolveBotToProfitability, buildAutonomousBlueprints } from '../deterministic_research_factory.js';
+import { loadBrainMemory } from '../internal_brain.js';
 
 let connResults = null;
 let factoryReportCache = null;
@@ -491,12 +492,14 @@ export function renderResearch(root, ui) {
     factoryRunningLive = true;
     ui.rerender();
     try {
-      toast('מתחיל סבב איסוף + אבולוציה + הוכחה מתמטית טהורה (ללא AI)…', '');
+      toast('מתחיל סבב איסוף + אבולוציה מונחית-מוח + הוכחה מתמטית טהורה (ללא AI)…', '');
+      const brainMem = await loadBrainMemory().catch(() => null);
       const bps = buildAutonomousBlueprints({
         collectedIdeas: state.ideas || [],
         existingAudits: [],
-        availableMarkets: ['BTCUSDT_1d', 'ETHUSDT_1d', 'SOLUSDT_1d', 'NVDA_1d', 'SPY_1d', 'AAPL_1d'],
+        availableMarkets: ['BTCUSDT_1d', 'ETHUSDT_1d', 'SOLUSDT_1d', 'NVDA_1d', 'SPY_1d', 'AAPL_1d', 'QQQ_1d', 'MSFT_1d'],
         maxBlueprints: 4,
+        brainMemory: brainMem,
       });
       const newGrad = [];
       const newRej = [];
@@ -504,7 +507,7 @@ export function renderResearch(root, ui) {
       for (const bp of bps) {
         const candles = await getCandles(bp.symbol, bp.tf, { limit: 2500, force: false }).catch(() => null);
         if (!candles?.length || candles.__synthetic || candles.length < 300) continue;
-        const ev = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25 });
+        const ev = evolveBotToProfitability({ blueprint: bp, candles, holdoutFrac: 0.25, brainMemory: brainMem });
         evals += ev.evaluationsRun || 0;
         if (ev.graduated) {
           newGrad.push({
