@@ -1138,8 +1138,12 @@ function renderSquadHero() {
     h('div', { class: 'squad-hero-media' },
       h('img', {
         src: './assets/team-squad.jpg',
-        alt: 'הצוות הקרבי של מערכת המסחר: שישה סוכני AI בשריון כרום ושחור מט, עומדים במבנה התקפי בגשם ניאון, עם חרבות נתונים, הילות הולוגרפיות וזירת מט"ח זורמת ברקע',
-        loading: 'lazy',
+        alt: 'לוחם הסייברפאנק של מערכת המסחר: שריון כרום ושחור מט, חרב נתונים תלת-ממדית עם להב פלזמה כחול-סגול, ידית מתכת חרוטה ופומל קריסטל, על רקע אולם שרתים ולוחות גרפים זוהרים',
+        // The hero sits above the fold: eager loading keeps it painted on the
+        // first frame. Lazy loading left it at zero height inside the framed
+        // media box, so the artwork never appeared.
+        loading: 'eager',
+        fetchpriority: 'high',
         decoding: 'async',
       }),
       h('div', { class: 'squad-hero-corners', 'aria-hidden': 'true' }),
@@ -1149,7 +1153,7 @@ function renderSquadHero() {
     ),
     h('div', { class: 'squad-hero-body' },
       h('div', { class: 'squad-hero-title', text: 'הצוות הקרבי של המערכת' }),
-      h('div', { class: 'squad-hero-sub', text: 'שישה תפקידי לחימה סביב אותו DNA סייברפאנק: כרום ושחור מט, הולוגרמה שקופה, חרבות נתונים — קר, דומיננטי, טורף. (הדמיית קונספט חזותית לצוות)' }),
+      h('div', { class: 'squad-hero-sub', text: 'אלוף הסייברפאנק של המערכת מחזיק את חרב הנתונים, ומתחתיו שישה תפקידי לחימה סביב אותו DNA: כרום ושחור מט, הולוגרמה שקופה, חרב נתונים — קר, דומיננטי, טורף. (הדמיית קונספט חזותית לצוות)' }),
       h('div', { class: 'squad-hero-roles' },
         ...SQUAD_ROLES.map((r) => h('span', {
           class: 'squad-chip',
