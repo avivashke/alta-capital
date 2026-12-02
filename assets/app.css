@@ -2979,6 +2979,10 @@ html, body {
     min-height: 210px;
     object-position: 50% 38%;
   }
+  /* The blade tips reach both top corners of the art: on a phone the badge
+     would sit right on the cyan tip, so give it its own strip above the image. */
+  .squad-hero-media { padding-top: 34px; }
+  .squad-hero-tag { top: 6px; font-size: 8.5px; line-height: 1.2; padding: 1px 5px; letter-spacing: 0.04em; }
 }
 
 .squad-hero-media::after {
