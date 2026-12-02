@@ -15,6 +15,7 @@ const FILES = [
   'manifest.webmanifest',
   'sw.js',
   '_headers',
+  '.assetsignore',
   '_routes.json',
   '.nojekyll',
 ];
@@ -46,5 +47,9 @@ for (const dir of DIRS) {
     fs.cpSync(src, path.join(OUT, dir), { recursive: true });
   }
 }
+
+// Drop oversized research artifacts that exceed Cloudflare Pages' 25 MiB file limit.
+const bigFile = path.join(OUT, 'data', 'research', 'results.jsonl');
+if (fs.existsSync(bigFile)) fs.rmSync(bigFile, { force: true });
 
 console.log(`[prepare-pages-dist] Built clean bundle at ${OUT} (functions=${includeFunctions})`);
