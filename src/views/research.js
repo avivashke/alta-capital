@@ -77,6 +77,24 @@ let bookSnapshot = null;   // { book, rs, strategyBoard, baselines, at }
 let bookError = null;
 let aligning = false;      // guards the one-shot desk alignment loop
 
+/** Cheap freshness probe: has the daemon written a new state since the snapshot? */
+function pollResearchState(ui) {
+  if (bookFetching || !bookSnapshot) return;
+  Promise.resolve()
+    .then(() => loadResearchState())
+    .then((rs) => {
+      const prev = bookSnapshot.rs || {};
+      if (rs.experiments !== prev.experiments
+        || rs.regimePassCount !== prev.regimePassCount
+        || rs.bearPassCount !== prev.bearPassCount
+        || rs.sidePassCount !== prev.sidePassCount
+        || rs.admissibleCount !== prev.admissibleCount) {
+        ensureBook(ui, { force: true });
+      }
+    })
+    .catch(() => {});
+}
+
 let bookFetching = false;
 let bookFetchStartedAt = 0;
 let bookSnapshotKey = '';
@@ -309,8 +327,10 @@ function keepBookFresh(ui) {
       bookRefreshTimer = null;
       return;
     }
-    // Only the read is periodic; ensureBook repaints by itself when the numbers changed.
-    ensureBook(ui, { force: true });
+    // The tick is deliberately cheap: poll the small state file, and only pull the full book when a
+    // counter actually moved. Fetching four files a second saturated the main thread here and the
+    // card aged out while the fetch queue caught up.
+    pollResearchState(ui);
   }, 1_000);
 }
 
