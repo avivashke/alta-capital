@@ -103,6 +103,15 @@ export function renderOverview(root, ui) {
               setTimeout(() => window.altaSwitchToElement?.('polymarket-5m-niulai4'), 90);
             },
           }, '⚡ פולימרקט 5m (NIULAI4)'),
+          h('button', {
+            class: 'btn btn-sm',
+            style: { borderColor: 'rgba(96,165,250,0.55)', color: '#60a5fa' },
+            onclick: (e) => {
+              e.stopPropagation();
+              ui.go('bots');
+              setTimeout(() => window.altaSwitchToElement?.('atsa-quant-swarm'), 90);
+            },
+          }, '🧬 צוות קוואנט AI (ATSA)'),
           h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
         ),
       ),

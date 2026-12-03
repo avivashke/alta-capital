@@ -30,6 +30,7 @@ import {
   dispatchOrderToBroker,
 } from '../broker_router.js';
 import { renderPolymarket5mSection } from './polymarket_5m_panel.js';
+import { renderAtsaSwarmSection } from './atsa_swarm_panel.js';
 
 let strictCache = null;
 let brainCache = null;
@@ -767,6 +768,28 @@ export function renderBots(root, ui) {
   if (polyCards.length) {
     polyCards[0].id = 'polymarket-5m-niulai4';
     mount(root, ...polyCards);
+  }
+
+  // =========================================================================
+  // SECTION 0C: ATSA 24/7 AI QUANT SWARM (6 AGENTS · 7 TESTS · DEMOTION)
+  // =========================================================================
+  const atsaCards = renderAtsaSwarmSection(ui, (winner) => {
+    const isCrypto = /BTC|ETH|SOL|BNB|XRP/i.test(winner.symbol);
+    openConnectBotModal({
+      botId: `atsa_${winner.symbol}_${winner.id}`,
+      name: `ATSA · ${winner.symbol} · ${winner.name}`,
+      symbol: winner.symbol,
+      tf: '1d',
+      strategyId: `atsa_${winner.agent}`,
+      readinessScore: Math.min(98, Math.round(72 + (winner.metrics?.deflated_sharpe || 0.9) * 24)),
+      regularBroker: isCrypto ? 'bybit' : 'alpaca',
+      regular: { verdict: 'QUALIFIED_LIVE' },
+      nostro: { verdict: 'BOOK_COMPONENT_ONLY' },
+    }, ui);
+  });
+  if (atsaCards.length) {
+    atsaCards[0].id = 'atsa-quant-swarm';
+    mount(root, ...atsaCards);
   }
 
   // =========================================================================

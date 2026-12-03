@@ -1,0 +1,890 @@
+{
+  "engine": "Alta Capital × ATSA 24/7 AI Quant Swarm",
+  "generatedAt": "2026-12-03T08:20:56.665Z",
+  "durationMs": 2778,
+  "usedLlm": false,
+  "gateConfig": {
+    "minTrades": 20,
+    "minSharpeIs": 0.5,
+    "minSharpeOos": 0.5,
+    "maxDrawdown": 0.35,
+    "minWfPositive": 0.6,
+    "minStressSharpe": 0.25,
+    "minDsr": 0.9,
+    "feeBps": 5,
+    "slippageBps": 5,
+    "oosFraction": 0.3,
+    "wfFolds": 5,
+    "allowShort": true
+  },
+  "funnel": {
+    "totalTested": 1205,
+    "passedTrades": 966,
+    "passedSharpeIs": 447,
+    "passedSharpeOos": 233,
+    "passedDrawdown": 186,
+    "passedWf": 186,
+    "passedStress2x": 186,
+    "passedDsr": 33,
+    "distinctSurvivors": 3
+  },
+  "agents": [
+    {
+      "key": "momentum_hunter",
+      "title": "Momentum Hunter",
+      "heTitle": "צייד מומנטום",
+      "icon": "🚀",
+      "pitched": 126,
+      "survived": 0,
+      "bestName": null,
+      "bestScore": -99
+    },
+    {
+      "key": "mean_reversion_sniper",
+      "title": "Mean-Reversion Sniper",
+      "heTitle": "צלף חזרה לממוצע",
+      "icon": "🎯",
+      "pitched": 126,
+      "survived": 0,
+      "bestName": null,
+      "bestScore": -99
+    },
+    {
+      "key": "volatility_breakout",
+      "title": "Volatility Breakout",
+      "heTitle": "פריצת תנודתיות",
+      "icon": "⚡",
+      "pitched": 91,
+      "survived": 0,
+      "bestName": null,
+      "bestScore": -99
+    },
+    {
+      "key": "fair_value_arbitrageur",
+      "title": "Fair-Value Arbitrageur",
+      "heTitle": "ארביטראז׳ שווי הוגן",
+      "icon": "⚖️",
+      "pitched": 98,
+      "survived": 0,
+      "bestName": null,
+      "bestScore": -99
+    },
+    {
+      "key": "regime_switcher",
+      "title": "Regime Strategist",
+      "heTitle": "אסטרטג משטרי שוק",
+      "icon": "🧭",
+      "pitched": 98,
+      "survived": 0,
+      "bestName": null,
+      "bestScore": -99
+    },
+    {
+      "key": "seasonality_miner",
+      "title": "Seasonality Miner",
+      "heTitle": "כורה עונתיות ואירועים",
+      "icon": "🗓️",
+      "pitched": 80,
+      "survived": 0,
+      "bestName": null,
+      "bestScore": -99
+    },
+    {
+      "key": "evolver",
+      "title": "Strategy Evolver",
+      "heTitle": "אבולוציית אסטרטגיות",
+      "icon": "🧬",
+      "pitched": 586,
+      "survived": 3,
+      "bestName": "NVDA: Vol Squeeze(12) -> 25-Bar Breakout [+SL10]",
+      "bestScore": 1.59
+    }
+  ],
+  "briefs": [
+    {
+      "symbol": "BTC",
+      "bars": 1800,
+      "from": "2021-12-30",
+      "to": "2026-12-03",
+      "lastPrice": 56297.7,
+      "trend": "range",
+      "volRegime": "normal",
+      "annVolPct": 43.4,
+      "volPercentile": 0.48,
+      "character": "mean-reverting",
+      "hurst": 0.527,
+      "varianceRatio": 0.907,
+      "halfLifeBars": 93.1,
+      "compositeFairValue": 68117.86,
+      "mispricingZ": -0.83,
+      "shockStudy": {
+        "after_big_down_bar": {
+          "events": 62,
+          "meanFwdBps": -87.2,
+          "hitRate": 0.4,
+          "tStat": -1.31
+        },
+        "after_big_up_bar": {
+          "events": 81,
+          "meanFwdBps": 82.7,
+          "hitRate": 0.57,
+          "tStat": 1.38
+        }
+      },
+      "bestSeasonality": {
+        "day": "Thu",
+        "dow": 3,
+        "meanBps": -33.2,
+        "tStat": -1.91
+      },
+      "seasonality": {
+        "Mon": {
+          "dow": 0,
+          "meanBps": 31.4,
+          "tStat": 1.55
+        },
+        "Tue": {
+          "dow": 1,
+          "meanBps": -1,
+          "tStat": -0.06
+        },
+        "Wed": {
+          "dow": 2,
+          "meanBps": 26.6,
+          "tStat": 1.43
+        },
+        "Thu": {
+          "dow": 3,
+          "meanBps": -33.2,
+          "tStat": -1.91
+        },
+        "Fri": {
+          "dow": 4,
+          "meanBps": -2.6,
+          "tStat": -0.14
+        },
+        "Sat": {
+          "dow": 5,
+          "meanBps": -2.3,
+          "tStat": -0.27
+        },
+        "Sun": {
+          "dow": 6,
+          "meanBps": 12.4,
+          "tStat": 0.95
+        }
+      },
+      "dataSource": "OKX Real Daily OHLCV"
+    },
+    {
+      "symbol": "ETH",
+      "bars": 1800,
+      "from": "2021-12-30",
+      "to": "2026-12-03",
+      "lastPrice": 1582.62,
+      "trend": "downtrend",
+      "volRegime": "normal",
+      "annVolPct": 58.5,
+      "volPercentile": 0.48,
+      "character": "trending",
+      "hurst": 0.57,
+      "varianceRatio": 0.943,
+      "halfLifeBars": 74.7,
+      "compositeFairValue": 1943.4,
+      "mispricingZ": -0.02,
+      "shockStudy": {
+        "after_big_down_bar": {
+          "events": 69,
+          "meanFwdBps": -35.4,
+          "hitRate": 0.48,
+          "tStat": -0.46
+        },
+        "after_big_up_bar": {
+          "events": 70,
+          "meanFwdBps": 50.9,
+          "hitRate": 0.46,
+          "tStat": 0.76
+        }
+      },
+      "bestSeasonality": {
+        "day": "Thu",
+        "dow": 3,
+        "meanBps": -43.4,
+        "tStat": -1.74
+      },
+      "seasonality": {
+        "Mon": {
+          "dow": 0,
+          "meanBps": 25.6,
+          "tStat": 1.01
+        },
+        "Tue": {
+          "dow": 1,
+          "meanBps": -19.5,
+          "tStat": -0.94
+        },
+        "Wed": {
+          "dow": 2,
+          "meanBps": 40.3,
+          "tStat": 1.57
+        },
+        "Thu": {
+          "dow": 3,
+          "meanBps": -43.4,
+          "tStat": -1.74
+        },
+        "Fri": {
+          "dow": 4,
+          "meanBps": -3,
+          "tStat": -0.13
+        },
+        "Sat": {
+          "dow": 5,
+          "meanBps": 5.3,
+          "tStat": 0.37
+        },
+        "Sun": {
+          "dow": 6,
+          "meanBps": 6,
+          "tStat": 0.32
+        }
+      },
+      "dataSource": "OKX Real Daily OHLCV"
+    },
+    {
+      "symbol": "SOL",
+      "bars": 1800,
+      "from": "2021-12-30",
+      "to": "2026-12-03",
+      "lastPrice": 66.97,
+      "trend": "downtrend",
+      "volRegime": "normal",
+      "annVolPct": 66.9,
+      "volPercentile": 0.32,
+      "character": "mean-reverting",
+      "hurst": 0.508,
+      "varianceRatio": 0.88,
+      "halfLifeBars": 61.3,
+      "compositeFairValue": 81.28,
+      "mispricingZ": 0.45,
+      "shockStudy": {
+        "after_big_down_bar": {
+          "events": 61,
+          "meanFwdBps": -169.8,
+          "hitRate": 0.43,
+          "tStat": -1.29
+        },
+        "after_big_up_bar": {
+          "events": 68,
+          "meanFwdBps": 1.5,
+          "hitRate": 0.6,
+          "tStat": 0.01
+        }
+      },
+      "bestSeasonality": {
+        "day": "Sat",
+        "dow": 5,
+        "meanBps": 27.1,
+        "tStat": 1.06
+      },
+      "seasonality": {
+        "Mon": {
+          "dow": 0,
+          "meanBps": -6.1,
+          "tStat": -0.19
+        },
+        "Tue": {
+          "dow": 1,
+          "meanBps": -3.1,
+          "tStat": -0.11
+        },
+        "Wed": {
+          "dow": 2,
+          "meanBps": 14.6,
+          "tStat": 0.4
+        },
+        "Thu": {
+          "dow": 3,
+          "meanBps": -28,
+          "tStat": -0.9
+        },
+        "Fri": {
+          "dow": 4,
+          "meanBps": 24.2,
+          "tStat": 0.77
+        },
+        "Sat": {
+          "dow": 5,
+          "meanBps": 27.1,
+          "tStat": 1.06
+        },
+        "Sun": {
+          "dow": 6,
+          "meanBps": 16.1,
+          "tStat": 0.63
+        }
+      },
+      "dataSource": "OKX Real Daily OHLCV"
+    },
+    {
+      "symbol": "SPY",
+      "bars": 2010,
+      "from": "2018-12-03",
+      "to": "2026-12-02",
+      "lastPrice": 738.86,
+      "trend": "uptrend",
+      "volRegime": "high",
+      "annVolPct": 32.2,
+      "volPercentile": 0.96,
+      "character": "mean-reverting",
+      "hurst": 0.43,
+      "varianceRatio": 0.803,
+      "halfLifeBars": 38.5,
+      "compositeFairValue": 749.07,
+      "mispricingZ": 0.37,
+      "shockStudy": {
+        "after_big_down_bar": {
+          "events": 84,
+          "meanFwdBps": 16,
+          "hitRate": 0.55,
+          "tStat": 0.54
+        },
+        "after_big_up_bar": {
+          "events": 54,
+          "meanFwdBps": -11.2,
+          "hitRate": 0.56,
+          "tStat": -0.34
+        }
+      },
+      "bestSeasonality": {
+        "day": "Mon",
+        "dow": 0,
+        "meanBps": 11.7,
+        "tStat": 1.76
+      },
+      "seasonality": {
+        "Mon": {
+          "dow": 0,
+          "meanBps": 11.7,
+          "tStat": 1.76
+        },
+        "Tue": {
+          "dow": 1,
+          "meanBps": 6,
+          "tStat": 1.08
+        },
+        "Wed": {
+          "dow": 2,
+          "meanBps": 9.7,
+          "tStat": 1.61
+        },
+        "Thu": {
+          "dow": 3,
+          "meanBps": -1.1,
+          "tStat": -0.18
+        },
+        "Fri": {
+          "dow": 4,
+          "meanBps": 2,
+          "tStat": 0.32
+        }
+      },
+      "dataSource": "Yahoo Finance Real Daily OHLCV"
+    },
+    {
+      "symbol": "NVDA",
+      "bars": 2010,
+      "from": "2018-12-03",
+      "to": "2026-12-02",
+      "lastPrice": 151.72,
+      "trend": "downtrend",
+      "volRegime": "high",
+      "annVolPct": 138.5,
+      "volPercentile": 1,
+      "character": "mean-reverting",
+      "hurst": 0.494,
+      "varianceRatio": 0.791,
+      "halfLifeBars": 20.7,
+      "compositeFairValue": 182.53,
+      "mispricingZ": -0.42,
+      "shockStudy": {
+        "after_big_down_bar": {
+          "events": 63,
+          "meanFwdBps": 43.2,
+          "hitRate": 0.56,
+          "tStat": 0.56
+        },
+        "after_big_up_bar": {
+          "events": 69,
+          "meanFwdBps": 33.6,
+          "hitRate": 0.52,
+          "tStat": 0.61
+        }
+      },
+      "bestSeasonality": {
+        "day": "Mon",
+        "dow": 0,
+        "meanBps": 45.9,
+        "tStat": 2.42
+      },
+      "seasonality": {
+        "Mon": {
+          "dow": 0,
+          "meanBps": 45.9,
+          "tStat": 2.42
+        },
+        "Tue": {
+          "dow": 1,
+          "meanBps": 19.5,
+          "tStat": 1.33
+        },
+        "Wed": {
+          "dow": 2,
+          "meanBps": 32.2,
+          "tStat": 2.13
+        },
+        "Thu": {
+          "dow": 3,
+          "meanBps": 26.9,
+          "tStat": 1.5
+        },
+        "Fri": {
+          "dow": 4,
+          "meanBps": -7.8,
+          "tStat": -0.52
+        }
+      },
+      "dataSource": "Yahoo Finance Real Daily OHLCV"
+    },
+    {
+      "symbol": "QQQ",
+      "bars": 2010,
+      "from": "2018-12-03",
+      "to": "2026-12-02",
+      "lastPrice": 666.26,
+      "trend": "range",
+      "volRegime": "high",
+      "annVolPct": 48.2,
+      "volPercentile": 0.97,
+      "character": "mean-reverting",
+      "hurst": 0.46,
+      "varianceRatio": 0.837,
+      "halfLifeBars": 36.5,
+      "compositeFairValue": 687.39,
+      "mispricingZ": 0.46,
+      "shockStudy": {
+        "after_big_down_bar": {
+          "events": 84,
+          "meanFwdBps": 38.9,
+          "hitRate": 0.58,
+          "tStat": 1.25
+        },
+        "after_big_up_bar": {
+          "events": 59,
+          "meanFwdBps": 19.2,
+          "hitRate": 0.61,
+          "tStat": 0.52
+        }
+      },
+      "bestSeasonality": {
+        "day": "Mon",
+        "dow": 0,
+        "meanBps": 19,
+        "tStat": 2.31
+      },
+      "seasonality": {
+        "Mon": {
+          "dow": 0,
+          "meanBps": 19,
+          "tStat": 2.31
+        },
+        "Tue": {
+          "dow": 1,
+          "meanBps": 8.1,
+          "tStat": 1.16
+        },
+        "Wed": {
+          "dow": 2,
+          "meanBps": 14.9,
+          "tStat": 1.98
+        },
+        "Thu": {
+          "dow": 3,
+          "meanBps": -0.8,
+          "tStat": -0.1
+        },
+        "Fri": {
+          "dow": 4,
+          "meanBps": -1.1,
+          "tStat": -0.15
+        }
+      },
+      "dataSource": "Yahoo Finance Real Daily OHLCV"
+    },
+    {
+      "symbol": "GLD",
+      "bars": 2010,
+      "from": "2018-12-03",
+      "to": "2026-12-02",
+      "lastPrice": 335.41,
+      "trend": "downtrend",
+      "volRegime": "high",
+      "annVolPct": 33.1,
+      "volPercentile": 0.96,
+      "character": "mean-reverting",
+      "hurst": 0.494,
+      "varianceRatio": 0.905,
+      "halfLifeBars": 47.3,
+      "compositeFairValue": 359.98,
+      "mispricingZ": -0.2,
+      "shockStudy": {
+        "after_big_down_bar": {
+          "events": 83,
+          "meanFwdBps": 25.4,
+          "hitRate": 0.51,
+          "tStat": 0.95
+        },
+        "after_big_up_bar": {
+          "events": 69,
+          "meanFwdBps": 60,
+          "hitRate": 0.67,
+          "tStat": 2.1
+        }
+      },
+      "bestSeasonality": {
+        "day": "Wed",
+        "dow": 2,
+        "meanBps": 8.1,
+        "tStat": 1.55
+      },
+      "seasonality": {
+        "Mon": {
+          "dow": 0,
+          "meanBps": 7,
+          "tStat": 1.16
+        },
+        "Tue": {
+          "dow": 1,
+          "meanBps": 6.9,
+          "tStat": 1.21
+        },
+        "Wed": {
+          "dow": 2,
+          "meanBps": 8.1,
+          "tStat": 1.55
+        },
+        "Thu": {
+          "dow": 3,
+          "meanBps": 4.4,
+          "tStat": 0.82
+        },
+        "Fri": {
+          "dow": 4,
+          "meanBps": 3.2,
+          "tStat": 0.54
+        }
+      },
+      "dataSource": "Yahoo Finance Real Daily OHLCV"
+    }
+  ],
+  "winners": [
+    {
+      "id": "66f945f7",
+      "symbol": "NVDA",
+      "agent": "evolver",
+      "name": "Vol Squeeze(12) -> 25-Bar Breakout [+SL10]",
+      "generation": 2,
+      "source": "evolver",
+      "rules": {
+        "entry_long": "stdev(ret,12) < stdev(ret,60) * 0.85 and close >= highest(close,25)",
+        "exit_long": "close < ema(close,25)",
+        "entry_short": null,
+        "exit_short": null,
+        "stop_loss": 0.1,
+        "take_profit": null,
+        "max_hold_bars": 25
+      },
+      "signal_now": "FLAT",
+      "status": "ACTIVE",
+      "cluster": 0,
+      "variants": 29,
+      "score": 1.59,
+      "checks": {
+        "trades": true,
+        "sharpe_is": true,
+        "sharpe_oos": true,
+        "drawdown": true,
+        "walk_forward": true,
+        "cost_stress": true,
+        "deflated_sharpe": true
+      },
+      "metrics": {
+        "sharpe_in_sample": 1.823,
+        "sharpe_out_of_sample": 0.999,
+        "sharpe_full": 1.618,
+        "deflated_sharpe": 0.999,
+        "stress_2x_sharpe": 1.587,
+        "wf_positive_pct": 100,
+        "max_drawdown": 0.1704,
+        "total_return": 19.9983,
+        "cagr": 0.4648,
+        "trades": 32,
+        "win_rate": 0.6563,
+        "profit_factor": 6.56,
+        "effective_trials": 39
+      },
+      "verifiedAt": "2026-12-03T08:20:56.079Z"
+    },
+    {
+      "id": "13810c16",
+      "symbol": "GLD",
+      "agent": "evolver",
+      "name": "Vol Squeeze(12) -> 25-Bar Breakout [+Hold35]",
+      "generation": 2,
+      "source": "evolver",
+      "rules": {
+        "entry_long": "stdev(ret,12) < stdev(ret,60) * 0.85 and close >= highest(close,25)",
+        "exit_long": "close < ema(close,25)",
+        "entry_short": null,
+        "exit_short": null,
+        "stop_loss": 0.07,
+        "take_profit": null,
+        "max_hold_bars": 35
+      },
+      "signal_now": "FLAT",
+      "status": "ACTIVE",
+      "cluster": 0,
+      "variants": 3,
+      "score": 1.183,
+      "checks": {
+        "trades": true,
+        "sharpe_is": true,
+        "sharpe_oos": true,
+        "drawdown": true,
+        "walk_forward": true,
+        "cost_stress": true,
+        "deflated_sharpe": true
+      },
+      "metrics": {
+        "sharpe_in_sample": 0.603,
+        "sharpe_out_of_sample": 1.964,
+        "sharpe_full": 1.051,
+        "deflated_sharpe": 0.904,
+        "stress_2x_sharpe": 0.97,
+        "wf_positive_pct": 100,
+        "max_drawdown": 0.1136,
+        "total_return": 0.8878,
+        "cagr": 0.0829,
+        "trades": 25,
+        "win_rate": 0.44,
+        "profit_factor": 3.32,
+        "effective_trials": 29
+      },
+      "verifiedAt": "2026-12-03T08:20:56.662Z"
+    },
+    {
+      "id": "a6187f54",
+      "symbol": "NVDA",
+      "agent": "evolver",
+      "name": "Vol Squeeze(12) -> 25-Bar Breakout [+SL5/TP14] [+SMA200]",
+      "generation": 3,
+      "source": "evolver",
+      "rules": {
+        "entry_long": "(stdev(ret,12) < stdev(ret,60) * 0.85 and close >= highest(close,25)) and close > sma(close,200)",
+        "exit_long": "close < ema(close,25)",
+        "entry_short": null,
+        "exit_short": null,
+        "stop_loss": 0.05,
+        "take_profit": 0.14,
+        "max_hold_bars": 25
+      },
+      "signal_now": "FLAT",
+      "status": "ACTIVE",
+      "cluster": 2,
+      "variants": 1,
+      "score": 0.983,
+      "checks": {
+        "trades": true,
+        "sharpe_is": true,
+        "sharpe_oos": true,
+        "drawdown": true,
+        "walk_forward": true,
+        "cost_stress": true,
+        "deflated_sharpe": true
+      },
+      "metrics": {
+        "sharpe_in_sample": 1.128,
+        "sharpe_out_of_sample": 0.95,
+        "sharpe_full": 1.075,
+        "deflated_sharpe": 0.93,
+        "stress_2x_sharpe": 0.96,
+        "wf_positive_pct": 100,
+        "max_drawdown": 0.1687,
+        "total_return": 3.4398,
+        "cagr": 0.2055,
+        "trades": 40,
+        "win_rate": 0.5,
+        "profit_factor": 2.76,
+        "effective_trials": 39
+      },
+      "verifiedAt": "2026-12-03T08:20:56.079Z"
+    }
+  ],
+  "demoted": [],
+  "killedSamples": [
+    {
+      "symbol": "NVDA",
+      "agent": "evolver",
+      "name": "Vol Squeeze(12) -> 25-Bar Breakout [+Hold35] [+SMA200]",
+      "isSharpe": 1.674,
+      "oosSharpe": 0.475,
+      "stressSharpe": 1.371,
+      "dsr": 0.993,
+      "reasons": [
+        "Sharpe OOS 0.475 < 0.5"
+      ]
+    },
+    {
+      "symbol": "BTC",
+      "agent": "evolver",
+      "name": "ATR Breakout Impulse (1.5x) [+Hold28]",
+      "isSharpe": 1.584,
+      "oosSharpe": 0.205,
+      "stressSharpe": 1.227,
+      "dsr": 0.843,
+      "reasons": [
+        "Sharpe OOS 0.205 < 0.5",
+        "DSR 0.843 < 0.9 (חשד למזל/Data Mining)"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "momentum_hunter",
+      "name": "Donchian 20 Breakout",
+      "isSharpe": 1.557,
+      "oosSharpe": -0.207,
+      "stressSharpe": 1.088,
+      "dsr": 0.934,
+      "reasons": [
+        "Sharpe OOS -0.207 < 0.5",
+        "Drawdown 36.2% > 35%"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "momentum_hunter",
+      "name": "EMA 8/21 Cross + Macro Filter",
+      "isSharpe": 1.528,
+      "oosSharpe": -0.458,
+      "stressSharpe": 0.976,
+      "dsr": 0.866,
+      "reasons": [
+        "Sharpe OOS -0.458 < 0.5",
+        "Drawdown 39.9% > 35%",
+        "DSR 0.866 < 0.9 (חשד למזל/Data Mining)"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "evolver",
+      "name": "Vol Squeeze(10) -> 20-Bar Breakout [+SMA200]",
+      "isSharpe": 1.518,
+      "oosSharpe": -0.049,
+      "stressSharpe": 1.127,
+      "dsr": 0.954,
+      "reasons": [
+        "Sharpe OOS -0.049 < 0.5"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "evolver",
+      "name": "Vol Squeeze(10) -> 20-Bar Breakout [+SL10]",
+      "isSharpe": 1.51,
+      "oosSharpe": 0.479,
+      "stressSharpe": 1.232,
+      "dsr": 0.977,
+      "reasons": [
+        "Sharpe OOS 0.479 < 0.5"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "momentum_hunter",
+      "name": "EMA 15/45 Cross + Macro Filter",
+      "isSharpe": 1.505,
+      "oosSharpe": -0.439,
+      "stressSharpe": 0.932,
+      "dsr": 0.845,
+      "reasons": [
+        "Sharpe OOS -0.439 < 0.5",
+        "Drawdown 46.0% > 35%",
+        "DSR 0.845 < 0.9 (חשד למזל/Data Mining)"
+      ]
+    },
+    {
+      "symbol": "BTC",
+      "agent": "evolver",
+      "name": "ATR Breakout Impulse (1.5x) [+CalmVol]",
+      "isSharpe": 1.498,
+      "oosSharpe": 0.401,
+      "stressSharpe": 1.201,
+      "dsr": 0.83,
+      "reasons": [
+        "מעט מדי עסקאות (19 < 20)",
+        "Sharpe OOS 0.401 < 0.5",
+        "DSR 0.83 < 0.9 (חשד למזל/Data Mining)"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "momentum_hunter",
+      "name": "EMA 20/60 Cross + Macro Filter",
+      "isSharpe": 1.473,
+      "oosSharpe": -0.093,
+      "stressSharpe": 1.02,
+      "dsr": 0.875,
+      "reasons": [
+        "Sharpe OOS -0.093 < 0.5",
+        "Drawdown 49.4% > 35%",
+        "DSR 0.875 < 0.9 (חשד למזל/Data Mining)"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "evolver",
+      "name": "Vol Squeeze(10) -> 20-Bar Breakout [+CalmVol]",
+      "isSharpe": 1.472,
+      "oosSharpe": 0.407,
+      "stressSharpe": 1.193,
+      "dsr": 0.971,
+      "reasons": [
+        "Sharpe OOS 0.407 < 0.5"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "volatility_breakout",
+      "name": "Vol Squeeze(10) -> 20-Bar Breakout",
+      "isSharpe": 1.468,
+      "oosSharpe": 0.484,
+      "stressSharpe": 1.201,
+      "dsr": 0.972,
+      "reasons": [
+        "Sharpe OOS 0.484 < 0.5"
+      ]
+    },
+    {
+      "symbol": "NVDA",
+      "agent": "regime_switcher",
+      "name": "Calm Regime (Vol<0.75) Momentum ROC(10)",
+      "isSharpe": 1.462,
+      "oosSharpe": 0.335,
+      "stressSharpe": 1.115,
+      "dsr": 0.942,
+      "reasons": [
+        "Sharpe OOS 0.335 < 0.5"
+      ]
+    }
+  ]
+}
