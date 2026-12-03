@@ -268,7 +268,11 @@ function render({ force = false, resetScroll = false } = {}) {
   }
 
   let patched = false;
-  if (canPatch) {
+  const prevSectionCount = Array.from(view.children).filter(
+    (el) => !el.classList.contains('alta-subnav-bar') && el.tagName !== 'DATALIST'
+  ).length;
+  const nextSectionCount = Array.from(frag.children).filter((el) => el.tagName !== 'DATALIST').length;
+  if (canPatch && prevSectionCount === nextSectionCount) {
     try {
       patchView(view, frag);
       patched = true;

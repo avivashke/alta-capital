@@ -22,16 +22,19 @@ import {
 
 let proofCache = null;
 let loadingProof = false;
+let proofAttempted = false;
 let liveSnapshot = null;
 let liveError = null;
 let fetchingLive = false;
+let liveInitialAttempted = false;
 let autoTimer = null;
 let lastPollAt = 0;
 
 export async function loadPolymarket5mProof({ force = false } = {}) {
-  if (!force && proofCache) return proofCache;
+  if (!force && (proofCache || proofAttempted)) return proofCache;
   if (loadingProof) return proofCache;
   loadingProof = true;
+  proofAttempted = true;
   try {
     const r = await fetch('./data/research/polymarket-5m-proof.json', { cache: 'no-store' });
     if (r.ok) {
@@ -204,11 +207,12 @@ export function renderPolymarket5mSection(ui, onOpenBrokerConfig) {
   const p = ensurePoly5mState(store.state);
   ensureAutoPoller(ui, !!p.running);
 
-  // Lazy-load proof JSON + initial live snapshot on first render
-  if (!proofCache && !loadingProof) {
-    loadPolymarket5mProof().then(() => ui?.rerender?.());
+  // Lazy-load proof JSON + initial live snapshot once per session
+  if (!proofCache && !loadingProof && !proofAttempted) {
+    loadPolymarket5mProof().then((pData) => { if (pData) ui?.rerender?.(); });
   }
-  if (!liveSnapshot && !fetchingLive && Date.now() - lastPollAt > 5000) {
+  if (!liveSnapshot && !fetchingLive && !liveInitialAttempted) {
+    liveInitialAttempted = true;
     lastPollAt = Date.now();
     pollLivePolymarket5m(ui);
   }

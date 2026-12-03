@@ -80,10 +80,14 @@ function classifyElement(el, route) {
 export function applyModuleSubnav(viewEl, route) {
   if (!viewEl || !route) return;
 
+  // Idempotent cleanup if re-invoked on an already-tabbed view
+  viewEl.querySelectorAll(':scope > .alta-subnav-bar').forEach((n) => n.remove());
+
   // Identify direct children of #view
   const children = Array.from(viewEl.children).filter(
     (el) => el.nodeType === 1 && !el.classList.contains('alta-subnav-bar') && el.tagName !== 'DATALIST'
   );
+  children.forEach((el) => el.classList.remove('alta-sec-hidden', 'alta-sec-enter'));
   if (children.length < 4) return; // Small, clean views don't need extra tabs
 
   // Keep `.page-head` (and any immediate compact KPI strip / toolbar right under `.page-head`) always visible above tabs

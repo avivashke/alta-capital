@@ -27,7 +27,9 @@ import {
 
 let proofCache = null;
 let loadingProof = false;
+let proofAttempted = false;
 let arcStatus = null;
+let arcAttempted = false;
 let arcBenchmark = null;
 let arcChecking = false;
 let arcBenchmarking = false;
@@ -38,9 +40,10 @@ let lastRiskTelemetry = null;
 let lastVetRejects = [];
 
 export async function loadLaunchDeskProof({ force = false } = {}) {
-  if (!force && proofCache) return proofCache;
+  if (!force && (proofCache || proofAttempted)) return proofCache;
   if (loadingProof) return proofCache;
   loadingProof = true;
+  proofAttempted = true;
   try {
     const r = await fetch('./data/research/launch-desk-proof.json', { cache: 'no-store' });
     if (r.ok) proofCache = await r.json();
@@ -64,10 +67,11 @@ export function ensureLaunchDeskState(state = store.state) {
   return state.launchDesk;
 }
 
-async function refreshArcStatus(ui) {
+async function refreshArcStatus(ui, { silentStart = false } = {}) {
   if (arcChecking) return;
   arcChecking = true;
-  ui?.rerender?.();
+  arcAttempted = true;
+  if (!silentStart) ui?.rerender?.();
   try {
     arcStatus = await detectIntelArcOllama();
     const d = ensureLaunchDeskState(store.state);
@@ -75,9 +79,11 @@ async function refreshArcStatus(ui) {
       d.ollamaModel = arcStatus.preferredModel;
       store.save(true);
     }
+  } catch {
+    arcStatus = { online: false, models: [] };
   } finally {
     arcChecking = false;
-    ui?.rerender?.();
+    setTimeout(() => ui?.rerender?.(), 0);
   }
 }
 
@@ -262,11 +268,11 @@ function miniKpi(label, value, cls = '') {
 
 export function renderLaunchDeskSection(ui, onOpenSolanaBroker) {
   const d = ensureLaunchDeskState(store.state);
-  if (!proofCache && !loadingProof) {
-    loadLaunchDeskProof().then(() => ui?.rerender?.());
+  if (!proofCache && !loadingProof && !proofAttempted) {
+    loadLaunchDeskProof().then((pData) => { if (pData) ui?.rerender?.(); });
   }
-  if (!arcStatus && !arcChecking) {
-    refreshArcStatus(ui);
+  if (!arcStatus && !arcChecking && !arcAttempted) {
+    refreshArcStatus(ui, { silentStart: true });
   }
 
   const chief = seatChiefReport(d, Date.now());
@@ -380,7 +386,7 @@ export function renderLaunchDeskSection(ui, onOpenSolanaBroker) {
       chief.alert ? notice(chief.alert, 'bad') : null,
 
       // 6-Seat Pipeline Cards
-      h('div', { class: 'grid cols-6', style: { gap: '6px' } },
+      h('div', { class: 'grid cols-3', style: { gap: '8px' } },
         ...seatsMeta.map((s) => {
           const sh = d.seatHealth?.[s.key] || {};
           return h('div', {

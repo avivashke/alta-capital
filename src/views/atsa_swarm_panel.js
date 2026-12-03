@@ -12,7 +12,8 @@
 import { store } from '../store.js';
 import { h, pct, num, section, tag, notice, toast, downloadFile, openModal } from '../ui.js';
 import { getCandles } from '../market.js';
-import { callLlm } from '../llm.js';
+import { chatDetailed as callLlm } from '../llm.js';
+import { detectIntelArcOllama, callOllamaArc } from '../ollama_arc.js';
 import {
   DEFAULT_ATSA_GATE,
   runAtsaSwarmHunt,
@@ -21,6 +22,7 @@ import {
 
 let reportCache = null;
 let loadingReport = false;
+let reportAttempted = false;
 let huntingLive = false;
 let huntingDemo = false;
 let useLlmToggle = false;
@@ -29,9 +31,10 @@ let lastRunMode = 'real'; // 'real' | 'demo'
 const DEFAULT_HUNT_SYMBOLS = ['BTC', 'ETH', 'SOL', 'SPY', 'NVDA'];
 
 export async function loadAtsaWinnersReport({ force = false } = {}) {
-  if (!force && reportCache) return reportCache;
+  if (!force && (reportCache || reportAttempted)) return reportCache;
   if (loadingReport) return reportCache;
   loadingReport = true;
+  reportAttempted = true;
   try {
     const r = await fetch('./data/research/atsa-winners-latest.json', { cache: 'no-store' });
     if (r.ok) {
@@ -209,8 +212,8 @@ async function runBrowserLiveHunt(ui, { demo = false } = {}) {
 }
 
 export function renderAtsaSwarmSection(ui, onBindWinner) {
-  if (!reportCache && !loadingReport) {
-    loadAtsaWinnersReport().then(() => ui?.rerender?.());
+  if (!reportCache && !loadingReport && !reportAttempted) {
+    loadAtsaWinnersReport().then((rData) => { if (rData) ui?.rerender?.(); });
   }
 
   const report = getActiveReport();
