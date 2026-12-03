@@ -128,6 +128,27 @@ export const BROKER_TYPES = {
     payoutCycleDays: 0,
     signupUrl: 'https://polymarket.com/',
   },
+  solana_dex_fomo: {
+    id: 'solana_dex_fomo',
+    name: 'Solana DEX / Jupiter (דסק השקות Buy-Only)',
+    track: 'regular',
+    category: 'solana-launch-desk',
+    description: 'ארנק דסק מבודד לקנייה/מכירה בלבד (חסימת משיכות קשיחה!) לדסק 6 המושבים — תקרת 6% הון + 2% נזילות + קוד RISK אוטומטי',
+    connector: 'solana-dex',
+    credentialFields: [
+      { key: 'solanaWallet', label: 'Desk Public Address (Solana Base58 — ארנק ייעודי בלבד!)', placeholder: 'Base58 public key...' },
+      { key: 'rpcUrl', label: 'Solana RPC URL (אופציונלי · ברירת מחדל ציבורי חינמי)', placeholder: 'https://api.mainnet-beta.solana.com' },
+      { key: 'maxTicketUsd', label: 'תקרת כרטיס ידנית ($)', placeholder: '150' },
+    ],
+    supportedKinds: ['crypto', 'solana'],
+    riskProfile: 'launch-desk-6pct',
+    maxRiskPerTrade: 0.06,
+    maxDailyLossPct: 12,
+    maxTotalDdPct: 25,
+    profitSplitPct: 100,
+    payoutCycleDays: 0,
+    signupUrl: 'https://jup.ag/',
+  },
 
   // --- Nostro / Prop-Firm Accounts ---
   ftmo: {
@@ -611,6 +632,27 @@ export async function connectBroker(brokerId, credentials = {}, state = store.st
       } else {
         conn.connected = false;
         conn.lastError = res.error || 'בדיקת Polymarket CLOB נכשלה';
+        store.log('warn', `ברוקר ${profile.name}`, conn.lastError);
+      }
+    } else if (profile.connector === 'solana-dex') {
+      const res = await fetch('/api/launch-desk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          credentials: { solanaWallet: creds.solanaWallet || '' },
+        }),
+      }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
+
+      if (res.ok) {
+        conn.connected = true;
+        conn.lastConnectedAt = Date.now();
+        conn.lastError = null;
+        conn.accountInfo = res.accountInfo || { broker: 'Solana DEX (Buy-Only)', withdrawBlocked: true, currency: 'USDC', connectedAt: Date.now() };
+        store.log('ok', `ברוקר ${profile.name}`, `Solana DEX Buy-Only מחובר ומאומת (משיכות חסומות · Shadow Default)`);
+      } else {
+        conn.connected = false;
+        conn.lastError = res.error || 'בדיקת Solana DEX נכשלה';
         store.log('warn', `ברוקר ${profile.name}`, conn.lastError);
       }
     } else if (profile.connector === 'paper') {

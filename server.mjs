@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { handlePropBridgeRequest } from './cloudflare/prop-bridge.js';
 import { handleBrokerBridgeRequest } from './cloudflare/broker-bridge.js';
 import { handlePolymarket5mRequest } from './cloudflare/polymarket-5m.js';
+import { handleLaunchDeskRequest } from './cloudflare/launch-desk.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 process.chdir(ROOT);
@@ -393,7 +394,7 @@ async function probeLocalAiEngines({ force = false } = {}) {
       engine: 'ollama',
       host: ollamaHost,
       count: ollamaTags.models.length,
-      vulkanEnabled: process.env.OLLAMA_VULKAN === '1',
+      vulkanEnabled: process.env.OLLAMA_VULKAN === '1' || process.env.OLLAMA_INTEL_GPU === '1' || runningGpu.some((g) => g.gpuOffloadPct > 0),
       runningGpu,
     });
     for (const m of ollamaTags.models) {
@@ -808,6 +809,25 @@ const server = http.createServer(async (req, res) => {
         body: rawBody,
       });
       const resp = await handlePolymarket5mRequest(webReq);
+      const txt = await resp.text();
+      res.writeHead(resp.status || 200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(txt);
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/launch-desk') {
+    try {
+      const rawBody = req.method === 'POST' ? await readBody(req) : undefined;
+      const webReq = new Request(`http://localhost:${PORT}${req.url || '/api/launch-desk'}`, {
+        method: req.method || 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        body: rawBody,
+      });
+      const resp = await handleLaunchDeskRequest(webReq);
       const txt = await resp.text();
       res.writeHead(resp.status || 200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(txt);

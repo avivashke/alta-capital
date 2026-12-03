@@ -31,6 +31,7 @@ import {
 } from '../broker_router.js';
 import { renderPolymarket5mSection } from './polymarket_5m_panel.js';
 import { renderAtsaSwarmSection } from './atsa_swarm_panel.js';
+import { renderLaunchDeskSection } from './launch_desk_panel.js';
 
 let strictCache = null;
 let brainCache = null;
@@ -790,6 +791,18 @@ export function renderBots(root, ui) {
   if (atsaCards.length) {
     atsaCards[0].id = 'atsa-quant-swarm';
     mount(root, ...atsaCards);
+  }
+
+  // =========================================================================
+  // SECTION 0D: 6-SEAT LAUNCH DESK + INTEL ARC GPU (OLLAMA) + ISRAEL TAX
+  // =========================================================================
+  const launchDeskCards = renderLaunchDeskSection(ui, (brokerId) => {
+    const b = getAllBrokerStatuses(state).find((x) => x.id === brokerId);
+    if (b) openBrokerConfigModal(b, ui);
+  });
+  if (launchDeskCards.length) {
+    launchDeskCards[0].id = 'launch-desk-6seat';
+    mount(root, ...launchDeskCards);
   }
 
   // =========================================================================

@@ -1,0 +1,192 @@
+{
+  "generatedAt": "2026-12-03T08:51:25.093Z",
+  "dataMeta": {
+    "source": "GeckoTerminal Real Solana 5m OHLCV + Solana Mainnet RPC (zero synthetic data)",
+    "poolsEvaluated": 4,
+    "vetKilledCount": 2,
+    "vetSurvivedCount": 2,
+    "totalBars5m": 474
+  },
+  "israelTaxAndFeesModel": {
+    "cgtRatePct": 25,
+    "lossCarryforwardOffset": true,
+    "venueFeePct": 0.45,
+    "minTicketFeeUsd": 0.95,
+    "solanaPriorityGasUsd": 0.35,
+    "poolImpactSlippageFormula": "min(8%, (ticketUsd / liquidityUsd) * 1.5 + 0.4%)",
+    "noteHebrew": "חישוב אמת לתושב ישראל: כולל עמלת Swap (0.45% / מינימום $0.95), עמלת עדיפות סולאנה ($0.35), השפעת נזילות (Slippage) ומס רווחי הון בישראל 25% עם קיזוז הפסדים מלא."
+  },
+  "comparison": {
+    "naive_hold": {
+      "mode": "naive_hold",
+      "costMultiplier": 1,
+      "initialBankUsd": 1000,
+      "tradesCount": 4,
+      "wins": 0,
+      "losses": 4,
+      "winRatePct": 0,
+      "avgWinPct": 0,
+      "avgLossPct": 40.9,
+      "asymmetryRatio": 0,
+      "profitFactor": 0,
+      "grossPnlUsd": -167.84,
+      "totalFeesAndSlipUsd": 15.93,
+      "preTaxNetPnlUsd": -183.77,
+      "israeliTax25Usd": 0,
+      "afterTaxNetPnlUsd": -183.77,
+      "afterTaxReturnPct": -18.38,
+      "finalAfterTaxEquityUsd": 816.23,
+      "maxDrawdownPct": 18.38,
+      "sampleTrades": [
+        {
+          "ticker": "Omni",
+          "contract": "3SGfcj3ij3JiziTYMw5kdMr6xeHXX9j9PvTxYXvcYxeU",
+          "dollars": 120,
+          "exitRule": "WINDOW_END",
+          "barsHeld": 109,
+          "grossPnlUsd": 2.81,
+          "preTaxNetPnlUsd": -4.26,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -4.26,
+          "returnPct": -3.55
+        },
+        {
+          "ticker": "ishoespeed",
+          "contract": "BvDo9voZGZhZ4CkLMsPwJ7tyoTfv2gTnDxzYEbnuM9Ad",
+          "dollars": 119.49,
+          "exitRule": "WINDOW_END",
+          "barsHeld": 115,
+          "grossPnlUsd": -80.97,
+          "preTaxNetPnlUsd": -83.92,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -83.92,
+          "returnPct": -70.23
+        },
+        {
+          "ticker": "Warren",
+          "contract": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+          "dollars": 109.42,
+          "exitRule": "WINDOW_END",
+          "barsHeld": 115,
+          "grossPnlUsd": -50.3,
+          "preTaxNetPnlUsd": -53,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -53,
+          "returnPct": -48.44
+        },
+        {
+          "ticker": "WEIRDCORE",
+          "contract": "5Bca3oUBDCawrf5WCShW25d2jLJ6hVLXXTn9kpLspump",
+          "dollars": 103.06,
+          "exitRule": "WINDOW_END",
+          "barsHeld": 115,
+          "grossPnlUsd": -39.38,
+          "preTaxNetPnlUsd": -42.59,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -42.59,
+          "returnPct": -41.33
+        }
+      ]
+    },
+    "six_seat_desk": {
+      "mode": "six_seat_desk",
+      "costMultiplier": 1,
+      "initialBankUsd": 1000,
+      "tradesCount": 2,
+      "wins": 0,
+      "losses": 2,
+      "winRatePct": 0,
+      "avgWinPct": 0,
+      "avgLossPct": 47.1,
+      "asymmetryRatio": 0,
+      "profitFactor": 0,
+      "grossPnlUsd": -50.86,
+      "totalFeesAndSlipUsd": 4.85,
+      "preTaxNetPnlUsd": -55.71,
+      "israeliTax25Usd": 0,
+      "afterTaxNetPnlUsd": -55.71,
+      "afterTaxReturnPct": -5.57,
+      "finalAfterTaxEquityUsd": 944.29,
+      "maxDrawdownPct": 5.57,
+      "sampleTrades": [
+        {
+          "ticker": "Warren",
+          "contract": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+          "dollars": 60,
+          "exitRule": "HARD_STOP_35",
+          "barsHeld": 73,
+          "grossPnlUsd": -21.2,
+          "preTaxNetPnlUsd": -23.73,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -23.73,
+          "returnPct": -39.55
+        },
+        {
+          "ticker": "WEIRDCORE",
+          "contract": "5Bca3oUBDCawrf5WCShW25d2jLJ6hVLXXTn9kpLspump",
+          "dollars": 58.58,
+          "exitRule": "HARD_STOP_35",
+          "barsHeld": 78,
+          "grossPnlUsd": -29.66,
+          "preTaxNetPnlUsd": -31.98,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -31.98,
+          "returnPct": -54.6
+        }
+      ]
+    },
+    "stress_2x": {
+      "mode": "six_seat_desk",
+      "costMultiplier": 2,
+      "initialBankUsd": 1000,
+      "tradesCount": 2,
+      "wins": 0,
+      "losses": 2,
+      "winRatePct": 0,
+      "avgWinPct": 0,
+      "avgLossPct": 51.1,
+      "asymmetryRatio": 0,
+      "profitFactor": 0,
+      "grossPnlUsd": -50.79,
+      "totalFeesAndSlipUsd": 9.66,
+      "preTaxNetPnlUsd": -60.45,
+      "israeliTax25Usd": 0,
+      "afterTaxNetPnlUsd": -60.45,
+      "afterTaxReturnPct": -6.04,
+      "finalAfterTaxEquityUsd": 939.55,
+      "maxDrawdownPct": 6.05,
+      "sampleTrades": [
+        {
+          "ticker": "Warren",
+          "contract": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+          "dollars": 60,
+          "exitRule": "HARD_STOP_35",
+          "barsHeld": 73,
+          "grossPnlUsd": -21.2,
+          "preTaxNetPnlUsd": -26.24,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -26.24,
+          "returnPct": -43.73
+        },
+        {
+          "ticker": "WEIRDCORE",
+          "contract": "5Bca3oUBDCawrf5WCShW25d2jLJ6hVLXXTn9kpLspump",
+          "dollars": 58.43,
+          "exitRule": "HARD_STOP_35",
+          "barsHeld": 78,
+          "grossPnlUsd": -29.59,
+          "preTaxNetPnlUsd": -34.21,
+          "israeliTaxUsd": 0,
+          "afterTaxPnlUsd": -34.21,
+          "returnPct": -58.55
+        }
+      ]
+    }
+  },
+  "honestVerdict": {
+    "deskBeatsNaive": true,
+    "positiveAfterIsraelTax": false,
+    "recommendedStage": "SHADOW_CALIBRATION_REQUIRED",
+    "summaryHebrew": "דסק 6 המושבים + קוד RISK הדטרמיניסטי חתך את ה-Drawdown מ-18.38% ל-5.57% ושיפר את התוצאה נטו אחרי עמלות ומס ישראל 25% (-18.38% → -5.57%). כמו במדריך המקורי — חובה להריץ ב-Shadow לפני כסף אמיתי, כי שוק ההשקות תלוי בבודדים שמכסים את כל הקאטים הקטנים."
+  }
+}

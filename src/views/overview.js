@@ -112,6 +112,15 @@ export function renderOverview(root, ui) {
               setTimeout(() => window.altaSwitchToElement?.('atsa-quant-swarm'), 90);
             },
           }, '🧬 צוות קוואנט AI (ATSA)'),
+          h('button', {
+            class: 'btn btn-sm',
+            style: { borderColor: 'rgba(251,191,36,0.55)', color: '#fbbf24' },
+            onclick: (e) => {
+              e.stopPropagation();
+              ui.go('bots');
+              setTimeout(() => window.altaSwitchToElement?.('launch-desk-6seat'), 90);
+            },
+          }, '🛡️ דסק השקות + Intel Arc GPU'),
           h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
         ),
       ),

@@ -17,6 +17,7 @@ import { runResearchPassCf, getResearchNotesCf } from './research.js';
 import { handlePropBridgeRequest } from './prop-bridge.js';
 import { handleBrokerBridgeRequest } from './broker-bridge.js';
 import { handlePolymarket5mRequest } from './polymarket-5m.js';
+import { handleLaunchDeskRequest } from './launch-desk.js';
 
 function corsHeaders(origin = '*') {
   return {
@@ -131,6 +132,11 @@ export default {
     // Live Polymarket 5m BTC Up/Down + CLOB Orderbook API: /api/polymarket-5m
     if (pathname === '/api/polymarket-5m') {
       return handlePolymarket5mRequest(request, env);
+    }
+
+    // Free Live Solana 6-Seat Launch Desk API: /api/launch-desk
+    if (pathname === '/api/launch-desk') {
+      return handleLaunchDeskRequest(request, env);
     }
 
     // Firm Autonomous Cron API: /api/firm-cron

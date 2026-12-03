@@ -152,8 +152,19 @@ async function runBrowserLiveHunt(ui, { demo = false } = {}) {
     }
 
     const prevWinners = demo ? [] : (getActiveReport()?.winners || []);
+    const arcCheck = (!demo && useLlmToggle) ? await detectIntelArcOllama().catch(() => null) : null;
     const llmCallFn = (!demo && useLlmToggle)
       ? async ({ system, prompt }) => {
+          if (arcCheck?.online && arcCheck.preferredModel) {
+            const localOut = await callOllamaArc({
+              system,
+              prompt,
+              model: store.state?.launchDesk?.ollamaModel || arcCheck.preferredModel,
+              maxTokens: 900,
+              temperature: 0.7,
+            });
+            if (localOut?.ok && localOut.text) return localOut.text;
+          }
           const out = await callLlm({
             system,
             messages: [{ role: 'user', content: prompt }],

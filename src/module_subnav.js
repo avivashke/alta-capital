@@ -50,6 +50,7 @@ const CURATED_GROUPS = {
     { key: 'launch', label: '🚀 חדר שיגור לתיק אמיתי', match: /חדר שיגור|Pre-Flight|תיקי נבחרת מוסדיים|סורק אותות חיים/i },
     { key: 'poly5m', label: '⚡ פולימרקט 5m (NIULAI4)', match: /פולימרקט 5m|NIULAI4/i },
     { key: 'atsa', label: '🧬 צוות קוואנט AI (ATSA)', match: /צוות קוואנט AI|ATSA/i },
+    { key: 'launch_desk', label: '🛡️ דסק השקות + Intel Arc GPU', match: /דסק השקות|מאיץ GPU מקומי|השקות סולאנה/i },
     { key: 'qual', label: '🚦 לוח כשירות (רגיל + נוסטרו)', match: /לוח כשירות|הוכחת מציאות/i },
     { key: 'connect', label: '🔌 חיבור ברוקרים ותיקים', match: /תשתית חיבור לתיקים/i },
     { key: 'brain', label: '🧠 המוח הפנימי והידע', match: /המוח הפנימי|מרכז הידע/i },
