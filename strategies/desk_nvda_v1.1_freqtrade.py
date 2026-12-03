@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
-# Desk: מניות · NVIDIA (שעתי) · NVDA · 1h
+# Desk: מניות · NVIDIA (יומי) (NVDA 1d) · NVDA · 1d
 # Version: v1.1 · Strategy family: ema_trend
-# Backtest: return 32.63% · PF 2.78 · DD 4.91% · trades 37
-# OOS: 25.42% · Sharpe 12.74
-# Params: {"fast":20,"slow":51,"atrStop":1.4,"rr":3.6,"trendFilter":false}
+# Backtest: return 135.22% · PF 2.24 · DD 9.65% · trades 206
+# OOS: 36.92% · Sharpe 0.89
+# Params: {"fast":11,"slow":97,"atrStop":2.2,"rr":3.6,"trendFilter":false}
 # Target platform: Freqtrade
-# Generated: 2026-11-20T01:20:19.446Z
+# Generated: 2026-12-03T16:51:23.111Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -21,11 +21,11 @@ import talib.abstract as ta
 class Altadesk_nvda(IStrategy):
     INTERFACE_VERSION = 3
 
-    timeframe = '1h'
+    timeframe = '1d'
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.017
+    stoploss = -0.026
     minimal_roi = {"0": 3.24, "240": 0.01, "720": 0}
 
     trailing_stop = False
@@ -34,8 +34,8 @@ class Altadesk_nvda(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        dataframe['ema_fast'] = ta.EMA(dataframe, timeperiod=20)
-        dataframe['ema_slow'] = ta.EMA(dataframe, timeperiod=51)
+        dataframe['ema_fast'] = ta.EMA(dataframe, timeperiod=11)
+        dataframe['ema_slow'] = ta.EMA(dataframe, timeperiod=97)
         dataframe['ema_trend'] = ta.EMA(dataframe, timeperiod=200)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)
         return dataframe

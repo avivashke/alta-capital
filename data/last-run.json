@@ -1,6 +1,33 @@
 {
- "at": "2026-12-02T14:18:49.853Z",
+ "at": "2026-12-03T16:51:23.124Z",
  "summary": [
+  {
+   "desk": "desk_1w",
+   "timeframe": "1w",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 1.57,
+   "robustness": 74
+  },
+  {
+   "desk": "desk_nvda",
+   "timeframe": "1d",
+   "ok": true,
+   "published": true,
+   "version": "v1.1",
+   "oos": 36.92,
+   "robustness": 86
+  },
+  {
+   "desk": "desk_aapl",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 54.4,
+   "robustness": 81
+  },
   {
    "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
    "timeframe": "1d",
@@ -8,70 +35,43 @@
    "published": false,
    "version": "v1.4",
    "oos": 15.65,
-   "robustness": 69
+   "robustness": 70
   },
   {
-   "desk": "desk_btc_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": true,
-   "version": "v1.0",
-   "oos": 11.71,
-   "robustness": 78
-  },
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 8.2,
-   "robustness": 81
-  },
-  {
-   "desk": "desk_eth_1d",
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": 2.45,
-   "robustness": 65
-  },
-  {
-   "desk": "desk_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.7",
-   "oos": 15.41,
-   "robustness": 76
+   "version": "v1.4",
+   "oos": 15.65,
+   "robustness": 71
   },
   {
    "lifecycle": true,
    "champions": 2,
    "retuning": 8,
    "retired": 1,
-   "aiProvider": "pollinations"
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 274,
-  "backtests": 65211,
-  "deployments": 83,
-  "scans": 388,
+  "cycles": 279,
+  "backtests": 66821,
+  "deployments": 84,
+  "scans": 396,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 465200,
+  "durationMs": 711724,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_spy",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "שולחן SPY חלש: IS שלילי, PF נמוך ו-DD גבוה, למרות OOS חיובי; חלונות מעורבים מצדיקים בדיקת משפחה חלופית ופשוטה עם פחות פרמטרים. נתוני גאן, טכני ופונדמנטלי ומאקרו לא סופקו, לכן אי אפשר לשקלל אותם.",
+  "focusDesk": "desk_1w",
+  "strategyId": "momentum",
+  "rationale": "החוסן גבוה אך ה-PF נמוך מ-1 ומספר העסקאות קטן; ה-OOS חיובי, ולכן כדאי לבדוק משפחת מומנטום פשוטה עם מעט פרמטרים במקום להמשיך mean reversion.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
