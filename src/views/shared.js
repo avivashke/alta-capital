@@ -6,8 +6,30 @@ import { STRATEGIES } from '../strategies.js';
 import { STRATEGY_LABELS, PLATFORMS } from '../config.js';
 
 export function deskCard(desk, { onRun, onOpen, compact = false } = {}) {
-  const m = desk.metrics;
+  const h0 = Array.isArray(desk.history) && desk.history.length ? desk.history[0] : null;
+  const fallbackM = desk.deepProof?.full || (h0 && h0.profitFactor != null ? {
+    returnPct: h0.fullReturn ?? h0.oosReturn ?? desk.bestReturn ?? 0,
+    profitFactor: h0.profitFactor,
+    maxDrawdownPct: h0.maxDrawdownPct ?? 0,
+    trades: h0.trades ?? 0,
+    sharpe: h0.sharpe ?? null,
+    _cached: true,
+  } : null);
+  const m = desk.metrics || fallbackM;
   const oos = desk.oosMetrics;
+
+  // Build real equity sparkline: prefer live backtest curve, else cumulative real paper trades or version OOS trail
+  let eqSeries = Array.isArray(desk.equity) && desk.equity.length >= 2 ? desk.equity : null;
+  if (!eqSeries && Array.isArray(desk.liveTrades) && desk.liveTrades.length >= 2) {
+    let eq = 100;
+    eqSeries = [eq, ...[...desk.liveTrades].reverse().map((t) => {
+      eq *= (1 + (Number(t.pct) || 0) / 100);
+      return Math.round(eq * 100) / 100;
+    })];
+  } else if (!eqSeries && Array.isArray(desk.history) && desk.history.length >= 2) {
+    eqSeries = [...desk.history].reverse().map((v) => 100 + (Number(v.oosReturn) || 0));
+  }
+
   return h('div', { class: 'card desk-card' },
     h('div', { class: 'row between' },
       h('div', {},
@@ -18,11 +40,11 @@ export function deskCard(desk, { onRun, onOpen, compact = false } = {}) {
         h('div', { class: 'small muted', text: `${desk.symbol} · ${desk.tf} · ${desk.version || 'אין גרסה'}` }),
       ),
       h('div', { style: { textAlign: 'left' } },
-        h('div', { class: 'mono ' + signClass(desk.bestReturn), style: { fontSize: '16px' }, text: oos ? pct(oos.returnPct) : (desk.bestReturn != null ? pct(desk.bestReturn) : '—') }),
+        h('div', { class: 'mono ' + signClass(oos ? oos.returnPct : desk.bestReturn), style: { fontSize: '16px' }, text: oos ? pct(oos.returnPct) : (desk.bestReturn != null ? pct(desk.bestReturn) : '—') }),
         h('div', { class: 'tiny muted', text: 'OOS' }),
       ),
     ),
-    chart(desk.equity, { height: compact ? 44 : 62, color: 'green' }),
+    chart(eqSeries, { height: compact ? 44 : 62, color: 'green' }),
     h('div', { class: 'metrics' },
       metric('תשואה', m ? pct(m.returnPct) : '—', m ? m.returnPct : null),
       metric('PF', m ? num(m.profitFactor, 2) : '—', m ? m.profitFactor - 1 : null),
@@ -30,11 +52,12 @@ export function deskCard(desk, { onRun, onOpen, compact = false } = {}) {
     ),
     compact ? null : h('div', { class: 'small muted', style: { minHeight: '34px' } },
       STRATEGIES[desk.strategyId]?.label || 'טרם נבחרה משפחת אסטרטגיות',
-      m ? ` · ${m.trades} עסקאות · Sharpe ${m.sharpe}` : '',
+      m ? ` · ${m.trades} עסקאות${m.sharpe != null ? ` · Sharpe ${m.sharpe}` : ''}` : '',
     ),
     h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '2px' } },
       h('button', { class: 'btn btn-sm', onclick: () => onRun?.(desk) }, 'הרץ מחזור'),
       h('button', { class: 'btn btn-sm btn-ghost', onclick: () => onOpen?.(desk) }, 'פרטים'),
+      desk.proofStale && !desk.metrics ? tag('⏳ מרענן בקטסט', 'opt') : null,
       desk.technical ? tag(`TA ${desk.technical.biasLabel}`, desk.technical.bias > 0.12 ? 'live' : desk.technical.bias < -0.12 ? 'paused' : '') : null,
       desk.robustness != null ? tag(`חוסן ${desk.robustness}`, desk.robustness >= 50 ? 'green' : 'opt') : null,
       desk.openTrade ? tag(`${desk.openTrade.dir > 0 ? 'לונג' : 'שורט'} פתוח`, 'dry') : null,
