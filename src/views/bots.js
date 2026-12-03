@@ -29,6 +29,7 @@ import {
   setGlobalKillSwitch,
   dispatchOrderToBroker,
 } from '../broker_router.js';
+import { renderPolymarket5mSection } from './polymarket_5m_panel.js';
 
 let strictCache = null;
 let brainCache = null;
@@ -755,6 +756,18 @@ export function renderBots(root, ui) {
       ) : null,
     ),
   );
+
+  // =========================================================================
+  // SECTION 0B: POLYMARKET 5M BTC (NIULAI4 ENGINE — LIVE CLOB + SHADOW + PROOF)
+  // =========================================================================
+  const polyCards = renderPolymarket5mSection(ui, (brokerId) => {
+    const b = getAllBrokerStatuses(state).find((x) => x.id === brokerId);
+    if (b) openBrokerConfigModal(b, ui);
+  });
+  if (polyCards.length) {
+    polyCards[0].id = 'polymarket-5m-niulai4';
+    mount(root, ...polyCards);
+  }
 
   // =========================================================================
   // SECTION 1: STRICT REALITY QUALIFICATION BOARD (REGULAR LIVE + NOSTRO)

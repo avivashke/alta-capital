@@ -93,7 +93,18 @@ export function renderOverview(root, ui) {
           h('strong', { style: { color: '#c4b5fd', fontSize: '13.8px' }, text: '🚦 מרכז כשירות לחיבור אמיתי + 🧠 המוח הפנימי (מסחר רגיל ונוסטרו)' }),
           h('div', { class: 'tiny muted', text: `צפה אילו בוטים עברו הוכחת מציאות קשיחה (Next-Bar Open, פערי סטופ, מימון לילה, עומס ×2 ו-Monte Carlo), חבר לברוקר/נוסטרו ובדוק את מסקנות המוח (${(state.aiLessons || []).length} לקחים שמורים).` }),
         ),
-        h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
+        h('div', { class: 'row wrap', style: { gap: '6px' } },
+          h('button', {
+            class: 'btn btn-sm',
+            style: { borderColor: 'rgba(52,211,153,0.55)', color: '#34d399' },
+            onclick: (e) => {
+              e.stopPropagation();
+              ui.go('bots');
+              setTimeout(() => window.altaSwitchToElement?.('polymarket-5m-niulai4'), 90);
+            },
+          }, '⚡ פולימרקט 5m (NIULAI4)'),
+          h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
+        ),
       ),
     ),
 

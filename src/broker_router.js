@@ -106,6 +106,28 @@ export const BROKER_TYPES = {
     payoutCycleDays: 0,
     signupUrl: 'https://www.binance.com/',
   },
+  polymarket_clob: {
+    id: 'polymarket_clob',
+    name: 'Polymarket CLOB (BTC 5m · NIULAI4)',
+    track: 'regular',
+    category: 'prediction-clob',
+    description: 'חיבור Polymarket CLOB (Polygon USDC) לאסטרטגיית 5 דקות BTC Up/Down — כניסה דקה אחרונה, גידור חלקי ונעילת זוגות < 99¢',
+    connector: 'polymarket-clob',
+    credentialFields: [
+      { key: 'polyWallet', label: 'Polygon Wallet Address (0x...)', placeholder: '0x...' },
+      { key: 'polyApiKey', label: 'Polymarket CLOB API Key', placeholder: 'API Key...' },
+      { key: 'polyApiSecret', label: 'CLOB Secret (אופציונלי לצל)', placeholder: '••••••••', secret: true },
+      { key: 'polyPassphrase', label: 'CLOB Passphrase', placeholder: '••••••••', secret: true },
+    ],
+    supportedKinds: ['crypto', 'prediction'],
+    riskProfile: 'binary-5m',
+    maxRiskPerTrade: 0.015,
+    maxDailyLossPct: 6,
+    maxTotalDdPct: 12,
+    profitSplitPct: 100,
+    payoutCycleDays: 0,
+    signupUrl: 'https://polymarket.com/',
+  },
 
   // --- Nostro / Prop-Firm Accounts ---
   ftmo: {
@@ -565,6 +587,30 @@ export async function connectBroker(brokerId, credentials = {}, state = store.st
       } else {
         conn.connected = false;
         conn.lastError = res.error || 'בדיקת חיבור נכשלה — ודא API Key/Secret תקינים';
+        store.log('warn', `ברוקר ${profile.name}`, conn.lastError);
+      }
+    } else if (profile.connector === 'polymarket-clob') {
+      const res = await fetch('/api/polymarket-5m', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          credentials: {
+            polyWallet: creds.polyWallet || '',
+            polyApiKey: creds.polyApiKey || '',
+          },
+        }),
+      }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
+
+      if (res.ok) {
+        conn.connected = true;
+        conn.lastConnectedAt = Date.now();
+        conn.lastError = null;
+        conn.accountInfo = res.accountInfo || { broker: 'Polymarket CLOB', currency: 'USDC', connectedAt: Date.now() };
+        store.log('ok', `ברוקר ${profile.name}`, `Polymarket CLOB מחובר ומאומת (${conn.accountInfo.mode || 'Dry-Run'})`);
+      } else {
+        conn.connected = false;
+        conn.lastError = res.error || 'בדיקת Polymarket CLOB נכשלה';
         store.log('warn', `ברוקר ${profile.name}`, conn.lastError);
       }
     } else if (profile.connector === 'paper') {
