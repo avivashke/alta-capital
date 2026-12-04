@@ -13,7 +13,7 @@ import { handleCloudflareLlmRequest } from './llm.js';
 import { handleMarketRequest } from './market.js';
 import { handlePredictionsRequest } from './predictions.js';
 import { handleTradersRequest } from './traders.js';
-import { runFirmCronJob } from './cron.js';
+import { runFirmCronJob, runHubSyncCf } from './cron.js';
 import { runResearchPassCf, getResearchNotesCf, ingestResearchNoteCf } from './research.js';
 import { handlePropBridgeRequest } from './prop-bridge.js';
 import { handleBrokerBridgeRequest } from './broker-bridge.js';
@@ -90,6 +90,15 @@ export default {
       try {
         const bodyObj = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
         const result = await handleCloudflareDbRequest(request.method, bodyObj, env);
+        if (result?.isRaw) {
+          return new Response(result.text, {
+            status: result.status || 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              ...buildApiSecurityHeaders(request, env),
+            },
+          });
+        }
         return jsonResponse(request, env, result);
       } catch (err) {
         return jsonResponse(request, env, { ok: false, error: err.message }, 500);
@@ -174,12 +183,27 @@ export default {
       return handleLaunchDeskRequest(request, env);
     }
 
+    // Fast Edge Portfolio Hub Sync API: /api/hub-sync (bootstraps $50k + per-strategy + OKX mirror books under edge CPU budget)
+    if (pathname === '/api/hub-sync') {
+      const rl = checkRateLimit(request, 'cf_hub_sync', 6, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
+      try {
+        return jsonResponse(request, env, await runHubSyncCf(env));
+      } catch (err) {
+        return jsonResponse(request, env, { ok: false, error: err.message }, 500);
+      }
+    }
+
     // Firm Autonomous Cron API: /api/firm-cron
     if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {
       const rl = checkRateLimit(request, 'cf_firm_cron', 6, 60_000);
       if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       try {
         const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+        const hubOnly = body.hubOnly === true || url.searchParams.get('hubOnly') === '1' || String(body.cycles ?? url.searchParams.get('cycles')) === '0';
+        if (hubOnly) {
+          return jsonResponse(request, env, await runHubSyncCf(env));
+        }
         const cycles = Math.max(1, Math.min(5, Number(body.cycles || url.searchParams.get('cycles')) || 2));
         const deep = body.deep === true || url.searchParams.get('deep') === 'true';
         const result = await runFirmCronJob({ cycles, deep, env });
@@ -239,6 +263,11 @@ export default {
   // 2. Scheduled Cron Handler (runs every 15 min 24/7)
   async scheduled(event, env, ctx) {
     console.log(`[cloudflare-cron] Triggered at ${new Date().toISOString()}`);
+    ctx.waitUntil(
+      runHubSyncCf(env)
+        .then((r) => console.log(`[cloudflare-hub] books=${r.books} ok=${r.ok}`))
+        .catch((err) => console.warn('[cloudflare-hub] warn:', err?.message || err)),
+    );
     ctx.waitUntil(
       runFirmCronJob({ cycles: 2, deep: false, env })
         .then((res) => {

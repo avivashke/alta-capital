@@ -129,6 +129,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
 
   if (method === 'GET' || bodyObj.action === 'pull') {
     let canonical = null;
+    let loadedFromD1 = false;
     let providerName = 'Cloudflare Worker (Edge)';
     let recentVersions = [];
     let recentTrades = [];
@@ -139,13 +140,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
     // 1. Try Cloudflare D1
     if (hasD1) {
       try {
-        const row = await env.DB.prepare('SELECT state, updated_at FROM firm_state WHERE id = ?').bind('main').first();
-        if (row?.state) {
-          try {
-            canonical = JSON.parse(row.state);
-            providerName = 'Cloudflare D1 (Internal SQL)';
-          } catch { /* ignore */ }
-        }
+        const row = await env.DB.prepare('SELECT state, cycles, backtests, deployments, updated_at FROM firm_state WHERE id = ?').bind('main').first();
         const vRows = await env.DB.prepare('SELECT data FROM firm_versions ORDER BY created_at DESC LIMIT 10').all();
         recentVersions = (vRows?.results || []).map((r) => { try { return JSON.parse(r.data); } catch { return null; } }).filter(Boolean);
 
@@ -154,6 +149,43 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
 
         const cRows = await env.DB.prepare('SELECT data FROM firm_cycles ORDER BY created_at DESC LIMIT 20').all();
         recentCycles = (cRows?.results || []).map((r) => { try { return JSON.parse(r.data); } catch { return null; } }).filter(Boolean);
+
+        if (row?.state) {
+          // Fast zero-parse/zero-write path when Supabase isn't merging: keeps GET well under 10ms edge CPU limit
+          if (!supaEnv.configured) {
+            const revMatch = row.state.slice(0, 600).match(/"stateRevision"\s*:\s*(\d+)/);
+            const revision = revMatch ? Number(revMatch[1]) : 0;
+            const meta = {
+              ok: true,
+              provider: 'Cloudflare D1 (Internal SQL)',
+              cloudflareD1: true,
+              cloudflareKV: hasKV,
+              supabaseConfigured: false,
+              supabaseConnected: false,
+              supabaseError,
+              updatedAt: row.updated_at || new Date().toISOString(),
+              revision,
+              counts: {
+                versions: Math.max(recentVersions.length, Number(row.deployments) || 0),
+                trades: recentTrades.length,
+                cycles: Math.max(recentCycles.length, Number(row.cycles) || 0),
+              },
+              recentVersions,
+              recentTrades,
+              recentCycles,
+            };
+            return {
+              isRaw: true,
+              status: 200,
+              text: `${JSON.stringify(meta).slice(0, -1)},"state":${row.state}}`,
+            };
+          }
+          try {
+            canonical = JSON.parse(row.state);
+            loadedFromD1 = true;
+            providerName = 'Cloudflare D1 (Internal SQL)';
+          } catch { /* ignore */ }
+        }
       } catch (err) {
         console.warn('[cloudflare-d1] pull error:', err.message);
       }
@@ -194,7 +226,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
     }
 
     // If D1 was empty and we have a canonical seed, persist it into D1
-    if (hasD1 && canonical) {
+    if (hasD1 && canonical && !loadedFromD1) {
       try {
         await env.DB.prepare(`
           INSERT INTO firm_state (id, state, cycles, backtests, deployments, updated_at)

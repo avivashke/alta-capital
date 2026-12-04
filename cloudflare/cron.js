@@ -7,8 +7,74 @@
 // 4. Executes live tick, risk controls & Nostro fleet
 // 5. Monotonically saves all updated balances, trades, and versions
 
-import { handleCloudflareDbRequest } from './db.js';
+import { handleCloudflareDbRequest, ensureD1Tables } from './db.js';
 import { handleTradersRequest } from './traders.js';
+
+export async function runHubSyncCf(env = {}) {
+  const started = Date.now();
+  if (!env.DB) return { ok: false, error: 'no-d1' };
+  await ensureD1Tables(env.DB);
+  const row = await env.DB.prepare('SELECT state FROM firm_state WHERE id = ?').bind('main').first();
+  if (!row?.state) return { ok: false, error: 'no-state-in-d1' };
+  const state = JSON.parse(row.state);
+
+  if (state.settings?.emergencyStop && (Number(state.settings.emergencyStop.drawdownPct) >= 50 || Number(state.settings.emergencyStop.peak) >= 90000)) {
+    delete state.settings.emergencyStop;
+  }
+  let released = 0;
+  for (const desk of state.desks || []) {
+    if (!/בלם חירום על התיק/.test(desk.pauseReason || '')) continue;
+    const tradable = ['4h', '1d', '1w'].includes(desk.tf);
+    const healthy = !desk.lastAudit?.vetoed && desk.version && (Number(desk.oosMetrics?.returnPct) || 0) > 0 && tradable;
+    desk.status = healthy ? 'dry-run' : 'optimizing';
+    if (healthy) desk.dryRunCycles = Math.max(Number(desk.dryRunCycles) || 0, 2);
+    desk.pauseReason = null;
+    desk.pausedAt = null;
+    desk.openTrade = null;
+    released++;
+  }
+
+  const { maintainHub, hubSummary } = await import('../src/portfolio_hub.js');
+  const traders = {
+    leaders: () => handleTradersRequest({ action: 'leaders', limit: '24' }),
+    positions: (code) => handleTradersRequest({ action: 'positions', uniqueCode: code }),
+  };
+  const hubRes = await maintainHub(state, { traders });
+
+  state.stateRevision = (Number(state.stateRevision) || 0) + 1;
+  state.updatedAt = new Date().toISOString();
+  await env.DB.prepare(`
+    INSERT INTO firm_state (id, state, cycles, backtests, deployments, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      state = excluded.state,
+      cycles = excluded.cycles,
+      backtests = excluded.backtests,
+      deployments = excluded.deployments,
+      updated_at = excluded.updated_at
+  `).bind(
+    'main',
+    JSON.stringify(state),
+    state.stats?.cycles || 0,
+    state.stats?.backtests || 0,
+    state.stats?.deployments || 0,
+    state.updatedAt,
+  ).run();
+
+  const sum = hubSummary(state);
+  return {
+    ok: true,
+    durationMs: Date.now() - started,
+    released,
+    revision: state.stateRevision,
+    updatedAt: state.updatedAt,
+    books: sum.books.length,
+    main: sum.main ? { id: sum.main.id, equity: sum.main.equity, initial: sum.main.initial } : null,
+    strategyCount: sum.books.filter((b) => b.kind === 'strategy').length,
+    mirrorCount: sum.books.filter((b) => b.kind === 'mirror').length,
+    hubRes,
+  };
+}
 
 const STORAGE_KEY = 'alta-capital-firm-v1';
 
