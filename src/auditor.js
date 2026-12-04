@@ -3,6 +3,8 @@
 // accounting consistency, and AI output grounding across all desks and promotions.
 
 import { STRATEGIES } from './strategies.js';
+import { runBacktest } from './backtest.js';
+import { BARS_PER_YEAR } from './config.js';
 
 const TF_MAX_STALE_MS = {
   '5m': 6 * 60 * 60 * 1000,
@@ -230,6 +232,32 @@ export function auditDeskPromotion({
     add('recent_regime', 'ביצועי אמת בחלון השוק הנוכחי', 'pass', 'חלון עכשווי נבדק (מעט עסקאות בטווח הזמן)');
   }
 
+  // 11. Realistic Execution & 1.5x Cost Stress Check (Next-Bar Open, Gap Stops, Slippage + Funding)
+  let realisticMetrics = null;
+  if (Array.isArray(candles) && candles.length >= 80 && strategyId && params && STRATEGIES[strategyId]) {
+    try {
+      const stress = runBacktest(candles, strategyId, params, {
+        capital: Number(settings.capital) || 25000,
+        riskPerTrade: Number(settings.riskPerTrade) || 0.015,
+        feeRate: Number(settings.feeRate) || 0.0004,
+        spread: Number(settings.spread) || 0.001,
+        barsPerYear: BARS_PER_YEAR[desk?.tf] || 8760,
+        realisticMode: true,
+        costMultiplier: 1.5,
+      });
+      realisticMetrics = stress?.metrics || null;
+      if (realisticMetrics && realisticMetrics.trades >= 5) {
+        if (realisticMetrics.returnPct < -10) {
+          add('realistic_stress', 'עמידות במציאות (עלויות ×1.5)', 'veto', `נכשל בבדיקת מציאות (Next-Bar Open + פערי סטופ + עלויות ×1.5): תשואה ${realisticMetrics.returnPct}% · PF ${realisticMetrics.profitFactor}`);
+        } else if (realisticMetrics.returnPct <= 0 || realisticMetrics.profitFactor < 1.0) {
+          add('realistic_stress', 'עמידות במציאות (עלויות ×1.5)', 'warn', `שברירי בעלויות אמת ×1.5 (תשואה ${realisticMetrics.returnPct}% · PF ${realisticMetrics.profitFactor})`);
+        } else {
+          add('realistic_stress', 'עמידות במציאות (עלויות ×1.5)', 'pass', `עומד בבדיקת מציאות ×1.5 (תשואה ${realisticMetrics.returnPct}% · PF ${realisticMetrics.profitFactor})`);
+        }
+      }
+    } catch { /* non-fatal */ }
+  }
+
   const vetoChecks = checks.filter((c) => c.status === 'veto');
   const warnChecks = checks.filter((c) => c.status === 'warn');
   const passChecks = checks.filter((c) => c.status === 'pass');
@@ -254,6 +282,7 @@ export function auditDeskPromotion({
     checks,
     vetoReasons,
     summary,
+    realisticMetrics,
     checkedAt: Date.now(),
   };
 }

@@ -8,6 +8,7 @@
 // 5. Monotonically saves all updated balances, trades, and versions
 
 import { handleCloudflareDbRequest } from './db.js';
+import { handleTradersRequest } from './traders.js';
 
 const STORAGE_KEY = 'alta-capital-firm-v1';
 
@@ -160,6 +161,17 @@ export async function runFirmCronJob({ cycles = 2, deep = false, env = {} } = {}
     await nostro.runNostroFleetSimulation({}, { doOptimize: false, forceLive: true, maxBars: 800 });
   } catch { /* ignore */ }
   try { await firm.promoteNostroWinnersToLive(); } catch { /* ignore */ }
+  let portfolioHub = null;
+  try {
+    const { maintainHub } = await import('../src/portfolio_hub.js');
+    const traders = {
+      leaders: () => handleTradersRequest({ action: 'leaders', limit: '24' }),
+      positions: (code) => handleTradersRequest({ action: 'positions', uniqueCode: code }),
+    };
+    portfolioHub = await maintainHub(store.state, { traders });
+  } catch (err) {
+    portfolioHub = { ok: false, error: err.message };
+  }
   try {
     const gann = await import('../src/gann.js');
     await gann.runAutonomousGannLibraryAuditIfDue();
@@ -183,6 +195,7 @@ export async function runFirmCronJob({ cycles = 2, deep = false, env = {} } = {}
     durationMs: Date.now() - started,
     ai: aiResult,
     summary,
+    portfolioHub,
     stats: store.state.stats,
     counts: dbSave.counts,
     updatedAt: store.state.updatedAt,

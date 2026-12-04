@@ -12,6 +12,7 @@ import { handleCloudflareDbRequest } from './db.js';
 import { handleCloudflareLlmRequest } from './llm.js';
 import { handleMarketRequest } from './market.js';
 import { handlePredictionsRequest } from './predictions.js';
+import { handleTradersRequest } from './traders.js';
 import { runFirmCronJob } from './cron.js';
 import { runResearchPassCf, getResearchNotesCf, ingestResearchNoteCf } from './research.js';
 import { handlePropBridgeRequest } from './prop-bridge.js';
@@ -132,6 +133,17 @@ export default {
       try {
         const query = Object.fromEntries(url.searchParams.entries());
         const result = await handlePredictionsRequest(query);
+        return jsonResponse(request, env, result);
+      } catch (err) {
+        return jsonResponse(request, env, { ok: false, error: err.message }, 502);
+      }
+    }
+
+    // Live Copy-Trading Leaders / Positions / History API: /api/traders
+    if (pathname === '/api/traders' || pathname === '/.netlify/functions/traders') {
+      try {
+        const query = Object.fromEntries(url.searchParams.entries());
+        const result = await handleTradersRequest(query);
         return jsonResponse(request, env, result);
       } catch (err) {
         return jsonResponse(request, env, { ok: false, error: err.message }, 502);

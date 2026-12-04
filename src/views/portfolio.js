@@ -5,6 +5,8 @@ import { ensurePaperPortfolio, getPaperPortfolio, analyzeManualClose, manualClos
 import { syncBidirectional } from '../remote.js';
 import { dbState } from '../db.js';
 import { getAllBrokerStatuses, routeBotToBroker } from '../broker_router.js';
+import { MAIN_BOOK_ID, bootstrapBooks, hubSummary, syncMirrorBooks } from '../portfolio_hub.js';
+import { fetchLeaders, fetchPositions } from '../traders.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -17,6 +19,16 @@ function mount(root, ...children) {
 export function renderPortfolio(root, ui) {
   const state = store.state;
   const s = state.settings;
+  if (!state.portfolioHub?.books?.[MAIN_BOOK_ID]) {
+    bootstrapBooks(state);
+    store.save();
+  }
+  const hub = hubSummary(state);
+  const mainBook = state.portfolioHub?.books?.[MAIN_BOOK_ID] || null;
+  const mainRow = hub.main;
+  const stratBooks = hub.books.filter((b) => b.kind === 'strategy').sort((a, b) => b.pnlPct - a.pnlPct);
+  const mirrorBooks = hub.books.filter((b) => b.kind === 'mirror').sort((a, b) => b.pnlPct - a.pnlPct);
+
   const pf = getPaperPortfolio() || ensurePaperPortfolio();
   const report = pf.getReport(quotes);
   const desks = state.desks || [];
@@ -132,6 +144,201 @@ export function renderPortfolio(root, ui) {
       h('span', { text: connected
         ? `נתונים חיים מביננס פעילים. מקור: ${marketState.provider || 'Binance'} · עודכן ${timeAgo(marketState.fetchedAt || Date.now())}`
         : 'אין חיבור חי ל-Binance כרגע. מוצגים נתוני הדגמה — התוצאות להמחשה בלבד.' }),
+    ),
+
+    // New $50,000 Main Book Hero Section
+    (() => {
+      const m = mainRow;
+      if (!m || !mainBook) return null;
+      const mPf = mainBook.pf || {};
+      const mPositions = Object.entries(mPf.positions || {}).map(([sym, pos]) => {
+        const cur = quotes[sym]?.price ?? mainBook.marks?.[sym] ?? pos.averageEntryPrice;
+        const dir = pos.dir || 1;
+        const pnl = dir > 0 ? ((cur - pos.averageEntryPrice) * pos.quantity) : ((pos.averageEntryPrice - cur) * pos.quantity);
+        const pnlPct = pos.averageEntryPrice > 0 ? (dir > 0 ? (cur / pos.averageEntryPrice - 1) : (pos.averageEntryPrice / cur - 1)) * 100 : 0;
+        return { symbol: sym, dir, qty: pos.quantity, entry: pos.averageEntryPrice, cur, pnl, pnlPct, deskId: pos.deskId };
+      });
+      const mTrades = (mPf.trades || []).slice(-12).reverse();
+      const ladderText = m.factor === 0 ? '🛑 מושעה (DD ≥ 20%)' : m.factor < 1 ? `⚠ מופחת ×${m.factor}` : '✅ מלא ×1.0';
+      return h('div', {
+        class: 'card',
+        style: {
+          marginBottom: '16px',
+          borderColor: 'rgba(16, 185, 129, 0.55)',
+          background: 'linear-gradient(180deg, rgba(6, 40, 32, 0.92), rgba(10, 17, 30, 0.95))',
+        },
+      },
+        h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+          h('div', {},
+            h('h2', { text: '⭐ תיק ראשי חדש · $50,000 (ניהול סיכונים משודרג)' }),
+            h('div', { class: 'card-sub', text: 'תיק נקי עם כללי משמעת כמותיים: סיכון 0.5% לעסקה, לונג בלבד + פילטר מגמה EMA200, טווחי 4h/1d/1w, החלקה ופערי סטופ.' }),
+          ),
+          h('div', { class: 'row wrap', style: { gap: '6px' } },
+            tag(`סולם DD: ${ladderText}`, m.factor === 0 ? 'paused' : m.factor < 1 ? 'opt' : 'live'),
+            tag(`${m.open} פוזיציות פתוחות · ${m.closed} סגורות`, 'live'),
+          ),
+        ),
+        h('div', { class: 'grid cols-5', style: { gap: '10px', marginBottom: '10px' } },
+          kpi('שווי תיק $50k', money(m.equity), m.pnlPct, m.curve, m.pnl >= 0 ? 'green' : 'red'),
+          kpi('מזומן פנוי', money(mPf.cash ?? m.initial), null, null),
+          kpi('רווח/הפסד נטו', money(m.pnl), m.pnlPct, null, m.pnl >= 0 ? 'green' : 'red'),
+          kpi('Drawdown מקסימלי', `${num(m.maxDdPct, 2)}%`, null, null, m.maxDdPct > 10 ? 'red' : 'green'),
+          kpi('עמלות + החלקה', money((m.fees || 0) + (m.slip || 0)), null, null),
+        ),
+        h('div', { class: 'row wrap', style: { gap: '6px', marginBottom: '10px' } },
+          tag('0.5% סיכון/עסקה', 'opt'),
+          tag('לונג בלבד + EMA200', 'opt'),
+          tag('טווחי 4h / 1d / 1w בלבד', 'opt'),
+          tag('תקרת 25% לנכס · 40% קריפטו', 'opt'),
+          tag('החלקה + פערי סטופ ריאליים', 'opt'),
+          tag('סולם DD: 10%→0.5× · 15%→0.25× · 20%→עצירה', 'opt'),
+        ),
+        mPositions.length
+          ? h('div', { class: 'table-wrap', style: { marginBottom: '10px' } },
+              h('table', { class: 'table' },
+                h('thead', {}, h('tr', {},
+                  h('th', { text: 'סמל' }), h('th', { text: 'כיוון' }), h('th', { text: 'כמות' }),
+                  h('th', { text: 'כניסה' }), h('th', { text: 'מחיר שוק' }), h('th', { text: 'PnL' }), h('th', { text: 'מקור' }),
+                )),
+                h('tbody', {}, mPositions.map((p) => h('tr', {},
+                  h('td', { class: 'mono', text: p.symbol }),
+                  h('td', {}, tag(p.dir > 0 ? 'LONG' : 'SHORT', p.dir > 0 ? 'live' : 'paused')),
+                  h('td', { class: 'mono', text: num(p.qty, 5) }),
+                  h('td', { class: 'mono', text: num(p.entry, 2) }),
+                  h('td', { class: 'mono', text: num(p.cur, 2) }),
+                  h('td', { class: (p.pnl >= 0 ? 'green' : 'red') + ' mono', text: `${pct(p.pnlPct)} · ${money(p.pnl)}` }),
+                  h('td', { class: 'tiny muted', text: p.deskId || '—' }),
+                ))),
+              ),
+            )
+          : h('div', { class: 'tiny muted', style: { marginBottom: '8px' }, text: 'התיק הראשי ($50,000) מוכן וטעון במזומן מלא — יפתח פוזיציות באותות המאושרים הבאים משולחנות 4h/1d/1w עם מגמת שוק תומכת.' }),
+        mTrades.length
+          ? h('div', { class: 'stack', style: { gap: '4px' } }, mTrades.map((t) => tradeRow(t)))
+          : null,
+      );
+    })(),
+
+    // Independent Per-Strategy Portfolios ($10,000 per bot)
+    h('div', { class: 'card', style: { marginBottom: '16px', borderColor: 'rgba(56, 189, 248, 0.35)' } },
+      h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+        h('div', {},
+          h('h2', { text: `🤖 תיקים עצמאיים לכל אסטרטגיה באוויר (${stratBooks.length} רובוטים · $10,000 כל אחד)` }),
+          h('div', { class: 'card-sub', text: 'כל בוט מנהל תיק מבודד של $10,000 משלו עם עמלות והחלקה ריאליות, כדי לשקף ביצועים נטו בנפרד בלי ערבוב בין סמלים.' }),
+        ),
+      ),
+      stratBooks.length
+        ? h('div', { class: 'table-wrap' },
+            h('table', { class: 'table' },
+              h('thead', {}, h('tr', {},
+                h('th', { text: 'רובוט / אסטרטגיה' }),
+                h('th', { text: 'סמל · טווח' }),
+                h('th', { text: 'מצב' }),
+                h('th', { text: 'כשירות ל-$50k' }),
+                h('th', { text: 'שווי תיק' }),
+                h('th', { text: 'רווח/הפסד' }),
+                h('th', { text: 'Win / PF' }),
+                h('th', { text: 'Max DD' }),
+                h('th', { text: 'עסקאות (פתוח/סגור)' }),
+                h('th', { text: 'עקומת הון' }),
+              )),
+              h('tbody', {}, stratBooks.map((b) => {
+                const desk = desks.find((d) => d.id === b.meta?.deskId);
+                const elig = b.meta?.eligible;
+                const status = desk?.status || b.meta?.status || 'research';
+                return h('tr', {},
+                  h('td', { style: { fontWeight: '600' }, text: b.name }),
+                  h('td', { class: 'mono small', text: `${b.meta?.symbol || '—'} · ${b.meta?.tf || '—'}` }),
+                  h('td', {}, tag(status === 'live' ? 'חי' : status === 'dry-run' ? 'Dry-Run' : status, status === 'live' ? 'live' : status === 'dry-run' ? 'dry' : 'opt')),
+                  h('td', {}, elig?.ok ? tag('✅ זכאי ל-$50k', 'live') : h('span', { class: 'tiny muted', text: elig?.why || 'במחקר' })),
+                  h('td', { class: 'mono', text: money(b.equity) }),
+                  h('td', { class: (b.pnl >= 0 ? 'green' : 'red') + ' mono', text: `${pct(b.pnlPct)} · ${money(b.pnl)}` }),
+                  h('td', { class: 'mono small', text: b.winRate != null ? `${num(b.winRate, 0)}% · PF ${b.profitFactor === Infinity ? '∞' : num(b.profitFactor, 2)}` : '—' }),
+                  h('td', { class: 'mono small', text: `${num(b.maxDdPct, 2)}%` }),
+                  h('td', { class: 'mono small', text: `${b.open} / ${b.closed}` }),
+                  h('td', { style: { minWidth: '84px' } }, b.curve?.length > 1 ? chart(b.curve, { height: 26, color: b.pnl >= 0 ? 'green' : 'red', fill: false }) : h('span', { class: 'tiny muted', text: 'ממתין לעסקה' })),
+                );
+              })),
+            ),
+          )
+        : h('div', { class: 'small muted', text: 'אין עדיין תיקי אסטרטגיות פעילים.' }),
+    ),
+
+    // Independent Invo / Copy-Trading Mirror Bots ($10,000 per trader)
+    h('div', { class: 'card', style: { marginBottom: '16px', borderColor: 'rgba(167, 139, 250, 0.4)' } },
+      h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+        h('div', {},
+          h('h2', { text: `🪞 תיקים נפרדים לבוטים מחקי סוחרים מ-Invo / OKX (${mirrorBooks.length} סוחרים · $10,000 כל אחד)` }),
+          h('div', { class: 'card-sub', text: 'כל בוט חיקוי מקבל תיק עצמאי של $10,000, עוקב אחרי פוזיציות חיות בשיטת Calmar + ותק, מקצה 4% הון לפוזיציה בלי להעתיק מינוף (15 bps החלקה).' }),
+        ),
+        h('button', {
+          class: 'btn btn-sm btn-primary',
+          onclick: async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            btn.textContent = 'מסנכרן סוחרי Invo…';
+            try {
+              const res = await syncMirrorBooks(state, {
+                leaders: () => fetchLeaders({ force: true }),
+                positions: (code) => fetchPositions(code, { force: true }),
+              }, { force: true });
+              store.save(true);
+              await syncBidirectional().catch(() => {});
+              toast(res?.ok ? `סונכרן: ${res.added} חדשים · ${res.opened} פתיחות · ${res.closed} סגירות` : (res?.reason || 'שגיאה'), res?.ok ? 'ok' : 'bad');
+            } catch (err) {
+              toast('סנכרון חיקוי נכשל: ' + err.message, 'bad');
+            } finally {
+              btn.disabled = false;
+              btn.textContent = '⟳ סנכרן תיקי חיקוי עכשיו';
+              ui.rerender();
+            }
+          },
+        }, '⟳ סנכרן תיקי חיקוי עכשיו'),
+      ),
+      mirrorBooks.length
+        ? h('div', { class: 'table-wrap' },
+            h('table', { class: 'table' },
+              h('thead', {}, h('tr', {},
+                h('th', { text: 'סוחר מוביל (Invo/OKX)' }),
+                h('th', { text: 'ציון · Calmar · ותק' }),
+                h('th', { text: 'ROI · WR מקור' }),
+                h('th', { text: 'שווי תיק חיקוי' }),
+                h('th', { text: 'רווח/הפסד חיקוי' }),
+                h('th', { text: 'פוזיציות חיקוי פתוחות' }),
+                h('th', { text: 'עסקאות סגורות' }),
+                h('th', { text: 'עמלות + החלקה' }),
+              )),
+              h('tbody', {}, mirrorBooks.map((b) => {
+                const rawBook = state.portfolioHub?.books?.[b.id];
+                const meta = b.meta || {};
+                const openSyms = Object.entries(rawBook?.pf?.positions || {}).map(([sym, p]) => `${sym} ${p.dir < 0 ? 'S' : 'L'}`);
+                return h('tr', {},
+                  h('td', {},
+                    h('div', { style: { fontWeight: '600' }, text: b.name }),
+                    h('div', { class: 'tiny muted mono', text: meta.traderCode || b.id }),
+                  ),
+                  h('td', { class: 'mono small', text: `${num(meta.score, 0)} · Calmar ${num(meta.calmar, 1)} · ${num(meta.leadDays, 0)}d` }),
+                  h('td', { class: 'mono small', text: `${pct(meta.roiPct)} · ${num(meta.winRatePct, 0)}%` }),
+                  h('td', { class: 'mono', text: money(b.equity) }),
+                  h('td', { class: (b.pnl >= 0 ? 'green' : 'red') + ' mono', text: `${pct(b.pnlPct)} · ${money(b.pnl)}` }),
+                  h('td', { class: 'tiny mono', text: openSyms.length ? openSyms.slice(0, 4).join(', ') + (openSyms.length > 4 ? ` +${openSyms.length - 4}` : '') : 'אין כרגע' }),
+                  h('td', { class: 'mono small', text: `${b.closed}` }),
+                  h('td', { class: 'mono small', text: money((b.fees || 0) + (b.slip || 0)) }),
+                );
+              })),
+            ),
+          )
+        : h('div', { class: 'small muted', text: 'לחץ "⟳ סנכרן תיקי חיקוי עכשיו" (או המתן לסנכרון הענן) כדי לפתוח תיקים נפרדים ל-8 הסוחרים המובילים.' }),
+    ),
+
+    // Archive Label for legacy $100k portfolio
+    h('div', { class: 'card', style: { marginBottom: '12px', padding: '10px 14px', borderColor: 'rgba(148,163,184,0.28)' } },
+      h('div', { class: 'row between wrap', style: { gap: '8px' } },
+        h('div', {},
+          h('strong', { text: '📦 ארכיון — תיק הנייר הישן ($100,000)' }),
+          h('div', { class: 'tiny muted', text: 'נשמר לצורך תיעוד היסטורי בלבד; אינו מגביל עוד את הפעילות בתיק הראשי החדש ($50,000).' }),
+        ),
+        tag(`שווי ארכיון: ${money(report.equity)}`, 'paused'),
+      ),
     ),
 
     // Multi-broker connections panel

@@ -3,6 +3,7 @@
 // Guarantees monotonic progress: an empty/fresh device can NEVER reset total balance or wipe history.
 
 import { migrateDeskIdentities } from './identity.js';
+import { mergePortfolioHubs } from './portfolio_hub.js';
 
 function toTs(val) {
   if (!val) return 0;
@@ -433,6 +434,9 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
     shell.prunedDeskIds = [...deadDeskIds].slice(-6000);
   }
   shell.paperPortfolio = mergePaperPortfolios(base.paperPortfolio, incoming.paperPortfolio);
+  if (base.portfolioHub || incoming.portfolioHub) {
+    shell.portfolioHub = mergePortfolioHubs(base.portfolioHub, incoming.portfolioHub);
+  }
   shell.events = mergeEvents(base.events, incoming.events);
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);
   shell.knowledge = mergeKnowledge(base.knowledge, incoming.knowledge);
@@ -585,6 +589,10 @@ export function remoteHasMoreOrNewerData(local, remote) {
 
   if (!local.paperPortfolio && remote.paperPortfolio) return true;
   if (portfolioActivityScore(remote.paperPortfolio) > portfolioActivityScore(local.paperPortfolio)) return true;
+  if (!local.portfolioHub && remote.portfolioHub) return true;
+  const localBooks = Object.keys(local.portfolioHub?.books || {}).length;
+  const remoteBooks = Object.keys(remote.portfolioHub?.books || {}).length;
+  if (remoteBooks > localBooks) return true;
 
   const remoteTs = toTs(remote.updatedAt);
   const localTs = toTs(local.remote?.updatedAt) || toTs(local.updatedAt) || toTs(local.lastTickAt);

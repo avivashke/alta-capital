@@ -27,6 +27,7 @@ import { runAiDirector } from './ai.js';
 import { getApplicableAiLessons, analyzeDeskWithFreeAi } from './ai_learning.js';
 import { runBotLifecycle } from './bot_lifecycle.js';
 import { adoptResearchParams, syncLiveLabel } from './research_book.js';
+import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark } from './portfolio_hub.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
 // backtest is not decided by a few weeks of one market regime.
@@ -985,7 +986,7 @@ export async function runDeskCycle(desk, opts = {}) {
 
 // --- live paper execution -------------------------------------------------
 
-async function closePaperTrade(desk, price, reason) {
+async function closePaperTrade(desk, price, reason, marketPrice = price) {
   const t = desk.openTrade;
   if (!t) return;
   const pct = t.dir > 0 ? ((price - t.entry) / t.entry) * 100 : ((t.entry - price) / t.entry) * 100;
@@ -1014,6 +1015,7 @@ async function closePaperTrade(desk, price, reason) {
     });
   }
   desk.openTrade = null;
+  try { hubOnDeskClose(store.state, desk, price, reason, marketPrice); } catch {}
   savePaperPortfolio();
   store.save(true);
 
@@ -1129,6 +1131,7 @@ export async function refreshTechnicals({ force = false } = {}) {
 }
 
 export async function tickLive() {
+  bootstrapBooks(store.state);
   const live = store.state.desks.filter((d) => d.status === 'live');
   const s = store.state.settings;
   const livePrices = {};
@@ -1142,7 +1145,10 @@ export async function tickLive() {
       if (candles.__synthetic) continue;
       const candlePrice = candles[candles.length - 1]?.c;
       const price = candlePrice > 0 ? candlePrice : lastPrice(desk.symbol);
-      if (price) livePrices[desk.symbol] = price;
+      if (price) {
+        livePrices[desk.symbol] = price;
+        try { hubMark(store.state, desk.symbol, price); } catch {}
+      }
       if (!desk.strategyId || !desk.params) continue;
       const desired = buildSignals(desk.strategyId, candles, desk.params);
       const dir = desired[desired.length - 1] || 0;
@@ -1164,16 +1170,17 @@ export async function tickLive() {
         const canExitOnNeutral = dir === 0 && timeInTrade >= tfDuration * minHold;
 
         if (hitStop) {
-          await closePaperTrade(desk, t.stop, t.trailed ? 'trail' : 'stop');
+          const stopFill = t.dir > 0 ? Math.min(t.stop, price) : Math.max(t.stop, price);
+          await closePaperTrade(desk, stopFill, t.trailed ? 'trail' : 'stop', price);
           tradeChanged = true;
         } else if (hitTarget) {
-          await closePaperTrade(desk, t.target, 'target');
+          await closePaperTrade(desk, t.target, 'target', price);
           tradeChanged = true;
         } else if (isReversal) {
-          await closePaperTrade(desk, price, 'reverse_signal');
+          await closePaperTrade(desk, price, 'reverse_signal', price);
           tradeChanged = true;
         } else if (canExitOnNeutral) {
-          await closePaperTrade(desk, price, 'signal');
+          await closePaperTrade(desk, price, 'signal', price);
           tradeChanged = true;
         } else {
           // Mirror backtest breakeven + ATR trailing stop on live paper trades
@@ -1295,6 +1302,7 @@ export async function tickLive() {
           binanceOrderId,
           binanceQuantity,
         };
+        try { hubOnDeskOpen(store.state, desk, { price, dir, stopDist, trendRef: es }); } catch {}
         savePaperPortfolio();
         store.save(true);
         recordTradeInDb({
@@ -1334,6 +1342,7 @@ export async function tickLive() {
 export function enforceLiveRiskControls() {
   ensureDeskFields();
   const state = store.state;
+  bootstrapBooks(state);
   const pf = ensurePaperPortfolio();
   const now = Date.now();
   const paused = [];
@@ -1361,12 +1370,25 @@ export function enforceLiveRiskControls() {
       `${desk.label}: הופסק אוטומטית — ${reason}. לא נפתחות פוזיציות חדשות עד לכיול מחדש ולמעבר חוזר בשערים`);
   }
 
-  // Portfolio-wide breaker: the book first, the tactics later.
-  const hist = Array.isArray(pf.equityHistory) ? pf.equityHistory : [];
-  const peak = Math.max(Number(pf.initialBalance) || 0, ...hist.map((h) => Number(h.equity) || 0));
-  const equity = hist.length ? Number(hist[hist.length - 1].equity) || peak : peak;
-  const bookDd = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
-  if (bookDd >= LIVE_RISK.portfolioMaxDdPct) {
+  // Portfolio-wide breaker: govern by the active $50k main book when present so the archived
+  // exhausted $100k legacy book no longer traps proven strategies in a permanent breaker loop.
+  const mainBook = getBook(state, MAIN_BOOK_ID);
+  let peak;
+  let equity;
+  let bookDd;
+  let maxDdLimit = LIVE_RISK.portfolioMaxDdPct;
+  if (mainBook) {
+    peak = Number(mainBook.stats?.peak) || mainBook.initialBalance || 50000;
+    equity = Number(mainBook.stats?.equity ?? mainBook.initialBalance ?? 50000);
+    bookDd = Number(mainBook.stats?.ddPct) || (peak > 0 ? ((peak - equity) / peak) * 100 : 0);
+    maxDdLimit = 20;
+  } else {
+    const hist = Array.isArray(pf.equityHistory) ? pf.equityHistory : [];
+    peak = Math.max(Number(pf.initialBalance) || 0, ...hist.map((h) => Number(h.equity) || 0));
+    equity = hist.length ? Number(hist[hist.length - 1].equity) || peak : peak;
+    bookDd = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
+  }
+  if (bookDd >= maxDdLimit) {
     const liveLeft = state.desks.filter((d) => d.status === 'live');
     for (const desk of liveLeft) {
       desk.status = 'paused';
@@ -1381,13 +1403,30 @@ export function enforceLiveRiskControls() {
       peak: +peak.toFixed(2),
       equity: +equity.toFixed(2),
     };
-    if (liveLeft.length) pf.deactivate({ reason: `בלם חירום — ירידה של ${bookDd.toFixed(1)}% מהשיא` });
+    if (liveLeft.length && !mainBook) pf.deactivate({ reason: `בלם חירום — ירידה של ${bookDd.toFixed(1)}% מהשיא` });
     store.log('bad', 'דניאל · סיכונים',
       `בלם חירום: התיק בנייר ירד ${bookDd.toFixed(1)}% מהשיא (${equity.toFixed(0)} מתוך ${peak.toFixed(0)}) — כל ${liveLeft.length} הבוטים החיים הופסקו. הצוות ממשיך לכייל ולחפש, אבל לא פותח פוזיציות`);
+  } else if (mainBook && state.settings?.emergencyStop && (Number(state.settings.emergencyStop.drawdownPct) >= 50 || Number(state.settings.emergencyStop.peak) >= 90000)) {
+    delete state.settings.emergencyStop;
+  }
+
+  // Recover proven desks previously trapped by the legacy archive emergencyStop
+  let released = 0;
+  if (mainBook && bookDd < maxDdLimit) {
+    for (const desk of state.desks) {
+      if (!/בלם חירום על התיק/.test(desk.pauseReason || '')) continue;
+      const tradable = ['4h', '1d', '1w'].includes(desk.tf);
+      const healthyProof = !desk.lastAudit?.vetoed && desk.version && (Number(desk.oosMetrics?.returnPct) || 0) > 0 && tradable;
+      desk.status = healthyProof ? 'dry-run' : 'optimizing';
+      if (healthyProof) desk.dryRunCycles = Math.max(Number(desk.dryRunCycles) || 0, 2);
+      desk.pauseReason = null;
+      desk.pausedAt = null;
+      desk.openTrade = null;
+      released++;
+    }
   }
 
   // Cooldown: a paused bot goes back to optimisation and has to pass the ladder again.
-  let released = 0;
   for (const desk of state.desks.filter((d) => d.status === 'paused')) {
     const since = Number(desk.pausedAt) || now;
     if (now - since < LIVE_RISK.cooldownMs) continue;

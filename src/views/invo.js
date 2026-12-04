@@ -10,6 +10,8 @@ import { fetchLeaders, fetchPositions, fetchHistory } from '../traders.js';
 import { syncMirrors, startMirrorLoop } from '../copy_mirror.js';
 import { getPaperPortfolio } from '../firm.js';
 import { ensureCopyBrain, runCopyBrainCycle, startCopyBrainLoop } from '../copy_brain.js';
+import { store } from '../store.js';
+import { getBook, hubSummary, syncMirrorBooks } from '../portfolio_hub.js';
 
 const LEADS_TTL_MS = 60_000;
 
@@ -155,6 +157,12 @@ function traderCard(trader, ui, state) {
     : null;
 
   const curve = (trader.curve || []).map((p) => p.roi).filter((v) => Number.isFinite(v));
+  const mBook = getBook(store.state, `mirror_${trader.id}`);
+  const mEq = mBook?.stats?.equity ?? mBook?.initialBalance;
+  const mPnl = mBook ? (mEq - mBook.initialBalance) : 0;
+  const mPnlPct = mBook?.initialBalance ? (mPnl / mBook.initialBalance) * 100 : 0;
+  const mOpen = Object.keys(mBook?.pf?.positions || {}).length;
+  const mClosed = mBook?.stats?.closed || 0;
 
   return h('div', {
     class: 'card',
@@ -207,6 +215,20 @@ function traderCard(trader, ui, state) {
     ),
 
     curve.length > 1 ? h('div', { style: { marginTop: '8px' } }, chart(curve, { height: 34, color: 'green' })) : null,
+
+    mBook
+      ? h('div', {
+          class: 'row between wrap',
+          style: {
+            marginTop: '8px', padding: '6px 9px', borderRadius: '7px',
+            background: 'rgba(139, 92, 246, 0.12)', border: '1px solid rgba(167, 139, 250, 0.28)', fontSize: '11.5px',
+          },
+        },
+          h('span', { text: `🪞 תיק חיקוי עצמאי ($10k): ${money(mEq)}` }),
+          h('span', { class: (mPnl >= 0 ? 'green' : 'red') + ' mono', text: `${pct(mPnlPct)} (${money(mPnl)})` }),
+          h('span', { class: 'tiny muted mono', text: `${mOpen} פתוחות · ${mClosed} סגורות` }),
+        )
+      : null,
 
     h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '8px' } },
       h('button', { class: 'btn btn-sm btn-ghost', onclick: () => toggleSection(trader.id, 'pos', ui) },
@@ -265,7 +287,7 @@ export function renderInvo(root, ui) {
       h('b', { class: 'mono', text: `${subscriptions.length}` }),
     ),
     h('div', { class: 'metric' },
-      h('span', { text: 'פוזיציות ממועות פתוחות' }),
+      h('span', { text: 'פוזיציות חיקוי פתוחות' }),
       h('b', { class: 'mono', text: `${mirrors.length}` }),
     ),
     h('div', { class: 'metric' },
@@ -384,9 +406,9 @@ export function renderInvo(root, ui) {
     h('div', { class: 'row wrap', style: { gap: '10px', marginTop: '10px', alignItems: 'center' } },
       h('label', { class: 'row', style: { gap: '6px', alignItems: 'center', fontSize: '12.5px' } },
         h('input', { type: 'checkbox', checked: !!brain.connectToRealPortfolio, onchange: (e) => { brain.connectToRealPortfolio = e.target.checked; updateInvoState({ copyBrain: { ...brain } }); toast(e.target.checked ? 'סומן לחיבור עתידי לתיק אמיתי' : 'חיבור לתיק אמיתי בוטל', 'ok'); ui.rerender(); } }),
-        'REDENTIAL לחיבור עתידי לתיק אמיתי (לא שולח פקודות כרגע)',
+        'סימון לחיבור עתידי לתיק אמיתי (לא שולח פקודות כרגע)',
       ),
-      h('div', { class: 'tiny muted', text: 'תיק הנייר (paper portfolio) משותף עם מנוע החיקוי; כשיופעל חיבור אמיתי, אותם סוחרים יועתקו לתיק אמיתי.' }),
+      h('div', { class: 'tiny muted', text: 'מוכן לחיבור עתידי לתיק אמיתי (לא שולח פקודות כרגע)' }),
     ),
   );
 
@@ -438,8 +460,51 @@ export function renderInvo(root, ui) {
   const paper = getPaperPortfolio();
   const report = paper.getReport();
   const portfolioNote = h('div', { class: 'tiny muted', style: { marginTop: '10px' } },
-    `תיק הנייר: הון ${money(report.equity)} · מזומן ${money(report.cash)} · ${report.tradeCount} עסקאות · ${mirrors.length} פוזיציות ממועות פתוחות.`,
+    `תיק הנייר: הון ${money(report.equity)} · מזומן ${money(report.cash)} · ${report.tradeCount} עסקאות · ${mirrors.length} פוזיציות חיקוי פתוחות.`,
   );
 
-  mount(root, header, kpis, sourceNote, controls, brainCard, tradersBlock, tableSection, portfolioNote);
+  const hub = hubSummary(store.state);
+  const mirrorBooks = hub.books.filter((b) => b.kind === 'mirror');
+  const mirEq = mirrorBooks.reduce((s, b) => s + b.equity, 0);
+  const mirInit = mirrorBooks.reduce((s, b) => s + b.initial, 0);
+  const mirPnl = mirEq - mirInit;
+
+  const mirrorHubCard = h('div', {
+    class: 'card',
+    style: { marginTop: '14px', padding: '12px 14px', borderColor: 'rgba(167, 139, 250, 0.4)' },
+  },
+    h('div', { class: 'card-head' },
+      h('div', {},
+        h('h2', { text: `🪞 תיקים עצמאיים לבוטי חיקוי ($10,000 לכל סוחר · ${mirrorBooks.length} תיקים)` }),
+        h('div', { class: 'card-sub', text: 'שיקוף ביצועים נפרד לכל סוחר מוביל ב-Invo/OKX בלי לערבב תוצאות.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '8px' } },
+        h('button', {
+          class: 'btn btn-sm btn-primary',
+          disabled: viewState.syncing,
+          onclick: async () => {
+            viewState.syncing = true; ui.rerender();
+            try {
+              const res = await syncMirrorBooks(store.state, {
+                leaders: () => fetchLeaders({ force: true }),
+                positions: (c) => fetchPositions(c, { force: true }),
+              }, { force: true });
+              store.save(true);
+              toast(res?.ok ? `תיקי החיקוי סונכרנו (${mirrorBooks.length || res.added} תיקים · ${res.opened} פתיחות)` : (res?.reason || 'שגיאה'), res?.ok ? 'ok' : 'bad');
+            } catch (err) { toast(err.message, 'bad'); }
+            finally { viewState.syncing = false; ui.rerender(); }
+          },
+        }, '⟳ סנכרן תיקים מבודדים'),
+        h('button', { class: 'btn btn-sm', onclick: () => ui.go('portfolio') }, 'השוואה מלאה בתיק המסחר ←'),
+      ),
+    ),
+    h('div', { class: 'grid cols-4', style: { gap: '8px' } },
+      h('div', { class: 'metric' }, h('span', { text: 'תיקי סוחרים פעילים' }), h('b', { class: 'mono', text: `${mirrorBooks.length}` })),
+      h('div', { class: 'metric' }, h('span', { text: 'הון מנוהל בחיקוי' }), h('b', { class: 'mono', text: money(mirEq) })),
+      h('div', { class: 'metric' }, h('span', { text: 'רווח/הפסד מצרפי' }), h('b', { class: (mirPnl >= 0 ? 'green' : 'red') + ' mono', text: money(mirPnl) })),
+      h('div', { class: 'metric' }, h('span', { text: 'פוזיציות פתוחות בתיקים' }), h('b', { class: 'mono', text: `${mirrorBooks.reduce((s, b) => s + b.open, 0)}` })),
+    ),
+  );
+
+  mount(root, header, kpis, sourceNote, mirrorHubCard, controls, brainCard, tradersBlock, tableSection, portfolioNote);
 }

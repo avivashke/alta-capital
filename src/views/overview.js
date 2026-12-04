@@ -7,6 +7,7 @@ import { lastAutoFor, autoActionsEnabled } from '../autopilot_actions.js';
 import { marketState } from '../market.js';
 import { tick, runDeskCycle, ensurePaperPortfolio, getPaperPortfolio } from '../firm.js';
 import { quotes } from '../market.js';
+import { hubSummary } from '../portfolio_hub.js';
 
 export function renderOverview(root, ui) {
   const state = store.state;
@@ -21,12 +22,18 @@ export function renderOverview(root, ui) {
   const advice = localAdvice(state);
   const bestDesk = [...desks].sort((a, b) => (b.bestReturn ?? -99) - (a.bestReturn ?? -99))[0];
 
-  // Paper portfolio (shared, default $100,000) reflects team trading activity
+  // Paper portfolio: prefer the new $50k disciplined main book when present; fallback to archive $100k
   const pf = getPaperPortfolio() || ensurePaperPortfolio();
   const report = pf.getReport(quotes || {});
-  const initial = report.initialBalance ?? 100000;
-  const equity = report.equity ?? initial;
+  const hub = hubSummary(state);
+  const mainBook = hub.main;
+  const stratCount = hub.books.filter((b) => b.kind === 'strategy').length;
+  const mirrorCount = hub.books.filter((b) => b.kind === 'mirror').length;
+  const initial = mainBook ? mainBook.initial : (report.initialBalance ?? 100000);
+  const equity = mainBook ? mainBook.equity : (report.equity ?? initial);
   const equityChangePct = ((equity / initial) - 1) * 100;
+  const netPnlDisplay = mainBook ? mainBook.pnl : (report.netPnL ?? 0);
+  const returnPctDisplay = mainBook ? mainBook.pnlPct : (report.returnPct ?? 0);
 
   const run = async (fn) => {
     try { await fn(); ui.rerender(); } catch (err) { console.error(err); }
@@ -127,10 +134,10 @@ export function renderOverview(root, ui) {
     ),
 
     h('div', { class: 'grid cols-4', style: { marginBottom: '14px' } },
-      kpi('הון מנוהל (נייר)', money(equity), equityChangePct, null, equityChangePct >= 0 ? 'green' : 'red'),
-      kpi('הון התחלתי / מזומן', money(initial) + ' / ' + money(report.cash ?? 0), null, null),
-      kpi('רווח/הפסד נטו (אחרי עמלות ומס)', money(report.netPnL ?? 0), report.returnPct ?? 0, null, (report.netPnL ?? 0) >= 0 ? 'green' : 'red'),
-      kpi('עסקאות שבוצעו', num(report.tradeCount || 0), null, null),
+      kpi(mainBook ? 'תיק ראשי חדש ($50k)' : 'הון מנוהל (נייר)', money(equity), equityChangePct, mainBook?.curve?.length > 1 ? mainBook.curve : null, equityChangePct >= 0 ? 'green' : 'red'),
+      kpi('תיקים נפרדים באוויר', `${stratCount} אסטרטגיות · ${mirrorCount} חיקוי`, null, null),
+      kpi('רווח/הפסד נטו (תיק ראשי)', money(netPnlDisplay), returnPctDisplay, null, netPnlDisplay >= 0 ? 'green' : 'red'),
+      kpi('עסקאות / פתוחות (ראשי)', mainBook ? `${mainBook.closed} סג׳ · ${mainBook.open} פת׳` : num(report.tradeCount || 0), null, null),
     ),
 
     h('div', { class: 'grid cols-3' },
@@ -176,8 +183,8 @@ export function renderOverview(root, ui) {
         h('div', { class: 'grid cols-2', style: { gap: '10px' } },
           h('div', { class: 'metric' }, h('span', { text: 'הון התחלתי' }), h('b', { text: money(initial) })),
           h('div', { class: 'metric' }, h('span', { text: 'שווי נוכחי' }), h('b', { text: money(equity) })),
-          h('div', { class: 'metric' }, h('span', { text: 'מזומן' }), h('b', { text: money(report.cash ?? 0) })),
-          h('div', { class: 'metric' }, h('span', { text: 'עמלות + מס' }), h('b', { text: money((report.totalFees || 0) + (report.totalTax || 0)) })),
+          h('div', { class: 'metric' }, h('span', { text: 'מזומן' }), h('b', { text: money(mainBook ? (state.portfolioHub?.books?.main_50k?.pf?.cash ?? mainBook.initial) : (report.cash ?? 0)) })),
+          h('div', { class: 'metric' }, h('span', { text: 'עמלות + החלקה' }), h('b', { text: money(mainBook ? ((mainBook.fees || 0) + (mainBook.slip || 0)) : ((report.totalFees || 0) + (report.totalTax || 0))) })),
         ),
         h('div', { class: 'row', style: { marginTop: '10px', gap: '6px' } },
           h('button', { class: 'btn btn-sm', onclick: () => ui.go('portfolio') }, 'לתיק ולוג עסקאות'),

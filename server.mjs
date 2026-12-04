@@ -712,7 +712,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     try {
-      const raw = req.method === 'POST' ? await readBody(req) : '';
+      const raw = req.method === 'POST' ? await readBody(req, 16 * 1024 * 1024) : '';
       const bodyObj = raw ? JSON.parse(raw) : {};
       const out = await handleDbRequest(req.method, bodyObj);
       // Mirror push to external Cloud API asynchronously if configured
@@ -805,7 +805,7 @@ const server = http.createServer(async (req, res) => {
     }
     try {
       const { handler: llmHandler } = await import('./netlify/functions/llm.mjs');
-      const raw = req.method === 'POST' ? await readBody(req) : '';
+      const raw = req.method === 'POST' ? await readBody(req, 16 * 1024 * 1024) : '';
       const out = await llmHandler({ httpMethod: req.method, body: raw });
       res.writeHead(out.statusCode || 200, { ...CORS_HEADERS, ...(out.headers || { 'Content-Type': 'application/json; charset=utf-8' }) });
       res.end(out.body);
@@ -1251,7 +1251,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     try {
-      const raw = req.method === 'POST' ? await readBody(req) : '';
+      const raw = req.method === 'POST' ? await readBody(req, 16 * 1024 * 1024) : '';
       const bodyObj = raw ? JSON.parse(raw) : {};
       const out = await runFirmCronJob({ cycles: Number(bodyObj.cycles) || 2, deep: !!bodyObj.deep });
       syncStatus.lastCronAt = new Date().toISOString();

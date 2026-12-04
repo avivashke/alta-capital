@@ -10,6 +10,7 @@
 import path from 'node:path';
 import { installFileStorage } from '../../runner/localstorage.mjs';
 import { handleDbRequest } from './db.mjs';
+import { handleTradersRequest } from './traders.mjs';
 
 const STORAGE_KEY = 'alta-capital-firm-v1';
 
@@ -97,6 +98,17 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
   try { firm.enforceLiveRiskControls(); } catch { /* ignore */ }
   try { await firm.tickLive(); } catch { /* ignore */ }
   try { await firm.promoteDryRuns(); } catch { /* ignore */ }
+  let portfolioHub = null;
+  try {
+    const { maintainHub } = await import('../../src/portfolio_hub.js');
+    const traders = {
+      leaders: () => handleTradersRequest({ action: 'leaders', limit: '24' }),
+      positions: (code) => handleTradersRequest({ action: 'positions', uniqueCode: code }),
+    };
+    portfolioHub = await maintainHub(store.state, { traders });
+  } catch (err) {
+    portfolioHub = { ok: false, error: err.message };
+  }
   // Autonomous profit proof in the 24/7 path: one FULL round (every desk measured,
   // every failure searched through the research library, winners promoted). Progress
   // is printed per desk so the cron log shows exactly where the round stands.
@@ -179,6 +191,7 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
       error: gannGate.error || null,
     },
     summary,
+    portfolioHub,
     stats: store.state.stats,
     proofSweep: proofSweep && {
       ok: proofSweep.ok,

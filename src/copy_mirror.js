@@ -8,8 +8,9 @@
 
 import { store } from './store.js';
 import { getInvoState, updateInvoState } from './invo.js';
-import { fetchPositions } from './traders.js';
+import { fetchLeaders, fetchPositions } from './traders.js';
 import { getPaperPortfolio, savePaperPortfolio } from './firm.js';
+import { syncMirrorBooks } from './portfolio_hub.js';
 
 const DESK_ID = 'invo_mirror';
 const LOOP_MS = 120_000;
@@ -76,7 +77,8 @@ export async function syncMirrors({ reason = 'manual' } = {}) {
   const s = getInvoState();
   const subs = (s.activeSubscriptions || []).filter(Boolean);
   if (!s.mirrorEnabled) return { ok: false, error: 'החיקוי כבוי' };
-  if (!subs.length && !Object.keys(s.mirrors || {}).length) {
+  const allowHubOnly = reason === 'manual' || reason === 'hub';
+  if (!subs.length && !Object.keys(s.mirrors || {}).length && !allowHubOnly) {
     return { ok: true, opened: 0, closed: 0, scanned: 0, errors: [] };
   }
 
@@ -197,9 +199,13 @@ export async function syncMirrors({ reason = 'manual' } = {}) {
       lastMirrorError: errors[0] || null,
       lastMirrorReason: reason,
     });
+    const hubMirror = await syncMirrorBooks(store.state, {
+      leaders: () => fetchLeaders({ force: false }),
+      positions: (code) => fetchPositions(code, { force: true }),
+    }, { force: reason === 'manual' }).catch((err) => ({ ok: false, reason: err.message }));
     store.save(true);
     store.emit();
-    return { ok: true, opened, closed, scanned, errors };
+    return { ok: true, opened, closed, scanned, errors, hubMirror };
   } finally {
     running = false;
   }
