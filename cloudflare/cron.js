@@ -14,9 +14,16 @@ export async function runHubSyncCf(env = {}) {
   const started = Date.now();
   if (!env.DB) return { ok: false, error: 'no-d1' };
   await ensureD1Tables(env.DB);
-  const row = await env.DB.prepare('SELECT state FROM firm_state WHERE id = ?').bind('main').first();
-  if (!row?.state) return { ok: false, error: 'no-state-in-d1' };
-  const state = JSON.parse(row.state);
+  let row = null;
+  try {
+    row = await env.DB.prepare('SELECT state FROM firm_state WHERE id = ?').bind('main').first();
+  } catch { /* fallback to pull seed */ }
+  let state = row?.state ? JSON.parse(row.state) : null;
+  if (!state) {
+    const pulled = await handleCloudflareDbRequest('GET', { action: 'pull' }, env);
+    state = pulled?.state ? JSON.parse(JSON.stringify(pulled.state)) : null;
+  }
+  if (!state) return { ok: false, error: 'no-state-in-d1' };
 
   if (state.settings?.emergencyStop && (Number(state.settings.emergencyStop.drawdownPct) >= 50 || Number(state.settings.emergencyStop.peak) >= 90000)) {
     delete state.settings.emergencyStop;

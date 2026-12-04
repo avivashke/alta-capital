@@ -25,31 +25,12 @@ let d1Initialized = false;
 export async function ensureD1Tables(db) {
   if (d1Initialized || !db) return;
   try {
-    await db.exec(`
-      CREATE TABLE IF NOT EXISTS firm_state (
-        id TEXT PRIMARY KEY,
-        state TEXT NOT NULL,
-        cycles INTEGER DEFAULT 0,
-        backtests INTEGER DEFAULT 0,
-        deployments INTEGER DEFAULT 0,
-        updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-      );
-      CREATE TABLE IF NOT EXISTS firm_versions (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-      );
-      CREATE TABLE IF NOT EXISTS firm_trades (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-      );
-      CREATE TABLE IF NOT EXISTS firm_cycles (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-      );
-    `);
+    await db.batch([
+      db.prepare("CREATE TABLE IF NOT EXISTS firm_state (id TEXT PRIMARY KEY, state TEXT NOT NULL, cycles INTEGER DEFAULT 0, backtests INTEGER DEFAULT 0, deployments INTEGER DEFAULT 0, updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"),
+      db.prepare("CREATE TABLE IF NOT EXISTS firm_versions (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"),
+      db.prepare("CREATE TABLE IF NOT EXISTS firm_trades (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"),
+      db.prepare("CREATE TABLE IF NOT EXISTS firm_cycles (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"),
+    ]);
     d1Initialized = true;
   } catch (err) {
     console.warn('[cloudflare-d1] auto-migration warning:', err.message);
