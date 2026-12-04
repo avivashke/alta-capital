@@ -528,7 +528,16 @@ export function selectChallengeRisk({
 }
 
 export function buildNostroBotsFromExistingDesks(desks = store.state.desks || []) {
-  return (desks || []).map((d) => {
+  // Only clone the firm's own regular desks: cloning nostro-promoted desks created clones-of-clones without end.
+  const seenSig = new Set();
+  const source = (desks || []).filter((d) => {
+    if (!d?.id || /^nostro_/.test(d.id) || d.source === 'nostro_promotion' || d.nostroBotId) return false;
+    const k = `||`;
+    if (seenSig.has(k)) return false;
+    seenSig.add(k);
+    return true;
+  }).slice(0, 30);
+  return source.map((d) => {
     const latestHist = d.history?.[0];
     const strategyId = latestHist?.strategyId || d.strategyId || 'ema_trend';
     const rawParams = latestHist?.params || d.params || defaultsFor(strategyId);

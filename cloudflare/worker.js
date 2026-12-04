@@ -13,7 +13,7 @@ import { handleCloudflareLlmRequest } from './llm.js';
 import { handleMarketRequest } from './market.js';
 import { handlePredictionsRequest } from './predictions.js';
 import { runFirmCronJob } from './cron.js';
-import { runResearchPassCf, getResearchNotesCf } from './research.js';
+import { runResearchPassCf, getResearchNotesCf, ingestResearchNoteCf } from './research.js';
 import { handlePropBridgeRequest } from './prop-bridge.js';
 import { handleBrokerBridgeRequest } from './broker-bridge.js';
 import { handlePolymarket5mRequest } from './polymarket-5m.js';
@@ -160,7 +160,13 @@ export default {
         return jsonResponse({ ok: false, reason: err.message, notes: [] }, 500);
       }
     }
-    if (pathname === '/api/ai-research/run' && request.method === 'POST') {
+    if (pathname === '/api/ai-research/ingest' && request.method === 'POST') {
+      const token = env.INGEST_TOKEN || '';
+      const auth = request.headers.get('Authorization') || '';
+      if (token.length < 16 || auth !== `Bearer ${token}`) return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+      const body = await request.json().catch(() => ({}));
+      return jsonResponse(await ingestResearchNoteCf(env, body));
+    }    if (pathname === '/api/ai-research/run' && request.method === 'POST') {
       return jsonResponse(await runResearchPassCf(env));
     }
     // Direct Prop-Firm Live Execution Bridge: /api/prop-bridge

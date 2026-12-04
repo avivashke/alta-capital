@@ -53,6 +53,28 @@ async function askLocalModel(digest) {
   }
 }
 
+// If the Cloudflare analyst has no fresh note (Workers AI quota/outage), hand ours to the cloud.
+async function pushToCloudIfStale(note, model) {
+  const base = (process.env.ALTA_CLOUD_URL || '').replace(/\/+$/, '');
+  const token = process.env.ALTA_CLOUD_INGEST_TOKEN || '';
+  if (!base || !token) return { pushed: false, reason: 'not-configured' };
+  try {
+    const r = await fetch(`${base}/api/ai-research?limit=1`, { signal: AbortSignal.timeout(15_000) });
+    const j = await r.json();
+    const latest = j?.notes?.[0];
+    const ageMin = latest ? (Date.now() - Date.parse(latest.createdAt)) / 60000 : Infinity;
+    if (ageMin < 100) return { pushed: false, reason: 'cloud-fresh' };
+    const res = await fetch(`${base}/api/ai-research/ingest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ note, model }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    return { pushed: res.ok, status: res.status };
+  } catch (err) {
+    return { pushed: false, reason: err.message };
+  }
+}
 export async function runResearchPass() {
   if (running) return { ok: false, reason: 'busy' };
   const d = ensureTable();
@@ -69,8 +91,9 @@ export async function runResearchPass() {
     d.prepare('INSERT INTO ai_research (created_at, model, data) VALUES (?,?,?)')
       .run(new Date().toISOString(), MODEL(), JSON.stringify(note));
     d.exec(`DELETE FROM ai_research WHERE id NOT IN (SELECT id FROM ai_research ORDER BY id DESC LIMIT ${KEEP})`);
-    lastRun = { at: Date.now(), ok: true, error: null, ms: Date.now() - t0 };
-    return { ok: true, note };
+    const cloud = await pushToCloudIfStale(note, MODEL());
+    lastRun = { at: Date.now(), ok: true, error: null, ms: Date.now() - t0, cloud };
+    return { ok: true, note, cloud };
   } catch (err) {
     lastRun = { at: Date.now(), ok: false, error: err.message, ms: Date.now() - t0 };
     return { ok: false, reason: err.message };

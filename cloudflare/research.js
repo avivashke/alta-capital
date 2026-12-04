@@ -62,3 +62,17 @@ export async function runResearchPassCf(env, { force = false } = {}) {
     return { ok: false, reason: err.message };
   }
 }
+
+// Failover: when Workers AI is unavailable (quota / outage) the local Base Server runs the analysis on its own
+// hardware and hands the finished note to the cloud, so the site keeps showing fresh research.
+export async function ingestResearchNoteCf(env, body) {
+  if (!env?.DB) return { ok: false, reason: 'no-d1' };
+  const note = body?.note;
+  if (!note || typeof note !== 'object' || JSON.stringify(note).length > 120000) return { ok: false, reason: 'bad-note' };
+  await ensureTable(env.DB);
+  const clean = normalizeNote(note, { totals: note.digestStats || {}, portfolio: {} });
+  const model = `local:${String(body?.model || 'ollama').slice(0, 60)}`;
+  await env.DB.prepare('INSERT INTO ai_research (created_at, model, data) VALUES (?, ?, ?)').bind(new Date().toISOString(), model, JSON.stringify(clean)).run();
+  await env.DB.prepare(`DELETE FROM ai_research WHERE id NOT IN (SELECT id FROM ai_research ORDER BY id DESC LIMIT ${KEEP})`).run();
+  return { ok: true, ingested: true, model };
+}

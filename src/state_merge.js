@@ -426,6 +426,12 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   try { migrateDeskIdentities(incoming); } catch (err) { console.warn('[state_merge] incoming identity migration failed', err); }
   shell.desks = mergeDesks(base.desks, incoming.desks);
   try { migrateDeskIdentities(shell); } catch (err) { console.warn('[state_merge] desk identity migration failed', err); }
+  // Tombstones: desks pruned on any device must not come back through the union merge
+  const deadDeskIds = new Set([...(base.prunedDeskIds || []), ...(incoming.prunedDeskIds || [])]);
+  if (deadDeskIds.size) {
+    shell.desks = shell.desks.filter((d) => !deadDeskIds.has(d.id));
+    shell.prunedDeskIds = [...deadDeskIds].slice(-6000);
+  }
   shell.paperPortfolio = mergePaperPortfolios(base.paperPortfolio, incoming.paperPortfolio);
   shell.events = mergeEvents(base.events, incoming.events);
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);

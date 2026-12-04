@@ -1441,6 +1441,14 @@ function nostroPromotionBlocker(bot) {
 export async function promoteNostroWinnersToLive() {
   ensureDeskFields();
   const state = store.state;
+  // Keep the nostro fleet lean and move proven nostro strategies onto the regular book (see nostro_transfer.js)
+  try {
+    const { pruneNostroBloat, adoptNostroChampions } = await import('./nostro_transfer.js');
+    const log = (k, w, m) => store.log(k, w, m);
+    pruneNostroBloat(state, { log });
+    const ad = adoptNostroChampions(state, { log });
+    if (ad.adopted) { store.save(true); store.emit(); scheduleDatabasePush(800); }
+  } catch (err) { console.warn('[nostro-transfer]', err?.message || err); }
   const bots = state.nostro?.bots || [];
   if (!bots.length) return { promoted: 0 };
 
