@@ -22,7 +22,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Turns Pages on and switches its source to GitHub Actions if needed.
       # The workflow token cannot CREATE a Pages site (GitHub requires repo-admin
