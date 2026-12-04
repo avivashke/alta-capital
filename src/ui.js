@@ -137,7 +137,7 @@ export function chart(values, { height = 60, color = 'green', fill = true, showZ
   const up = series[series.length - 1] >= series[0];
   const stroke = COLORS[color] || (up ? COLORS.green : COLORS.red);
   const id = 'grad' + Math.random().toString(36).slice(2, 8);
-  const wrap = h('div', { style: { height: height + 'px', width: '100%' } });
+  const wrap = h('div', { style: { height: height + 'px', width: '100%' }, role: 'img', 'aria-label': `תרשים ביצועים (${series.length} נקודות נתונים)` });
   wrap.innerHTML =
     `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="100%" style="display:block;overflow:visible">
       <defs>
@@ -195,24 +195,94 @@ export function downloadFile(filename, text, mime = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+let lastModalTrigger = null;
+let modalKeyHandler = null;
+
 export function openModal(title, body, { wide = false } = {}) {
-  closeModal();
+  const activeBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  closeModal(false);
+  lastModalTrigger = activeBeforeOpen;
+
+  // Support legacy 1-arg call openModal(domNode) used in pwa.js
+  let resolvedTitle = title;
+  let resolvedBody = body;
+  if (title instanceof Node && body == null) {
+    resolvedBody = title;
+    resolvedTitle = 'מידע';
+  }
+
   const root = document.getElementById('modal-root');
-  const modal = h('div', { class: 'modal', style: wide ? { width: 'min(1040px, 100%)' } : {} },
+  if (!root) return { close: closeModal };
+
+  const titleId = 'modal-title-' + Math.random().toString(36).slice(2, 8);
+  const closeBtn = h('button', {
+    type: 'button',
+    class: 'btn btn-ghost btn-sm',
+    'aria-label': 'סגור חלון',
+    onclick: () => closeModal(true),
+  }, 'סגור ✕');
+
+  const modal = h('div', {
+    class: 'modal',
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-labelledby': titleId,
+    tabindex: '-1',
+    style: wide ? { width: 'min(1040px, 100%)' } : {},
+  },
     h('div', { class: 'modal-head' },
-      h('h2', { text: title }),
-      h('button', { class: 'btn btn-ghost btn-sm', onclick: closeModal }, 'סגור'),
+      h('h2', { id: titleId, text: String(resolvedTitle || 'מידע') }),
+      closeBtn,
     ),
-    body,
+    resolvedBody,
   );
-  const backdrop = h('div', { class: 'modal-backdrop', onclick: (e) => { if (e.target === backdrop) closeModal(); } }, modal);
+  const backdrop = h('div', { class: 'modal-backdrop', onclick: (e) => { if (e.target === backdrop) closeModal(true); } }, modal);
   root.appendChild(backdrop);
-  return { close: closeModal };
+
+  const getFocusable = () => Array.from(
+    modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+  ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+
+  modalKeyHandler = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeModal(true);
+      return;
+    }
+    if (e.key === 'Tab') {
+      const items = getFocusable();
+      if (!items.length) {
+        e.preventDefault();
+        modal.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  document.addEventListener('keydown', modalKeyHandler);
+  requestAnimationFrame(() => closeBtn.focus());
+  return { close: () => closeModal(true) };
 }
 
-export function closeModal() {
+export function closeModal(restoreFocus = true) {
+  if (modalKeyHandler) {
+    document.removeEventListener('keydown', modalKeyHandler);
+    modalKeyHandler = null;
+  }
   const root = document.getElementById('modal-root');
   if (root) clear(root);
+  if (restoreFocus && lastModalTrigger && document.contains(lastModalTrigger)) {
+    try { lastModalTrigger.focus(); } catch { /* ignore */ }
+  }
+  lastModalTrigger = null;
 }
 
 export function copyButton(text) {

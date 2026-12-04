@@ -5,15 +5,16 @@
 //   - Binance (Testnet & Live HMAC-SHA256 · Crypto Spot)
 // Never persists user credentials server-side; acts strictly as a stateless CORS-safe proxy.
 
-const JSON_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
+import { buildApiSecurityHeaders } from './security.js';
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
+function json(data, status = 200, request = null, env = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...buildApiSecurityHeaders(request, env, 'POST, OPTIONS'),
+    },
+  });
 }
 
 async function hmacSha256Hex(secret, payload) {
@@ -212,24 +213,33 @@ async function handleBinance(action, { apiKey, apiSecret, env = 'testnet', order
   return json({ ok: false, error: `פעולה לא נתמכת: ${action}` }, 400);
 }
 
-export async function handleBrokerBridgeRequest(request) {
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: JSON_HEADERS });
-  if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405);
+export async function handleBrokerBridgeRequest(request, env = {}) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: buildApiSecurityHeaders(request, env, 'POST, OPTIONS') });
+  }
+  if (request.method !== 'POST') return json({ ok: false, error: 'Method not allowed' }, 405, request, env);
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return json({ ok: false, error: 'גוף JSON לא תקין' }, 400);
+    return json({ ok: false, error: 'גוף JSON לא תקין' }, 400, request, env);
   }
 
   const { action = 'test', brokerId } = body || {};
   try {
-    if (brokerId === 'alpaca') return await handleAlpaca(action, body);
-    if (brokerId === 'bybit') return await handleBybit(action, body);
-    if (brokerId === 'binance') return await handleBinance(action, body);
-    return json({ ok: false, error: `ברוקר לא נתמך בגשר זה: ${brokerId}` }, 400);
+    let resp;
+    if (brokerId === 'alpaca') resp = await handleAlpaca(action, body);
+    else if (brokerId === 'bybit') resp = await handleBybit(action, body);
+    else if (brokerId === 'binance') resp = await handleBinance(action, body);
+    else return json({ ok: false, error: `ברוקר לא נתמך בגשר זה: ${brokerId}` }, 400, request, env);
+
+    const headers = new Headers(resp.headers);
+    for (const [k, v] of Object.entries(buildApiSecurityHeaders(request, env, 'POST, OPTIONS'))) {
+      headers.set(k, v);
+    }
+    return new Response(resp.body, { status: resp.status, headers });
   } catch (err) {
-    return json({ ok: false, error: err?.message || 'שגיאת רשת מול הברוקר' }, 502);
+    return json({ ok: false, error: err?.message || 'שגיאת רשת מול הברוקר' }, 502, request, env);
   }
 }

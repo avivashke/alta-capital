@@ -1,0 +1,474 @@
+// Portfolio hub: separate paper portfolios ("books") so every robot shows its own real result.
+//
+//   main_50k      a fresh $50,000 book that trades only the proven live desks under the risk rules that the
+//                 research recommends (fractional risk per trade, per-asset / crypto caps, long-only, trend filter,
+//                 slippage on every fill, drawdown ladder). The old book is left untouched as an archive.
+//   desk_<id>     one book per live strategy/desk: it mirrors that desk's own entries and exits, sized on its own
+//                 capital, so each robot's performance is reflected on its own (with realistic costs).
+//   mirror_<code> one book per top copy-trading leader (OKX public copy-trading data): it copies the leader's open
+//                 positions with a small fixed share of its own equity and never copies his leverage.
+//
+// Pure state functions (no store import): they run in the browser, on the Base Server and in Cloudflare Workers.
+import { PaperPortfolio } from './paper_portfolio.js';
+
+export const MAIN_BOOK_ID = 'main_50k';
+
+export const HUB_DEFAULTS = {
+  mainInitial: 50000,
+  strategyInitial: 10000,
+  mirrorInitial: 10000,
+  main: {
+    baseRiskPct: 0.005,        // 0.5% of equity risked per trade (research: 0.25-0.5%)
+    maxPosPct: 0.2,            // one position <= 20% of NAV
+    assetCapPct: 0.25,         // one asset <= 25% of NAV
+    cryptoCapPct: 0.4,         // all crypto <= 40% of NAV
+    maxOpen: 8,
+    allowedTf: ['1h', '1d', '1w'], // 5m / 15m are net-negative after costs
+    minOosPct: 8,
+    minProfitFactor: 1.3,
+    minTrades: 30,
+    longOnly: true,
+    requireTrendFilter: true,
+    slipBps: { crypto: 5, stock: 3 },
+  },
+  strategy: { maxPosPct: 0.25, slipBps: { crypto: 5, stock: 3 } },
+  mirror: { posPct: 0.04, maxOpen: 12, slipBps: 15, minLeadDays: 30, maxTraders: 8, refreshHours: 6 },
+  ladder: [{ dd: 20, f: 0 }, { dd: 15, f: 0.25 }, { dd: 10, f: 0.5 }],
+  maxTrades: 25,
+  maxEquityPoints: 80,
+  snapshotEveryMs: 10 * 60 * 1000,
+};
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const assetClass = (symbol) => (/USDT$|USDC$/i.test(symbol || '') || /^[A-Z0-9]{2,10}$/.test(symbol || '') && !/^(SPY|QQQ|AAPL|NVDA|MSFT|AMZN|GOOGL|META|TSLA|AMD|NFLX|PLTR|DIA|IWM)$/i.test(symbol) ? 'crypto' : 'stock');
+const slipOf = (cls, table) => (typeof table === 'number' ? table : (table?.[cls] ?? 5)) / 10000;
+
+// ---------- hub + book plumbing ----------
+
+export function ensureHub(state) {
+  if (!state) return null;
+  if (!state.portfolioHub || typeof state.portfolioHub !== 'object') {
+    state.portfolioHub = { v: 1, createdAt: Date.now(), cfg: {}, books: {}, mirror: { traders: {}, lastLeadersAt: 0, lastSyncAt: 0 } };
+  }
+  const hub = state.portfolioHub;
+  hub.books = hub.books || {};
+  hub.cfg = hub.cfg || {};
+  hub.mirror = hub.mirror || { traders: {}, lastLeadersAt: 0, lastSyncAt: 0 };
+  hub.mirror.traders = hub.mirror.traders || {};
+  return hub;
+}
+
+const cfgOf = (hub) => ({
+  ...HUB_DEFAULTS,
+  ...hub.cfg,
+  main: { ...HUB_DEFAULTS.main, ...(hub.cfg.main || {}) },
+  strategy: { ...HUB_DEFAULTS.strategy, ...(hub.cfg.strategy || {}) },
+  mirror: { ...HUB_DEFAULTS.mirror, ...(hub.cfg.mirror || {}) },
+});
+
+function load(book) {
+  const pf = new PaperPortfolio({ initialBalance: book.initialBalance });
+  pf.fromJSON(book.pf);
+  pf.isActive = true;
+  return pf;
+}
+
+function save(book, pf, hubCfg) {
+  const data = pf.toJSON();
+  data.trades = data.trades.slice(-hubCfg.maxTrades);
+  data.equityHistory = data.equityHistory.slice(-hubCfg.maxEquityPoints);
+  book.pf = data;
+  book.updatedAt = Date.now();
+}
+
+function newBook({ id, name, kind, initial, meta = {}, cfg = {} }) {
+  const pf = new PaperPortfolio({ initialBalance: initial });
+  pf.isActive = true;
+  return {
+    id, name, kind, initialBalance: initial, createdAt: Date.now(), updatedAt: Date.now(), meta, cfg,
+    pf: pf.toJSON(), marks: {}, track: {},
+    stats: { closed: 0, wins: 0, grossWin: 0, grossLoss: 0, sumPnl: 0, peak: initial, maxDdPct: 0, equity: initial, fees: 0, slip: 0, lastSnapAt: 0 },
+  };
+}
+
+export function getBook(state, id) { return ensureHub(state)?.books?.[id] || null; }
+
+export function createBook(state, spec) {
+  const hub = ensureHub(state);
+  if (!hub) return null;
+  if (hub.books[spec.id]) return hub.books[spec.id];
+  hub.books[spec.id] = newBook(spec);
+  return hub.books[spec.id];
+}
+
+export function bookEquity(book) {
+  const pf = load(book);
+  return pf.getEquity(book.marks || {});
+}
+
+function touchStats(book, equity) {
+  const st = book.stats;
+  st.equity = Math.round(equity * 100) / 100;
+  st.peak = Math.max(st.peak || book.initialBalance, equity);
+  const dd = st.peak > 0 ? ((st.peak - equity) / st.peak) * 100 : 0;
+  st.maxDdPct = Math.max(st.maxDdPct || 0, +dd.toFixed(2));
+  st.ddPct = +dd.toFixed(2);
+}
+
+function exposureOf(book, pf) {
+  const bySym = {};
+  let crypto = 0;
+  let total = 0;
+  for (const [sym, p] of Object.entries(pf.positions || {})) {
+    const mark = num(book.marks?.[sym], p.averageEntryPrice);
+    const notional = Math.abs(p.quantity * mark);
+    bySym[sym] = notional;
+    total += notional;
+    if (assetClass(sym) === 'crypto') crypto += notional;
+  }
+  return { bySym, crypto, total, count: Object.keys(bySym).length };
+}
+
+// ---------- order primitives (with slippage) ----------
+
+function openOnBook(book, hubCfg, o) {
+  const pf = load(book);
+  const equity = pf.getEquity(book.marks || {});
+  const dir = o.dir < 0 ? -1 : 1;
+  const slip = slipOf(assetClass(o.symbol), o.slipBps);
+  const fill = dir > 0 ? o.price * (1 + slip) : o.price * (1 - slip);
+  const existing = pf.positions[o.symbol];
+  if (existing && (existing.dir || 1) !== dir) return { ok: false, reason: 'opposite-position' };
+
+  const exp = exposureOf(book, pf);
+  let notional;
+  if (o.notional > 0) {
+    notional = o.notional;
+  } else {
+    const stopDist = Math.abs(o.stopDist) || fill * 0.02;
+    notional = (equity * o.riskPct / stopDist) * fill;
+  }
+  notional = Math.min(notional, equity * (o.maxPosPct || 0.25), pf.cash * 0.97);
+  if (o.assetCapPct) notional = Math.min(notional, equity * o.assetCapPct - (exp.bySym[o.symbol] || 0));
+  if (o.cryptoCapPct && assetClass(o.symbol) === 'crypto') notional = Math.min(notional, equity * o.cryptoCapPct - exp.crypto);
+  if (o.maxOpen && !existing && exp.count >= o.maxOpen) return { ok: false, reason: 'max-open' };
+  if (!(notional >= 25)) return { ok: false, reason: 'too-small' };
+
+  const qty = notional / fill;
+  const res = pf.buy({ symbol: o.symbol, price: fill, quantity: qty, dir, deskId: o.deskId || null, reason: o.reason || 'open', timestamp: o.ts || Date.now() });
+  if (!res?.success) return { ok: false, reason: res?.error || 'rejected' };
+  book.marks[o.symbol] = o.price;
+  book.track[o.trackKey || o.symbol] = { symbol: o.symbol, dir, entry: fill, qty, at: o.ts || Date.now(), stopDist: o.stopDist || 0 };
+  book.stats.fees += res.trade.fee || 0;
+  book.stats.slip += Math.abs(fill - o.price) * qty;
+  touchStats(book, pf.getEquity(book.marks));
+  save(book, pf, hubCfg);
+  return { ok: true, qty, fill };
+}
+
+function closeOnBook(book, hubCfg, o) {
+  const key = o.trackKey || o.symbol;
+  const tr = book.track?.[key];
+  if (!tr) return { ok: false, reason: 'not-tracked' };
+  const pf = load(book);
+  const pos = pf.positions[tr.symbol];
+  if (!pos) { delete book.track[key]; return { ok: false, reason: 'no-position' }; }
+  const slip = slipOf(assetClass(tr.symbol), o.slipBps);
+  let px = o.price;
+  if (/^(stop|trail)/.test(o.reason || '') && Number.isFinite(o.marketPrice)) {
+    // a stop never fills better than the market: gaps go through it
+    px = tr.dir > 0 ? Math.min(o.price, o.marketPrice) : Math.max(o.price, o.marketPrice);
+  }
+  const fill = tr.dir > 0 ? px * (1 - slip) : px * (1 + slip);
+  const qty = Math.min(tr.qty, pos.quantity);
+  const res = pf.sell({ symbol: tr.symbol, price: fill, quantity: qty, deskId: o.deskId || null, reason: o.reason || 'close', timestamp: o.ts || Date.now() });
+  delete book.track[key];
+  if (!res?.success) { save(book, pf, hubCfg); return { ok: false, reason: res?.error || 'rejected' }; }
+  const pnl = num(res.trade.realizedPnL);
+  const st = book.stats;
+  st.closed += 1;
+  if (pnl > 0) { st.wins += 1; st.grossWin += pnl; } else { st.grossLoss += -pnl; }
+  st.sumPnl += pnl;
+  st.fees += res.trade.fee || 0;
+  st.slip += Math.abs(fill - px) * qty;
+  book.marks[tr.symbol] = px;
+  touchStats(book, pf.getEquity(book.marks));
+  save(book, pf, hubCfg);
+  return { ok: true, pnl };
+}
+
+// ---------- desk hooks (called by the firm engine) ----------
+
+function deskBookId(desk) { return `desk_${String(desk.id).replace(/[^a-z0-9_]/gi, '_').slice(0, 80)}`; }
+
+export function ensureDeskBook(state, desk) {
+  const hub = ensureHub(state);
+  const cfg = cfgOf(hub);
+  const id = deskBookId(desk);
+  return createBook(state, {
+    id,
+    name: `🤖 ${desk.label || desk.short || desk.id}`,
+    kind: 'strategy',
+    initial: cfg.strategyInitial,
+    meta: { deskId: desk.id, strategyId: desk.strategyId || null, symbol: desk.symbol, tf: desk.tf, label: desk.label || desk.id },
+  });
+}
+
+function oosOf(d) { return num(d.oosMetrics?.returnPct ?? d.metrics?.returnPct); }
+
+export function mainEligibility(desk, cfgMain) {
+  if (desk.status !== 'live') return { ok: false, why: 'לא חי' };
+  if (!cfgMain.allowedTf.includes(desk.tf)) return { ok: false, why: `טווח ${desk.tf} לא רווחי אחרי עלויות` };
+  if (desk.lastAudit?.vetoed) return { ok: false, why: 'נחסם בביקורת אמת' };
+  const m = desk.metrics || {};
+  if (oosOf(desk) < cfgMain.minOosPct) return { ok: false, why: 'OOS נמוך' };
+  if (num(m.profitFactor) < cfgMain.minProfitFactor) return { ok: false, why: 'PF נמוך' };
+  if (num(m.trades) < cfgMain.minTrades) return { ok: false, why: 'מעט עסקאות' };
+  if (desk.assessment?.robustness != null && desk.assessment.robustness < 50) return { ok: false, why: 'חוסן נמוך' };
+  const weight = clamp(0.6 + 0.3 * Math.min(1, num(m.profitFactor) / 2) + 0.3 * Math.min(1, oosOf(desk) / 30), 0.5, 1.2);
+  return { ok: true, weight };
+}
+
+export function ladderFactor(book, cfg) {
+  const dd = num(book.stats?.ddPct);
+  for (const step of cfg.ladder) if (dd >= step.dd) return step.f;
+  return 1;
+}
+
+export function hubOnDeskOpen(state, desk, ctx) {
+  const hub = ensureHub(state);
+  if (!hub || !desk || !(ctx?.price > 0)) return;
+  const cfg = cfgOf(hub);
+  const riskDesk = Math.min(0.015, num(desk.riskPerTrade, num(state.settings?.riskPerTrade, 0.015)));
+
+  // 1) the desk's own book
+  const own = ensureDeskBook(state, desk);
+  openOnBook(own, cfg, {
+    symbol: desk.symbol, price: ctx.price, dir: ctx.dir, stopDist: ctx.stopDist, riskPct: riskDesk,
+    maxPosPct: cfg.strategy.maxPosPct, slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'open_desk',
+  });
+
+  // 2) the new main book, only for proven desks and under the research risk rules
+  const main = getBook(state, MAIN_BOOK_ID);
+  if (!main) return;
+  const elig = mainEligibility(desk, cfg.main);
+  if (!elig.ok) return;
+  if (cfg.main.longOnly && ctx.dir < 0) return;
+  if (cfg.main.requireTrendFilter && num(ctx.trendRef) > 0 && ctx.price < ctx.trendRef) return;
+  const factor = ladderFactor(main, cfg);
+  if (factor <= 0) return;
+  openOnBook(main, cfg, {
+    symbol: desk.symbol, price: ctx.price, dir: 1, stopDist: ctx.stopDist,
+    riskPct: cfg.main.baseRiskPct * elig.weight * factor,
+    maxPosPct: cfg.main.maxPosPct, assetCapPct: cfg.main.assetCapPct, cryptoCapPct: cfg.main.cryptoCapPct, maxOpen: cfg.main.maxOpen,
+    slipBps: cfg.main.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'open_main',
+  });
+}
+
+export function hubOnDeskClose(state, desk, price, reason, marketPrice) {
+  const hub = ensureHub(state);
+  if (!hub || !desk) return;
+  const cfg = cfgOf(hub);
+  const own = getBook(state, deskBookId(desk));
+  if (own) closeOnBook(own, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.strategy.slipBps, deskId: desk.id });
+  const main = getBook(state, MAIN_BOOK_ID);
+  if (main) closeOnBook(main, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.main.slipBps, deskId: desk.id });
+}
+
+/** Marks every book that holds this symbol and records throttled equity snapshots. */
+export function hubMark(state, symbol, price, ts = Date.now()) {
+  const hub = state?.portfolioHub;
+  if (!hub || !(price > 0)) return;
+  const cfg = cfgOf(hub);
+  for (const book of Object.values(hub.books || {})) {
+    if (book.marks?.[symbol] === undefined && !book.pf?.positions?.[symbol]) continue;
+    book.marks[symbol] = price;
+    const pf = load(book);
+    const eq = pf.getEquity(book.marks);
+    touchStats(book, eq);
+    if (ts - (book.stats.lastSnapAt || 0) >= cfg.snapshotEveryMs) {
+      pf.recordEquitySnapshot(book.marks, ts);
+      book.stats.lastSnapAt = ts;
+      save(book, pf, cfg);
+    }
+  }
+}
+
+// ---------- bootstrap: main book + one book per live desk ----------
+
+export function bootstrapBooks(state) {
+  const hub = ensureHub(state);
+  if (!hub) return { created: [] };
+  const cfg = cfgOf(hub);
+  const created = [];
+  if (!hub.books[MAIN_BOOK_ID]) {
+    createBook(state, {
+      id: MAIN_BOOK_ID, name: '⭐ תיק ראשי חדש · $50,000', kind: 'main', initial: cfg.mainInitial,
+      meta: { note: 'תיק חדש בכללי סיכון מחמירים; התיק הישן נשמר כארכיון', startedAt: Date.now() },
+    });
+    created.push(MAIN_BOOK_ID);
+  }
+  for (const desk of state.desks || []) {
+    if (desk.status !== 'live' && desk.status !== 'dry-run') continue;
+    if (hub.books[deskBookId(desk)]) continue;
+    ensureDeskBook(state, desk);
+    created.push(deskBookId(desk));
+  }
+  return { created };
+}
+
+// ---------- copy-trading mirror books ----------
+
+export function scoreLeader(t) {
+  const roi = num(t.roiPct);
+  const win = num(t.winRatePct);
+  const days = num(t.leadDays);
+  const curve = Array.isArray(t.curve) ? t.curve : [];
+  let peak = 1;
+  let maxDd = 0;
+  for (const p of curve) {
+    const eq = 1 + num(p.roi) / 100;
+    peak = Math.max(peak, eq);
+    maxDd = Math.max(maxDd, peak > 0 ? (peak - eq) / peak : 0);
+  }
+  const calmar = (roi / 100) / Math.max(0.05, maxDd);
+  const score = 40 * clamp(calmar / 12, 0, 1) + 25 * clamp(days / 365, 0, 1) + 20 * clamp((win - 45) / 20, 0, 1) + 15 * (1 - clamp(maxDd / 0.6, 0, 1));
+  return { score: Math.round(score), maxDdPct: +(maxDd * 100).toFixed(1), calmar: +calmar.toFixed(2), provenShort: days < 365 };
+}
+
+function mirrorBookId(code) { return `mirror_${code}`; }
+
+export async function syncMirrorBooks(state, traders, { force = false } = {}) {
+  const hub = ensureHub(state);
+  if (!hub || !traders?.positions) return { ok: false, reason: 'no-fetchers' };
+  const cfg = cfgOf(hub);
+  const mir = hub.mirror;
+  const now = Date.now();
+  const out = { added: 0, opened: 0, closed: 0, errors: [] };
+
+  // 1) pick / refresh the leaders to mirror
+  if (traders.leaders && (force || !Object.keys(mir.traders).length || now - (mir.lastLeadersAt || 0) > cfg.mirror.refreshHours * 3600 * 1000)) {
+    try {
+      const res = await traders.leaders();
+      const ranked = (res?.traders || [])
+        .filter((t) => t.id && num(t.leadDays) >= cfg.mirror.minLeadDays)
+        .map((t) => ({ t, s: scoreLeader(t) }))
+        .sort((a, b) => b.s.score - a.s.score);
+      for (const { t, s } of ranked) {
+        if (mir.traders[t.id]) { Object.assign(mir.traders[t.id], { roiPct: t.roiPct, winRatePct: t.winRatePct, leadDays: t.leadDays, ...s, seenAt: now }); continue; }
+        if (Object.keys(mir.traders).length >= cfg.mirror.maxTraders) continue;
+        mir.traders[t.id] = { code: t.id, name: t.name, addedAt: now, roiPct: t.roiPct, winRatePct: t.winRatePct, leadDays: t.leadDays, copiers: t.copiers, ...s, seenAt: now };
+        createBook(state, {
+          id: mirrorBookId(t.id), name: `🪞 ${t.name}`, kind: 'mirror', initial: cfg.mirrorInitial,
+          meta: { traderCode: t.id, traderName: t.name, source: 'okx-copy-trading' },
+        });
+        out.added += 1;
+      }
+      mir.lastLeadersAt = now;
+    } catch (err) {
+      out.errors.push(`leaders: ${err.message}`);
+    }
+  }
+
+  // 2) copy each leader's live positions
+  for (const code of Object.keys(mir.traders)) {
+    const book = hub.books[mirrorBookId(code)];
+    if (!book) continue;
+    let positions;
+    try {
+      const res = await traders.positions(code);
+      positions = res?.positions || [];
+    } catch (err) {
+      out.errors.push(`${code}: ${err.message}`);
+      continue;
+    }
+    const live = new Set();
+    for (const p of positions) {
+      const key = `${code}|${p.instId}`;
+      live.add(key);
+      const dir = p.side === 'short' ? -1 : 1;
+      book.marks[p.symbol] = p.mark || p.entry;
+      const tr = book.track[key];
+      if (tr && tr.dir === dir) continue;
+      if (tr && tr.dir !== dir) {
+        if (closeOnBook(book, cfg, { trackKey: key, price: p.mark, reason: 'leader_flip', slipBps: cfg.mirror.slipBps }).ok) out.closed += 1;
+      }
+      const eq = bookEquity(book);
+      const r = openOnBook(book, cfg, {
+        symbol: p.symbol, price: p.mark || p.entry, dir, notional: eq * cfg.mirror.posPct, maxPosPct: cfg.mirror.posPct * 1.5,
+        maxOpen: cfg.mirror.maxOpen, slipBps: cfg.mirror.slipBps, trackKey: key, reason: `mirror ${p.instId}`,
+      });
+      if (r.ok) out.opened += 1;
+    }
+    for (const key of Object.keys(book.track)) {
+      if (live.has(key)) continue;
+      const tr = book.track[key];
+      if (closeOnBook(book, cfg, { trackKey: key, price: num(book.marks[tr.symbol], tr.entry), reason: 'leader_closed', slipBps: cfg.mirror.slipBps }).ok) out.closed += 1;
+    }
+    const pf = load(book);
+    const eq = pf.getEquity(book.marks);
+    touchStats(book, eq);
+    if (now - (book.stats.lastSnapAt || 0) >= cfg.snapshotEveryMs) {
+      pf.recordEquitySnapshot(book.marks, now);
+      book.stats.lastSnapAt = now;
+      save(book, pf, cfg);
+    }
+  }
+  mir.lastSyncAt = now;
+  return { ok: true, ...out };
+}
+
+/** One maintenance pass (cron / base server): create missing books and sync the mirror books. */
+export async function maintainHub(state, { traders } = {}) {
+  const boot = bootstrapBooks(state);
+  const mirror = traders ? await syncMirrorBooks(state, traders).catch((e) => ({ ok: false, reason: e.message })) : null;
+  return { boot, mirror };
+}
+
+// ---------- reporting + merge ----------
+
+export function hubSummary(state) {
+  const hub = state?.portfolioHub;
+  if (!hub) return { books: [], main: null };
+  const rows = Object.values(hub.books || {}).map((b) => {
+    const st = b.stats || {};
+    const equity = num(st.equity, b.initialBalance);
+    const pnl = equity - b.initialBalance;
+    const pf = b.pf || {};
+    const gl = num(st.grossLoss);
+    return {
+      id: b.id, name: b.name, kind: b.kind, meta: b.meta || {}, initial: b.initialBalance, equity,
+      pnl, pnlPct: (pnl / b.initialBalance) * 100,
+      closed: num(st.closed), winRate: st.closed ? (num(st.wins) / st.closed) * 100 : null,
+      profitFactor: gl > 0 ? num(st.grossWin) / gl : (num(st.grossWin) > 0 ? Infinity : null),
+      maxDdPct: num(st.maxDdPct), ddPct: num(st.ddPct),
+      open: Object.keys(pf.positions || {}).length, fees: num(st.fees), slip: num(st.slip),
+      curve: (pf.equityHistory || []).map((e) => e.equity), createdAt: b.createdAt, updatedAt: b.updatedAt,
+      factor: b.kind === 'main' ? ladderFactor(b, cfgOf(hub)) : null,
+    };
+  });
+  return { books: rows, main: rows.find((r) => r.id === MAIN_BOOK_ID) || null, mirror: hub.mirror || null };
+}
+
+function bookRichness(b) { return num(b?.stats?.closed) * 10 + num(b?.pf?.totalTradesCount) + (Object.keys(b?.track || {}).length); }
+
+export function mergePortfolioHubs(a, b) {
+  if (!a) return b ? JSON.parse(JSON.stringify(b)) : a;
+  if (!b) return JSON.parse(JSON.stringify(a));
+  const out = JSON.parse(JSON.stringify(a));
+  out.cfg = { ...(b.cfg || {}), ...(out.cfg || {}) };
+  for (const [id, bb] of Object.entries(b.books || {})) {
+    const ab = out.books?.[id];
+    if (!ab) { out.books[id] = JSON.parse(JSON.stringify(bb)); continue; }
+    const ra = bookRichness(ab);
+    const rb = bookRichness(bb);
+    if (rb > ra || (rb === ra && num(bb.updatedAt) > num(ab.updatedAt))) out.books[id] = JSON.parse(JSON.stringify(bb));
+  }
+  out.mirror = out.mirror || { traders: {}, lastLeadersAt: 0, lastSyncAt: 0 };
+  for (const [code, t] of Object.entries(b.mirror?.traders || {})) if (!out.mirror.traders[code]) out.mirror.traders[code] = t;
+  out.mirror.lastLeadersAt = Math.max(num(out.mirror.lastLeadersAt), num(b.mirror?.lastLeadersAt));
+  out.mirror.lastSyncAt = Math.max(num(out.mirror.lastSyncAt), num(b.mirror?.lastSyncAt));
+  out.createdAt = Math.min(num(a.createdAt, Date.now()), num(b.createdAt, Date.now()));
+  return out;
+}

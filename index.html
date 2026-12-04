@@ -23,13 +23,14 @@
   <script src="./assets/vendor/lightweight-charts.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#view">דלג לתוכן הראשי</a>
   <div class="shell">
     <header class="topbar">
       <div class="brand-wrap">
-        <button class="btn btn-ghost btn-sm mobile-menu-btn" id="btn-mobile-menu" aria-label="פתח תפריט ניווט" type="button">☰</button>
+        <button class="btn btn-ghost btn-sm mobile-menu-btn" id="btn-mobile-menu" aria-label="פתח תפריט ניווט" aria-expanded="false" aria-controls="sidebar" type="button">☰</button>
         <div class="brand">
           <span class="logo" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="26" height="26"><path d="M5 23 L12 12 L18 19 L27 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 32 32" width="26" height="26" focusable="false"><path d="M5 23 L12 12 L18 19 L27 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           <span>
             <strong>ALTA CAPITAL</strong>
@@ -61,6 +62,19 @@
     </aside>
 
     <main id="view" class="view" tabindex="-1"></main>
+
+    <footer class="legal-footer" aria-label="גילוי משפטי ונגישות">
+      <div class="legal-disclaimer">
+        <strong>הבהרה משפטית (חוק ייעוץ השקעות, התשנ״ה-1995):</strong> מערכת מחקר כמותי והרצה על נייר בלבד · אינה מהווה ייעוץ או שיווק השקעות.
+      </div>
+      <div class="legal-links">
+        <button type="button" class="link-btn" id="btn-legal-a11y-menu">תפריט נגישות</button>
+        <button type="button" class="link-btn" id="btn-legal-a11y-stmt">הצהרת נגישות (ת״י 5568)</button>
+        <button type="button" class="link-btn" id="btn-legal-privacy">מדיניות פרטיות (תיקון 13)</button>
+        <button type="button" class="link-btn" id="btn-legal-terms">תנאי שימוש וגילוי נאות</button>
+        <button type="button" class="link-btn" id="btn-legal-cookies">הגדרות פרטיות ואחסון</button>
+      </div>
+    </footer>
 
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="ניווט מובייל מהיר"></nav>
   </div>

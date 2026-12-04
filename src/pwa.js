@@ -110,12 +110,14 @@ export function initMobileShell(ui) {
     document.body.classList.remove('mobile-drawer-open');
     sidebar?.classList.remove('open');
     backdrop?.classList.remove('open');
+    openBtn?.setAttribute('aria-expanded', 'false');
   };
 
   const openDrawer = () => {
     document.body.classList.add('mobile-drawer-open');
     sidebar?.classList.add('open');
     backdrop?.classList.add('open');
+    openBtn?.setAttribute('aria-expanded', 'true');
   };
 
   openBtn?.addEventListener('click', () => {

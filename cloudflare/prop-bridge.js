@@ -5,38 +5,20 @@
 //   - Tradovate REST API -> Topstep / Apex Futures (Demo & Live)
 // Enforces mandatory Stop-Loss, Dry-Run safety gate, and blocks private/SSRF webhook targets.
 
-function jsonRes(body, status = 200) {
+import { buildApiSecurityHeaders, isSafeExternalHttpsUrl } from './security.js';
+
+function jsonRes(body, status = 200, request = null, env = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
       'Content-Type': 'application/json; charset=utf-8',
+      ...buildApiSecurityHeaders(request, env, 'POST, OPTIONS'),
     },
   });
 }
 
 function isSafeHttpsUrl(raw) {
-  try {
-    const u = new URL(String(raw || ''));
-    if (u.protocol !== 'https:') return false;
-    const h = u.hostname.toLowerCase();
-    if (
-      h === 'localhost' ||
-      h === '127.0.0.1' ||
-      h === '0.0.0.0' ||
-      h.endsWith('.local') ||
-      /^10\./.test(h) ||
-      /^192\.168\./.test(h) ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(h)
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  return isSafeExternalHttpsUrl(raw);
 }
 
 async function fetchWithTimeout(url, opts = {}, timeoutMs = 12000) {
@@ -229,19 +211,15 @@ async function handleWebhook(payload) {
   return { ok: false, status: 400, error: 'Unsupported webhook action' };
 }
 
-export async function handlePropBridgeRequest(request) {
+export async function handlePropBridgeRequest(request, env = {}) {
   if (request.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-      },
+      headers: buildApiSecurityHeaders(request, env, 'POST, OPTIONS'),
     });
   }
   if (request.method !== 'POST') {
-    return jsonRes({ ok: false, error: 'Method Not Allowed (use POST)' }, 405);
+    return jsonRes({ ok: false, error: 'Method Not Allowed (use POST)' }, 405, request, env);
   }
   try {
     const payload = await request.json();
@@ -252,10 +230,10 @@ export async function handlePropBridgeRequest(request) {
     } else if (provider === 'webhook') {
       result = await handleWebhook(payload);
     } else {
-      return jsonRes({ ok: false, error: `ספק חיבור לא נתמך: ${provider}` }, 400);
+      return jsonRes({ ok: false, error: `ספק חיבור לא נתמך: ${provider}` }, 400, request, env);
     }
-    return jsonRes(result, result.ok ? 200 : (result.status || 400));
+    return jsonRes(result, result.ok ? 200 : (result.status || 400), request, env);
   } catch (err) {
-    return jsonRes({ ok: false, error: err?.message || 'Bridge internal error' }, 500);
+    return jsonRes({ ok: false, error: err?.message || 'Bridge internal error' }, 500, request, env);
   }
 }

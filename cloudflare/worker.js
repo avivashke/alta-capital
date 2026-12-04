@@ -18,25 +18,31 @@ import { handlePropBridgeRequest } from './prop-bridge.js';
 import { handleBrokerBridgeRequest } from './broker-bridge.js';
 import { handlePolymarket5mRequest } from './polymarket-5m.js';
 import { handleLaunchDeskRequest } from './launch-desk.js';
+import {
+  buildApiSecurityHeaders,
+  checkRateLimit,
+  isSensitiveAssetPath,
+  timingSafeEqualStr,
+  withPageSecurityHeaders,
+} from './security.js';
 
-function corsHeaders(origin = '*') {
-  return {
-    'Access-Control-Allow-Origin': origin || '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key, anthropic-version',
-    'Access-Control-Max-Age': '86400',
-  };
-}
-
-function jsonResponse(data, status = 200, extraHeaders = {}) {
+function jsonResponse(request, env, data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      ...corsHeaders(),
+      ...buildApiSecurityHeaders(request, env),
       ...extraHeaders,
     },
   });
+}
+
+function isWriteAuthorized(request, env) {
+  const token = String(env.API_WRITE_TOKEN || env.INGEST_TOKEN || '').trim();
+  if (!token) return true;
+  const auth = request.headers.get('Authorization') || '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  return timingSafeEqualStr(bearer, token);
 }
 
 export default {
@@ -44,16 +50,20 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
-    const origin = request.headers.get('Origin') || '*';
 
     // CORS Preflight
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return new Response(null, { status: 204, headers: buildApiSecurityHeaders(request, env) });
+    }
+
+    // Block sensitive server/config paths even if present in static bundle
+    if (isSensitiveAssetPath(pathname)) {
+      return new Response('Forbidden', { status: 403, headers: buildApiSecurityHeaders(request, env) });
     }
 
     // Health Check
     if (pathname === '/api/health' || pathname === '/health') {
-      return jsonResponse({
+      return jsonResponse(request, env, {
         ok: true,
         service: 'Alta Capital Cloudflare Edge',
         timestamp: new Date().toISOString(),
@@ -69,17 +79,26 @@ export default {
 
     // Database API: /api/db
     if (pathname === '/api/db' || pathname === '/.netlify/functions/db') {
+      if (request.method === 'POST' && !isWriteAuthorized(request, env)) {
+        return jsonResponse(request, env, { ok: false, error: 'Unauthorized' }, 401);
+      }
+      if (request.method === 'POST') {
+        const rl = checkRateLimit(request, 'cf_db_post', 40, 60_000);
+        if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
+      }
       try {
         const bodyObj = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
         const result = await handleCloudflareDbRequest(request.method, bodyObj, env);
-        return jsonResponse(result);
+        return jsonResponse(request, env, result);
       } catch (err) {
-        return jsonResponse({ ok: false, error: err.message }, 500);
+        return jsonResponse(request, env, { ok: false, error: err.message }, 500);
       }
     }
 
     // LLM / AI API: /api/llm
     if (pathname === '/api/llm' || pathname === '/.netlify/functions/llm') {
+      const rl = checkRateLimit(request, 'cf_llm', 30, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       try {
         const result = await handleCloudflareLlmRequest(request, env);
         if (result.isRaw) {
@@ -87,13 +106,13 @@ export default {
             status: result.status,
             headers: {
               'Content-Type': 'application/json; charset=utf-8',
-              ...corsHeaders(origin),
+              ...buildApiSecurityHeaders(request, env),
             },
           });
         }
-        return jsonResponse(result);
+        return jsonResponse(request, env, result);
       } catch (err) {
-        return jsonResponse({ ok: false, error: err.message }, 502);
+        return jsonResponse(request, env, { ok: false, error: err.message }, 502);
       }
     }
 
@@ -102,9 +121,9 @@ export default {
       try {
         const query = Object.fromEntries(url.searchParams.entries());
         const result = await handleMarketRequest(query);
-        return jsonResponse(result);
+        return jsonResponse(request, env, result);
       } catch (err) {
-        return jsonResponse({ ok: false, error: err.message }, 502);
+        return jsonResponse(request, env, { ok: false, error: err.message }, 502);
       }
     }
 
@@ -113,19 +132,23 @@ export default {
       try {
         const query = Object.fromEntries(url.searchParams.entries());
         const result = await handlePredictionsRequest(query);
-        return jsonResponse(result);
+        return jsonResponse(request, env, result);
       } catch (err) {
-        return jsonResponse({ ok: false, error: err.message }, 502);
+        return jsonResponse(request, env, { ok: false, error: err.message }, 502);
       }
     }
 
     // Prop-Firm Bridge API: /api/prop-bridge
     if (pathname === '/api/prop-bridge') {
+      const rl = checkRateLimit(request, 'cf_prop_bridge', 20, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       return handlePropBridgeRequest(request, env);
     }
 
     // Regular Broker Bridge API: /api/broker-bridge
     if (pathname === '/api/broker-bridge') {
+      const rl = checkRateLimit(request, 'cf_broker_bridge', 20, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       return handleBrokerBridgeRequest(request, env);
     }
 
@@ -141,58 +164,64 @@ export default {
 
     // Firm Autonomous Cron API: /api/firm-cron
     if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {
+      const rl = checkRateLimit(request, 'cf_firm_cron', 6, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       try {
         const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
         const cycles = Math.max(1, Math.min(5, Number(body.cycles || url.searchParams.get('cycles')) || 2));
         const deep = body.deep === true || url.searchParams.get('deep') === 'true';
         const result = await runFirmCronJob({ cycles, deep, env });
-        return jsonResponse(result);
+        return jsonResponse(request, env, result);
       } catch (err) {
-        return jsonResponse({ ok: false, error: err.message }, 500);
+        return jsonResponse(request, env, { ok: false, error: err.message }, 500);
       }
     }
 
     // AI Research Analyst (Workers AI + D1): /api/ai-research, /api/ai-research/run
     if (pathname === '/api/ai-research') {
       try {
-        return jsonResponse(await getResearchNotesCf(env, Number(url.searchParams.get('limit')) || 10));
+        return jsonResponse(request, env, await getResearchNotesCf(env, Number(url.searchParams.get('limit')) || 10));
       } catch (err) {
-        return jsonResponse({ ok: false, reason: err.message, notes: [] }, 500);
+        return jsonResponse(request, env, { ok: false, reason: err.message, notes: [] }, 500);
       }
     }
     if (pathname === '/api/ai-research/ingest' && request.method === 'POST') {
-      const token = env.INGEST_TOKEN || '';
+      const token = String(env.INGEST_TOKEN || '').trim();
       const auth = request.headers.get('Authorization') || '';
-      if (token.length < 16 || auth !== `Bearer ${token}`) return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
+      const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+      if (token.length < 16 || !timingSafeEqualStr(bearer, token)) {
+        return jsonResponse(request, env, { ok: false, error: 'Unauthorized' }, 401);
+      }
       const body = await request.json().catch(() => ({}));
-      return jsonResponse(await ingestResearchNoteCf(env, body));
-    }    if (pathname === '/api/ai-research/run' && request.method === 'POST') {
-      return jsonResponse(await runResearchPassCf(env));
+      return jsonResponse(request, env, await ingestResearchNoteCf(env, body));
     }
-    // Direct Prop-Firm Live Execution Bridge: /api/prop-bridge
-    if (pathname === '/api/prop-bridge') {
-      return handlePropBridgeRequest(request, env);
+    if (pathname === '/api/ai-research/run' && request.method === 'POST') {
+      const rl = checkRateLimit(request, 'cf_ai_research', 6, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
+      return jsonResponse(request, env, await runResearchPassCf(env));
     }
+
     // Static Assets (Cloudflare Workers Assets or Pages)
     if (env.ASSETS) {
       try {
         const assetResponse = await env.ASSETS.fetch(request);
         if (assetResponse.status !== 404) {
-          return assetResponse;
+          return withPageSecurityHeaders(assetResponse);
         }
         // If file not found and client requests HTML, serve index.html (SPA routing)
         const accept = request.headers.get('Accept') || '';
         if (accept.includes('text/html')) {
           const indexUrl = new URL('/index.html', request.url);
-          return await env.ASSETS.fetch(new Request(indexUrl, request));
+          const idxRes = await env.ASSETS.fetch(new Request(indexUrl, request));
+          return withPageSecurityHeaders(idxRes);
         }
-        return assetResponse;
+        return withPageSecurityHeaders(assetResponse);
       } catch {
         // Fallback if ASSETS fetch fails
       }
     }
 
-    return new Response('Not Found', { status: 404 });
+    return new Response('Not Found', { status: 404, headers: buildApiSecurityHeaders(request, env) });
   },
 
   // 2. Scheduled Cron Handler (runs every 15 min 24/7)

@@ -222,25 +222,95 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-};
+import {
+  SECURITY_HEADERS,
+  PAGE_CSP,
+  timingSafeEqualStr,
+  isSensitiveAssetPath,
+} from './cloudflare/security.js';
 
-function readBody(req) {
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const ALLOWED_ORIGIN_LIST = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+function getCorsHeaders(req) {
+  const origin = req?.headers?.origin || '';
+  const headers = {
+    ...SECURITY_HEADERS,
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    Vary: 'Origin',
+  };
+  if (origin) {
+    const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+      || /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)\d+(\.\d+)?(:\d+)?$/i.test(origin);
+    const isPages = origin === 'https://alta-capital.pages.dev' || origin === 'https://alta-capital.avivashke95.workers.dev';
+    if (isLocal || isPages || ALLOWED_ORIGIN_LIST.includes(origin)) {
+      headers['Access-Control-Allow-Origin'] = origin;
+    }
+  }
+  return headers;
+}
+
+const serverRateBuckets = new Map();
+function allowServerRate(req, bucket, maxReq = 30, windowMs = 60_000) {
+  const ip = req.socket?.remoteAddress || 'local';
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  if (serverRateBuckets.size > 500) {
+    for (const [k, v] of serverRateBuckets.entries()) {
+      if (v.resetAt <= now) serverRateBuckets.delete(k);
+    }
+  }
+  const entry = serverRateBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    serverRateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  entry.count += 1;
+  return entry.count <= maxReq;
+}
+
+function readBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on('data', (c) => chunks.push(c));
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
+    let total = 0;
+    let settled = false;
+    req.on('data', (c) => {
+      if (settled) return;
+      total += c.length;
+      if (total > maxBytes) {
+        settled = true;
+        req.destroy();
+        const err = new Error('Payload Too Large');
+        err.statusCode = 413;
+        reject(err);
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!settled) {
+        settled = true;
+        resolve(Buffer.concat(chunks).toString('utf8'));
+      }
+    });
+    req.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
   });
 }
 
 function isAuthorized(req) {
   if (!BASE_SERVER_TOKEN) return true;
   const auth = req.headers.authorization || '';
-  if (auth === `Bearer ${BASE_SERVER_TOKEN}`) return true;
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (timingSafeEqualStr(bearer, BASE_SERVER_TOKEN)) return true;
   const addr = req.socket?.remoteAddress || '';
   if (addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1') return true;
   return false;
@@ -532,13 +602,21 @@ function basicAuthOk(req) {
   return auth === `Bearer ${BASE_SERVER_TOKEN}` && !!BASE_SERVER_TOKEN;
 }
 const server = http.createServer(async (req, res) => {
+  const CORS_HEADERS = getCorsHeaders(req);
   if (!basicAuthOk(req)) {
-    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm=\"Alta Capital\", charset=\"UTF-8\"', 'Content-Type': 'text/plain; charset=utf-8' });
+    res.writeHead(401, { ...CORS_HEADERS, 'WWW-Authenticate': 'Basic realm=\"Alta Capital\", charset=\"UTF-8\"', 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Authentication required');
     return;
   }
   const urlObj = new URL(req.url || '/', `http://localhost:${PORT}`);
-  const pathname = decodeURIComponent(urlObj.pathname);
+  let pathname = '/';
+  try {
+    pathname = decodeURIComponent(urlObj.pathname);
+  } catch {
+    res.writeHead(400, { ...CORS_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, CORS_HEADERS);
@@ -556,6 +634,11 @@ const server = http.createServer(async (req, res) => {
     if (!isAuthorized(req)) {
       res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    if (!allowServerRate(req, 'ai_research_run', 6, 60_000)) {
+      res.writeHead(429, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }));
       return;
     }
     const out = await runResearchPass();
@@ -662,6 +745,11 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ error: { message: 'Method not allowed' } }));
       return;
     }
+    if (!isAuthorized(req)) {
+      res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: { message: 'Unauthorized' } }));
+      return;
+    }
     try {
       const raw = await readBody(req);
       const parsed = raw ? JSON.parse(raw) : {};
@@ -710,6 +798,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/llm' || pathname === '/.netlify/functions/llm') {
+    if (!allowServerRate(req, 'llm', 30, 60_000)) {
+      res.writeHead(429, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }));
+      return;
+    }
     try {
       const { handler: llmHandler } = await import('./netlify/functions/llm.mjs');
       const raw = req.method === 'POST' ? await readBody(req) : '';
@@ -717,7 +810,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(out.statusCode || 200, { ...CORS_HEADERS, ...(out.headers || { 'Content-Type': 'application/json; charset=utf-8' }) });
       res.end(out.body);
     } catch (err) {
-      res.writeHead(502, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.writeHead(err.statusCode || 502, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ error: { message: err.message } }));
     }
     return;
@@ -763,6 +856,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/prop-bridge') {
+    if (!isAuthorized(req)) {
+      res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    if (!allowServerRate(req, 'prop_bridge', 20, 60_000)) {
+      res.writeHead(429, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }));
+      return;
+    }
     try {
       const rawBody = await readBody(req);
       const webReq = new Request(`http://localhost:${PORT}/api/prop-bridge`, {
@@ -775,13 +878,23 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(resp.status || 200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(txt);
     } catch (err) {
-      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.writeHead(err.statusCode || 500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     }
     return;
   }
 
   if (pathname === '/api/broker-bridge') {
+    if (!isAuthorized(req)) {
+      res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    if (!allowServerRate(req, 'broker_bridge', 20, 60_000)) {
+      res.writeHead(429, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }));
+      return;
+    }
     try {
       const rawBody = await readBody(req);
       const webReq = new Request(`http://localhost:${PORT}/api/broker-bridge`, {
@@ -794,7 +907,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(resp.status || 200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(txt);
     } catch (err) {
-      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.writeHead(err.statusCode || 500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     }
     return;
@@ -967,6 +1080,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/whatsapp-agent/qr') {
+    if (!isAuthorized(req)) {
+      res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
     try {
       if (!fs.existsSync(WA_QR_PATH)) {
         res.writeHead(404, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -1122,6 +1240,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {
+    if (!isAuthorized(req)) {
+      res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    if (!allowServerRate(req, 'firm_cron', 6, 60_000)) {
+      res.writeHead(429, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }));
+      return;
+    }
     try {
       const raw = req.method === 'POST' ? await readBody(req) : '';
       const bodyObj = raw ? JSON.parse(raw) : {};
@@ -1131,30 +1259,58 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(out));
     } catch (err) {
-      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.writeHead(err.statusCode || 500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     }
     return;
   }
 
-  let filePath = path.join(ROOT, pathname === '/' ? 'index.html' : pathname);
-  if (!filePath.startsWith(ROOT)) {
-    res.writeHead(403);
+  // Strict static-asset allowlist (never serve .env, .git, databases, or server-side scripts)
+  const relPath = pathname === '/' ? '/index.html' : pathname.replace(/\\/g, '/');
+  const isAllowedStatic = (
+    relPath === '/index.html' ||
+    relPath === '/manifest.webmanifest' ||
+    relPath === '/sw.js' ||
+    relPath === '/.well-known/security.txt' ||
+    relPath === '/data/state.json' ||
+    relPath.startsWith('/assets/') ||
+    relPath.startsWith('/src/') ||
+    relPath.startsWith('/strategies/') ||
+    (relPath.startsWith('/data/research/') && relPath.endsWith('.json'))
+  );
+  if (!isAllowedStatic || isSensitiveAssetPath(relPath)) {
+    res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
+  }
+
+  const normalizedRel = path.posix.normalize(relPath).replace(/^\/+/, '');
+  let filePath = path.resolve(ROOT, normalizedRel);
+  if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
+    res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
     return;
   }
   try {
     const stat = fs.statSync(filePath);
-    if (stat.isDirectory()) filePath = path.join(filePath, 'index.html');
+    if (stat.isDirectory()) {
+      res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Forbidden');
+      return;
+    }
     const ext = path.extname(filePath).toLowerCase();
     const data = fs.readFileSync(filePath);
-    res.writeHead(200, {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
+    const mime = MIME[ext] || (ext === '.txt' ? 'text/plain; charset=utf-8' : 'application/octet-stream');
+    const secHeaders = {
+      ...SECURITY_HEADERS,
+      ...(ext === '.html' ? { 'Content-Security-Policy': PAGE_CSP } : {}),
+      'Content-Type': mime,
       'Cache-Control': 'no-cache',
-    });
+    };
+    res.writeHead(200, secHeaders);
     res.end(data);
   } catch {
-    res.writeHead(404);
+    res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not found');
   }
 });

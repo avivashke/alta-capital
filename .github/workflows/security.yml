@@ -1,0 +1,54 @@
+name: Security & Compliance Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Check for tracked secret or database files
+        run: |
+          if git ls-files | grep -E '(^\.env$|^\.env\.[^e]|^\.dev\.vars|\.db$|\.sqlite|data/db\.json)'; then
+            echo "::error::Sensitive environment or database file is tracked in git!"
+            exit 1
+          fi
+
+      - name: Syntax check core server, worker & compliance modules
+        run: |
+          node --check server.mjs
+          node --check cloudflare/security.js
+          node --check cloudflare/worker.js
+          node --check cloudflare/llm.js
+          node --check cloudflare/prop-bridge.js
+          node --check cloudflare/broker-bridge.js
+          node --check src/main.js
+          node --check src/ui.js
+          node --check src/compliance_a11y.js
+
+      - name: Install dependencies and run npm audit
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high || echo "::warning::Review npm audit advisories"
+
+      - name: Verify Pages distribution excludes sensitive files
+        run: |
+          node scripts/prepare-pages-dist.mjs .pages-dist
+          test -f .pages-dist/.well-known/security.txt
+          test ! -f .pages-dist/.env
+          test ! -f .pages-dist/server.mjs

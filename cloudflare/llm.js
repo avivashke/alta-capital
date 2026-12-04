@@ -7,6 +7,7 @@
 // 5. Browser CORS proxy
 
 import { buildPoolFromEnv } from '../src/keypool.js';
+import { isSafeExternalHttpsUrl, LLM_ALLOWED_HOSTS } from './security.js';
 
 const CF_DEFAULT_MODELS = [
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
@@ -16,8 +17,11 @@ const CF_DEFAULT_MODELS = [
 
 export async function handleLlmProxy(payload = {}) {
   const { targetUrl, method = 'POST', headers = {}, body } = payload;
-  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
-    throw new Error('Missing or invalid targetUrl');
+  if (!isSafeExternalHttpsUrl(targetUrl, LLM_ALLOWED_HOSTS)) {
+    throw new Error('Blocked or unsupported LLM proxy targetUrl (HTTPS allowlist enforced)');
+  }
+  if (!['POST', 'GET'].includes(String(method).toUpperCase())) {
+    throw new Error('Unsupported proxy HTTP method');
   }
   const cleanHeaders = { 'content-type': 'application/json' };
   for (const [k, v] of Object.entries(headers || {})) {
@@ -26,9 +30,9 @@ export async function handleLlmProxy(payload = {}) {
     }
   }
   const res = await fetch(targetUrl, {
-    method,
+    method: String(method).toUpperCase(),
     headers: cleanHeaders,
-    body: typeof body === 'string' ? body : JSON.stringify(body),
+    body: String(method).toUpperCase() === 'GET' ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)),
   });
   const text = await res.text();
   return { status: res.status, text };

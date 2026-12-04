@@ -21,6 +21,7 @@ const FILES = [
 ];
 
 const DIRS = [
+  '.well-known',
   'assets',
   'src',
   'data',

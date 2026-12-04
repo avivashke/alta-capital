@@ -11,6 +11,7 @@ import { dbState, pushStateToDatabase, checkBaseServerHealth } from './db.js';
 import { discoverLocalAiModels, syncLocalModelsToPool } from './local_ai.js';
 import { mountPageChat } from './page_chat.js';
 import { registerPwaServiceWorker, initPwaInstallButton, initMobileShell } from './pwa.js';
+import { initComplianceAndA11y } from './compliance_a11y.js';
 import { applyModuleSubnav } from './module_subnav.js';
 import { h, timeAgo, num, toast } from './ui.js';
 import { patchView } from './dom_patch.js';
@@ -100,10 +101,11 @@ function buildNav() {
   for (const item of NAV) {
     if (item.id === 'settings') nav.appendChild(h('div', { class: 'nav-sep' }));
     nav.appendChild(h('button', {
+      type: 'button',
       class: 'nav-item',
       dataset: { route: item.id },
       onclick: () => ui.go(item.id),
-    }, h('span', { class: 'ic', text: item.icon }), item.label));
+    }, h('span', { class: 'ic', 'aria-hidden': 'true', text: item.icon }), item.label));
   }
 }
 
@@ -111,7 +113,10 @@ let mobileShell = null;
 
 function updateNav() {
   for (const btn of document.querySelectorAll('.nav-item')) {
-    btn.classList.toggle('active', btn.dataset.route === ui.route);
+    const active = btn.dataset.route === ui.route;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   }
   mobileShell?.updateBottomNav(ui.route);
 }
@@ -402,6 +407,7 @@ function boot() {
   initPwaInstallButton();
   mobileShell = initMobileShell(ui);
   mobileShell?.updateBottomNav(ui.route);
+  initComplianceAndA11y();
 
   let cloudReady = false;
 
