@@ -1,23 +1,23 @@
 {
- "at": "2026-12-03T16:51:23.124Z",
+ "at": "2026-12-04T09:14:29.584Z",
  "summary": [
   {
-   "desk": "desk_1w",
-   "timeframe": "1w",
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.4",
+   "oos": 15.65,
+   "robustness": 69
+  },
+  {
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 1.57,
-   "robustness": 74
-  },
-  {
-   "desk": "desk_nvda",
-   "timeframe": "1d",
-   "ok": true,
-   "published": true,
-   "version": "v1.1",
-   "oos": 36.92,
-   "robustness": 86
+   "oos": 6.11,
+   "robustness": 73
   },
   {
    "desk": "desk_aapl",
@@ -26,7 +26,7 @@
    "published": false,
    "version": "v1.0",
    "oos": 54.4,
-   "robustness": 81
+   "robustness": 73
   },
   {
    "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
@@ -35,7 +35,7 @@
    "published": false,
    "version": "v1.4",
    "oos": 15.65,
-   "robustness": 70
+   "robustness": 67
   },
   {
    "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
@@ -49,29 +49,29 @@
   {
    "lifecycle": true,
    "champions": 2,
-   "retuning": 8,
+   "retuning": 9,
    "retired": 1,
-   "aiProvider": null
+   "aiProvider": "pollinations"
   }
  ],
  "stats": {
-  "cycles": 279,
-  "backtests": 66821,
+  "cycles": 284,
+  "backtests": 68011,
   "deployments": 84,
-  "scans": 396,
+  "scans": 404,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 711724,
+  "durationMs": 750364,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_1w",
-  "strategyId": "momentum",
-  "rationale": "החוסן גבוה אך ה-PF נמוך מ-1 ומספר העסקאות קטן; ה-OOS חיובי, ולכן כדאי לבדוק משפחת מומנטום פשוטה עם מעט פרמטרים במקום להמשיך mean reversion.",
+  "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
+  "strategyId": "ema_trend",
+  "rationale": "החלון מציג OOS חלש ביחס ל-IS, PF נמוך ו-DD גבוה; כדאי לבדוק מעקב מגמה פשוט עם פחות פרמטרים, אך אין נתוני אינדיקטורים, גאן או מאקרו לכיול נוסף.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
