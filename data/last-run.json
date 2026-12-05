@@ -1,6 +1,33 @@
 {
- "at": "2026-12-04T18:08:43.033Z",
+ "at": "2026-12-05T01:06:20.823Z",
  "summary": [
+  {
+   "desk": "desk_eth_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 0.14,
+   "robustness": 62
+  },
+  {
+   "desk": "factory_macd_swing_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": true,
+   "version": "v1.0",
+   "oos": 62.66,
+   "robustness": 89
+  },
+  {
+   "desk": "desk_aapl",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 54.4,
+   "robustness": 79
+  },
   {
    "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
    "timeframe": "1d",
@@ -8,70 +35,43 @@
    "published": false,
    "version": "v1.4",
    "oos": 15.65,
-   "robustness": 71
+   "robustness": 70
   },
   {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "desk": "yt_bot_poc_point_of_control_structure_pullba",
    "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": 5.25,
-   "robustness": 78
-  },
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 8.03,
-   "robustness": 81
-  },
-  {
-   "desk": "desk_eth_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 2.6,
-   "robustness": 66
-  },
-  {
-   "desk": "desk_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.7",
-   "oos": 15.41,
-   "robustness": 78
+   "version": "v1.0",
+   "oos": 11.24,
+   "robustness": 67
   },
   {
    "lifecycle": true,
    "champions": 2,
    "retuning": 13,
    "retired": 1,
-   "aiProvider": "pollinations"
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 289,
-  "backtests": 69716,
-  "deployments": 84,
-  "scans": 412,
+  "cycles": 294,
+  "backtests": 71286,
+  "deployments": 85,
+  "scans": 420,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 287719,
+  "durationMs": 289973,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "זהו שולחן חלש יחסית: OOS חיובי אך נמוך, PF נמוך ו-DD גבוה; אסטרטגיית גאן המצומצמת מציעה בדיקה עם מעט פרמטרים, בלי לטעון לאימות טכני או פונדמנטלי שאין בנתונים.",
+  "focusDesk": "desk_eth_1d",
+  "strategyId": "supertrend_adx",
+  "rationale": "החוסן וה-OOS של ETH יומי נמוכים יחסית; ננסה מסנן מגמה פשוט יותר עם ADX. אין נתוני גאן, פונדמנטליים או מאקרו לקביעת הטיה נוספת.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
