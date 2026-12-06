@@ -10,6 +10,64 @@
 import { handleCloudflareDbRequest, ensureD1Tables } from './db.js';
 import { handleTradersRequest } from './traders.js';
 
+async function fetchEdgeCandles(symbol, tf = '1d', limit = 260) {
+  const sym = String(symbol || '').toUpperCase().trim();
+  if (!sym) return [];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6500);
+  try {
+    if (/(USDT|USDC|BUSD|FDUSD)$/.test(sym)) {
+      const tfMap = { '4h': '4h', '1d': '1d', '1w': '1w' };
+      const interval = tfMap[tf] || '1d';
+      const url = `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${interval}&limit=${limit}`;
+      const res = await fetch(url, { signal: ctrl.signal });
+      if (!res.ok) return [];
+      const raw = await res.json();
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .map((k) => ({ t: Number(k[0]), o: Number(k[1]), h: Number(k[2]), l: Number(k[3]), c: Number(k[4]), v: Number(k[5]) }))
+        .filter((b) => Number.isFinite(b.c) && b.c > 0);
+    }
+    const range = tf === '1w' ? '5y' : '2y';
+    const interval = tf === '1w' ? '1wk' : '1d';
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}`;
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AltaCapital/2.1)', Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const r = data?.chart?.result?.[0];
+    const ts = r?.timestamp || [];
+    const q = r?.indicators?.quote?.[0] || {};
+    const out = [];
+    for (let i = 0; i < ts.length; i++) {
+      const c = Number(q.close?.[i]);
+      if (Number.isFinite(c) && c > 0) {
+        out.push({
+          t: Number(ts[i]) * 1000,
+          o: Number(q.open?.[i]) || c,
+          h: Number(q.high?.[i]) || c,
+          l: Number(q.low?.[i]) || c,
+          c,
+          v: Number(q.volume?.[i]) || 0,
+        });
+      }
+    }
+    return out.slice(-limit);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function tfToMsEdge(tf) {
+  if (tf === '4h') return 4 * 3600 * 1000;
+  if (tf === '1w') return 7 * 24 * 3600 * 1000;
+  return 24 * 3600 * 1000;
+}
+
 export async function runHubSyncCf(env = {}) {
   const started = Date.now();
   if (!env.DB) return { ok: false, error: 'no-d1' };
@@ -41,13 +99,178 @@ export async function runHubSyncCf(env = {}) {
     released++;
   }
 
-  const { maintainHub, hubSummary } = await import('../src/portfolio_hub.js');
+  const {
+    maintainHub,
+    hubSummary,
+    bootstrapBooks,
+    hubMark,
+    hubOnDeskOpen,
+    hubOnDeskClose,
+    syncLiveDesksToMain,
+  } = await import('../src/portfolio_hub.js');
+  const { buildSignals } = await import('../src/signals.js');
+  const { atr, ema } = await import('../src/indicators.js');
+
+  bootstrapBooks(state);
+
+  // Fast Edge Live Tick: evaluate dry-run promotions + live desks under Cloudflare CPU budget
+  const activeDesks = (state.desks || []).filter(
+    (d) => (d.status === 'live' || d.status === 'dry-run') && ['4h', '1d', '1w'].includes(d.tf) && d.strategyId,
+  );
+  const candleKey = (d) => `${d.symbol}|${d.tf}`;
+  const uniqueKeys = Array.from(new Set(activeDesks.map(candleKey)));
+  const candlesByKey = {};
+  await Promise.all(
+    uniqueKeys.map(async (k) => {
+      const [sym, tf] = k.split('|');
+      candlesByKey[k] = await fetchEdgeCandles(sym, tf, 260);
+    }),
+  );
+
+  let promoted = 0;
+  let edgeOpened = 0;
+  let edgeClosed = 0;
+  const liveDataByDesk = {};
+
+  // 1) Advance healthy dry-run desks on new real candle bars and promote to live at 3/3
+  const maxLiveDesks = 8;
+  let liveCount = (state.desks || []).filter((d) => d.status === 'live').length;
+  for (const desk of activeDesks) {
+    if (desk.status !== 'dry-run') continue;
+    const candles = candlesByKey[candleKey(desk)] || [];
+    if (candles.length < 60) continue;
+    const lastBarT = candles[candles.length - 1].t;
+    const healthy = !desk.lastAudit?.vetoed
+      && Number(desk.oosMetrics?.returnPct) > 8
+      && Number(desk.metrics?.profitFactor) >= 1.3
+      && Number(desk.metrics?.trades) >= 30;
+    if (!healthy) continue;
+    if (!desk.dryRunLastBarT || lastBarT > desk.dryRunLastBarT) {
+      desk.dryRunCycles = (Number(desk.dryRunCycles) || 0) + 1;
+      desk.dryRunLastBarT = lastBarT;
+    }
+    if (desk.dryRunCycles >= 3 && liveCount < maxLiveDesks && !state.settings?.emergencyStop) {
+      desk.status = 'live';
+      desk.liveSince = Date.now();
+      liveCount += 1;
+      promoted += 1;
+      state.events = state.events || [];
+      state.events.unshift({
+        id: `ev_promo_${Date.now()}_${desk.id}`,
+        at: Date.now(),
+        kind: 'ok',
+        who: 'אוריה · CIO',
+        text: `${desk.label}: קודם למסחר חי (dry-run 3/3 מאומת) ונכנס לניהול התיק הראשי $50,000`,
+      });
+    }
+  }
+
+  // 2) Run lightweight live execution & mark-to-market for every live desk
+  for (const desk of (state.desks || []).filter((d) => d.status === 'live' && ['4h', '1d', '1w'].includes(d.tf) && d.strategyId)) {
+    const candles = candlesByKey[candleKey(desk)] || [];
+    if (candles.length < 60) continue;
+    const closes = candles.map((c) => c.c);
+    const price = closes[closes.length - 1];
+    if (!(price > 0)) continue;
+    hubMark(state, desk.symbol, price);
+
+    const desired = buildSignals(desk.strategyId, candles, desk.params || {});
+    const dir = desired[desired.length - 1] || 0;
+    const atrArr = atr(candles, 14).filter((v) => v != null);
+    const a = atrArr[atrArr.length - 1] || price * 0.015;
+    const stopMult = Number(desk.params?.atrStop) || 2;
+    const rr = Math.max(1.8, Number(desk.params?.rr) || 2.2);
+    const maxStopDist = price * (desk.tf === '4h' ? 0.032 : 0.045);
+    const stopDist = Math.min(stopMult * a, maxStopDist);
+    const emaFast = ema(closes, 50);
+    const emaSlow = ema(closes, Math.min(200, Math.floor(closes.length * 0.75)));
+    const ef = emaFast[emaFast.length - 1];
+    const es = emaSlow[emaSlow.length - 1];
+
+    liveDataByDesk[desk.id] = { price, stopDist, trendRef: es };
+
+    if (desk.openTrade) {
+      const t = desk.openTrade;
+      const hitStop = t.dir > 0 ? price <= t.stop : price >= t.stop;
+      const hitTarget = t.dir > 0 ? price >= t.target : price <= t.target;
+      const isReversal = dir !== 0 && dir !== t.dir;
+      const canExitOnNeutral = dir === 0 && (Date.now() - (t.at || 0)) >= tfToMsEdge(desk.tf) * 2;
+      if (hitStop || hitTarget || isReversal || canExitOnNeutral) {
+        const exitPx = hitStop
+          ? (t.dir > 0 ? Math.min(t.stop, price) : Math.max(t.stop, price))
+          : hitTarget ? t.target : price;
+        const reason = hitStop ? (t.trailed ? 'trail' : 'stop') : hitTarget ? 'target' : isReversal ? 'reverse_signal' : 'signal';
+        const pct = t.dir > 0 ? ((exitPx - t.entry) / t.entry) * 100 : ((t.entry - exitPx) / t.entry) * 100;
+        const sized = pct * (t.sizeFactor || 1);
+        desk.livePnl = +((Number(desk.livePnl) || 0) + sized).toFixed(3);
+        desk.liveTrades = desk.liveTrades || [];
+        desk.liveTrades.unshift({ at: Date.now(), dir: t.dir, entry: +t.entry.toFixed(4), exit: +exitPx.toFixed(4), pct: +sized.toFixed(3), reason, bars: 0 });
+        if (desk.liveTrades.length > 100) desk.liveTrades.length = 100;
+        desk.openTrade = null;
+        hubOnDeskClose(state, desk, exitPx, reason, price);
+        edgeClosed += 1;
+      } else {
+        const initDist = t.stopDist || Math.abs(t.entry - t.stop) || stopDist;
+        t.stopDist = initDist;
+        if (t.dir > 0) {
+          t.peak = Math.max(t.peak || t.entry, price);
+          const gain = t.peak - t.entry;
+          if (gain >= initDist * 1.5 && a > 0) {
+            const trail = t.peak - Math.max(a * 1.3, initDist * 0.75);
+            if (trail > t.stop) { t.stop = trail; t.trailed = true; }
+          } else if (gain >= initDist * 1.0) {
+            const be = t.entry + initDist * 0.1;
+            if (be > t.stop) { t.stop = be; t.trailed = true; }
+          }
+        } else {
+          t.peak = Math.min(t.peak || t.entry, price);
+          const gain = t.entry - t.peak;
+          if (gain >= initDist * 1.5 && a > 0) {
+            const trail = t.peak + Math.max(a * 1.3, initDist * 0.75);
+            if (trail < t.stop) { t.stop = trail; t.trailed = true; }
+          } else if (gain >= initDist * 1.0) {
+            const be = t.entry - initDist * 0.1;
+            if (be < t.stop) { t.stop = be; t.trailed = true; }
+          }
+        }
+        const pct = t.dir > 0 ? ((price - t.entry) / t.entry) * 100 : ((t.entry - price) / t.entry) * 100;
+        t.markPct = +pct.toFixed(3);
+      }
+    } else if (dir !== 0 && state.settings?.autopilot !== false) {
+      const inCooldown = desk.cooldownUntil && Date.now() < desk.cooldownUntil;
+      const isReversion = desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z';
+      const blockedTrend = !isReversion && ef != null && es != null && (
+        (dir > 0 && price < ef && ef < es) || (dir < 0 && price > ef && ef > es)
+      );
+      if (!inCooldown && !blockedTrend) {
+        desk.openTrade = {
+          dir,
+          entry: price,
+          stop: dir > 0 ? price - stopDist : price + stopDist,
+          target: dir > 0 ? price + stopDist * rr : price - stopDist * rr,
+          at: Date.now(),
+          sizeFactor: Math.min(1, Number(state.settings?.riskPerTrade || 0.015) / 0.015),
+          markPct: 0,
+          stopDist,
+        };
+        hubOnDeskOpen(state, desk, { price, dir, stopDist, trendRef: es });
+        edgeOpened += 1;
+      }
+    }
+  }
+
+  // 3) Sync any already-open live desk positions (e.g. desk_1d) into desk_<id> & main_50k
+  const adopted = syncLiveDesksToMain(state, liveDataByDesk);
+
+  // 4) Maintain hub books & OKX copy-trading mirrors (+ capped Top-2 leader sleeve into main_50k)
   const traders = {
     leaders: () => handleTradersRequest({ action: 'leaders', limit: '24' }),
     positions: (code) => handleTradersRequest({ action: 'positions', uniqueCode: code }),
   };
   const hubRes = await maintainHub(state, { traders });
 
+  if (Array.isArray(state.events) && state.events.length > 240) state.events.length = 240;
+  state.lastTickAt = Date.now();
   state.stateRevision = (Number(state.stateRevision) || 0) + 1;
   state.updatedAt = new Date().toISOString();
   await env.DB.prepare(`
@@ -73,10 +296,14 @@ export async function runHubSyncCf(env = {}) {
     ok: true,
     durationMs: Date.now() - started,
     released,
+    promoted,
+    edgeOpened,
+    edgeClosed,
+    adopted,
     revision: state.stateRevision,
     updatedAt: state.updatedAt,
     books: sum.books.length,
-    main: sum.main ? { id: sum.main.id, equity: sum.main.equity, initial: sum.main.initial } : null,
+    main: sum.main ? { id: sum.main.id, equity: sum.main.equity, initial: sum.main.initial, open: sum.main.open, pnl: sum.main.pnl } : null,
     strategyCount: sum.books.filter((b) => b.kind === 'strategy').length,
     mirrorCount: sum.books.filter((b) => b.kind === 'mirror').length,
     hubRes,
@@ -225,14 +452,16 @@ export async function runFirmCronJob({ cycles = 2, deep = false, env = {} } = {}
     }
   }
 
-  // 7. Risk governing, live tick & Nostro fleet
+  // 7. Risk governing, live tick & Nostro fleet (only run heavy Nostro sim hourly or on deep passes)
   try { firm.enforceLiveRiskControls(); } catch { /* ignore */ }
   try { await firm.tickLive(); } catch { /* ignore */ }
   try { await firm.promoteDryRuns(); } catch { /* ignore */ }
-  try {
-    const nostro = await import('../src/nostro.js');
-    await nostro.runNostroFleetSimulation({}, { doOptimize: false, forceLive: true, maxBars: 800 });
-  } catch { /* ignore */ }
+  if (deep || new Date().getUTCMinutes() < 15) {
+    try {
+      const nostro = await import('../src/nostro.js');
+      await nostro.runNostroFleetSimulation({}, { doOptimize: false, forceLive: true, maxBars: deep ? 800 : 400 });
+    } catch { /* ignore */ }
+  }
   try { await firm.promoteNostroWinnersToLive(); } catch { /* ignore */ }
   let portfolioHub = null;
   try {

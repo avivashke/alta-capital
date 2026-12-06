@@ -175,11 +175,34 @@ export function renderPortfolio(root, ui) {
         h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
           h('div', {},
             h('h2', { text: '⭐ תיק ראשי חדש · $50,000 (ניהול סיכונים משודרג)' }),
-            h('div', { class: 'card-sub', text: 'תיק נקי עם כללי משמעת כמותיים: סיכון 0.5% לעסקה, לונג בלבד + פילטר מגמה EMA200, טווחי 4h/1d/1w, החלקה ופערי סטופ.' }),
+            h('div', { class: 'card-sub', text: 'תיק נקי עם משמעת כמותית: סיכון 0.5% לעסקה, לונג + שורט תואמי מגמה (EMA200), טווחי 4h/1d/1w, ושרוול מוגבל (עד 20%) ל-2 סוחרי OKX המובילים.' }),
           ),
-          h('div', { class: 'row wrap', style: { gap: '6px' } },
+          h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
             tag(`סולם DD: ${ladderText}`, m.factor === 0 ? 'paused' : m.factor < 1 ? 'opt' : 'live'),
             tag(`${m.open} פוזיציות פתוחות · ${m.closed} סגורות`, 'live'),
+            h('button', {
+              class: 'btn btn-sm btn-primary',
+              onclick: async (e) => {
+                const btn = e.currentTarget;
+                btn.disabled = true;
+                btn.textContent = 'מסנכרן $50k…';
+                try {
+                  const res = await fetch('/api/hub-sync', { method: 'POST' }).then((r) => r.json());
+                  if (res?.ok) {
+                    await syncBidirectional();
+                    toast(`תיק $50k עודכן: שווי ${money(res.main?.equity || 50000)} · ${res.main?.open || 0} פוזיציות פתוחות`, 'ok');
+                  } else {
+                    toast(res?.error || 'סנכרון $50k נכשל', 'warn');
+                  }
+                } catch (err) {
+                  toast('שגיאת סנכרון $50k: ' + err.message, 'bad');
+                } finally {
+                  btn.disabled = false;
+                  btn.textContent = '⚡ סנכרן $50k עכשיו';
+                  ui.rerender();
+                }
+              },
+            }, '⚡ סנכרן $50k עכשיו'),
           ),
         ),
         h('div', { class: 'grid cols-5', style: { gap: '10px', marginBottom: '10px' } },
@@ -191,10 +214,10 @@ export function renderPortfolio(root, ui) {
         ),
         h('div', { class: 'row wrap', style: { gap: '6px', marginBottom: '10px' } },
           tag('0.5% סיכון/עסקה', 'opt'),
-          tag('לונג בלבד + EMA200', 'opt'),
+          tag('לונג + שורט תואמי מגמה (EMA200)', 'live'),
           tag('טווחי 4h / 1d / 1w בלבד', 'opt'),
+          tag('שרוול Top-2 OKX (עד 20%)', 'opt'),
           tag('תקרת 25% לנכס · 40% קריפטו', 'opt'),
-          tag('החלקה + פערי סטופ ריאליים', 'opt'),
           tag('סולם DD: 10%→0.5× · 15%→0.25× · 20%→עצירה', 'opt'),
         ),
         mPositions.length

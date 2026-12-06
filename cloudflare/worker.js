@@ -269,18 +269,20 @@ export default {
   async scheduled(event, env, ctx) {
     console.log(`[cloudflare-cron] Triggered at ${new Date().toISOString()}`);
     ctx.waitUntil(
-      runHubSyncCf(env)
-        .then((r) => console.log(`[cloudflare-hub] books=${r.books} ok=${r.ok}`))
-        .catch((err) => console.warn('[cloudflare-hub] warn:', err?.message || err)),
-    );
-    ctx.waitUntil(
-      runFirmCronJob({ cycles: 2, deep: false, env })
-        .then((res) => {
+      (async () => {
+        try {
+          const r = await runHubSyncCf(env);
+          console.log(`[cloudflare-hub] books=${r.books} ok=${r.ok} promoted=${r.promoted || 0} open=${r.main?.open || 0} eq=${r.main?.equity || 0}`);
+        } catch (err) {
+          console.warn('[cloudflare-hub] warn:', err?.message || err);
+        }
+        try {
+          const res = await runFirmCronJob({ cycles: 1, deep: false, env });
           console.log(`[cloudflare-cron] Completed: ${res.summary?.length || 0} cycles in ${res.durationMs}ms`);
-        })
-        .catch((err) => {
-          console.error(`[cloudflare-cron] Failed:`, err);
-        }),
+        } catch (err) {
+          console.error('[cloudflare-cron] Failed:', err);
+        }
+      })(),
     );
     // The AI research analyst runs once an hour (first trigger of each hour)
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 15) {

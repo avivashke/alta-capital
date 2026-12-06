@@ -27,8 +27,12 @@ export const HUB_DEFAULTS = {
     minOosPct: 8,
     minProfitFactor: 1.3,
     minTrades: 30,
-    longOnly: true,
+    longOnly: false,           // trend-aligned shorts allowed when price < EMA200 (sized at 0.75x risk)
+    shortRiskScale: 0.75,
     requireTrendFilter: true,
+    mirrorSleeveCapPct: 0.2,   // up to 20% of main_50k allocated to Top-2 proven live OKX leaders
+    mirrorSleevePosPct: 0.025, // 2.5% per mirrored position
+    mirrorSleeveMaxOpen: 4,
     slipBps: { crypto: 5, stock: 3 },
   },
   strategy: { maxPosPct: 0.25, slipBps: { crypto: 5, stock: 3 } },
@@ -287,11 +291,12 @@ export function hubOnDeskOpen(state, desk, ctx) {
   if (!hub || !desk || !(ctx?.price > 0)) return;
   const cfg = cfgOf(hub);
   const riskDesk = Math.min(0.015, num(desk.riskPerTrade, num(state.settings?.riskPerTrade, 0.015)));
+  const dir = ctx.dir < 0 ? -1 : 1;
 
   // 1) the desk's own book
   const own = ensureDeskBook(state, desk);
   openOnBook(own, cfg, {
-    symbol: desk.symbol, price: ctx.price, dir: ctx.dir, stopDist: ctx.stopDist, riskPct: riskDesk,
+    symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist, riskPct: riskDesk,
     maxPosPct: cfg.strategy.maxPosPct, slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'open_desk',
   });
 
@@ -300,16 +305,71 @@ export function hubOnDeskOpen(state, desk, ctx) {
   if (!main) return;
   const elig = mainEligibility(desk, cfg.main);
   if (!elig.ok) return;
-  if (cfg.main.longOnly && ctx.dir < 0) return;
-  if (cfg.main.requireTrendFilter && num(ctx.trendRef) > 0 && ctx.price < ctx.trendRef) return;
+  if (cfg.main.longOnly && dir < 0) return;
+  if (cfg.main.requireTrendFilter && num(ctx.trendRef) > 0) {
+    if (dir > 0 && ctx.price < ctx.trendRef) return;
+    if (dir < 0 && ctx.price > ctx.trendRef) return;
+  }
   const factor = ladderFactor(main, cfg);
   if (factor <= 0) return;
+  const dirScale = dir < 0 ? num(cfg.main.shortRiskScale, 0.75) : 1;
   openOnBook(main, cfg, {
-    symbol: desk.symbol, price: ctx.price, dir: 1, stopDist: ctx.stopDist,
-    riskPct: cfg.main.baseRiskPct * elig.weight * factor,
+    symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist,
+    riskPct: cfg.main.baseRiskPct * elig.weight * factor * dirScale,
     maxPosPct: cfg.main.maxPosPct, assetCapPct: cfg.main.assetCapPct, cryptoCapPct: cfg.main.cryptoCapPct, maxOpen: cfg.main.maxOpen,
-    slipBps: cfg.main.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'open_main',
+    slipBps: cfg.main.slipBps, deskId: desk.id, trackKey: desk.id, reason: dir > 0 ? 'open_main_long' : 'open_main_short',
   });
+}
+
+/**
+ * Adopts any already-open live desk trade (e.g. opened before main_50k existed)
+ * into its isolated strategy book and — if eligible & trend-aligned — into main_50k.
+ */
+export function syncLiveDesksToMain(state, liveDataByDesk = {}) {
+  const hub = ensureHub(state);
+  if (!hub) return { adoptedDesk: 0, adoptedMain: 0 };
+  const cfg = cfgOf(hub);
+  const main = getBook(state, MAIN_BOOK_ID);
+  let adoptedDesk = 0;
+  let adoptedMain = 0;
+
+  for (const desk of state.desks || []) {
+    if (desk.status !== 'live' || !desk.openTrade) continue;
+    const t = desk.openTrade;
+    const liveInfo = liveDataByDesk[desk.id] || {};
+    const price = num(liveInfo.price, num(t.entry));
+    if (!(price > 0)) continue;
+    const dir = t.dir < 0 ? -1 : 1;
+    const stopDist = num(liveInfo.stopDist, num(t.stopDist, Math.abs(price - num(t.stop, price * 0.97)) || price * 0.03));
+    const trendRef = num(liveInfo.trendRef, 0);
+
+    const own = ensureDeskBook(state, desk);
+    if (own && !own.track?.[desk.id]) {
+      const riskDesk = Math.min(0.015, num(desk.riskPerTrade, num(state.settings?.riskPerTrade, 0.015)));
+      const r = openOnBook(own, cfg, {
+        symbol: desk.symbol, price, dir, stopDist, riskPct: riskDesk,
+        maxPosPct: cfg.strategy.maxPosPct, slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'sync_live_desk',
+      });
+      if (r.ok) adoptedDesk += 1;
+    }
+
+    if (main && !main.track?.[desk.id]) {
+      const elig = mainEligibility(desk, cfg.main);
+      const trendOk = !cfg.main.requireTrendFilter || !(trendRef > 0) || (dir > 0 ? price >= trendRef : price <= trendRef);
+      const factor = ladderFactor(main, cfg);
+      if (elig.ok && !(cfg.main.longOnly && dir < 0) && trendOk && factor > 0) {
+        const dirScale = dir < 0 ? num(cfg.main.shortRiskScale, 0.75) : 1;
+        const r = openOnBook(main, cfg, {
+          symbol: desk.symbol, price, dir, stopDist,
+          riskPct: cfg.main.baseRiskPct * elig.weight * factor * dirScale,
+          maxPosPct: cfg.main.maxPosPct, assetCapPct: cfg.main.assetCapPct, cryptoCapPct: cfg.main.cryptoCapPct, maxOpen: cfg.main.maxOpen,
+          slipBps: cfg.main.slipBps, deskId: desk.id, trackKey: desk.id, reason: dir > 0 ? 'sync_main_long' : 'sync_main_short',
+        });
+        if (r.ok) adoptedMain += 1;
+      }
+    }
+  }
+  return { adoptedDesk, adoptedMain };
 }
 
 export function hubOnDeskClose(state, desk, price, reason, marketPrice) {
@@ -442,6 +502,7 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
   }
 
   // 2) copy each leader's live positions
+  const liveByCode = {};
   for (const code of Object.keys(mir.traders)) {
     const book = hub.books[mirrorBookId(code)];
     if (!book) continue;
@@ -449,6 +510,7 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
     try {
       const res = await traders.positions(code);
       positions = res?.positions || [];
+      liveByCode[code] = positions;
     } catch (err) {
       out.errors.push(`${code}: ${err.message}`);
       continue;
@@ -488,6 +550,90 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
       save(book, pf, cfg);
     }
   }
+
+  // 3) Capped Top-2 proven live OKX leader sleeve inside main_50k (<= 20% NAV, 2.5% per trade, max 4 positions)
+  const main = getBook(state, MAIN_BOOK_ID);
+  if (main && ladderFactor(main, cfg) > 0) {
+    const topLeaders = Object.values(mir.traders)
+      .filter((t) => t?.code && num(t.leadDays) >= 30 && num(t.roiPct) > 0 && num(t.score) >= 45 && (liveByCode[t.code]?.length || 0) > 0)
+      .sort((a, b) => num(b.score) - num(a.score))
+      .slice(0, 2);
+    const sleeveMaxOpen = num(cfg.main.mirrorSleeveMaxOpen, 4);
+    const sleevePosPct = num(cfg.main.mirrorSleevePosPct, 0.025);
+    const sleeveCapPct = num(cfg.main.mirrorSleeveCapPct, 0.2);
+    const factor = ladderFactor(main, cfg);
+    const liveSleeveKeys = new Set();
+
+    const currentSleeveKeys = () => Object.keys(main.track || {}).filter((k) => k.startsWith('okx_'));
+    const currentSleeveNotional = () => {
+      const pf = load(main);
+      let sum = 0;
+      for (const k of currentSleeveKeys()) {
+        const tr = main.track[k];
+        if (!tr) continue;
+        const px = num(main.marks?.[tr.symbol], tr.entry);
+        sum += Math.abs(tr.qty * px);
+      }
+      return { sum, equity: pf.getEquity(main.marks || {}) };
+    };
+
+    for (const leader of topLeaders) {
+      const positions = liveByCode[leader.code] || [];
+      for (const p of positions) {
+        const key = `okx_${leader.code}|${p.instId}`;
+        liveSleeveKeys.add(key);
+        const dir = p.side === 'short' ? -1 : 1;
+        const px = num(p.mark, num(p.entry));
+        if (!(px > 0)) continue;
+        main.marks[p.symbol] = px;
+
+        const tr = main.track?.[key];
+        if (tr && tr.dir === dir) continue;
+        if (tr && tr.dir !== dir) {
+          if (closeOnBook(main, cfg, { trackKey: key, price: px, reason: 'main_okx_flip', slipBps: cfg.mirror.slipBps, deskId: `okx_${leader.name}` }).ok) out.closed += 1;
+        }
+        if (currentSleeveKeys().length >= sleeveMaxOpen) continue;
+        const { sum: usedNotional, equity } = currentSleeveNotional();
+        const capRemaining = Math.max(0, equity * sleeveCapPct - usedNotional);
+        const targetNotional = Math.min(equity * sleevePosPct * factor, capRemaining);
+        if (targetNotional < 50) continue;
+
+        const r = openOnBook(main, cfg, {
+          symbol: p.symbol,
+          price: px,
+          dir,
+          notional: targetNotional,
+          maxPosPct: cfg.main.maxPosPct,
+          assetCapPct: cfg.main.assetCapPct,
+          cryptoCapPct: cfg.main.cryptoCapPct,
+          maxOpen: cfg.main.maxOpen,
+          slipBps: cfg.mirror.slipBps,
+          deskId: `okx_${leader.name || leader.code.slice(0, 6)}`,
+          trackKey: key,
+          reason: `main_okx ${p.instId}`,
+        });
+        if (r.ok) out.opened += 1;
+      }
+    }
+
+    // Close any main_50k OKX sleeve positions whose leader exited or was replaced
+    for (const key of currentSleeveKeys()) {
+      if (liveSleeveKeys.has(key)) continue;
+      const tr = main.track[key];
+      const px = num(main.marks?.[tr.symbol], tr.entry);
+      if (closeOnBook(main, cfg, { trackKey: key, price: px, reason: 'main_okx_closed', slipBps: cfg.mirror.slipBps }).ok) out.closed += 1;
+    }
+
+    const pfMain = load(main);
+    const eqMain = pfMain.getEquity(main.marks || {});
+    touchStats(main, eqMain);
+    if (now - (main.stats.lastSnapAt || 0) >= cfg.snapshotEveryMs) {
+      pfMain.recordEquitySnapshot(main.marks || {}, now);
+      main.stats.lastSnapAt = now;
+      save(main, pfMain, cfg);
+    }
+  }
+
   mir.lastSyncAt = now;
   return { ok: true, ...out };
 }
