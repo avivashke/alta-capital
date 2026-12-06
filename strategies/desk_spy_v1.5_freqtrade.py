@@ -6,7 +6,7 @@
 # OOS: 14.41% · Sharpe -0.26
 # Params: {"emaP":33,"atrP":20,"mult":2.3,"erP":20,"erMin":0.5,"atrStop":1.8,"rr":1.8}
 # Target platform: Freqtrade
-# Generated: 2026-12-05T18:08:55.043Z
+# Generated: 2026-12-06T00:14:48.623Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

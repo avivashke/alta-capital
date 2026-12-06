@@ -1,32 +1,14 @@
 {
- "at": "2026-12-05T18:08:55.055Z",
+ "at": "2026-12-06T00:14:48.636Z",
  "summary": [
-  {
-   "desk": "yt_bot_poc_point_of_control_structure_pullba",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 11.24,
-   "robustness": 61
-  },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
    "timeframe": "4h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 1.12,
-   "robustness": 60
-  },
-  {
-   "desk": "factory_supertrend_adx_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": true,
-   "version": "v1.0",
-   "oos": 18.31,
-   "robustness": 81
+   "oos": 1.24,
+   "robustness": 61
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -34,17 +16,35 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 7.61,
+   "oos": 8.53,
    "robustness": 75
   },
   {
    "desk": "factory_breakout_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
+   "published": true,
+   "version": "v1.0",
+   "oos": 20.32,
+   "robustness": 82
+  },
+  {
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
    "published": false,
    "version": null,
-   "oos": 25.9,
-   "robustness": 77
+   "oos": 9.15,
+   "robustness": 89
+  },
+  {
+   "desk": "desk_eth_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -5.58,
+   "robustness": 63
   },
   {
    "lifecycle": true,
@@ -55,23 +55,23 @@
   }
  ],
  "stats": {
-  "cycles": 304,
-  "backtests": 73701,
-  "deployments": 86,
-  "scans": 436,
+  "cycles": 309,
+  "backtests": 75431,
+  "deployments": 87,
+  "scans": 444,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 269271,
+  "durationMs": 281922,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
   "strategyId": "gann_swing_sq9",
-  "rationale": "זהו שולחן חלש עם OOS שלילי, חלונות מעורבים וחוסן נמוך; ננסה משפחת גאן פשוטה עם מעט פרמטרים, בלי להניח נתוני אינדיקטורים או מאקרו שלא סופקו.",
+  "rationale": "ה-OOS חלש והחוסן נמוך; נבחן משפחת גאן קומפקטית עם סטופ רחב יחסית, בלי להניח יתרון פונדמנטלי או מאקרו שלא סופקו.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
