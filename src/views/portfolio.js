@@ -7,6 +7,7 @@ import { dbState } from '../db.js';
 import { getAllBrokerStatuses, routeBotToBroker } from '../broker_router.js';
 import { MAIN_BOOK_ID, bootstrapBooks, hubSummary, syncMirrorBooks } from '../portfolio_hub.js';
 import { fetchLeaders, fetchPositions } from '../traders.js';
+import { renderTop10TradersPanel } from './top10_traders_panel.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -131,7 +132,7 @@ export function renderPortfolio(root, ui) {
       ),
     ),
 
-    h('div', { class: 'grid cols-5', style: { marginBottom: '14px' } },
+    h('div', { class: 'grid cols-5 kpi-grid', style: { marginBottom: '14px' } },
       kpi('הון מנוהל', money(report.equity), report.returnPct, allEquity.map((e) => e.v), report.returnPct >= 0 ? 'green' : 'red'),
       kpi('מזומן פנוי', money(report.cash), null, null),
       kpi('רווח נטו (אחרי עמלות ומס)', money(report.netPnL), report.returnPct, null, report.netPnL >= 0 ? 'green' : 'red'),
@@ -145,6 +146,9 @@ export function renderPortfolio(root, ui) {
         ? `נתונים חיים מביננס פעילים. מקור: ${marketState.provider || 'Binance'} · עודכן ${timeAgo(marketState.fetchedAt || Date.now())}`
         : 'אין חיבור חי ל-Binance כרגע. מוצגים נתוני הדגמה — התוצאות להמחשה בלבד.' }),
     ),
+
+    // Top 10 World's Most Profitable Traders Mirror Portfolios (SEC 13F Legends + Live OKX Top 10)
+    ...renderTop10TradersPanel(ui),
 
     // New $50,000 Main Book Hero Section
     (() => {

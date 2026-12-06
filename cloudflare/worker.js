@@ -19,6 +19,7 @@ import { handlePropBridgeRequest } from './prop-bridge.js';
 import { handleBrokerBridgeRequest } from './broker-bridge.js';
 import { handlePolymarket5mRequest } from './polymarket-5m.js';
 import { handleLaunchDeskRequest } from './launch-desk.js';
+import { handleTop10TradersRequest } from './top10-traders.js';
 import {
   buildApiSecurityHeaders,
   checkRateLimit,
@@ -194,6 +195,10 @@ export default {
       }
     }
 
+    // Top 10 World Traders SEC 13F-HR + Live Quotes API: /api/top10-traders
+    if (pathname === '/api/top10-traders') {
+      return handleTop10TradersRequest(request, env);
+    }
     // Firm Autonomous Cron API: /api/firm-cron
     if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {
       const rl = checkRateLimit(request, 'cf_firm_cron', 6, 60_000);

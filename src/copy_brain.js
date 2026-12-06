@@ -16,7 +16,7 @@ const DEFAULT_BRAIN = {
   minWinRatePct: 55,
   minLeadDays: 30,
   minPnlUsd: 1000,
-  maxPromoted: 5,
+  maxPromoted: 10,
   promoted: [],
   lastRunAt: null,
   lastSummary: null,

@@ -128,6 +128,15 @@ export function renderOverview(root, ui) {
               setTimeout(() => window.altaSwitchToElement?.('launch-desk-6seat'), 90);
             },
           }, '🛡️ דסק השקות + Intel Arc GPU'),
+          h('button', {
+            class: 'btn btn-sm',
+            style: { borderColor: 'rgba(245,158,11,0.75)', color: '#fcd34d', background: 'rgba(245,158,11,0.14)', fontWeight: '700' },
+            onclick: (e) => {
+              e.stopPropagation();
+              ui.go('portfolio');
+              setTimeout(() => window.altaSwitchToElement?.('top10-world-traders'), 90);
+            },
+          }, '🏆 חיקוי 10 הסוחרים הרווחיים'),
           h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
         ),
       ),

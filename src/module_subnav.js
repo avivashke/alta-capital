@@ -56,6 +56,10 @@ const CURATED_GROUPS = {
     { key: 'brain', label: '🧠 המוח הפנימי והידע', match: /המוח הפנימי|מרכז הידע/i },
     { key: 'code', label: '📦 גרסאות וקוד פתוח', match: /גרסאות|קוד לפלטפורמות/i },
   ],
+  portfolio: [
+    { key: 'top10', label: '🏆 10 הסוחרים הרווחיים בעולם', match: /10 הסוחרים הרווחיים|10 סוחרי הקריפטו|OKX Public Copy-Trading|SEC EDGAR 13F/i, idMatch: 'top10-world-traders' },
+    { key: 'firm', label: '💼 תיק החברה ופוזיציות חיות', match: /.*/i },
+  ],
 };
 
 function classifyElement(el, route) {
@@ -65,7 +69,7 @@ function classifyElement(el, route) {
     const byId = groups.find((g) => g.idMatch === el.id);
     if (byId) return byId.key;
   }
-  const heading = (el.querySelector('h2, h3, .card-head strong, .eyebrow')?.textContent || '').trim();
+  const heading = (el.querySelector('h2, h3, .card-head strong')?.textContent || el.querySelector('.eyebrow')?.textContent || '').trim();
   const sampleText = heading || (el.textContent || '').slice(0, 140);
   for (const g of groups) {
     if (g.match.test(sampleText)) return g.key;
