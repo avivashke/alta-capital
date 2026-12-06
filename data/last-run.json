@@ -1,5 +1,5 @@
 {
- "at": "2026-12-06T16:41:25.466Z",
+ "at": "2026-12-06T23:01:29.305Z",
  "summary": [
   {
    "desk": "desk_eth_1d",
@@ -11,67 +11,67 @@
    "robustness": 63
   },
   {
-   "desk": "yt_bot_poc_point_of_control_structure_pullba",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 11.24,
-   "robustness": 61
-  },
-  {
-   "desk": "factory_quant_volatility_stack_NVDA_1d",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
    "published": true,
    "version": "v1.0",
-   "oos": 57.78,
-   "robustness": 86
+   "oos": 19.49,
+   "robustness": 82
   },
   {
-   "desk": "factory_supertrend_adx_NVDA_1d",
-   "timeframe": "1d",
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": "v1.0",
-   "oos": 18.31,
-   "robustness": 81
+   "version": null,
+   "oos": 11.01,
+   "robustness": 76
   },
   {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "desk": "desk_eth_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 8.53,
-   "robustness": 75
+   "oos": -4.11,
+   "robustness": 64
+  },
+  {
+   "desk": "desk_eth_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -5,
+   "robustness": 62
   },
   {
    "lifecycle": true,
    "champions": 1,
-   "retuning": 18,
+   "retuning": 19,
    "retired": 1,
-   "aiProvider": null
+   "aiProvider": "pollinations"
   }
  ],
  "stats": {
-  "cycles": 319,
-  "backtests": 78666,
-  "deployments": 88,
-  "scans": 460,
+  "cycles": 324,
+  "backtests": 81236,
+  "deployments": 89,
+  "scans": 468,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 211149,
+  "durationMs": 215309,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "desk_eth_1d",
   "strategyId": "gann_swing_sq9",
-  "rationale": "ה-OOS שלילי והחוסן נמוך יחסית, לכן כדאי לנסות משפחת גאן פשוטה עם מעט פרמטרים; נתוני פונדמנטל ומאקרו אינם זמינים.",
+  "rationale": "ה-OOS שלילי והחוסן נמוך יחסית, לכן עדיף לבדוק משפחה אחרת ומצומצמת; נתוני פונדמנטליים ומאקרו אינם זמינים, ולכן אין בסיס להתאמת סיכון נוספת.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
