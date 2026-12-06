@@ -590,9 +590,20 @@ export function remoteHasMoreOrNewerData(local, remote) {
   if (!local.paperPortfolio && remote.paperPortfolio) return true;
   if (portfolioActivityScore(remote.paperPortfolio) > portfolioActivityScore(local.paperPortfolio)) return true;
   if (!local.portfolioHub && remote.portfolioHub) return true;
-  const localBooks = Object.keys(local.portfolioHub?.books || {}).length;
-  const remoteBooks = Object.keys(remote.portfolioHub?.books || {}).length;
-  if (remoteBooks > localBooks) return true;
+  const localBooks = Object.values(local.portfolioHub?.books || {});
+  const remoteBooks = Object.values(remote.portfolioHub?.books || {});
+  if (remoteBooks.length > localBooks.length) return true;
+  const hubScore = (books) => books.reduce((sum, b) => (
+    sum
+    + (Number(b?.stats?.closed) || 0) * 10
+    + (Number(b?.pf?.totalTradesCount) || 0) * 3
+    + Object.keys(b?.pf?.positions || {}).length * 5
+    + Object.keys(b?.track || {}).length * 5
+  ), 0);
+  if (hubScore(remoteBooks) > hubScore(localBooks)) return true;
+  const localMainUpd = Number(local.portfolioHub?.books?.main_50k?.updatedAt) || 0;
+  const remoteMainUpd = Number(remote.portfolioHub?.books?.main_50k?.updatedAt) || 0;
+  if (remoteMainUpd > localMainUpd) return true;
 
   const remoteTs = toTs(remote.updatedAt);
   const localTs = toTs(local.remote?.updatedAt) || toTs(local.updatedAt) || toTs(local.lastTickAt);

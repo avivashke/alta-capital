@@ -110,10 +110,15 @@ function normalizeApiUrl(rawUrl, defaultPath = '/api/db') {
   return `${s}${defaultPath}`;
 }
 
+const DEFAULT_CANONICAL_CLOUD_API_URL = 'https://alta-capital.avivashke95.workers.dev/api/db';
+
 export function getDbConfig(state = store.state) {
   const db = state?.settings?.db || {};
   const env = typeof process !== 'undefined' && process?.env ? process.env : {};
-  const cloudApiRaw = db.cloudApiUrl || env.CLOUD_API_URL || '';
+  const isBrowser = typeof window !== 'undefined' && !!window.location?.origin;
+  const isLocalHost = isBrowser && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+  const fallbackCloud = isBrowser && !isLocalHost ? DEFAULT_CANONICAL_CLOUD_API_URL : '';
+  const cloudApiRaw = db.cloudApiUrl || env.CLOUD_API_URL || fallbackCloud;
   const baseServerRaw = db.baseServerUrl || env.BASE_SERVER_URL || '';
   return {
     enabled: db.enabled !== false,

@@ -182,6 +182,18 @@ export function mergeRemote(state, remote) {
   if (merged.vault && typeof merged.vault === 'object') {
     state.vault = merged.vault;
   }
+  if (merged.vaultPortfolio && typeof merged.vaultPortfolio === 'object') {
+    state.vaultPortfolio = merged.vaultPortfolio;
+  }
+  if (merged.portfolioHub && typeof merged.portfolioHub === 'object') {
+    state.portfolioHub = merged.portfolioHub;
+  }
+  if (merged.top10Mirrors && typeof merged.top10Mirrors === 'object') {
+    state.top10Mirrors = merged.top10Mirrors;
+  }
+  if (merged.invoState && typeof merged.invoState === 'object') {
+    state.invoState = merged.invoState;
+  }
 
   state.updatedAt = merged.updatedAt || remote.updatedAt || new Date().toISOString();
   state.lastTickAt = merged.lastTickAt || Date.parse(state.updatedAt) || Date.now();

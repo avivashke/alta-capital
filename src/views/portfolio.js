@@ -187,7 +187,10 @@ export function renderPortfolio(root, ui) {
                 btn.disabled = true;
                 btn.textContent = 'מסנכרן $50k…';
                 try {
-                  const res = await fetch('/api/hub-sync', { method: 'POST' }).then((r) => r.json());
+                  let res = await fetch('/api/hub-sync', { method: 'POST' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+                  if (!res?.ok) {
+                    res = await fetch('https://alta-capital.avivashke95.workers.dev/api/hub-sync', { method: 'POST' }).then((r) => r.json());
+                  }
                   if (res?.ok) {
                     await syncBidirectional();
                     toast(`תיק $50k עודכן: שווי ${money(res.main?.equity || 50000)} · ${res.main?.open || 0} פוזיציות פתוחות`, 'ok');
