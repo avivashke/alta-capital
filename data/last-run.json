@@ -1,6 +1,42 @@
 {
- "at": "2026-12-06T00:14:48.636Z",
+ "at": "2026-12-06T07:46:15.713Z",
  "summary": [
+  {
+   "desk": "desk_eth_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -2.94,
+   "robustness": 62
+  },
+  {
+   "desk": "desk_aapl",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 54.4,
+   "robustness": 82
+  },
+  {
+   "desk": "desk_aapl",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 54.4,
+   "robustness": 78
+  },
+  {
+   "desk": "yt_bot_poc_point_of_control_structure_pullba",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 11.24,
+   "robustness": 61
+  },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
    "timeframe": "4h",
@@ -11,67 +47,31 @@
    "robustness": 61
   },
   {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 8.53,
-   "robustness": 75
-  },
-  {
-   "desk": "factory_breakout_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": true,
-   "version": "v1.0",
-   "oos": 20.32,
-   "robustness": 82
-  },
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 9.15,
-   "robustness": 89
-  },
-  {
-   "desk": "desk_eth_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -5.58,
-   "robustness": 63
-  },
-  {
    "lifecycle": true,
-   "champions": 2,
-   "retuning": 16,
+   "champions": 1,
+   "retuning": 18,
    "retired": 1,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 309,
-  "backtests": 75431,
+  "cycles": 314,
+  "backtests": 77226,
   "deployments": 87,
-  "scans": 444,
+  "scans": 452,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 281922,
+  "durationMs": 286068,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
+  "focusDesk": "desk_eth_1d",
   "strategyId": "gann_swing_sq9",
-  "rationale": "ה-OOS חלש והחוסן נמוך; נבחן משפחת גאן קומפקטית עם סטופ רחב יחסית, בלי להניח יתרון פונדמנטלי או מאקרו שלא סופקו.",
+  "rationale": "ה-OOS שלילי והחוסן נמוך יחסית, לכן עדיף לבדוק משפחת גאן פשוטה עם מעט פרמטרים; אין נתוני אינדיקטורים, פונדמנטליים או מאקרו לצמצום נוסף.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
