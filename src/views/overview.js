@@ -137,6 +137,14 @@ export function renderOverview(root, ui) {
               setTimeout(() => window.altaSwitchToElement?.('top10-world-traders'), 90);
             },
           }, '🏆 חיקוי 10 הסוחרים הרווחיים'),
+          h('button', {
+            class: 'btn btn-sm',
+            style: { borderColor: 'rgba(16,185,129,0.7)', color: '#34d399', background: 'rgba(16,185,129,0.12)', fontWeight: '700' },
+            onclick: (e) => {
+              e.stopPropagation();
+              ui.go('trader-skill');
+            },
+          }, '🧪 Trader-Skill ($1,000)'),
           h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
         ),
       ),

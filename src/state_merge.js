@@ -437,6 +437,10 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   if (base.portfolioHub || incoming.portfolioHub) {
     shell.portfolioHub = mergePortfolioHubs(base.portfolioHub, incoming.portfolioHub);
   }
+  if (base.traderSkillAccount || incoming.traderSkillAccount) {
+    const tsScore = (a) => (a.orderHistory?.length || 0) * 10 + (a.positions?.length || 0) * 5 + (a.realizedLog?.length || 0) * 15;
+    shell.traderSkillAccount = pickFresherRicher(base.traderSkillAccount, incoming.traderSkillAccount, tsScore);
+  }
   shell.events = mergeEvents(base.events, incoming.events);
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);
   shell.knowledge = mergeKnowledge(base.knowledge, incoming.knowledge);

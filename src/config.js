@@ -253,6 +253,7 @@ export const NAV = [
   { id: 'research', label: 'מחקר וסריקה', icon: '⌁' },
   { id: 'sentiment', label: 'סנטימנט וחדשות', icon: '◉' },
   { id: 'portfolio', label: 'תיק מסחר', icon: '💼' },
+  { id: 'trader-skill', label: 'Trader-Skill ($1,000)', icon: '🧪' },
   { id: 'charts', label: 'גרפי TradingView ואינדיקטורים', icon: '📈' },
   { id: 'gann', label: 'מחקר וחיזויי גאן', icon: '◬' },
   { id: 'fundamentals', label: 'ניתוח פונדמנטלי', icon: '🏛' },

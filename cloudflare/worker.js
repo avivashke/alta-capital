@@ -20,6 +20,7 @@ import { handleBrokerBridgeRequest } from './broker-bridge.js';
 import { handlePolymarket5mRequest } from './polymarket-5m.js';
 import { handleLaunchDeskRequest } from './launch-desk.js';
 import { handleTop10TradersRequest } from './top10-traders.js';
+import { handleTraderSkillRequest } from './trader-skill.js';
 import {
   buildApiSecurityHeaders,
   checkRateLimit,
@@ -198,6 +199,11 @@ export default {
     // Top 10 World Traders SEC 13F-HR + Live Quotes API: /api/top10-traders
     if (pathname === '/api/top10-traders') {
       return handleTop10TradersRequest(request, env);
+    }
+
+    // Dedicated jakeschincariol/trader-skill Live API (SEC 13F XML, Congress PTR, Quotes, News): /api/trader-skill
+    if (pathname === '/api/trader-skill') {
+      return handleTraderSkillRequest(request, env);
     }
     // Firm Autonomous Cron API: /api/firm-cron
     if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {

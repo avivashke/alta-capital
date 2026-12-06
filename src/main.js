@@ -34,6 +34,7 @@ import { renderFundamentals } from './views/fundamentals.js';
 import { renderNostro } from './views/nostro.js';
 import { renderInvo } from './views/invo.js';
 import { renderAcademy } from './views/academy.js';
+import { renderTraderSkill } from './views/trader_skill.js';
 
 const VIEWS = {
   overview: renderOverview,
@@ -52,6 +53,7 @@ const VIEWS = {
   settings: renderSettings,
   docs: renderDocs,
   portfolio: renderPortfolio,
+  'trader-skill': renderTraderSkill,
   charts: renderCharts,
 };
 

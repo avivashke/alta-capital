@@ -60,6 +60,12 @@ const CURATED_GROUPS = {
     { key: 'top10', label: '🏆 10 הסוחרים הרווחיים בעולם', match: /10 הסוחרים הרווחיים|10 סוחרי הקריפטו|OKX Public Copy-Trading|SEC EDGAR 13F/i, idMatch: 'top10-world-traders' },
     { key: 'firm', label: '💼 תיק החברה ופוזיציות חיות', match: /.*/i },
   ],
+  'trader-skill': [
+    { key: 'paper1000', label: '💵 חשבון נייר $1,000 חי', match: /חשבון נייר מבודד/i, idMatch: 'ts-paper-1000' },
+    { key: 'proof', label: '📊 הוכחת יעילות ורווחיות ($1,000)', match: /בחינת יעילות ורווחיות/i, idMatch: 'ts-eval-proof' },
+    { key: 'intel', label: '🔍 23 קרנות 13F + קונגרס + סורק', match: /23 משקיעי 13F/i, idMatch: 'ts-filers-intel' },
+    { key: 'risk', label: '🛡️ חומת סיכונים, מס ו־11 מיומנויות', match: /חומת סיכונים/i, idMatch: 'ts-risk-tax-alerts' },
+  ],
 };
 
 function classifyElement(el, route) {

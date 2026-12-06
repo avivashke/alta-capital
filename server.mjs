@@ -21,6 +21,7 @@ import { handleBrokerBridgeRequest } from './cloudflare/broker-bridge.js';
 import { handlePolymarket5mRequest } from './cloudflare/polymarket-5m.js';
 import { handleLaunchDeskRequest } from './cloudflare/launch-desk.js';
 import { handleTop10TradersRequest } from './cloudflare/top10-traders.js';
+import { handleTraderSkillRequest } from './cloudflare/trader-skill.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 process.chdir(ROOT);
@@ -959,6 +960,23 @@ const server = http.createServer(async (req, res) => {
         headers: { 'Content-Type': 'application/json' },
       });
       const resp = await handleTop10TradersRequest(webReq);
+      const txt = await resp.text();
+      res.writeHead(resp.status || 200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(txt);
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/trader-skill') {
+    try {
+      const webReq = new Request(`http://localhost:${PORT}${req.url || '/api/trader-skill'}`, {
+        method: req.method || 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const resp = await handleTraderSkillRequest(webReq);
       const txt = await resp.text();
       res.writeHead(resp.status || 200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(txt);
