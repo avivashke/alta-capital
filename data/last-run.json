@@ -1,82 +1,80 @@
 {
- "at": "2026-12-07T04:11:21.868Z",
+ "at": "2026-12-07T15:32:34.538Z",
  "summary": [
+  {
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 2.62,
+   "robustness": 65
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 16.13,
+   "robustness": 84
+  },
+  {
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": 11.01,
+   "robustness": 76
+  },
   {
    "desk": "desk_eth_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -3.06,
-   "robustness": 63
+   "oos": 0.28,
+   "robustness": 72
   },
   {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "desk": "desk_eth_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 15.33,
-   "robustness": 83
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 15.33,
-   "robustness": 83
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 16.13,
-   "robustness": 84
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 16.13,
-   "robustness": 84
+   "oos": 1.28,
+   "robustness": 73
   },
   {
    "lifecycle": true,
-   "champions": 1,
-   "retuning": 20,
+   "champions": 3,
+   "retuning": 19,
    "retired": 1,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 329,
-  "backtests": 82681,
+  "cycles": 334,
+  "backtests": 84721,
   "deployments": 89,
-  "scans": 476,
+  "scans": 484,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 64564,
+  "durationMs": 105212,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_eth_1d",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "ה-OOS שלילי והחלונות מעורבים; ננסה משפחת גאן פשוטה עם מעט פרמטרים, בלי להניח יתרון פונדמנטלי או מאקרו שלא סופקו.",
-  "provider": "pollinations",
-  "model": "openai-fast",
+  "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
+  "strategyId": "structure_pullback",
+  "rationale": "השולחן מציג תוצאות OOS חלשות ביותר (1.24%) וחוסן נמוך יחסית, ולכן יש למקד מאמצי אופטימיזציה במבנה ה-Pullback עם טווח פרמטרים הדוק יותר לשיפור היציבות.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
   "accountId": null,
-  "fallbacks": [
-   "Cloudflare Workers AI"
-  ]
+  "fallbacks": []
  }
 }
