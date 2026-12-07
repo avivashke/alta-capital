@@ -8,16 +8,16 @@
 //   - Internal Brain reasoning & strategy critique
 
 const MODEL_PRIORITY = [
-  /^qwen2\.5:7b/i,
-  /^qwen2\.5:14b/i,
-  /^qwen3:8b/i,
-  /^qwen3:4b/i,
-  /^deepseek-r1:8b/i,
-  /^deepseek-r1:7b/i,
-  /^llama3\.1:8b/i,
-  /^llama3\.2:3b/i,
-  /^gemma3:4b/i,
   /^qwen2\.5:3b/i,
+  /^llama3\.2:3b/i,
+  /^qwen3:4b/i,
+  /^gemma3:4b/i,
+  /^qwen2\.5:7b/i,
+  /^qwen3:8b/i,
+  /^deepseek-r1:7b/i,
+  /^deepseek-r1:8b/i,
+  /^llama3\.1:8b/i,
+  /^qwen2\.5:14b/i,
   /^phi4/i,
   /^mistral/i,
 ];
@@ -50,28 +50,32 @@ async function fetchJsonTimeout(url, opts = {}, timeoutMs = 4500) {
 export async function detectIntelArcOllama({ ollamaHost = 'http://127.0.0.1:11434' } = {}) {
   const isBrowser = typeof window !== 'undefined';
 
-  // 1. In browser: prefer Alta Capital Base Server /api/local-ai/status (avoids CORS & reports env flags)
+  // 1. In browser: prefer Alta Capital Base Server /api/local-ai/status (or localhost:8181 when opened via Cloudflare)
   if (isBrowser) {
-    const st = await fetchJsonTimeout('/api/local-ai/status', { headers: { Accept: 'application/json' } }, 3500);
-    if (st?.ok && Array.isArray(st.models) && st.models.length > 0) {
-      const ollamaEng = (st.engines || []).find((e) => e.engine === 'ollama');
-      const ollamaModels = st.models.filter((m) => m.engine === 'ollama');
-      const list = ollamaModels.length ? ollamaModels : st.models;
-      const runningGpu = ollamaEng?.runningGpu || [];
-      const maxOffload = runningGpu.reduce((mx, r) => Math.max(mx, Number(r.gpuOffloadPct) || 0), 0);
-      const totalVramGB = runningGpu.reduce((s, r) => s + (Number(r.vramGB) || 0), 0);
-      return {
-        online: true,
-        via: 'base-server-proxy',
-        host: ollamaEng?.host || ollamaHost,
-        models: list.map((m) => ({ model: m.model, sizeGB: m.sizeGB, engine: m.engine })),
-        preferredModel: pickBestArcModel(list),
-        vulkanEnabled: !!ollamaEng?.vulkanEnabled,
-        runningGpu,
-        gpuOffloadPct: maxOffload,
-        vramGB: Math.round(totalVramGB * 100) / 100,
-        isArcAccelerated: !!ollamaEng?.vulkanEnabled || maxOffload > 0,
-      };
+    const statusUrls = ['/api/local-ai/status'];
+    if (window.location?.port !== '8181') statusUrls.push('http://127.0.0.1:8181/api/local-ai/status');
+    for (const sUrl of statusUrls) {
+      const st = await fetchJsonTimeout(sUrl, { headers: { Accept: 'application/json' } }, 2500);
+      if (st?.ok && Array.isArray(st.models) && st.models.length > 0) {
+        const ollamaEng = (st.engines || []).find((e) => e.engine === 'ollama');
+        const ollamaModels = st.models.filter((m) => m.engine === 'ollama');
+        const list = ollamaModels.length ? ollamaModels : st.models;
+        const runningGpu = ollamaEng?.runningGpu || [];
+        const maxOffload = runningGpu.reduce((mx, r) => Math.max(mx, Number(r.gpuOffloadPct) || 0), 0);
+        const totalVramGB = runningGpu.reduce((s, r) => s + (Number(r.vramGB) || 0), 0);
+        return {
+          online: true,
+          via: sUrl.startsWith('http') ? 'local-base-server' : 'base-server-proxy',
+          host: ollamaEng?.host || ollamaHost,
+          models: list.map((m) => ({ model: m.model, sizeGB: m.sizeGB, engine: m.engine })),
+          preferredModel: pickBestArcModel(list),
+          vulkanEnabled: !!ollamaEng?.vulkanEnabled,
+          runningGpu,
+          gpuOffloadPct: maxOffload,
+          vramGB: Math.round(totalVramGB * 100) / 100,
+          isArcAccelerated: !!ollamaEng?.vulkanEnabled || maxOffload > 0,
+        };
+      }
     }
   }
 
@@ -157,9 +161,13 @@ export async function callOllamaArc({
     ],
   };
 
-  // Try Alta Capital Base Server proxy first in browser, then direct Ollama OpenAI-compatible endpoint
+  // Try Alta Capital Base Server proxy first in browser, then localhost:8181, then direct Ollama OpenAI-compatible endpoint
+  const isLocalBase = isBrowser && window.location?.port === '8181';
   const endpoints = isBrowser
-    ? ['/api/local-ai/v1/chat/completions', `${ollamaHost.replace(/\/+$/, '')}/v1/chat/completions`]
+    ? [
+        ...(isLocalBase ? ['/api/local-ai/v1/chat/completions'] : ['http://127.0.0.1:8181/api/local-ai/v1/chat/completions']),
+        `${ollamaHost.replace(/\/+$/, '')}/v1/chat/completions`,
+      ]
     : [`${ollamaHost.replace(/\/+$/, '')}/v1/chat/completions`];
 
   let lastErr = 'Ollama request failed';

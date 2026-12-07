@@ -194,7 +194,6 @@ export function applyModuleSubnav(viewEl, route) {
       const targetTab = nonEmptyTabs.find((t) => t.key === key);
       for (const el of (targetTab?.els || [])) {
         el.classList.remove('alta-sec-hidden');
-        el.classList.add('alta-sec-enter');
       }
     }
 

@@ -4,7 +4,6 @@ import { metricsTable, gateList, strategyName, universeTable } from './shared.js
 import { runDeskCycle, resetDesk, setDeskStatus, getPaperPortfolio, ensurePaperPortfolio, replaceLosingDeskWithNostroWinner } from '../firm.js';
 import { quotes } from '../market.js';
 import { runBotLifecycle, queueBotForRetune, retireDeskBot, reviveDeskBot, lifecycleSnapshot } from '../bot_lifecycle.js';
-import { renderBotWorld } from '../bot_world.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -38,10 +37,20 @@ export function renderDesks(root, ui) {
     ),
   );
 
-  // Cyber-space command deck: 3D bot avatars walking between task rooms
-  // The bot world runs its own canvas loop; on an in-place patch the live one keeps
-  // animating untouched instead of being rebuilt on every data tick.
-  mount(root, ui.__patch ? h('div', { class: 'card bot-world-card' }) : renderBotWorld(state, ui));
+  // Lightweight analytical fleet summary (zero 3D/canvas CPU overhead)
+  const desksList = Array.isArray(state.desks) ? state.desks : [];
+  const cLive = desksList.filter((d) => d.status === 'live').length;
+  const cDry = desksList.filter((d) => d.status === 'dry-run').length;
+  const cOpt = desksList.filter((d) => d.status === 'optimizing' || d.status === 'research').length;
+  const cRet = desksList.filter((d) => d.status === 'retired').length;
+  mount(root, h('div', { class: 'card', style: { marginBottom: '14px', padding: '10px 14px' } },
+    h('div', { class: 'grid cols-4', style: { gap: '10px' } },
+      h('div', { class: 'metric' }, h('span', { text: 'שולחנות חיים (LIVE)' }), h('b', { class: 'green mono', text: String(cLive) })),
+      h('div', { class: 'metric' }, h('span', { text: 'הרצה על יבש (Dry-Run)' }), h('b', { class: 'mono', text: String(cDry) })),
+      h('div', { class: 'metric' }, h('span', { text: 'בכיול ומחקר' }), h('b', { class: 'mono', text: String(cOpt) })),
+      h('div', { class: 'metric' }, h('span', { text: 'בארכיון' }), h('b', { class: 'muted mono', text: String(cRet) })),
+    ),
+  ));
 
   mount(root, h('div', { class: 'card', style: { marginBottom: '14px' } },
     h('div', { class: 'card-head' },

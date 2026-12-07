@@ -41,12 +41,11 @@ export const PAGE_CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: https:",
-  "connect-src 'self' https: wss:",
+  "connect-src 'self' https: wss: http://127.0.0.1:11434 http://localhost:11434 http://127.0.0.1:8181 http://localhost:8181 http://127.0.0.1:8000 http://localhost:8000 http://127.0.0.1:1234 http://localhost:1234",
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  'upgrade-insecure-requests',
 ].join('; ');
 
 export function resolveAllowedOrigin(request, env = {}) {
