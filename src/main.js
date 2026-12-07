@@ -454,19 +454,26 @@ function boot() {
   window.addEventListener('pagehide', flushOnExit);
 
   // Check if served by or connected to a local Base Server + auto-attach free local machine AI models (Ollama/LM Studio)
-  const baseUrl = store.state.settings?.db?.baseServerUrl || '';
-  checkBaseServerHealth(baseUrl).then(() => updateTopbar()).catch(() => {});
-  discoverLocalAiModels({ baseServerUrl: baseUrl })
-    .then((found) => {
+  const attachLocalAiToPool = async ({ silent = false } = {}) => {
+    try {
+      const currentBaseUrl = store.state.settings?.db?.baseServerUrl || '';
+      const found = await discoverLocalAiModels({ baseServerUrl: currentBaseUrl });
       if (found?.ok && found.models?.length) {
         const res = syncLocalModelsToPool(store.state, found.models);
-        if (res.addedCount > 0) {
+        if (res.addedCount > 0 || res.updatedCount > 0) {
           store.save();
-          toast(`חוברו ${res.addedCount} מודלי AI מקומיים חינמיים מכוח המחשב לבריכה`, 'ok');
+          if (!silent && res.addedCount > 0) {
+            toast(`חוברו ${res.addedCount} מודלי Intel Arc / AI מקומי חינמיים לבריכת המערכת`, 'ok');
+          }
         }
       }
-    })
-    .catch(() => {});
+    } catch { /* ignore local discovery errors */ }
+  };
+
+  const baseUrl = store.state.settings?.db?.baseServerUrl || '';
+  checkBaseServerHealth(baseUrl).then(() => updateTopbar()).catch(() => {});
+  attachLocalAiToPool({ silent: false });
+  setInterval(() => { attachLocalAiToPool({ silent: true }); }, 5 * 60_000);
 
   syncFromCloud()
     .then((res) => {
@@ -478,6 +485,8 @@ function boot() {
     .catch((err) => console.warn('[cloud]', err))
     .finally(() => {
       rehydratePaperPortfolio();
+      // Re-attach local Intel Arc Ollama after cloud D1 merge so remote pulls never drop local GPU entries
+      attachLocalAiToPool({ silent: true }).then(() => render({ force: true })).catch(() => {});
       cloudReady = true;
       render({ force: true });
       if (store.state.settings.autopilot) {

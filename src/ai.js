@@ -4,7 +4,7 @@
 
 import { store } from './store.js';
 import { STRATEGY_IDS, STRATEGIES } from './strategies.js';
-import { chatDetailed, hasModelKey, hasCloudKey, colibriConfigured } from './llm.js';
+import { chatDetailed, hasModelKey, hasCloudKey, ollamaConfigured } from './llm.js';
 
 const SYSTEM = `אתה סמנכ"ל ההשקעות של Alta Capital, חברת השקעות שמנוהלת על ידי סוכנים.
 אתה מקבל נתוני בקטסט, חלונות walk-forward, Monte Carlo, ניתוח טכני (EMA, RSI, MACD, ADX, ATR, Gann Square of 9), נתונים פונדמנטליסטיים רשמיים (SEC EDGAR: הכנסות, רווח נקי, מכפיל P/E, מרווח נקי, חוב לנכסים; CoinGecko: שווי שוק, נפח, היצע) ומאקרו (VIX, תשואת אג"ח 10 שנים, DXY).
@@ -53,7 +53,7 @@ function deskSummary(desk) {
       rsi: desk.technical.momentum?.rsi,
       volatility: desk.technical.volatility?.regime,
     } : null,
-    versions: desk.history.slice(0, 4).map((h) => ({ version: h.version, oos: h.oosReturn, robustness: h.robustness })),
+    versions: (desk.history || []).slice(0, 4).map((h) => ({ version: h.version, oos: h.oosReturn, robustness: h.robustness })),
   };
 }
 
@@ -116,7 +116,7 @@ ${JSON.stringify({
         { score: f.score, bias: f.bias, pe: f.pe ?? null, netMarginPct: f.netMarginPct ?? null, marketCap: f.marketCap ?? null },
       ]),
     ),
-    recentEvents: state.events.slice(0, 8).map((e) => e.text),
+    recentEvents: (state.events || []).slice(0, 8).map((e) => e.text),
   }, null, 2)}
 
 משפחות האסטרטגיה המותרות והטווחים שלהן:
@@ -165,8 +165,19 @@ function pickFocusDesk(desks) {
 }
 
 export function sanitizePlan(raw, state = store.state) {
-  const desks = state.desks;
+  const desks = Array.isArray(state?.desks) ? state.desks : [];
   const focus = desks.find((d) => d.id === raw?.focusDesk) || pickFocusDesk(desks);
+  if (!focus) {
+    const fallbackStrategy = STRATEGY_IDS.includes(raw?.strategyId) ? raw.strategyId : 'ema_trend';
+    return {
+      focusDesk: null,
+      strategyId: fallbackStrategy,
+      paramBias: {},
+      rationale: String(raw?.rationale || '').slice(0, 400),
+      review: null,
+      nextActions: [],
+    };
+  }
   const strategyId = STRATEGY_IDS.includes(raw?.strategyId) ? raw.strategyId : (focus.strategyId || 'ema_trend');
   const space = STRATEGIES[strategyId].space;
   const paramBias = {};
@@ -272,14 +283,17 @@ export async function runAiDirector({ useFallback = false } = {}) {
   let reply;
   let used = null;
   try {
-    // Prioritize high-performance online web LLMs (Gemini, Groq, Claude) ahead of local Ollama/Colibri
     const fullPrompt = buildPrompt(state);
-    const promptContent = fullPrompt.length > 12000 ? buildColibriPlanPrompt(state) : fullPrompt;
+    const localOllamaActive = ollamaConfigured(state);
+    const useCompact = (!hasCloudKey(state) && localOllamaActive) || fullPrompt.length > 8000;
+    const promptContent = useCompact ? buildColibriPlanPrompt(state) : fullPrompt;
+    const preferLocal = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
     used = await chatDetailed({
       system: SYSTEM,
       messages: [{ role: 'user', content: promptContent }],
       maxTokens: 900,
-      preferWeb: true,
+      preferWeb: !preferLocal,
+      preferLocal,
       preferColibri: false,
     });
     reply = used.text;

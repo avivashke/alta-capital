@@ -772,7 +772,7 @@ const server = http.createServer(async (req, res) => {
       req.on('close', () => {
         if (!res.writableEnded) upstreamCtrl.abort();
       });
-      const safeMaxTokens = Math.max(32, Math.min(Number(parsed.max_tokens) || 400, isColibri ? 700 : 450));
+      const safeMaxTokens = Math.max(32, Math.min(Number(parsed.max_tokens) || 800, isColibri ? 700 : 1600));
       let upstreamRes;
       try {
         upstreamRes = await fetch(upstreamUrl, {

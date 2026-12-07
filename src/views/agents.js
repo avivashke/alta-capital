@@ -2,7 +2,7 @@ import { store } from '../store.js';
 import { LLM_PROVIDERS } from '../config.js';
 import { PROVIDERS } from '../providers.js';
 import { addPoolEntry, poolEntries } from '../keypool.js';
-import { testConnection, colibriConfigured } from '../llm.js';
+import { testConnection, colibriConfigured, ollamaPoolSummary } from '../llm.js';
 import { h, num, section, notice, timeAgo, toast, tag } from '../ui.js';
 import { feedList } from './shared.js';
 import { tick } from '../firm.js';
@@ -216,9 +216,26 @@ async function loadResearch(ui, { run = false } = {}) {
   researchUi.loading = true;
   ui.rerender();
   try {
-    if (run) await fetch('/api/ai-research/run', { method: 'POST' }).catch(() => {});
-    const r = await fetch('/api/ai-research?limit=5', { cache: 'no-store' });
-    researchUi.data = await r.json();
+    const origins = [''];
+    if (typeof window !== 'undefined' && (window.location?.protocol === 'https:' || window.location?.port !== '8181')) {
+      origins.push('http://127.0.0.1:8181');
+    }
+    let loaded = null;
+    for (const base of origins) {
+      try {
+        if (run) await fetch(`${base}/api/ai-research/run`, { method: 'POST' }).catch(() => {});
+        const r = await fetch(`${base}/api/ai-research?limit=5`, { cache: 'no-store' });
+        if (!r.ok) continue;
+        const ct = String(r.headers.get('content-type') || '');
+        if (!/json/i.test(ct)) continue;
+        const parsed = await r.json();
+        if (parsed) {
+          loaded = parsed;
+          break;
+        }
+      } catch { /* try next origin */ }
+    }
+    researchUi.data = loaded || { ok: false, reason: 'האנליסט זמין כששרת הבסיס פעיל במחשב', notes: [] };
     researchUi.fetchedAt = Date.now();
   } catch (err) {
     researchUi.data = { ok: false, reason: err.message, notes: [] };
@@ -306,6 +323,7 @@ function renderTeamCommandCard(ui) {
 
 export function renderAgents(root, ui) {
   const state = store.state;
+  const arc = ollamaPoolSummary(state);
   mount(root,
     h('div', { class: 'page-head' },
       h('div', {},
@@ -313,7 +331,10 @@ export function renderAgents(root, ui) {
         h('h1', { text: 'מרכז הפיקוד, צוות הסוכנים ואוטומציה' }),
         h('p', { text: 'ניטור אנליטי של חטיבות המחקר, בקרת אימות הנתונים, מרכז פעולות אוטומטיות והאצת AI על Intel Arc GPU ללא אנימציות מיותרות.' }),
         h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '8px' } },
-          tag(colibriConfigured() ? 'מוח הצוות: Colibri / מודל מקומי' : 'AI מקומי / ענן פעיל', colibriConfigured() ? 'live' : 'opt'),
+          arc.count > 0
+            ? tag(`⚡ Intel Arc Ollama בבריכת ה-AI (${arc.count} מודלים · ${arc.primary})`, 'live')
+            : tag(colibriConfigured() ? 'מוח הצוות: Colibri / מודל מקומי' : 'AI מקומי / ענן פעיל', colibriConfigured() ? 'live' : 'opt'),
+          colibriConfigured() && arc.count > 0 ? tag('גיבוי: Colibri + ענן', 'dry') : null,
           state.aiDirector
             ? tag(`החלטה אחרונה: ${state.aiDirector.source === 'model' ? (state.aiDirector.model || 'מודל') : 'כללים מקומיים'} · ${timeAgo(state.aiDirector.at)}`)
             : tag('טרם התקבלה החלטת AI', 'dry'),

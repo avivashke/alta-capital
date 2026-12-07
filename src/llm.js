@@ -8,7 +8,7 @@
 import { LLM_PROVIDERS } from './config.js';
 import { POLLINATIONS_MODELS } from './providers.js';
 import { store } from './store.js';
-import { availableEntries, markFailure, markUsed, poolEntries } from './keypool.js';
+import { availableEntries, isFastOllamaEntry, markFailure, markUsed, poolEntries } from './keypool.js';
 import * as webllm from './webllm.js';
 
 // A proxy that answers 400 "Model not allowed" is misconfigured, not dead. Try the
@@ -341,6 +341,11 @@ async function callEntry(entry, opts) {
           }
           throw err;
         }
+        // For unreachable local hosts (e.g. phone/remote client), fail fast cleanly so
+        // chatDetailed routes immediately to Cloudflare/cloud fallback without hitting /api/llm SSRF rejection.
+        if (isLocal) {
+          throw new LlmError(err?.message || 'המודל המקומי לא זמין ממכשיר זה', 0);
+        }
         // Browser CORS or network error -> try forwarding via Netlify Function /api/llm
         try {
           return await callViaNetlifyProxy(targetUrl, init, entry.shape || 'openai');
@@ -434,14 +439,6 @@ export function candidates(state = store.state) {
   const list = [...availableEntries(state)];
   const seen = new Set(list.map((e) => `${e.provider}|${e.model}|${e.baseUrl}`));
   const free = freeZeroKeyEntries();
-  // In a browser the same-origin proxy goes first: upstream APIs refuse a localhost
-  // Origin (Pollinations 403, NVIDIA no CORS), while our server reaches them fine and
-  // keeps the keys server-side.
-  const browserProxy = typeof window !== 'undefined' ? free.find((e) => e.provider === 'server-proxy') : null;
-  if (browserProxy) {
-    list.unshift(browserProxy);
-    seen.add(`${browserProxy.provider}|${browserProxy.model}|${browserProxy.baseUrl}`);
-  }
   for (const entry of free) {
     const key = `${entry.provider}|${entry.model}|${entry.baseUrl}`;
     if (seen.has(key)) continue;
@@ -488,13 +485,15 @@ async function callLocalBaseServerAi({ system, messages, maxTokens = 1200, tempe
   if (/^https?:/.test(window.location.origin)) origins.push(window.location.origin);
   const cfgBase = (store.state?.settings?.db?.baseServerUrl || '').trim().replace(/\/+$/, '');
   if (cfgBase && !origins.includes(cfgBase)) origins.push(cfgBase);
-  if (!origins.includes('http://localhost:8181')) origins.push('http://localhost:8181');
+  for (const fallbackOrigin of ['http://127.0.0.1:8181', 'http://localhost:8181']) {
+    if (!origins.includes(fallbackOrigin)) origins.push(fallbackOrigin);
+  }
 
   let lastErr = null;
   for (const origin of origins) {
     try {
       const stCtrl = new AbortController();
-      const stTimer = setTimeout(() => stCtrl.abort(), 5000);
+      const stTimer = setTimeout(() => stCtrl.abort(), 3000);
       const stRes = await fetch(`${origin}/api/local-ai/status`, { signal: stCtrl.signal, headers: { Accept: 'application/json' } });
       clearTimeout(stTimer);
       if (!stRes.ok) continue;
@@ -502,6 +501,7 @@ async function callLocalBaseServerAi({ system, messages, maxTokens = 1200, tempe
       if (!st?.ok || !Array.isArray(st.models) || !st.models.length) continue;
 
       const preferred = st.models.find((m) => /^qwen2\.5:3b/i.test(m.model))
+        || st.models.find((m) => /^llama3\.2:3b/i.test(m.model))
         || st.models.find((m) => /^llama3/i.test(m.model))
         || st.models.find((m) => /^qwen2\.5:7b/i.test(m.model))
         || st.models[0];
@@ -515,7 +515,7 @@ async function callLocalBaseServerAi({ system, messages, maxTokens = 1200, tempe
         body: JSON.stringify({
           model: preferred.model,
           temperature,
-          max_tokens: Math.min(maxTokens, 420),
+          max_tokens: Math.min(Number(maxTokens) || 1200, 1600),
           messages: [
             ...(system ? [{ role: 'system', content: system }] : []),
             ...historyOf(messages),
@@ -532,14 +532,67 @@ async function callLocalBaseServerAi({ system, messages, maxTokens = 1200, tempe
         provider: 'ollama',
         model: preferred.model,
         accountId: null,
-        label: `Ollama המקומי (${preferred.model})`,
+        label: `⚡ Intel Arc Ollama (${preferred.model})`,
         attempts: [],
       };
     } catch (err) {
       lastErr = err instanceof LlmError ? err : new LlmError(err?.message || 'Local AI unavailable', 0);
     }
   }
+
+  // Fallback directly to Intel Arc Ollama daemon if Base Server is restarting
+  for (const directHost of ['http://127.0.0.1:11434', 'http://localhost:11434']) {
+    try {
+      const chatCtrl = new AbortController();
+      const chatTimer = setTimeout(() => chatCtrl.abort(), LOCAL_TIMEOUT_MS);
+      const res = await fetch(`${directHost}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        signal: chatCtrl.signal,
+        body: JSON.stringify({
+          model: 'qwen2.5:3b',
+          temperature,
+          max_tokens: Math.min(Number(maxTokens) || 1200, 1600),
+          messages: [
+            ...(system ? [{ role: 'system', content: system }] : []),
+            ...historyOf(messages),
+          ],
+        }),
+      });
+      clearTimeout(chatTimer);
+      if (!res.ok) throw await readError(res);
+      const text = await parseResponsePayload(res, 'openai');
+      if (!text) throw new LlmError('Direct Ollama returned empty text', 502);
+      return {
+        text,
+        entryId: 'direct-ollama:qwen2.5:3b',
+        provider: 'ollama',
+        model: 'qwen2.5:3b',
+        accountId: null,
+        label: '⚡ Intel Arc Ollama (qwen2.5:3b)',
+        attempts: [],
+      };
+    } catch (err) {
+      lastErr = err instanceof LlmError ? err : new LlmError(err?.message || 'Direct Ollama unavailable', 0);
+    }
+  }
   throw lastErr || new LlmError('Local AI not reachable', 0);
+}
+
+function rankLocalArcEntry(e) {
+  const model = String(e?.model || '').toLowerCase();
+  const baseUrl = String(e?.baseUrl || '').toLowerCase();
+  let score = 50;
+  if (/^qwen2\.5:3b/i.test(model)) score = 100;
+  else if (/^llama3\.2:3b/i.test(model)) score = 92;
+  else if (/(:[1-4]b|3b|mini|small)/i.test(model)) score = 85;
+  else if (/^qwen2\.5:7b/i.test(model)) score = 75;
+  else if (/deepseek-r1/i.test(model)) score = 70;
+  // Prefer direct 127.0.0.1:11434 / localhost:11434 or Base Server proxy ahead of generic hosts
+  if (/127\.0\.0\.1:11434/i.test(baseUrl)) score += 4;
+  else if (/\/api\/local-ai/i.test(baseUrl)) score += 3;
+  else if (/localhost:11434/i.test(baseUrl)) score += 2;
+  return score;
 }
 
 export async function chatDetailed({
@@ -548,44 +601,66 @@ export async function chatDetailed({
   maxTokens = 1200,
   preferColibri = false,
   preferWeb = true,
+  preferLocal = false,
   image = null,
 }) {
   const state = store.state;
   const temperature = Number(state.settings?.llm?.temperature ?? 0.4);
   const list = candidates(state);
 
-  // Separate local models from cloud/web models
-  const localAll = list.filter((e) => e.provider === 'ollama' || /\/api\/local-ai|127\.0\.0\.1:11434|localhost:11434|127\.0\.0\.1:8000|localhost:8000/i.test(e.baseUrl || ''));
-  const localFast = localAll.find((e) => !isColibriEntry(e) && /\/api\/local-ai/i.test(e.baseUrl || '') && /qwen2\.5:3b/i.test(e.model || ''))
-    || localAll.find((e) => !isColibriEntry(e) && /qwen2\.5:3b/i.test(e.model || ''))
-    || localAll.find((e) => !isColibriEntry(e) && /llama3\.2:3b/i.test(e.model || ''))
-    || localAll.find((e) => !isColibriEntry(e));
-  const cloudRest = list.filter((e) => !localAll.includes(e));
-  const colibriEntry = localAll.find((e) => e !== localFast && isColibriEntry(e));
+  // Partition pool cleanly into 5 smart tiers:
+  // 1. fastCloudKeys: personal API keys & configured proxies (Gemini, Groq, OpenRouter, etc.)
+  // 2. localArcFast: unlimited local Intel Arc GPU Ollama / LM Studio models (non-Colibri)
+  // 3. cloudBuiltin: same-origin Cloudflare Workers AI / server env proxy (/api/llm)
+  // 4. freePublic: Pollinations / WebLLM keyless fallbacks
+  // 5. colibriEntry: local slow 35B MoE brain (last-resort guarantee)
+  const localArcFast = list
+    .filter((e) => !isColibriEntry(e) && isFastOllamaEntry(e))
+    .sort((a, b) => rankLocalArcEntry(b) - rankLocalArcEntry(a));
+  const colibriEntry = list.find((e) => isColibriEntry(e));
+  const cloudBuiltin = list.filter((e) => !isColibriEntry(e) && !isFastOllamaEntry(e)
+    && (e.provider === 'server-proxy' || e.provider === 'cloudflare_workers_ai'));
+  const freePublic = list.filter((e) => !isColibriEntry(e) && !isFastOllamaEntry(e)
+    && (e.provider === 'pollinations' || e.provider === 'webllm'));
+  const fastCloudKeys = list.filter((e) => !isColibriEntry(e)
+    && !isFastOllamaEntry(e)
+    && !cloudBuiltin.includes(e)
+    && !freePublic.includes(e)
+    && (!!String(e.key || '').trim() || e.provider === 'gateway'));
 
-  const freeZero = freeZeroKeyEntries();
+  const isBaseServerEnv = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
 
-  // Prioritize online web models (Gemini, Groq, OpenRouter, Claude, Grok) with generous free tokens & personal user keys
   let queue = [];
-  if (preferWeb) {
+  if (image != null) {
     queue = [
-      ...cloudRest,
-      ...freeZero,
-      ...(localFast ? [localFast] : []),
+      ...fastCloudKeys,
+      ...cloudBuiltin,
+      ...localArcFast,
+      ...freePublic,
       ...(colibriEntry ? [colibriEntry] : []),
     ];
   } else if (preferColibri && colibriEntry) {
     queue = [
       colibriEntry,
-      ...(localFast ? [localFast] : []),
-      ...cloudRest,
-      ...freeZero,
+      ...localArcFast,
+      ...fastCloudKeys,
+      ...cloudBuiltin,
+      ...freePublic,
+    ];
+  } else if (isBaseServerEnv || preferLocal || preferWeb === false) {
+    queue = [
+      ...localArcFast,
+      ...fastCloudKeys,
+      ...cloudBuiltin,
+      ...freePublic,
+      ...(colibriEntry ? [colibriEntry] : []),
     ];
   } else {
     queue = [
-      ...cloudRest,
-      ...freeZero,
-      ...(localFast ? [localFast] : []),
+      ...fastCloudKeys,
+      ...localArcFast,
+      ...cloudBuiltin,
+      ...freePublic,
       ...(colibriEntry ? [colibriEntry] : []),
     ];
   }
@@ -679,6 +754,21 @@ export function hasCloudKey(state = store.state) {
     && e.provider !== 'pollinations'
     && e.provider !== 'server-proxy'
     && e.provider !== 'webllm');
+}
+
+// True when fast Intel Arc Ollama entries are active in the pool.
+export function ollamaPoolSummary(state = store.state) {
+  const entries = availableEntries(state).filter(isFastOllamaEntry);
+  const models = [...new Set(entries.map((e) => e.model).filter(Boolean))];
+  const primary = models.find((m) => /^qwen2\.5:3b/i.test(m))
+    || models.find((m) => /^llama3\.2:3b/i.test(m))
+    || models[0]
+    || null;
+  return { count: models.length, models, primary };
+}
+
+export function ollamaConfigured(state = store.state) {
+  return ollamaPoolSummary(state).count > 0;
 }
 
 // True when a Colibri entry is in the pool (from COLIBRI_BASE_URL or a saved entry),

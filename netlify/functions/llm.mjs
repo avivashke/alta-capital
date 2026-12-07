@@ -38,7 +38,7 @@ function getEnvPoolSafe() {
   }));
 }
 
-async function callEnvEntry(entry, { system, messages, maxTokens = 400, temperature = 0.4 }) {
+async function callEnvEntry(entry, { system, messages, maxTokens = 800, temperature = 0.4 }) {
   const base = (entry.baseUrl || '').replace(/\/+$/, '').replace('{account_id}', entry.accountId || '');
   // Pollinations and Worker proxies already serve the full chat endpoint.
   const primaryUrl = /\/chat(\/completions)?$|\/openai$/i.test(base) ? base : `${base}/chat/completions`;
@@ -55,26 +55,44 @@ async function callEnvEntry(entry, { system, messages, maxTokens = 400, temperat
 
   const started = Date.now();
   let lastErr = null;
+  const timeoutMs = entry.provider === 'ollama' ? 60_000 : 25_000;
   for (const chatUrl of urls) {
-    const res = await fetch(chatUrl, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        ...(entry.key ? { Authorization: `Bearer ${entry.key}` } : {}),
-      },
-      body: JSON.stringify({
-        model: entry.model,
-        temperature,
-        max_tokens: maxTokens,
-        messages: [
-          ...(system ? [{ role: 'system', content: system }] : []),
-          ...(messages || []),
-        ],
-        // Nemotron burns max_tokens on reasoning and returns content:null; without
-        // this the app received a thinking trace or an empty reply.
-        ...(/nemotron/i.test(entry.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
-      }),
-    });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    let res;
+    try {
+      res = await fetch(chatUrl, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {
+          'content-type': 'application/json',
+          ...(entry.key ? { Authorization: `Bearer ${entry.key}` } : {}),
+        },
+        body: JSON.stringify({
+          model: entry.model,
+          temperature,
+          max_tokens: maxTokens,
+          messages: [
+            ...(system ? [{ role: 'system', content: system }] : []),
+            ...(messages || []),
+          ],
+          // Nemotron burns max_tokens on reasoning and returns content:null; without
+          // this the app received a thinking trace or an empty reply.
+          ...(/nemotron/i.test(entry.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+        }),
+      });
+    } catch (err) {
+      const ms = Date.now() - started;
+      lastErr = {
+        ok: false,
+        status: err?.name === 'AbortError' ? 408 : 502,
+        ms,
+        error: err?.name === 'AbortError' ? `Timeout after ${Math.round(timeoutMs / 1000)}s` : (err?.message || 'Fetch failed'),
+      };
+      return lastErr;
+    } finally {
+      clearTimeout(timer);
+    }
     const ms = Date.now() - started;
     if (!res.ok) {
       const errTxt = await res.text().catch(() => '');

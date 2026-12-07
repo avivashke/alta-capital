@@ -3,7 +3,7 @@
 // llama.cpp, or Alta Capital Base Server /api/local-ai proxy) and registers them into
 // the firm's rotating AI pool with zero API keys and zero rate limits.
 
-import { addPoolEntry } from './keypool.js';
+import { addPoolEntry, ensurePool, poolEntries } from './keypool.js';
 
 export const RECOMMENDED_LOCAL_MODELS = [
   {
@@ -50,15 +50,16 @@ async function fetchJsonFast(url, timeoutMs = 2500) {
 
 /**
  * Discover installed free local models across:
- * 1. Alta Capital Base Server proxy (/api/local-ai/status) — works even from phone/LAN!
- * 2. Direct Ollama (http://localhost:11434/api/tags)
- * 3. Direct LM Studio (http://localhost:1234/v1/models)
- * 4. Colibri (http://localhost:8000/v1/models)
+ * 1. Alta Capital Base Server proxy (/api/local-ai/status) — works even from phone/LAN & Cloudflare on this PC!
+ * 2. Direct Ollama (http://127.0.0.1:11434 & http://localhost:11434) + GPU offload (/api/ps)
+ * 3. Direct LM Studio (http://localhost:1234/v1/models) — skipped on HTTPS origins (Base Server proxies it)
+ * 4. Colibri (http://localhost:8000/v1/models) — skipped on HTTPS origins (Base Server proxies it)
  */
 export async function discoverLocalAiModels({ baseServerUrl = '' } = {}) {
   const found = [];
   const engines = [];
   const seen = new Set();
+  const isHttpsBrowser = typeof window !== 'undefined' && window.location?.protocol === 'https:';
 
   const pushModel = (m) => {
     const k = `${m.engine}|${m.baseUrl}|${m.model}`;
@@ -67,7 +68,7 @@ export async function discoverLocalAiModels({ baseServerUrl = '' } = {}) {
     found.push(m);
   };
 
-  // 1. Check Base Server /api/local-ai/status (same-origin OR configured baseServerUrl)
+  // 1. Check Base Server /api/local-ai/status (same-origin, configured baseServerUrl, and local 127.0.0.1:8181)
   const serverBases = [];
   if (typeof window !== 'undefined' && /^https?:/.test(window.location.origin)) {
     serverBases.push(window.location.origin);
@@ -76,50 +77,88 @@ export async function discoverLocalAiModels({ baseServerUrl = '' } = {}) {
     const norm = baseServerUrl.trim().replace(/\/+$/, '');
     if (norm && !serverBases.includes(norm)) serverBases.push(norm);
   }
+  if (typeof window !== 'undefined') {
+    const port = window.location?.port || '';
+    if (isHttpsBrowser || port !== '8181') {
+      for (const localBase of ['http://127.0.0.1:8181', 'http://localhost:8181']) {
+        if (!serverBases.includes(localBase)) serverBases.push(localBase);
+      }
+    }
+  }
+
+  let baseServerGpu = false;
   for (const origin of serverBases) {
     try {
-      const data = await fetchJsonFast(`${origin}/api/local-ai/status`, 2500);
+      const timeout = origin === window?.location?.origin ? 2500 : 1800;
+      const data = await fetchJsonFast(`${origin}/api/local-ai/status`, timeout);
       if (data?.ok && Array.isArray(data.models) && data.models.length) {
+        const ollamaEng = Array.isArray(data.engines) ? data.engines.find((e) => e.engine === 'ollama') : null;
+        const gpuOn = !!(ollamaEng?.vulkanEnabled || (ollamaEng?.runningGpu || []).some((g) => g.gpuOffloadPct > 0));
+        if (gpuOn) baseServerGpu = true;
         engines.push({
           engine: 'base-server-local-ai',
           label: `שרת בסיס (${data.hostname || 'מקומי'})`,
           url: `${origin}/api/local-ai/v1`,
           count: data.models.length,
+          gpuAccelerated: gpuOn,
         });
         for (const m of data.models) {
+          const modelName = m.model || m.name;
+          const isColibri = m.engine === 'colibri' || /colibri/i.test(modelName || '');
+          const isFastGpu = !isColibri && gpuOn && /(:[1-4]b|3b|mini|small)/i.test(modelName || '');
           pushModel({
             engine: m.engine || 'ollama',
-            model: m.model || m.name,
-            label: `🖥️ מקומי (שרת בסיס) · ${m.model || m.name}`,
+            model: modelName,
+            label: isColibri
+              ? `🐦 Colibri · ${modelName}`
+              : isFastGpu
+                ? `⚡ Intel Arc Ollama (שרת בסיס) · ${modelName}`
+                : `🖥️ מקומי (שרת בסיס) · ${modelName}`,
             baseUrl: `${origin}/api/local-ai/v1`,
             sizeGB: m.sizeGB || null,
             viaBaseServer: true,
+            gpuAccelerated: !isColibri && gpuOn,
           });
         }
+        break;
       }
     } catch { /* base server not reachable or not running local AI */ }
   }
 
-  // 2. Direct Ollama on localhost:11434 (works both in Node and in browser when OLLAMA_ORIGINS=*)
-  const ollamaHosts = typeof window === 'undefined'
-    ? ['http://127.0.0.1:11434', 'http://localhost:11434']
-    : ['http://localhost:11434'];
+  // 2. Direct Ollama on 127.0.0.1:11434 / localhost:11434 (works in Node and browser when OLLAMA_ORIGINS=*)
+  const ollamaHosts = ['http://127.0.0.1:11434', 'http://localhost:11434'];
   for (const host of ollamaHosts) {
     try {
-      const data = await fetchJsonFast(`${host}/api/tags`, 2000);
+      const data = await fetchJsonFast(`${host}/api/tags`, 3500);
       const list = Array.isArray(data?.models) ? data.models : [];
       if (list.length) {
-        engines.push({ engine: 'ollama', label: 'Ollama (מקומי)', url: `${host}/v1`, count: list.length });
+        let gpuOffload = baseServerGpu;
+        try {
+          const ps = await fetchJsonFast(`${host}/api/ps`, 2000);
+          if (Array.isArray(ps?.models) && ps.models.some((rm) => (Number(rm.size_vram) || 0) > 0)) {
+            gpuOffload = true;
+          }
+        } catch { /* ignore /api/ps errors */ }
+
+        engines.push({
+          engine: 'ollama',
+          label: gpuOffload ? 'Ollama (Intel Arc GPU)' : 'Ollama (מקומי)',
+          url: `${host}/v1`,
+          count: list.length,
+          gpuAccelerated: gpuOffload,
+        });
         for (const m of list) {
           const name = m.name || m.model;
           if (!name) continue;
+          const isFastGpu = gpuOffload || /(:[1-4]b|3b|mini|small)/i.test(name);
           pushModel({
             engine: 'ollama',
             model: name,
-            label: `🖥️ Ollama מקומי · ${name}`,
+            label: isFastGpu ? `⚡ Intel Arc Ollama · ${name}` : `🖥️ Ollama מקומי · ${name}`,
             baseUrl: `${host}/v1`,
             sizeGB: m.size ? +(m.size / 1e9).toFixed(1) : null,
             viaBaseServer: false,
+            gpuAccelerated: gpuOffload,
           });
         }
         break;
@@ -127,48 +166,51 @@ export async function discoverLocalAiModels({ baseServerUrl = '' } = {}) {
     } catch { /* Ollama not running on this host */ }
   }
 
-  // 3. Direct LM Studio on localhost:1234
-  const lmHost = typeof window === 'undefined' ? 'http://127.0.0.1:1234' : 'http://localhost:1234';
-  try {
-    const data = await fetchJsonFast(`${lmHost}/v1/models`, 1800);
-    const list = Array.isArray(data?.data) ? data.data : [];
-    if (list.length) {
-      engines.push({ engine: 'lmstudio', label: 'LM Studio (מקומי)', url: `${lmHost}/v1`, count: list.length });
-      for (const m of list) {
-        if (!m?.id) continue;
-        pushModel({
-          engine: 'lmstudio',
-          model: m.id,
-          label: `🖥️ LM Studio · ${m.id}`,
-          baseUrl: `${lmHost}/v1`,
-          sizeGB: null,
-          viaBaseServer: false,
-        });
+  // 3. Direct LM Studio & 4. Colibri: skip on HTTPS origins (browser CORS blocks unproxied localhost:1234/8000,
+  //    and Base Server /api/local-ai/status already exposes them with proper CORS headers).
+  if (!isHttpsBrowser) {
+    const lmHost = typeof window === 'undefined' ? 'http://127.0.0.1:1234' : 'http://localhost:1234';
+    try {
+      const data = await fetchJsonFast(`${lmHost}/v1/models`, 1500);
+      const list = Array.isArray(data?.data) ? data.data : [];
+      if (list.length) {
+        engines.push({ engine: 'lmstudio', label: 'LM Studio (מקומי)', url: `${lmHost}/v1`, count: list.length });
+        for (const m of list) {
+          if (!m?.id) continue;
+          pushModel({
+            engine: 'lmstudio',
+            model: m.id,
+            label: `🖥️ LM Studio · ${m.id}`,
+            baseUrl: `${lmHost}/v1`,
+            sizeGB: null,
+            viaBaseServer: false,
+            gpuAccelerated: false,
+          });
+        }
       }
-    }
-  } catch { /* LM Studio not running */ }
+    } catch { /* LM Studio not running */ }
 
-  // 4. Colibri (github.com/JustVugg/colibri) — pure-C engine that streams huge MoE models from disk.
-  //    Exposes an OpenAI-compatible API (default http://127.0.0.1:8000/v1).
-  const colibriHost = typeof window === 'undefined' ? 'http://127.0.0.1:8000' : 'http://localhost:8000';
-  try {
-    const data = await fetchJsonFast(`${colibriHost}/v1/models`, 1800);
-    const list = Array.isArray(data?.data) ? data.data : [];
-    if (list.length) {
-      engines.push({ engine: 'colibri', label: 'Colibri (מקומי)', url: `${colibriHost}/v1`, count: list.length });
-      for (const m of list) {
-        if (!m?.id) continue;
-        pushModel({
-          engine: 'colibri',
-          model: m.id,
-          label: `🐦 Colibri · ${m.id}`,
-          baseUrl: `${colibriHost}/v1`,
-          sizeGB: null,
-          viaBaseServer: false,
-        });
+    const colibriHost = typeof window === 'undefined' ? 'http://127.0.0.1:8000' : 'http://localhost:8000';
+    try {
+      const data = await fetchJsonFast(`${colibriHost}/v1/models`, 1500);
+      const list = Array.isArray(data?.data) ? data.data : [];
+      if (list.length) {
+        engines.push({ engine: 'colibri', label: 'Colibri (מקומי)', url: `${colibriHost}/v1`, count: list.length });
+        for (const m of list) {
+          if (!m?.id) continue;
+          pushModel({
+            engine: 'colibri',
+            model: m.id,
+            label: `🐦 Colibri · ${m.id}`,
+            baseUrl: `${colibriHost}/v1`,
+            sizeGB: null,
+            viaBaseServer: false,
+            gpuAccelerated: false,
+          });
+        }
       }
-    }
-  } catch { /* Colibri not running */ }
+    } catch { /* Colibri not running */ }
+  }
 
   return {
     ok: found.length > 0,
@@ -180,22 +222,61 @@ export async function discoverLocalAiModels({ baseServerUrl = '' } = {}) {
 
 /**
  * Add discovered free local machine models into the firm's AI Pool (no API key, unlimited usage).
- * Returns { addedCount, totalLocal }.
+ * Returns { addedCount, updatedCount, totalLocal }.
  */
 export function syncLocalModelsToPool(state, models = []) {
-  if (!state || !Array.isArray(models) || !models.length) return { addedCount: 0, totalLocal: 0 };
+  if (!state || !Array.isArray(models) || !models.length) {
+    return { addedCount: 0, updatedCount: 0, totalLocal: 0 };
+  }
+  ensurePool(state);
   let addedCount = 0;
+  let updatedCount = 0;
+
   for (const m of models) {
+    const isColibri = m.engine === 'colibri' || /colibri/i.test(m.model || '');
+    const isFastSmall = !isColibri && /(:[1-4]b|3b|mini|small)/i.test(m.model || '');
+    const targetWeight = isColibri ? 1 : (isFastSmall ? 4 : 2);
+    const targetLabel = m.label || (isFastSmall ? `⚡ Intel Arc Ollama · ${m.model}` : `🖥️ מקומי · ${m.model}`);
+
     const res = addPoolEntry(state, {
       provider: 'ollama',
-      label: m.label || `🖥️ מקומי · ${m.model}`,
+      label: targetLabel,
       baseUrl: m.baseUrl,
       model: m.model,
       key: '',
-      weight: 3,
+      weight: targetWeight,
       enabled: true,
     });
-    if (!res.duplicate) addedCount++;
+    if (!res.duplicate) {
+      addedCount++;
+    } else if (res.entry) {
+      const existing = res.entry;
+      let changed = false;
+      if (existing.weight !== targetWeight) {
+        existing.weight = targetWeight;
+        changed = true;
+      }
+      if (/^🖥️ (Ollama מקומי|מקומי)/.test(existing.label || '') && targetLabel.startsWith('⚡')) {
+        existing.label = targetLabel;
+        changed = true;
+      }
+      if (!existing.valid && existing.enabled !== false) {
+        // Re-validate local entries on fresh discovery in case local server just restarted
+        existing.valid = true;
+        existing.cooldownUntil = 0;
+        existing.failStreak = 0;
+        existing.lastError = '';
+        changed = true;
+      }
+      if (changed) updatedCount++;
+    }
   }
-  return { addedCount, totalLocal: models.length };
+
+  if (addedCount > 0 || updatedCount > 0) {
+    const p = poolEntries(state);
+    if (state.settings?.pool) state.settings.pool.updatedAt = Date.now();
+    void p;
+  }
+
+  return { addedCount, updatedCount, totalLocal: models.length };
 }

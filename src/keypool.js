@@ -341,14 +341,31 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
 
   // A local model has no key and no quota, which is the only way to get a truly
   // unlimited 24/7 loop: point the runner at Ollama (or any local server).
-  const ollamaUrl = String(env.OLLAMA_BASE_URL || '').trim();
-  if (ollamaUrl) {
-    add({
-      provider: 'ollama',
-      key: '',
-      baseUrl: ollamaUrl.replace(/\/+$/, '') + '/v1',
-      model: env.OLLAMA_MODEL || 'llama3.1',
-    });
+  const rawOllamaUrl = String(env.OLLAMA_BASE_URL || env.OLLAMA_HOST || '').trim();
+  const hasOllamaEnv = !!(rawOllamaUrl || String(env.ALTA_BASE_SERVER || '') === '1' || String(env.OLLAMA_VULKAN || '') === '1');
+  if (hasOllamaEnv) {
+    const resolvedBase = rawOllamaUrl
+      ? (/^https?:\/\//i.test(rawOllamaUrl) ? rawOllamaUrl : `http://${rawOllamaUrl}`)
+      : 'http://127.0.0.1:11434';
+    const normalizedBase = resolvedBase.replace(/\/+$/, '').replace(/\/v1$/i, '') + '/v1';
+    const rawModels = String(env.OLLAMA_MODELS || '').trim();
+    const defaultList = env.OLLAMA_MODEL ? [env.OLLAMA_MODEL] : ['qwen2.5:3b', 'llama3.2:3b'];
+    const models = [...new Set(
+      (rawModels ? rawModels.split(/[,\s;]+/) : defaultList)
+        .map((m) => m.trim())
+        .filter(Boolean)
+    )];
+    for (const model of models) {
+      const isFastGpu = /(:[1-4]b|3b|mini|small)/i.test(model);
+      add({
+        provider: 'ollama',
+        key: '',
+        baseUrl: normalizedBase,
+        model,
+        weight: isFastGpu ? 4 : 2,
+        label: isFastGpu ? `⚡ Intel Arc Ollama · ${model}` : `🖥️ Ollama מקומי · ${model}`,
+      });
+    }
   }
 
   // Colibri: a frontier MoE kept on the local disk, with the Intel Arc holding the hot
@@ -516,6 +533,15 @@ export function parseWorkerProxies(text = '') {
     });
   }
   return out;
+}
+
+export function isFastOllamaEntry(entry) {
+  if (!entry) return false;
+  const baseUrl = String(entry.baseUrl || '');
+  const model = String(entry.model || '');
+  if (/(?:127\.0\.0\.1|localhost):8000\b/i.test(baseUrl) || /colibri/i.test(model)) return false;
+  return entry.provider === 'ollama'
+    || /\/api\/local-ai|(?:127\.0\.0\.1|localhost):11434/i.test(baseUrl);
 }
 
 export function poolProviderOrder() {
