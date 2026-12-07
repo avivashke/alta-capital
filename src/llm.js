@@ -65,7 +65,8 @@ export function buildRequest(entry, { system, messages, maxTokens = 1200, temper
   if (!entry.model) throw new LlmError('לא הוגדר שם מודל');
   const history = historyOf(messages);
   const shape = entry.shape || 'openai';
-  const isProxyChat = /\/chat$/i.test(base) || /\/openai$/i.test(base) || entry.provider === 'gateway' || entry.provider === 'pollinations';
+  const isPollinationsOpenAi = entry.provider === 'pollinations' || /text\.pollinations\.ai\/openai$/i.test(base);
+  const isProxyChat = /\/chat$/i.test(base) || isPollinationsOpenAi || entry.provider === 'gateway';
 
   if (shape === 'anthropic') {
     const userMessages = history.filter((m) => m.role !== 'system');
@@ -131,7 +132,7 @@ export function buildRequest(entry, { system, messages, maxTokens = 1200, temper
   }
 
   if (!entry.key && entry.provider !== 'ollama' && entry.provider !== 'pollinations' && !isProxyChat) throw new LlmError('חסר מפתח API');
-  const chatUrl = /\/chat(\/completions)?$|\/openai$/i.test(base) ? base : (base + '/chat/completions');
+  const chatUrl = (/\/chat(\/completions)?$/i.test(base) || isPollinationsOpenAi) ? base : (base + '/chat/completions');
 
   const reqMessages = [{ role: 'system', content: system }, ...history];
   if (image && reqMessages.length > 1) {

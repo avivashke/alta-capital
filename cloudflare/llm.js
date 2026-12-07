@@ -56,7 +56,7 @@ export function getCloudflareEnvPool(env = {}) {
   }
 
   // 2. Providers configured via Cloudflare Environment Variables / Secrets
-  const fromEnv = buildPoolFromEnv(env);
+  const fromEnv = getSortedEnvKeyEntries(env);
   for (const e of fromEnv) {
     entries.push({
       id: e.id,
@@ -151,7 +151,8 @@ async function callWorkersAi(env, { system, messages, maxTokens = 600, temperatu
 
 async function callEnvEntry(entry, { system, messages, maxTokens = 400, temperature = 0.4 }) {
   const base = (entry.baseUrl || '').replace(/\/+$/, '').replace('{account_id}', entry.accountId || '');
-  const primaryUrl = /\/chat(\/completions)?$|\/openai$/i.test(base) ? base : `${base}/chat/completions`;
+  const isPollinationsOpenAi = entry.provider === 'pollinations' || /text\.pollinations\.ai\/openai$/i.test(base);
+  const primaryUrl = (/\/chat(\/completions)?$/i.test(base) || isPollinationsOpenAi) ? base : `${base}/chat/completions`;
   const urls = [primaryUrl];
 
   if (entry.provider === 'gateway') {
