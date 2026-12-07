@@ -107,7 +107,7 @@ export function withPageSecurityHeaders(response) {
     if (!headers.has(k)) headers.set(k, v);
   }
   const ct = headers.get('Content-Type') || '';
-  if (ct.includes('text/html') && !headers.has('Content-Security-Policy')) {
+  if (ct.includes('text/html')) {
     headers.set('Content-Security-Policy', PAGE_CSP);
   }
   return new Response(response.body, {
