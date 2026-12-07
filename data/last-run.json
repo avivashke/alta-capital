@@ -1,5 +1,5 @@
 {
- "at": "2026-12-06T23:01:29.305Z",
+ "at": "2026-12-07T04:11:21.868Z",
  "summary": [
   {
    "desk": "desk_eth_1d",
@@ -7,71 +7,71 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -1.59,
+   "oos": -3.06,
    "robustness": 63
   },
   {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": true,
-   "version": "v1.0",
-   "oos": 19.49,
-   "robustness": 82
-  },
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 11.01,
-   "robustness": 76
-  },
-  {
-   "desk": "desk_eth_1d",
+   "desk": "factory_idea_ema_trend_QQQ_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -4.11,
-   "robustness": 64
+   "oos": 15.33,
+   "robustness": 83
   },
   {
-   "desk": "desk_eth_1d",
+   "desk": "factory_idea_ema_trend_QQQ_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -5,
-   "robustness": 62
+   "oos": 15.33,
+   "robustness": 83
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 16.13,
+   "robustness": 84
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 16.13,
+   "robustness": 84
   },
   {
    "lifecycle": true,
    "champions": 1,
-   "retuning": 19,
+   "retuning": 20,
    "retired": 1,
-   "aiProvider": "pollinations"
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 324,
-  "backtests": 81236,
+  "cycles": 329,
+  "backtests": 82681,
   "deployments": 89,
-  "scans": 468,
+  "scans": 476,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 215309,
+  "durationMs": 64564,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "desk_eth_1d",
   "strategyId": "gann_swing_sq9",
-  "rationale": "ה-OOS שלילי והחוסן נמוך יחסית, לכן עדיף לבדוק משפחה אחרת ומצומצמת; נתוני פונדמנטליים ומאקרו אינם זמינים, ולכן אין בסיס להתאמת סיכון נוספת.",
+  "rationale": "ה-OOS שלילי והחלונות מעורבים; ננסה משפחת גאן פשוטה עם מעט פרמטרים, בלי להניח יתרון פונדמנטלי או מאקרו שלא סופקו.",
   "provider": "pollinations",
   "model": "openai-fast",
   "accountId": null,
