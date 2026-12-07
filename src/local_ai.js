@@ -192,7 +192,7 @@ export function syncLocalModelsToPool(state, models = []) {
       baseUrl: m.baseUrl,
       model: m.model,
       key: '',
-      weight: 2,
+      weight: 3,
       enabled: true,
     });
     if (!res.duplicate) addedCount++;

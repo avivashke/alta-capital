@@ -238,6 +238,24 @@ try {
       ? JSON.parse(fs.readFileSync(brainMemFile, 'utf8'))
       : (store.state.brainMemory || null),
   );
+  // Mirror accumulated Brain laws into store.state.aiLessons so Cloud D1 & UI always reflect latest central brain intelligence
+  if (Array.isArray(brainMem?.autoDiscoveredLaws) && brainMem.autoDiscoveredLaws.length) {
+    store.state.aiLessons = Array.isArray(store.state.aiLessons) ? store.state.aiLessons : [];
+    const seen = new Set(store.state.aiLessons.map((l) => l.id || l.title));
+    for (const law of brainMem.autoDiscoveredLaws) {
+      if (!law?.title || seen.has(law.id) || seen.has(law.title)) continue;
+      store.state.aiLessons.unshift({
+        id: law.id || `brain_${Date.now()}`,
+        at: Date.now(),
+        source: 'internal_brain',
+        kind: law.kind || 'bayesian_law',
+        title: law.title,
+        detail: law.detail || '',
+      });
+      seen.add(law.id);
+    }
+    if (store.state.aiLessons.length > 60) store.state.aiLessons.length = 60;
+  }
 
   const factoryResults = [];
   const lastFactoryAt = Number(store.state.deterministicFactoryLastAt || 0);

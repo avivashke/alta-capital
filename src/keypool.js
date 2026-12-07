@@ -106,19 +106,23 @@ export function entryStatus(entry, now = Date.now()) {
 
 export const PROVIDER_PRIORITY = {
   gemini: 100,
+  ollama: 98,                 // Local Intel Arc GPU (OLLAMA_VULKAN=1) — unlimited, zero-cost, ultra-fast
   groq: 95,
+  cerebras: 94,
+  cloudflare_workers_ai: 92,  // Native Cloudflare Edge GPU Llama 3.3 70B — built-in, zero API key
   openrouter: 90,
+  sambanova: 88,
   anthropic: 85,
   xai: 80,
-  cloudflare: 75,
+  cloudflare: 78,
   mistral: 70,
+  huggingface: 68,
   deepseek: 65,
   nvidia: 60,
   together: 55,
   openai: 50,
   pollinations: 45,
   'server-proxy': 40,
-  ollama: 10,
   webllm: 5,
 };
 

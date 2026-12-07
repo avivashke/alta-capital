@@ -24,15 +24,14 @@ export const BROKER_TYPES = {
   // --- Regular Live Brokers ---
   interactivebrokers: {
     id: 'interactivebrokers',
-    name: 'Interactive Brokers',
+    name: 'Interactive Brokers US (אינטראקטיב ארה״ב)',
     track: 'regular',
     category: 'swing-trading',
-    description: 'חשבון מסחר אמיתי למניות, ETF וחוזים (TWS / Client Portal API)',
+    description: 'חשבון מסחר אמיתי למניות, ETF וחוזים בארה״ב (Client Portal Web API v1 — Paper DU* או Live U*)',
     connector: 'tws-api',
     credentialFields: [
-      { key: 'ibHost', label: 'TWS / Gateway Host', placeholder: '127.0.0.1' },
-      { key: 'ibPort', label: 'Port (7497 Paper / 7496 Live)', placeholder: '7497' },
-      { key: 'accountId', label: 'Account ID (אופציונלי)', placeholder: 'DU1234567' },
+      { key: 'gatewayUrl', label: 'Client Portal Gateway URL', placeholder: 'https://127.0.0.1:5000' },
+      { key: 'accountId', label: 'IBKR Account ID (DU... Paper / U... Live)', placeholder: 'DU1234567' },
     ],
     supportedKinds: ['etf', 'stock', 'commodity', 'forex'],
     riskProfile: 'swing',
@@ -233,6 +232,29 @@ export const BROKER_TYPES = {
     profitSplitPct: 90,
     payoutCycleDays: 10,
     signupUrl: 'https://traderspost.io/',
+  },
+  topstep_tradovate: {
+    id: 'topstep_tradovate',
+    name: 'Topstep / Apex (Tradovate REST ישיר)',
+    track: 'nostro',
+    category: 'nostro',
+    description: 'חיבור REST ישיר לחשבון Tradovate Demo/Live (Topstep / Apex / Bulenox — חוזים עתידיים עם Stop-Loss קשיח)',
+    connector: 'tradovate',
+    credentialFields: [
+      { key: 'username', label: 'Tradovate Username', placeholder: 'user@example.com' },
+      { key: 'password', label: 'Tradovate Password', placeholder: '••••••••', secret: true },
+      { key: 'cid', label: 'API Client ID (CID)', placeholder: '1234' },
+      { key: 'sec', label: 'API Secret', placeholder: '••••••••', secret: true },
+      { key: 'env', label: 'סביבה (demo / live)', placeholder: 'demo' },
+    ],
+    supportedKinds: ['etf', 'commodity', 'crypto'],
+    riskProfile: 'prop-firm',
+    maxRiskPerTrade: 0.004,
+    maxDailyLossPct: 2.5,
+    maxTotalDdPct: 4.0,
+    profitSplitPct: 90,
+    payoutCycleDays: 10,
+    signupUrl: 'https://www.tradovate.com/',
   },
 
   // --- Internal Paper / Shadow ---
@@ -562,29 +584,54 @@ export async function connectBroker(brokerId, credentials = {}, state = store.st
           conn.lastError = res.error || 'בדיקת Webhook נכשלה';
         }
       }
-    } else if (profile.connector === 'tws-api') {
-      const host = creds.ibHost || creds.host || '127.0.0.1';
-      const port = Number(creds.ibPort || creds.port) || 7497;
-      try {
-        const res = await fetch(`http://${host}:${port}/v1/api/iserver/auth/status`, {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
-        }).then((r) => r.json()).catch(() => ({ authenticated: false }));
-
-        if (res.authenticated) {
-          conn.connected = true;
-          conn.lastConnectedAt = Date.now();
-          conn.lastError = null;
-          conn.accountInfo = { broker: 'Interactive Brokers', server: `${host}:${port}`, accountId: creds.accountId || '', currency: 'USD', connectedAt: Date.now() };
-          store.log('ok', `ברוקר ${profile.name}`, `חובר בהצלחה ל-TWS (${host}:${port})`);
-        } else {
-          conn.connected = false;
-          conn.lastError = 'TWS / Client Portal Gateway לא זמין ב-localhost — הפעל IB Gateway מקומית';
-          store.log('warn', `ברוקר ${profile.name}`, conn.lastError);
-        }
-      } catch (e) {
+    } else if (profile.connector === 'tradovate') {
+      const res = await fetch('/api/prop-bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          provider: 'tradovate',
+          username: creds.username || '',
+          password: creds.password || '',
+          cid: creds.cid || '',
+          sec: creds.sec || '',
+          env: creds.env || 'demo',
+        }),
+      }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
+      if (res.ok) {
+        conn.connected = true;
+        conn.lastConnectedAt = Date.now();
+        conn.lastError = null;
+        conn.accountInfo = res.accountInfo || { broker: 'Tradovate', currency: 'USD', connectedAt: Date.now() };
+        store.log('ok', `ברוקר ${profile.name}`, `חובר ישירות ל-Tradovate (${conn.accountInfo.name || creds.env || 'demo'})`);
+      } else {
         conn.connected = false;
-        conn.lastError = `שגיאת חיבור ל-TWS: ${e.message}`;
+        conn.lastError = res.error || 'חיבור Tradovate נכשל — בדוק Username/Password/CID/Secret';
+        store.log('warn', `ברוקר ${profile.name}`, conn.lastError);
+      }
+    } else if (profile.connector === 'tws-api') {
+      const gatewayUrl = String(creds.gatewayUrl || '').trim() || `https://${creds.ibHost || '127.0.0.1'}:${Number(creds.ibPort) || 5000}`;
+      const res = await fetch('/api/broker-bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          brokerId: 'interactivebrokers',
+          gatewayUrl,
+          accountId: creds.accountId || '',
+        }),
+      }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
+
+      if (res.ok) {
+        conn.connected = true;
+        conn.lastConnectedAt = Date.now();
+        conn.lastError = null;
+        conn.accountInfo = res.accountInfo || { broker: 'Interactive Brokers US', server: gatewayUrl, accountId: creds.accountId || '', currency: 'USD', connectedAt: Date.now() };
+        store.log('ok', `ברוקר ${profile.name}`, `חובר בהצלחה ל-IBKR US (${conn.accountInfo.accountId || gatewayUrl})`);
+      } else {
+        conn.connected = false;
+        conn.lastError = res.error || 'IBKR Client Portal Gateway לא זמין — הפעל Client Portal Gateway והתחבר ב-https://localhost:5000';
+        store.log('warn', `ברוקר ${profile.name}`, conn.lastError);
       }
     } else if (profile.connector === 'alpaca-rest' || profile.connector === 'bybit-api' || profile.connector === 'binance-api') {
       const res = await fetch('/api/broker-bridge', {
@@ -715,7 +762,7 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
 
   const creds = conn.credentials || {};
   try {
-    if (profile.connector === 'metaapi' || profile.connector === 'webhook') {
+    if (profile.connector === 'metaapi' || profile.connector === 'webhook' || profile.connector === 'tradovate') {
       const res = await fetch('/api/prop-bridge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -723,15 +770,21 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
           action: 'order',
           provider: profile.connector,
           token: creds.metaApiToken || conn.metaApiToken || '',
-          accountId: creds.metaApiAccountId || conn.metaApiAccountId || '',
+          accountId: creds.metaApiAccountId || conn.metaApiAccountId || conn.accountInfo?.accountId || '',
           region: creds.metaApiRegion || conn.metaApiRegion || 'london',
           webhookUrl: creds.webhookUrl || '',
-          secret: creds.webhookSecret || '',
+          webhookSecret: creds.webhookSecret || '',
+          username: creds.username || '',
+          password: creds.password || '',
+          cid: creds.cid || '',
+          sec: creds.sec || '',
+          env: creds.env || 'demo',
           dryRun: false,
           order: {
             symbol: order.symbol,
             side: order.side,
             volume: order.volume || 0.01,
+            quantity: order.quantity || 1,
             stopLoss: order.stopLoss,
             takeProfit: order.takeProfit,
             comment: `Alta_${order.botId || 'Bot'}`,
@@ -758,24 +811,21 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
       entry.ok = !!res.ok;
       entry.message = res.message || res.error || (res.ok ? 'פקודה נשלחה' : 'נכשל');
     } else if (profile.connector === 'tws-api') {
-      const host = creds.ibHost || conn.ibHost || '127.0.0.1';
-      const port = Number(creds.ibPort || conn.ibPort) || 7497;
-      const res = await fetch(`http://${host}:${port}/v1/api/iserver/account/${conn.accountInfo?.accountId || ''}/orders`, {
+      const gatewayUrl = String(creds.gatewayUrl || '').trim() || `https://${creds.ibHost || conn.ibHost || '127.0.0.1'}:${Number(creds.ibPort || conn.ibPort) || 5000}`;
+      const res = await fetch('/api/broker-bridge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          orders: [{
-            conid: order.conid,
-            orderType: 'LMT',
-            side: order.side === 'BUY' ? 'BUY' : 'SELL',
-            quantity: order.quantity || 1,
-            price: order.price,
-            tif: 'DAY',
-          }],
+          action: 'order',
+          brokerId: 'interactivebrokers',
+          gatewayUrl,
+          accountId: creds.accountId || conn.accountInfo?.accountId || '',
+          dryRun: false,
+          order,
         }),
       }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
-      entry.ok = !!res?.order_id;
-      entry.message = res?.order_id ? 'פקודה נשלחה ל-IB' : (res?.error || 'נכשל');
+      entry.ok = !!res?.ok;
+      entry.message = res?.message || (res?.ok ? 'פקודה נשלחה ל-IBKR US' : (res?.error || 'נכשל'));
     } else {
       entry.ok = true;
       entry.message = `בוצע בתיק הנייר הפנימי (${order.side} ${order.symbol})`;

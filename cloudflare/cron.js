@@ -269,6 +269,121 @@ export async function runHubSyncCf(env = {}) {
   };
   const hubRes = await maintainHub(state, { traders });
 
+  // 5) Continuous 24/7 Nostro Challenge Trading Room tick (runs every 15 min across months until bots pass!)
+  let nostroRoomRes = null;
+  try {
+    installMemoryStorage({ seedState: state });
+    const { store: edgeStore } = await import('../src/store.js');
+    edgeStore.state = state;
+    const { tickNostroTradingRoom } = await import('../src/nostro.js');
+    nostroRoomRes = await tickNostroTradingRoom({ force: false, state });
+  } catch (err) {
+    nostroRoomRes = { ok: false, error: err?.message || 'nostro-room-err' };
+  }
+
+  // 6) Sync Central Brain (brain-memory.json) & auto-discovered laws into structured state.aiLessons
+  try {
+    const brainAge = Date.now() - (Date.parse(state.brainMemory?.updatedAt || '') || 0);
+    if (!state.brainMemory?.autoDiscoveredLaws?.length || brainAge > 6 * 3600_000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      const bmRes = await fetch('https://raw.githubusercontent.com/avivashke/alta-capital/main/data/research/brain-memory.json', {
+        signal: ctrl.signal,
+        headers: { 'User-Agent': 'AltaCapital/2.1', Accept: 'application/json' },
+      }).finally(() => clearTimeout(timer));
+      if (bmRes.ok) {
+        const remoteBm = await bmRes.json();
+        if (remoteBm && (Number(remoteBm.totalObservations) || 0) >= (Number(state.brainMemory?.totalObservations) || 0)) {
+          state.brainMemory = remoteBm;
+        }
+      }
+    }
+    const laws = state.brainMemory?.autoDiscoveredLaws || [];
+    if (laws.length) {
+      state.aiLessons = Array.isArray(state.aiLessons) ? state.aiLessons : [];
+      const seen = new Set(state.aiLessons.map((l) => l.id || l.title));
+      for (const law of laws) {
+        if (!law?.title || seen.has(law.id) || seen.has(law.title)) continue;
+        state.aiLessons.unshift({
+          id: law.id || `brain_${Date.now()}`,
+          at: Date.now(),
+          source: 'internal_brain',
+          kind: law.kind || 'bayesian_law',
+          title: law.title,
+          detail: law.detail || '',
+        });
+        seen.add(law.id);
+      }
+      if (state.aiLessons.length > 60) state.aiLessons.length = 60;
+    }
+  } catch { /* ignore */ }
+
+  // 7) Periodic GitHub Innovation Scout (נדב · github_scout) every 6 hours so every agent stays active
+  let githubScoutCount = 0;
+  try {
+    const nadav = (state.agents || []).find((a) => a.id === 'github_scout');
+    const lastGhAt = Number(state.githubScout?.lastScanAt || nadav?.lastActive || 0);
+    if (Date.now() - lastGhAt > 6 * 3600_000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const ghRes = await fetch('https://api.github.com/search/repositories?q=algorithmic+trading+strategy+stars:>300&sort=updated&per_page=5', {
+        signal: ctrl.signal,
+        headers: { 'User-Agent': 'AltaCapital/2.1', Accept: 'application/vnd.github+json' },
+      }).finally(() => clearTimeout(timer));
+      if (ghRes.ok) {
+        const ghJson = await ghRes.json();
+        const repos = (ghJson?.items || []).slice(0, 5).map((r) => ({
+          fullName: r.full_name,
+          stars: r.stargazers_count,
+          url: r.html_url,
+          description: String(r.description || '').slice(0, 140),
+          updatedAt: r.updated_at,
+        }));
+        githubScoutCount = repos.length;
+        state.githubScout = { lastScanAt: Date.now(), repos };
+        state.ideas = Array.isArray(state.ideas) ? state.ideas : [];
+        for (const repo of repos.slice(0, 2)) {
+          if (!state.ideas.some((i) => i.url === repo.url)) {
+            state.ideas.unshift({
+              id: `gh_${Date.now()}_${repo.fullName.replace(/\W+/g, '_')}`,
+              source: 'GitHub Scout (נדב)',
+              title: `${repo.fullName} (★${repo.stars})`,
+              summary: repo.description,
+              url: repo.url,
+              at: Date.now(),
+            });
+          }
+        }
+        if (state.ideas.length > 150) state.ideas.length = 150;
+        if (nadav) {
+          nadav.status = 'idle';
+          nadav.lastActive = Date.now();
+          nadav.completed = (Number(nadav.completed) || 0) + 1;
+          nadav.task = `נסרקו ${repos.length} ריפואי מסחר מובילים ב-GitHub`;
+          nadav.speech = `מצאתי ${repos.length} ריפואים מעודכנים ב-GitHub (מוביל: ${repos[0]?.fullName || '—'})`;
+        }
+      }
+    }
+  } catch { /* ignore rate limits */ }
+
+  // 8) Mark $1,000 Trader-Skill isolated paper account live if it holds positions
+  try {
+    const tsAcc = state.traderSkillAccount;
+    if (tsAcc?.positions?.length) {
+      const { computeTraderSkillValuation } = await import('../src/trader_skill_engine.js');
+      const syms = tsAcc.positions.map((p) => p.symbol).filter(Boolean).slice(0, 10);
+      await Promise.all(syms.map(async (sym) => {
+        const bars = await fetchEdgeCandles(sym, '1d', 5);
+        if (bars.length) tsAcc.lastMarks[sym] = bars[bars.length - 1].c;
+      }));
+      const v = computeTraderSkillValuation(tsAcc, tsAcc.lastMarks);
+      tsAcc.equityHistory = Array.isArray(tsAcc.equityHistory) ? tsAcc.equityHistory : [];
+      tsAcc.equityHistory.push({ t: Date.now(), eq: v.equity, cash: v.cash });
+      if (tsAcc.equityHistory.length > 180) tsAcc.equityHistory = tsAcc.equityHistory.slice(-180);
+      tsAcc.updatedAt = Date.now();
+    }
+  } catch { /* ignore */ }
+
   if (Array.isArray(state.events) && state.events.length > 240) state.events.length = 240;
   state.lastTickAt = Date.now();
   state.stateRevision = (Number(state.stateRevision) || 0) + 1;
@@ -300,6 +415,8 @@ export async function runHubSyncCf(env = {}) {
     edgeOpened,
     edgeClosed,
     adopted,
+    nostroRoom: nostroRoomRes ? { updated: nostroRoomRes.updated || 0, accounts: nostroRoomRes.accounts || 0, tradesMoved: nostroRoomRes.tradesMoved || 0, skipped: nostroRoomRes.skipped || 0 } : null,
+    githubScoutCount,
     revision: state.stateRevision,
     updatedAt: state.updatedAt,
     books: sum.books.length,
