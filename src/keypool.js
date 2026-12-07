@@ -113,12 +113,13 @@ export const PROVIDER_PRIORITY = {
   openrouter: 90,
   sambanova: 88,
   anthropic: 85,
+  zai: 82,
   xai: 80,
   cloudflare: 78,
+  nvidia: 76,
   mistral: 70,
   huggingface: 68,
   deepseek: 65,
-  nvidia: 60,
   together: 55,
   openai: 50,
   pollinations: 45,
@@ -277,7 +278,7 @@ export function providerForKey(value, fallback) {
   if (/^gsk_/i.test(key)) return 'groq';
   if (/^sk-ant-/i.test(key)) return 'anthropic';
   if (/^xai-/i.test(key)) return 'xai';
-  if (/^AIza[0-9A-Za-z_-]{20,}/.test(key)) return 'gemini';
+  if (/^(AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_-]{20,})/.test(key)) return 'gemini';
   if (/^sk-or-v1-/i.test(key)) return 'openrouter';
   if (/^[A-Za-z0-9]{32}$/.test(key) && ['mistral', 'together', 'deepseek'].includes(fallback)) return fallback;
   return fallback;

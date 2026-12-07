@@ -31,7 +31,7 @@ export const PROVIDERS = {
     label: 'Groq',
     shape: 'openai',
     baseUrl: 'https://api.groq.com/openai/v1',
-    models: ['openai/gpt-oss-120b', 'llama-3.1-8b-instant', 'llama-3.3-70b-versatile'],
+    models: ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
     free: true,
     limits: { rpm: 30, rpd: 1000 },
     keyUrl: 'https://console.groq.com/keys',
@@ -41,7 +41,7 @@ export const PROVIDERS = {
     label: 'Google Gemini',
     shape: 'openai',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    models: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+    models: ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview'],
     free: true,
     limits: { rpm: 15, rpd: 500 },
     keyUrl: 'https://aistudio.google.com/apikey',
@@ -61,11 +61,11 @@ export const PROVIDERS = {
     label: 'OpenRouter',
     shape: 'openai',
     baseUrl: 'https://openrouter.ai/api/v1',
-    models: ['z-ai/glm-4.5-air:free', 'meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3:free'],
+    models: ['openrouter/free', 'meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3:free'],
     free: true,
     limits: { rpm: 20, rpd: 50 },
     keyUrl: 'https://openrouter.ai/keys',
-    note: 'מפתח אחד לעשרות מודלים בחינם (סיומת :free) — 50 בקשות ביום, יותר אחרי טעינה.',
+    note: 'מפתח אחד לעשרות מודלים בחינם (openrouter/free) — 50 בקשות ביום, יותר אחרי טעינה.',
   },
   cloudflare: {
     label: 'Cloudflare Workers AI',
@@ -99,9 +99,8 @@ export const PROVIDERS = {
     shape: 'openai',
     baseUrl: 'https://integrate.api.nvidia.com/v1',
     // Verified live against the free NIM key: llama-3.1/3.3 and gpt-oss now answer 410
-    // (end of life) and glm/glm-4.6 404s. Only the Nemotron flagship is served, and it
-    // is a reasoning model, so its text may arrive in message.reasoning.
-    models: ['nvidia/nemotron-3-ultra-550b-a55b'],
+    // (end of life). Nemotron 3.5 Lightning (30B fast) and 3 Ultra (550B flagship) are live.
+    models: ['nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia/nemotron-3-ultra-550b-a55b'],
     free: true,
     limits: { rpm: 40, rpd: 1000 },
     keyUrl: 'https://build.nvidia.com',

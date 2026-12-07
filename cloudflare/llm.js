@@ -6,7 +6,7 @@
 // 4. Free keyless web AI fallback (Pollinations)
 // 5. Browser CORS proxy
 
-import { buildPoolFromEnv } from '../src/keypool.js';
+import { buildPoolFromEnv, PROVIDER_PRIORITY } from '../src/keypool.js';
 import { isSafeExternalHttpsUrl, LLM_ALLOWED_HOSTS } from './security.js';
 
 const CF_DEFAULT_MODELS = [
@@ -173,6 +173,7 @@ async function callEnvEntry(entry, { system, messages, maxTokens = 400, temperat
       headers: {
         'content-type': 'application/json',
         ...(entry.key ? { Authorization: `Bearer ${entry.key}` } : {}),
+        ...(entry.provider === 'openrouter' ? { 'HTTP-Referer': 'https://alta-capital.pages.dev', 'X-Title': 'Alta Capital' } : {}),
       },
       body: JSON.stringify({
         model: entry.model,
@@ -189,7 +190,7 @@ async function callEnvEntry(entry, { system, messages, maxTokens = 400, temperat
     const ms = Date.now() - started;
     if (!res.ok) {
       const errTxt = await res.text().catch(() => '');
-      lastErr = { ok: false, status: res.status, ms, error: `HTTP ${res.status}: ${errTxt.slice(0, 180)}` };
+      lastErr = { ok: false, status: res.status, ms, provider: entry.provider, label: entry.label, model: entry.model, error: `HTTP ${res.status}: ${errTxt.slice(0, 180)}` };
       if (entry.provider === 'gateway' && (res.status === 404 || res.status === 405)) continue;
       return lastErr;
     }
@@ -224,6 +225,12 @@ async function callEnvEntry(entry, { system, messages, maxTokens = 400, temperat
   return lastErr || { ok: false, status: 502, ms: Date.now() - started, error: 'Gateway failed' };
 }
 
+function getSortedEnvKeyEntries(env = {}) {
+  return buildPoolFromEnv(env)
+    .filter((e) => e.provider !== 'server-proxy' && e.provider !== 'pollinations' && /^https?:\/\//i.test(e.baseUrl || ''))
+    .sort((a, b) => (PROVIDER_PRIORITY[b.provider] || 50) - (PROVIDER_PRIORITY[a.provider] || 50));
+}
+
 export async function handleCloudflareLlmRequest(request, env = {}) {
   const method = request.method;
 
@@ -251,7 +258,7 @@ export async function handleCloudflareLlmRequest(request, env = {}) {
       return res;
     }
 
-    const entries = buildPoolFromEnv(env);
+    const entries = getSortedEnvKeyEntries(env);
     const target = payload.provider
       ? entries.find((e) => e.provider === payload.provider)
       : entries[0];
@@ -271,21 +278,30 @@ export async function handleCloudflareLlmRequest(request, env = {}) {
     return await callEnvEntry(target, {
       system: 'You are a health check. Reply with exactly: OK',
       messages: [{ role: 'user', content: 'ping' }],
-      maxTokens: 20,
+      maxTokens: 120,
       temperature: 0,
     });
   }
 
   // 2. Chat using Cloudflare internal AI & configured keys
   if (payload.action === 'env_chat') {
+    // If caller explicitly requests a specific provider, try it first
+    const entries = getSortedEnvKeyEntries(env);
+    if (payload.provider && payload.provider !== 'cloudflare_workers_ai') {
+      const exact = entries.filter((e) => e.provider === payload.provider);
+      for (const entry of exact) {
+        const res = await callEnvEntry(entry, payload);
+        if (res.ok) return res;
+      }
+    }
+
     // Priority 1: Native Cloudflare Workers AI if enabled and requested / first
     if (env.AI && (!payload.provider || payload.provider === 'cloudflare_workers_ai')) {
       const aiRes = await callWorkersAi(env, payload);
       if (aiRes.ok) return aiRes;
     }
 
-    // Priority 2: Providers configured in Cloudflare Environment Variables
-    const entries = buildPoolFromEnv(env);
+    // Priority 2: Providers configured in Cloudflare Environment Variables (sorted by priority)
     for (const entry of entries) {
       const res = await callEnvEntry(entry, payload);
       if (res.ok) return res;
