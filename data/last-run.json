@@ -1,23 +1,23 @@
 {
- "at": "2026-12-08T04:40:47.732Z",
+ "at": "2026-12-08T16:01:49.038Z",
  "summary": [
   {
-   "desk": "desk_eth_4h",
+   "desk": "desk_btc_4h",
    "timeframe": "4h",
    "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 7.23,
-   "robustness": 68
+   "published": true,
+   "version": "v1.0",
+   "oos": 12.09,
+   "robustness": 87
   },
   {
-   "desk": "desk_eth_1d",
-   "timeframe": "1d",
+   "desk": "desk_1w",
+   "timeframe": "1w",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": -0.13,
-   "robustness": 72
+   "version": "v1.0",
+   "oos": 0.3,
+   "robustness": 69
   },
   {
    "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
@@ -26,7 +26,7 @@
    "published": false,
    "version": "v1.4",
    "oos": 15.65,
-   "robustness": 77
+   "robustness": 71
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -34,44 +34,44 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 11.49,
-   "robustness": 91
+   "oos": 11.26,
+   "robustness": 87
   },
   {
-   "desk": "factory_regime_trend_NVDA_1d",
+   "desk": "desk_1d",
    "timeframe": "1d",
    "ok": true,
-   "published": true,
-   "version": "v1.0",
-   "oos": 32.91,
-   "robustness": 80
+   "published": false,
+   "version": "v1.7",
+   "oos": 15.41,
+   "robustness": 75
   },
   {
    "lifecycle": true,
    "champions": 3,
    "retuning": 20,
    "retired": 1,
-   "aiProvider": "groq"
+   "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 339,
-  "backtests": 86551,
-  "deployments": 90,
-  "scans": 492,
+  "cycles": 349,
+  "backtests": 93306,
+  "deployments": 91,
+  "scans": 500,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 82676,
+  "durationMs": 122928,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "structure_pullback",
-  "rationale": "השולחן מציג חוסן גבוה אך תשואת OOS נמוכה (4.61%), נבחרה משפחת מבנה תיקון המותאמת לניתוח טכני ומגמת נכס יציבה.",
+  "focusDesk": "desk_1w",
+  "strategyId": "ema_trend",
+  "rationale": "שולחן השבוע מציג OOS נמוך מאוד (0.3) למרות חוסן בינוני, ולכן יש להתמקד בו ולבחון מעקב מגמה עם טווח פרמטרים ממוקד.",
   "provider": "gemini",
   "model": "gemini-3.5-flash-lite",
   "accountId": null,

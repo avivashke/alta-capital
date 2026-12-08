@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
 # Desk: מגמה · 4 שעות (BTCUSDT 4h) · BTCUSDT · 4h
-# Version: v1.0 · Strategy family: macd_swing
-# Backtest: return 30.4% · PF 1.62 · DD 5.88% · trades 83
-# OOS: 11.71% · Sharpe 1.39
-# Params: {"fast":14,"slow":36,"signal":13,"atrStop":1.7,"rr":2.5}
+# Version: v1.0 · Strategy family: vol_breakout
+# Backtest: return 23.18% · PF 1.45 · DD 10.7% · trades 84
+# OOS: 12.09% · Sharpe 1.13
+# Params: {"emaP":16,"atrP":12,"mult":1.4,"erP":8,"erMin":0.4,"atrStop":1.8,"rr":2.4}
 # Target platform: Freqtrade
-# Generated: 2026-12-07T04:11:21.858Z
+# Generated: 2026-12-08T16:01:49.019Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altadesk_btc_4h(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.020
-    minimal_roi = {"0": 2.25, "240": 0.01, "720": 0}
+    stoploss = -0.022
+    minimal_roi = {"0": 2.16, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
@@ -34,7 +34,7 @@ class Altadesk_btc_4h(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        macd = ta.MACD(dataframe, fastperiod=14, slowperiod=36, signalperiod=13)
+        macd = ta.MACD(dataframe, fastperiod=12, slowperiod=26, signalperiod=9)
         dataframe['macd_hist'] = macd['macdhist']
         dataframe['ema_trend'] = ta.EMA(dataframe, timeperiod=200)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)
