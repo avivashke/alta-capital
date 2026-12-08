@@ -1,14 +1,32 @@
 {
- "at": "2026-12-07T15:32:34.538Z",
+ "at": "2026-12-08T04:40:47.732Z",
  "summary": [
   {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "desk": "desk_eth_4h",
    "timeframe": "4h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 2.62,
-   "robustness": 65
+   "oos": 7.23,
+   "robustness": 68
+  },
+  {
+   "desk": "desk_eth_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -0.13,
+   "robustness": 72
+  },
+  {
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.4",
+   "oos": 15.65,
+   "robustness": 77
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -16,62 +34,44 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 16.13,
-   "robustness": 84
+   "oos": 11.49,
+   "robustness": 91
   },
   {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": false,
-   "published": false,
-   "version": null,
-   "oos": 11.01,
-   "robustness": 76
-  },
-  {
-   "desk": "desk_eth_1d",
+   "desk": "factory_regime_trend_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 0.28,
-   "robustness": 72
-  },
-  {
-   "desk": "desk_eth_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 1.28,
-   "robustness": 73
+   "published": true,
+   "version": "v1.0",
+   "oos": 32.91,
+   "robustness": 80
   },
   {
    "lifecycle": true,
    "champions": 3,
-   "retuning": 19,
+   "retuning": 20,
    "retired": 1,
-   "aiProvider": null
+   "aiProvider": "groq"
   }
  ],
  "stats": {
-  "cycles": 334,
-  "backtests": 84721,
-  "deployments": 89,
-  "scans": 484,
+  "cycles": 339,
+  "backtests": 86551,
+  "deployments": 90,
+  "scans": 492,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 105212,
+  "durationMs": 82676,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "yt_bot_matt_schoeneberger_structure_pullback",
+  "focusDesk": "desk_eth_4h",
   "strategyId": "structure_pullback",
-  "rationale": "השולחן מציג תוצאות OOS חלשות ביותר (1.24%) וחוסן נמוך יחסית, ולכן יש למקד מאמצי אופטימיזציה במבנה ה-Pullback עם טווח פרמטרים הדוק יותר לשיפור היציבות.",
+  "rationale": "השולחן מציג חוסן גבוה אך תשואת OOS נמוכה (4.61%), נבחרה משפחת מבנה תיקון המותאמת לניתוח טכני ומגמת נכס יציבה.",
   "provider": "gemini",
   "model": "gemini-3.5-flash-lite",
   "accountId": null,
