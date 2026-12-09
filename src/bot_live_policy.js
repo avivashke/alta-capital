@@ -43,12 +43,54 @@ function normaliseStatus(rec) {
 }
 
 /**
+ * A bot's own measurement, when the profitability report has no row for it.
+ * A nostro bot or a desk carries its own metrics, benchmark and execution model,
+ * so "not in the report" must not mean "never measured". It means "use its own
+ * evidence" — and block it when that evidence is missing or negative.
+ */
+function evidencePolicy(state, botId) {
+  const nostroBot = (state?.nostro?.bots || []).find((b) => b.id === botId) || null;
+  const desk = nostroBot ? null : (state?.desks || []).find((d) => d.id === botId) || null;
+  const bot = nostroBot || desk;
+  if (!bot) return null;
+  const metrics = bot.metrics || bot.deepProof?.full || null;
+  if (!metrics || !(Number(metrics.trades) >= 5)) return null;
+  // Only evidence from the strict engine counts. A desk measured by the naive
+  // engine, or a nostro bot measured before this change, stays blocked.
+  const model = bot.executionModel || bot.metricsStamp?.executionModel || null;
+  if (model !== 'strict-next-bar') return null;
+  const bh = bot.benchmark?.ok ? Number(bot.benchmark.returnPct) : null;
+  const profitable = Number(metrics.returnPct) > 0 && Number(metrics.profitFactor) >= 1.1;
+  const beatsBenchmark = bh == null ? true : Number(metrics.returnPct) > bh;
+  const liveStatus = profitable && beatsBenchmark ? LIVE_STATUS.ACTIVE_TUNED : LIVE_STATUS.DISABLED;
+  const cfg = { ...(bot.policyCfg || {}), ...(bot.filters || {}) };
+  return {
+    botId,
+    liveStatus,
+    trading: liveStatus === LIVE_STATUS.ACTIVE_TUNED,
+    params: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? (bot.params || null) : null,
+    cfg: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? cfg : {},
+    filters: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? signalFilters(cfg) : {},
+    reason: liveStatus === LIVE_STATUS.ACTIVE_TUNED
+      ? `מדידה עצמית: ${metrics.returnPct}% נטו${bh == null ? '' : ` מול קנייה והחזקה ${bh}%`}`
+      : `מדידה עצמית שלילית או מתחת לקנייה והחזקה (${metrics.returnPct}% מול ${bh ?? '—'}%)`,
+    oos: bot.oosMetrics || null,
+    tf: bot.tf || null,
+    gateTf: bot.tf || null,
+    label: LIVE_STATUS_LABEL[liveStatus],
+    source: 'bot-evidence',
+  };
+}
+
+/**
  * The single decision the runtime uses for a bot.
  * `trading === false` is authoritative: no fleet run, no enrollment, no tick, no order.
  */
 export function livePolicyFor(state, botId) {
   const rec = botProfitabilityMirror(state)?.[botId];
   if (!rec) {
+    const evidence = evidencePolicy(state, botId);
+    if (evidence) return evidence;
     // Default is block. A bot nobody measured has no evidence that it earns after
     // costs, so it may not trade. It stays visible and keeps researching.
     return {

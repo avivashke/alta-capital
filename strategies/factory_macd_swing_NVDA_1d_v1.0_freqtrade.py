@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 MACD + פילטר מגמה · NVDA 1d (NVDA 1d) · NVDA · 1d
 # Version: v1.0 · Strategy family: macd_swing
-# Backtest: return 128.77% · PF 1.72 · DD 8.52% · trades 225
-# OOS: 62.66% · Sharpe 0.75
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"fast":14,"slow":34,"signal":10,"atrStop":1.3,"rr":1.9}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T01:49:43.671Z
+# Generated: 2026-12-09T10:23:19.171Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

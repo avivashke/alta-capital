@@ -7,7 +7,7 @@ import { STRATEGIES } from './strategies.js';
 import { buildSignals, resolveFilters } from './signals.js';
 import { optimize, detectMarketRegime } from './optimizer.js';
 import { auditDeskPromotion, auditSystemTruth } from './auditor.js';
-import { runBacktest, passesGates } from './backtest.js';
+import { runBacktest, passesGates, executionModelOf } from './backtest.js';
 import { scanUniverse } from './universe.js';
 import { buildArtifact } from './platforms.js';
 import { atr, ema, rsi } from './indicators.js';
@@ -28,9 +28,9 @@ import { getApplicableAiLessons, analyzeDeskWithFreeAi } from './ai_learning.js'
 import { runBotLifecycle } from './bot_lifecycle.js';
 import { adoptResearchParams, syncLiveLabel } from './research_book.js';
 import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark } from './portfolio_hub.js';
-import { promotionGate } from './promotion_gate.js';
+import { promotionGate, buyHoldReturn } from './promotion_gate.js';
 import { shouldHaltOnExpectancy } from './growth_policy.js';
-import { trainCandlesFor } from './holdout.js';
+import { trainCandlesFor, splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
 // backtest is not decided by a few weeks of one market regime.
@@ -197,6 +197,38 @@ export function isBacktestProfitableAfterFeesAndTax(metrics, desk = null) {
   );
 }
 
+
+/**
+ * Attach the gate evidence to a desk measurement: execution model, buy-and-hold
+ * benchmark of the same symbol, and the frozen holdout read.
+ */
+function attachGateEvidence(desk, candles, strategyId, params, cfg) {
+  const benchmark = buyHoldReturn(candles, {
+    startIdx: Math.min(220, Math.max(60, Math.floor(candles.length * 0.2))),
+    commissionRate: cfg.takerFee || 0.0005,
+  });
+  const split = splitFrozenHoldout(candles);
+  let frozenHoldout = { ok: false, reasons: [split.ok ? 'טרם נמדד' : 'היסטוריה קצרה מדי'] };
+  if (split.ok) {
+    const run = runBacktest(candles, strategyId, params, { ...cfg, startIdx: split.holdoutStart });
+    frozenHoldout = {
+      ...frozenHoldoutVerdict(run.metrics),
+      returnPct: run.metrics?.returnPct ?? 0,
+      trades: run.metrics?.trades ?? 0,
+      bars: split.holdoutBars,
+      gapBars: split.gapBars,
+    };
+  }
+  desk.benchmark = benchmark;
+  desk.frozenHoldout = frozenHoldout;
+  desk.executionModel = desk.metrics?.executionModel || executionModelOf(cfg);
+  if (desk.metricsStamp) {
+    desk.metricsStamp.executionModel = desk.executionModel;
+    desk.metricsStamp.benchmarkReturnPct = benchmark?.returnPct ?? null;
+    desk.metricsStamp.frozenHoldoutReturnPct = frozenHoldout?.returnPct ?? null;
+  }
+  return { benchmark, frozenHoldout };
+}
 
 function liveEmit(force = false) {
   const now = Date.now();
@@ -913,6 +945,15 @@ export async function runDeskCycle(desk, opts = {}) {
       }
     }
 
+    // Every published or working measurement carries the three numbers the gate
+    // reads: the execution model, buy-and-hold of the same asset, and the frozen
+    // holdout. Without them a desk is blocked for a missing field, not for a bad edge.
+    if (desk.metrics && desk.params) {
+      try { attachGateEvidence(desk, candles, desk.strategyId, desk.params, cfg); } catch (err) {
+        console.warn('[firm] gate evidence', desk.id, err?.message || err);
+      }
+    }
+
     // Promotion ladder, decided from the desk's own frozen parameters AND Amir's truth verification.
     const gateCheck = desk.metrics ? passesGates(desk.metrics, gates) : { ok: false };
     const oosPositive = (desk.oosMetrics?.returnPct ?? 0) > 0;
@@ -924,7 +965,7 @@ export async function runDeskCycle(desk, opts = {}) {
       metrics: desk.metrics,
       benchmark: desk.benchmark,
       frozenHoldout: desk.frozenHoldout,
-      executionModel: desk.executionModel || desk.metricsStamp?.executionModel,
+      executionModel: desk.executionModel || desk.metricsStamp?.executionModel || desk.metrics?.executionModel,
       proofOk,
       auditOk,
       gatesOk: gateCheck.ok,
@@ -1155,8 +1196,62 @@ export async function refreshTechnicals({ force = false } = {}) {
   store.emit();
 }
 
+/**
+ * Paper book reconciliation. A position whose desk no longer holds an open trade
+ * (paused, demoted, re-measured) used to keep its cash locked forever, so the book
+ * filled up and stopped opening trades. This closes those orphan positions at the
+ * last real price and releases the cash.
+ */
+export function reconcilePaperBook() {
+  const pf = ensurePaperPortfolio();
+  if (!pf || !pf.isActive) return { closed: 0, cleared: 0 };
+  const state = store.state;
+  let closed = 0;
+  let cleared = 0;
+
+  for (const [symbol, pos] of Object.entries(pf.positions || {})) {
+    const qty = Math.abs(Number(pos?.quantity) || 0);
+    if (!(qty > 0)) continue;
+    const owner = (state.desks || []).find((d) => d.openTrade
+      && d.symbol === symbol
+      && (!pos.deskId || d.id === pos.deskId));
+    if (owner) continue;
+    const price = lastPrice(symbol) || Number(pos.averageEntryPrice) || 0;
+    if (!(price > 0)) continue;
+    const res = pf.sell({
+      symbol,
+      price,
+      quantity: qty,
+      timestamp: Date.now(),
+      isTaker: true,
+      deskId: pos.deskId || null,
+      reason: 'orphan_reconcile',
+    });
+    if (res?.success) {
+      closed += 1;
+      store.log('warn', 'תמר · ביצוע',
+        `${symbol}: פוזיציית נייר ללא דסק מחזיק נסגרה ב-${price} ושחררה מזומן (${qty})`);
+    }
+  }
+
+  for (const desk of state.desks || []) {
+    if (!desk.openTrade) continue;
+    if (!pf.positions?.[desk.symbol]) {
+      desk.openTrade = null;
+      cleared += 1;
+    }
+  }
+
+  if (closed || cleared) {
+    savePaperPortfolio();
+    store.save(true);
+  }
+  return { closed, cleared };
+}
+
 export async function tickLive() {
   bootstrapBooks(store.state);
+  try { reconcilePaperBook(); } catch (err) { console.warn('[firm] paper reconcile', err?.message || err); }
   const live = store.state.desks.filter((d) => d.status === 'live');
   const s = store.state.settings;
   const livePrices = {};
@@ -1265,7 +1360,9 @@ export async function tickLive() {
         const maxStopDist = price * (desk.kind === 'swing' ? 0.045 : 0.032);
         const stopDist = Math.min(rawStopMult * a, maxStopDist);
 
-        const capitalUsdt = Math.min(s.capital || 100000, pf.cash);
+        // Size from equity, not from cash: a fully invested book still has equity,
+        // and the cash cap below already limits what one order may spend.
+        const capitalUsdt = Math.min(s.capital || 100000, pf.getEquity(livePrices));
         // Per-desk risk wins: a promoted nostro bot trades at its hardened size
         const riskAmount = capitalUsdt * Math.min(0.015, Number(desk.riskPerTrade || s.riskPerTrade || 0.015));
         const stopDistance = Math.abs(stopDist);
@@ -1373,6 +1470,18 @@ export function enforceLiveRiskControls() {
   const paused = [];
 
   for (const desk of state.desks.filter((d) => d.status === 'live')) {
+    // No current strict measurement, no live status. A desk that kept trading on
+    // evidence from the naive engine (or on no evidence at all) is demoted here.
+    if (!measurementIsCurrent(desk)) {
+      desk.status = 'optimizing';
+      desk.pausedAt = now;
+      desk.pauseReason = 'אין מדידה תקפה במילוי נר הבא — חזרה לכיול לפני מסחר';
+      desk.openTrade = null;
+      paused.push({ id: desk.id, label: desk.label, reason: desk.pauseReason });
+      store.log('warn', 'דניאל · סיכונים',
+        `${desk.label}: הופסק — ${desk.pauseReason}`);
+      continue;
+    }
     desk.livePnl = Number(desk.livePnl) || 0;
     desk.livePeakPnl = Math.max(Number(desk.livePeakPnl) || 0, desk.livePnl);
     const liveDd = desk.livePeakPnl - desk.livePnl;
@@ -1708,7 +1817,7 @@ export async function promoteDryRuns() {
       metrics: desk.metrics,
       benchmark: desk.benchmark,
       frozenHoldout: desk.frozenHoldout,
-      executionModel: desk.executionModel || desk.metricsStamp?.executionModel,
+      executionModel: desk.executionModel || desk.metricsStamp?.executionModel || desk.metrics?.executionModel,
       proofOk: !!desk.deepProof?.pass,
       auditOk,
       gatesOk,

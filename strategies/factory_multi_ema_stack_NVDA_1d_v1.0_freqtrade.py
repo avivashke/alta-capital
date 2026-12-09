@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 ערימת ממוצעים (4-EMA Stacked Alignment) · NVDA 1d [Evolved G1] (NVDA 1d) · NVDA · 1d
 # Version: v1.0 · Strategy family: multi_ema_stack
-# Backtest: return 87% · PF 2.03 · DD 6.1% · trades 159
-# OOS: 19.49% · Sharpe 0.76
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"fast1":7,"fast2":15,"mid":32,"slow":110,"adxMin":15,"atrStop":2.2,"rr":2.8}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T01:49:43.672Z
+# Generated: 2026-12-09T10:23:19.171Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

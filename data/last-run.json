@@ -1,23 +1,14 @@
 {
- "at": "2026-12-09T01:49:43.685Z",
+ "at": "2026-12-09T10:23:19.183Z",
  "summary": [
   {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
+   "desk": "desk_1w",
+   "timeframe": "1w",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 14.06,
-   "robustness": 76
-  },
-  {
-   "desk": "desk_eth_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 1.09,
-   "robustness": 70
+   "oos": 1.06,
+   "robustness": 50
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -25,55 +16,37 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 22.41,
-   "robustness": 78
-  },
-  {
-   "desk": "desk_eth_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -4.14,
-   "robustness": 64
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 19.66,
-   "robustness": 83
+   "oos": -12.96,
+   "robustness": 22
   },
   {
    "lifecycle": true,
-   "champions": 3,
-   "retuning": 20,
-   "retired": 1,
-   "aiProvider": "gemini"
+   "champions": 0,
+   "retuning": 19,
+   "retired": 2,
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 372,
-  "backtests": 105951,
-  "deployments": 91,
-  "scans": 508,
+  "cycles": 375,
+  "backtests": 107261,
+  "deployments": 92,
+  "scans": 524,
   "startedAt": 1794473380871
  },
  "runner": {
-  "cycles": 5,
+  "cycles": 2,
   "deep": false,
-  "durationMs": 89402,
-  "node": "v20.20.2"
+  "durationMs": 50872,
+  "node": "v26.13.1"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "structure_pullback",
-  "rationale": "השולחן נמצא באופטימיזציה עם OOS חלש (7.23%) ודורש התאמה מחדש של מבנה הנסיגה כדי לשפר את יציבות החלונות.",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
+  "focusDesk": "desk_1w",
+  "strategyId": "regime_trend",
+  "rationale": "חוסן נמוך יחסית (53) מצדיק התמקדות בשולחן זה; אין נתוני OOS, טכניים, פונדמנטליים או מאקרו כדי לאמת יתרון או לכייל מעבר לכך.",
+  "provider": "pollinations",
+  "model": "openai-fast",
   "accountId": null,
   "fallbacks": []
  }

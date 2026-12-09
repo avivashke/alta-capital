@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 מגמה מותנית-משטר (Regime Trend) · NVDA 1d (NVDA 1d) · NVDA · 1d
 # Version: v1.0 · Strategy family: regime_trend
-# Backtest: return 146.97% · PF 1.85 · DD 11.28% · trades 222
-# OOS: 32.91% · Sharpe 0.84
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"fast":15,"slow":85,"slopeThreshold":0.01,"volCalm":0.95,"atrStop":1.8,"rr":3.1}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T01:49:43.672Z
+# Generated: 2026-12-09T10:23:19.171Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

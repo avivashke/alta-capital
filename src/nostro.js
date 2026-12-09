@@ -22,6 +22,8 @@ import { createPaperPortfolio } from './paper_portfolio.js';
 import { runStrictNostroPayoutProof, runMultiAssetNostroSquadProof, NOSTRO_ALPHA_SQUAD_LEGS } from './nostro_proof.js';
 import { buildBook } from './book_builder.js';
 import { ensurePropBridgeState, dispatchPropBridgeOrder } from './prop_bridge.js';
+import { buyHoldReturn } from './promotion_gate.js';
+import { splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
 
 export const PROP_FIRM_PROFILES = [
   {
@@ -604,6 +606,16 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     barsPerYear: BARS_PER_YEAR[botTemplate.tf] || 8760,
     ...policyCfg,
     ...policyFilters,
+    // Nostro is measured on the same hard execution model as every desk: next-bar
+    // fill, gap-through stops, per-venue commission and funding. Without this a
+    // nostro bot can never pass the promotion gate.
+    symbol: botTemplate.symbol,
+    venue: /USDT$/i.test(String(botTemplate.symbol || '')) ? 'crypto' : 'equity',
+    realisticMode: true,
+    nextBarOpen: true,
+    gapStopFill: true,
+    entrySlippageBps: 4,
+    stopSlippageBps: 10,
   };
   if (Array.isArray(botTemplate.gateLevels) && botTemplate.gateLevels.length) {
     baseCfg.gateLevels = normalizeLevels(botTemplate.gateLevels);
@@ -658,6 +670,25 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
   const cfg = { ...baseCfg, riskPerTrade: chosenRisk };
   const bt = runBacktest(candles, botTemplate.strategyId, params, cfg);
   const evalRes = evaluateCurveAgainstNostro(bt.curve || [], bt.trades || [], rules);
+
+  // The same benchmark and frozen holdout the promotion gate reads for a desk.
+  // Without them a nostro bot is blocked forever, not proven.
+  const benchmark = buyHoldReturn(candles, {
+    startIdx: Math.min(220, Math.max(60, Math.floor(candles.length * 0.2))),
+    commissionRate: cfg.takerFee || 0.0005,
+  });
+  const holdoutSplit = splitFrozenHoldout(candles);
+  let frozenHoldout = { ok: false, reasons: [holdoutSplit.ok ? 'טרם נמדד' : 'היסטוריה קצרה מדי'] };
+  if (holdoutSplit.ok) {
+    const holdoutRun = runBacktest(candles, botTemplate.strategyId, params, { ...cfg, startIdx: holdoutSplit.holdoutStart });
+    frozenHoldout = {
+      ...frozenHoldoutVerdict(holdoutRun.metrics),
+      returnPct: holdoutRun.metrics?.returnPct ?? 0,
+      trades: holdoutRun.metrics?.trades ?? 0,
+      bars: holdoutSplit.holdoutBars,
+      gapBars: holdoutSplit.gapBars,
+    };
+  }
 
   // Evaluate against every real Prop Firm profile with THAT firm's real spread, commission,
   // slippage, asset compatibility, and consistency rules so results match live execution.
@@ -853,6 +884,9 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     riskPerTrade: chosenRisk,
     params,
     metrics: bt.metrics,
+    benchmark,
+    frozenHoldout,
+    executionModel: 'strict-next-bar',
     dataProvider,
     isSynthetic,
     lastPrice: candles[candles.length - 1]?.c ?? null,
@@ -896,6 +930,9 @@ function gatedNostroBot(tpl, prev, verdict) {
     firmEvaluations: [],
     tradeProofSample: prev?.tradeProofSample || [],
     metrics: prev?.metrics || null,
+    benchmark: prev?.benchmark || null,
+    frozenHoldout: prev?.frozenHoldout || null,
+    executionModel: prev?.executionModel || null,
     curve: prev?.curve || [],
   };
 }
@@ -923,15 +960,20 @@ function disabledNostroBot(tpl, prev, policy) {
       maxDrawdownPct: oos.maxDrawdownPct ?? 0,
     },
     gate: { label: 'מדיניות רווחיות — הבוט אינו נסחר', closed: true, tf: tpl.tf || null },
-    totalReturnPct: 0,
-    maxTotalDdPct: 0,
-    maxDailyLossPct: 0,
+    // Keep the last measurement. Erasing it made a disabled bot permanently
+    // "unmeasured", so it could never be re-judged on new data.
+    totalReturnPct: prev?.totalReturnPct ?? 0,
+    maxTotalDdPct: prev?.maxTotalDdPct ?? 0,
+    maxDailyLossPct: prev?.maxDailyLossPct ?? 0,
     fundedProfitUsd: 0,
     readyFirms: [],
     firmEvaluations: [],
-    tradeProofSample: [],
-    metrics: null,
-    curve: [],
+    tradeProofSample: prev?.tradeProofSample || [],
+    metrics: prev?.metrics || null,
+    benchmark: prev?.benchmark || null,
+    frozenHoldout: prev?.frozenHoldout || null,
+    executionModel: prev?.executionModel || null,
+    curve: prev?.curve || [],
   };
 }
 
@@ -949,7 +991,11 @@ export async function runNostroFleetSimulation(customRules = {}, { doOptimize = 
   for (const tpl of allTemplates) {
     const prev = existingBots.find((b) => b.id === tpl.id);
     const policy = livePolicyFor(store.state, tpl.id);
-    if (!policy.trading) {
+    // A bot with no measurement at all must still be measured. Blocking it before
+    // its first strict run left it unmeasured forever: blocked → never measured →
+    // blocked. It is measured here and stays blocked until the numbers pass.
+    const mustMeasure = policy.liveStatus === 'unmeasured';
+    if (!policy.trading && !mustMeasure) {
       results.push(disabledNostroBot(tpl, prev, policy));
       continue;
     }

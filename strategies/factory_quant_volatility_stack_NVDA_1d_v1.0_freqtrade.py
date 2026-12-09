@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 סטאק תנודתיות כמותי (Quant Volatility Stack · HAR + Student-t) · NVDA 1d [Evolved G2] (NVDA 1d) · NVDA · 1d
 # Version: v1.0 · Strategy family: quant_volatility_stack
-# Backtest: return 191.8% · PF 1.93 · DD 10.6% · trades 231
-# OOS: 57.78% · Sharpe 0.92
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"lookback":14,"minEdgePct":5,"nu":4,"tauMultiplier":0.8,"atrStop":1.3,"rr":2}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T01:49:43.671Z
+# Generated: 2026-12-09T10:23:19.171Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

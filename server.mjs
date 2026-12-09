@@ -584,6 +584,19 @@ function buildHealthPayload() {
       }
       : null,
     stats: st.stats || { cycles: 0, backtests: 0, deployments: 0 },
+    // Is the 24/7 loop actually moving? A stuck book shows here first.
+    firm: {
+      lastTickAt: st.lastTickAt || null,
+      lastTickAgeMin: st.lastTickAt ? Math.round((Date.now() - st.lastTickAt) / 60000) : null,
+      cycles: st.stats?.cycles || 0,
+      liveDesks: (st.desks || []).filter((d) => d.status === 'live').length,
+      desks: (st.desks || []).length,
+      nostroBots: (st.nostro?.bots || []).length,
+      nostroReady: (st.nostro?.bots || []).filter((b) => (b.readyFirms || []).length > 0).length,
+      nostroAccounts: (st.nostro?.tradingRoom?.accounts || []).length,
+      orderBook: (st.orderBook || []).length,
+      promotionBlocked: (st.desks || []).filter((d) => d.promotion && !d.promotion.ok).length,
+    },
   };
 }
 

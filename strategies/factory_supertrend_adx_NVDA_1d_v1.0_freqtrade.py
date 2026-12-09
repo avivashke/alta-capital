@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 Supertrend + ADX · NVDA 1d [Evolved G2] (NVDA 1d) · NVDA · 1d
 # Version: v1.0 · Strategy family: supertrend_adx
-# Backtest: return 115.07% · PF 1.94 · DD 7% · trades 183
-# OOS: 18.31% · Sharpe 0.83
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"period":21,"mult":3.4,"adxPeriod":14,"adxMin":15,"atrStop":2,"rr":2.7}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T01:49:43.672Z
+# Generated: 2026-12-09T10:23:19.171Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

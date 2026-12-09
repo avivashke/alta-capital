@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: מניות · NVIDIA (יומי) (NVDA 1d) · NVDA · 1d
 # Version: v1.1 · Strategy family: ema_trend
-# Backtest: return 135.22% · PF 2.24 · DD 9.65% · trades 206
-# OOS: 36.92% · Sharpe 0.89
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"fast":11,"slow":97,"atrStop":2.2,"rr":3.6,"trendFilter":false}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T01:49:43.670Z
+# Generated: 2026-12-09T10:23:19.169Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

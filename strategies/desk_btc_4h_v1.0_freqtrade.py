@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: מגמה · 4 שעות (BTCUSDT 4h) · BTCUSDT · 4h
 # Version: v1.0 · Strategy family: vol_breakout
-# Backtest: return 23.18% · PF 1.45 · DD 10.7% · trades 84
-# OOS: 12.09% · Sharpe 1.13
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"emaP":16,"atrP":12,"mult":1.4,"erP":8,"erMin":0.4,"atrStop":1.8,"rr":2.4}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T01:49:43.670Z
+# Generated: 2026-12-09T10:23:19.168Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
