@@ -566,6 +566,9 @@ function buildHealthPayload() {
       const dir = st.aiDirector || null;
       return {
         localModels,
+        localEndpoints: pool.filter((e) => e.provider === 'ollama').map((e) => e.baseUrl || '').filter(Boolean),
+        // Models this host really serves, from the engine probe (not from the pool list).
+        hostLocalModels: (localAiCache.data?.models || []).map((m) => m.model),
         poolCount: pool.length,
         localAiOk: !!(localAiCache.data?.ok),
         lastAnswerAt: dir?.at || null,
@@ -585,6 +588,7 @@ function buildHealthPayload() {
       lastCloudSyncProvider: syncStatus.lastCloudSyncProvider,
       lastCloudSyncError: syncStatus.lastCloudSyncError,
       localCronEnabled: ENABLE_LOCAL_CRON,
+      cronRunning: !!syncStatus.cronRunning,
       cronIntervalMin: Math.round(CRON_INTERVAL_MS / 60000),
       lastCronAt: syncStatus.lastCronAt,
       lastCronError: syncStatus.lastCronError,
@@ -678,6 +682,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (pathname === '/api/health') {
+    // Refresh the local engine probe (cached 15s) so "localAiOk" is current, not empty.
+    await probeLocalAiEngines().catch(() => {});
     res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(buildHealthPayload()));
     return;
@@ -759,6 +765,51 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  // Run the real AI director once and report which model in the pool answered. This is the
+  // same call the 24/7 cycle makes, so a phone can prove the ASUS model without waiting
+  // for a full cron round.
+  if ((pathname === '/api/ai-director' || pathname === '/.netlify/functions/ai-director') && req.method === 'POST') {
+    if (!isAuthorized(req)) {
+      res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    if (!allowServerRate(req, 'ai_director', 6, 60_000)) {
+      res.writeHead(429, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }));
+      return;
+    }
+    const started = Date.now();
+    try {
+      const { store } = await import('./src/store.js');
+      const pulled = await handleDbRequest('GET', { action: 'pull' }).catch(() => null);
+      if (pulled?.state) store.state = pulled.state;
+      const ai = await import('./src/ai.js');
+      const out = await ai.runAiDirector({ useFallback: false });
+      let pushed = false;
+      try {
+        pushed = !!(await handleDbRequest('POST', { action: 'push_state', state: store.state }))?.ok;
+      } catch { /* the answer still counts; the cycle pushes later */ }
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: !!out.ok,
+        provider: out.provider || null,
+        model: out.model || null,
+        source: out.source || null,
+        focusDesk: out.plan?.focusDesk || null,
+        strategyId: out.plan?.strategyId || null,
+        attempts: (out.attempts || []).map((a) => ({ provider: a.provider, model: a.model, error: a.error })),
+        durationMs: Date.now() - started,
+        pushedToState: pushed,
+        localServed: /^ollama$/i.test(String(out.provider || '')),
+      }));
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message, durationMs: Date.now() - started }));
     }
     return;
   }
