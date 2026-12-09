@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T10:23:19.183Z",
+ "at": "2026-12-09T14:38:41.843Z",
  "summary": [
   {
    "desk": "desk_1w",
@@ -7,8 +7,17 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 1.06,
+   "oos": -0.84,
    "robustness": 50
+  },
+  {
+   "desk": "desk_1w",
+   "timeframe": "1w",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 0.27,
+   "robustness": 59
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -16,37 +25,55 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -12.96,
-   "robustness": 22
+   "oos": -3.41,
+   "robustness": 36
+  },
+  {
+   "desk": "yt_bot_poc_point_of_control_structure_pullba",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 31
+  },
+  {
+   "desk": "yt_bot_poc_point_of_control_structure_pullba",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 32
   },
   {
    "lifecycle": true,
    "champions": 0,
-   "retuning": 19,
-   "retired": 2,
-   "aiProvider": null
+   "retuning": 24,
+   "retired": 1,
+   "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 375,
-  "backtests": 107261,
+  "cycles": 394,
+  "backtests": 116556,
   "deployments": 92,
-  "scans": 524,
+  "scans": 532,
   "startedAt": 1794473380871
  },
  "runner": {
-  "cycles": 2,
+  "cycles": 5,
   "deep": false,
-  "durationMs": 50872,
-  "node": "v26.13.1"
+  "durationMs": 88519,
+  "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_1w",
-  "strategyId": "regime_trend",
-  "rationale": "חוסן נמוך יחסית (53) מצדיק התמקדות בשולחן זה; אין נתוני OOS, טכניים, פונדמנטליים או מאקרו כדי לאמת יתרון או לכייל מעבר לכך.",
-  "provider": "pollinations",
-  "model": "openai-fast",
+  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
+  "strategyId": "ema_trend",
+  "rationale": "השולחן הציג תוצאות OOS שליליות וחוסן חלס; נדרש מעבר לאסטרטגיית מעקב מגמה ממוקדת עם עצירת הפסד רחבה יותר להתמודדות עם תנודתיות.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
   "accountId": null,
   "fallbacks": []
  }

@@ -4,9 +4,9 @@
 # Version: v1.0 · Strategy family: vol_breakout
 # Backtest: return —% · PF — · DD —% · trades —
 # OOS: —% · Sharpe —
-# Params: {"emaP":16,"atrP":12,"mult":1.4,"erP":8,"erMin":0.4,"atrStop":1.8,"rr":2.4}
+# Params: {"emaP":20,"atrP":18,"mult":1,"erP":12,"erMin":0.6,"atrStop":1.5,"rr":2.7}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T10:23:19.168Z
+# Generated: 2026-12-09T14:38:41.830Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altadesk_btc_4h(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.022
-    minimal_roi = {"0": 2.16, "240": 0.01, "720": 0}
+    stoploss = -0.018
+    minimal_roi = {"0": 2.43, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True

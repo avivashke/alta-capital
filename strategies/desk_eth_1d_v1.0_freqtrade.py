@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
 # Desk: סווינג · יומי (ETHUSDT 1d) · ETHUSDT · 1d
-# Version: v1.0 · Strategy family: breakout
+# Version: v1.0 · Strategy family: vol_breakout
 # Backtest: return —% · PF — · DD —% · trades —
 # OOS: —% · Sharpe —
-# Params: {"period":45,"atrStop":1.8,"rr":2.2,"filter":false}
+# Params: {"emaP":26,"atrP":20,"mult":1.7,"erP":19,"erMin":0.5,"atrStop":1.8,"rr":3.2}
 # Target platform: Freqtrade
-# Generated: 2026-12-09T10:23:19.168Z
+# Generated: 2026-12-09T14:38:41.831Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -26,7 +26,7 @@ class Altadesk_eth_1d(IStrategy):
     startup_candle_count = 210
 
     stoploss = -0.022
-    minimal_roi = {"0": 1.98, "240": 0.01, "720": 0}
+    minimal_roi = {"0": 2.88, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
@@ -34,23 +34,25 @@ class Altadesk_eth_1d(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        dataframe['dc_high'] = dataframe['high'].rolling(45).max()
-        dataframe['dc_low'] = dataframe['low'].rolling(45).min()
-        dataframe['dc_mid'] = (dataframe['dc_high'] + dataframe['dc_low']) / 2
+        macd = ta.MACD(dataframe, fastperiod=12, slowperiod=26, signalperiod=9)
+        dataframe['macd_hist'] = macd['macdhist']
+        dataframe['ema_trend'] = ta.EMA(dataframe, timeperiod=200)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)
         return dataframe
 
     def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         dataframe.loc[
             (
-        & (dataframe['close'] > dataframe['dc_high'].shift(1))
+        & (dataframe['macd_hist'] > 0)
+        & (dataframe['close'] > dataframe['ema_trend'])
                 & (dataframe['volume'] > 0)
             ),
             'enter_long',
         ] = 1
         dataframe.loc[
             (
-        & (dataframe['close'] < dataframe['dc_low'].shift(1))
+        & (dataframe['macd_hist'] < 0)
+        & (dataframe['close'] < dataframe['ema_trend'])
                 & (dataframe['volume'] > 0)
             ),
             'enter_short',
@@ -61,13 +63,15 @@ class Altadesk_eth_1d(IStrategy):
         # Risk-managed exits: ATR stop + fixed R multiple handled by the engine.
         dataframe.loc[
             (
-        & (dataframe['close'] > dataframe['dc_high'].shift(1))
+        & (dataframe['macd_hist'] > 0)
+        & (dataframe['close'] > dataframe['ema_trend'])
             ),
             'exit_short',
         ] = 1
         dataframe.loc[
             (
-        & (dataframe['close'] < dataframe['dc_low'].shift(1))
+        & (dataframe['macd_hist'] < 0)
+        & (dataframe['close'] < dataframe['ema_trend'])
             ),
             'exit_long',
         ] = 1
