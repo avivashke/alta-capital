@@ -30,6 +30,7 @@ import { adoptResearchParams, syncLiveLabel } from './research_book.js';
 import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark } from './portfolio_hub.js';
 import { promotionGate } from './promotion_gate.js';
 import { shouldHaltOnExpectancy } from './growth_policy.js';
+import { trainCandlesFor } from './holdout.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
 // backtest is not decided by a few weeks of one market regime.
@@ -472,6 +473,14 @@ export async function runDeskCycle(desk, opts = {}) {
       desk.strategyId = regPool.length ? regPool[0] : pickStrategy(desk);
     }
 
+    // Parameter search never sees the frozen holdout: the last 15% of bars (plus a
+    // 20-bar gap) is read once, after the choice, by the measurement below.
+    const holdoutSplit = trainCandlesFor(candles);
+    const searchCandles = holdoutSplit.candles.length >= 120 ? holdoutSplit.candles : candles;
+    desk.searchWindow = holdoutSplit.split?.ok
+      ? { trainBars: holdoutSplit.split.trainBars, holdoutBars: holdoutSplit.split.holdoutBars, gapBars: holdoutSplit.split.gapBars }
+      : null;
+
     const baseRounds = ROUNDS[desk.kind] || ROUNDS.intraday;
     const aiLessonsData = getApplicableAiLessons(desk, state);
     const combinedSpaceOverride = {
@@ -489,7 +498,7 @@ export async function runDeskCycle(desk, opts = {}) {
         : `מכיילת פרמטרים ל-${regime.label} (שיפוע ${regime.slopePct}% · תנודתיות ×${regime.volRatio})`,
     });
     const result = await optimize({
-      candles,
+      candles: searchCandles,
       strategyId: desk.strategyId,
       cfg,
       seed: desk.params,
@@ -522,7 +531,7 @@ export async function runDeskCycle(desk, opts = {}) {
         : regRecs.slice(0, opts.deep ? 2 : 1);
       for (const challengerId of orthogonal) {
         const chalRes = await optimize({
-          candles,
+          candles: searchCandles,
           strategyId: challengerId,
           cfg,
           regime,
