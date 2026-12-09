@@ -341,7 +341,9 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
 
   // A local model has no key and no quota, which is the only way to get a truly
   // unlimited 24/7 loop: point the runner at Ollama (or any local server).
-  const rawOllamaUrl = String(env.OLLAMA_BASE_URL || env.OLLAMA_HOST || '').trim();
+  // OLLAMA_URL is the variable the Base Server probe already reads, so a GPU host on
+  // another machine (the ASUS) needs one variable, not two different names.
+  const rawOllamaUrl = String(env.OLLAMA_BASE_URL || env.OLLAMA_HOST || env.OLLAMA_URL || '').trim();
   const hasOllamaEnv = !!(rawOllamaUrl || String(env.ALTA_BASE_SERVER || '') === '1' || String(env.OLLAMA_VULKAN || '') === '1');
   if (hasOllamaEnv) {
     const resolvedBase = rawOllamaUrl

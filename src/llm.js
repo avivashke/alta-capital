@@ -595,6 +595,27 @@ function rankLocalArcEntry(e) {
   return score;
 }
 
+// A local model entry points at the machine that runs Ollama. On another device (phone,
+// published site) "localhost" is the visitor's own computer, so the same model must be
+// reached through the Base Server that owns the GPU and holds it in the AI pool.
+const LOOPBACK_BASE_RE = /^(?:https?:\/\/)?(?:127\.0\.0\.1|localhost)(?::\d+)?(?:\/|$)/i;
+
+function localModelProxyOrigin() {
+  if (typeof window === 'undefined') return '';
+  const cfg = String(store.state?.settings?.db?.baseServerUrl || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(cfg)) return cfg;
+  const origin = String(window.location?.origin || '');
+  // The published site is https and is not the Base Server: do not guess an address.
+  return /^http:\/\//i.test(origin) ? origin.replace(/\/+$/, '') : '';
+}
+
+function routeLocalEntryToBaseServer(entry) {
+  if (!entry || !LOOPBACK_BASE_RE.test(String(entry.baseUrl || ''))) return entry;
+  const origin = localModelProxyOrigin();
+  if (!origin) return entry;
+  return { ...entry, baseUrl: `${origin}/api/local-ai/v1`, viaBaseServerProxy: true };
+}
+
 export async function chatDetailed({
   system,
   messages,
@@ -616,7 +637,8 @@ export async function chatDetailed({
   // 5. colibriEntry: local slow 35B MoE brain (last-resort guarantee)
   const localArcFast = list
     .filter((e) => !isColibriEntry(e) && isFastOllamaEntry(e))
-    .sort((a, b) => rankLocalArcEntry(b) - rankLocalArcEntry(a));
+    .sort((a, b) => rankLocalArcEntry(b) - rankLocalArcEntry(a))
+    .map(routeLocalEntryToBaseServer);
   const colibriEntry = list.find((e) => isColibriEntry(e));
   const cloudBuiltin = list.filter((e) => !isColibriEntry(e) && !isFastOllamaEntry(e)
     && (e.provider === 'server-proxy' || e.provider === 'cloudflare_workers_ai'));

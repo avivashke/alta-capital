@@ -558,6 +558,22 @@ function buildHealthPayload() {
     localAi: localAiCache.data
       ? { ok: localAiCache.data.ok, modelsCount: localAiCache.data.models.length, models: localAiCache.data.models.map((m) => m.model) }
       : { ok: false, modelsCount: 0, models: [] },
+    // Which model in the pool actually moves the system. The ASUS GPU host answers as
+    // ollama/<model>; any other answer means the pool fell back to a cloud/free model.
+    ai: (() => {
+      const pool = st.settings?.pool?.entries || [];
+      const localModels = pool.filter((e) => e.provider === 'ollama').map((e) => e.model).filter(Boolean);
+      const dir = st.aiDirector || null;
+      return {
+        localModels,
+        poolCount: pool.length,
+        localAiOk: !!(localAiCache.data?.ok),
+        lastAnswerAt: dir?.at || null,
+        lastAnswerModel: dir?.model || null,
+        lastAnswerSource: dir?.source || null,
+        servedByLocalModel: /^ollama\//i.test(String(dir?.model || '')),
+      };
+    })(),
     revision: st.stateRevision || 0,
     updatedAt: st.updatedAt || db.updatedAt || null,
     sync: {
