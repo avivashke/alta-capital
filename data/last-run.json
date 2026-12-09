@@ -1,32 +1,23 @@
 {
- "at": "2026-12-08T16:01:49.038Z",
+ "at": "2026-12-09T01:49:43.685Z",
  "summary": [
   {
-   "desk": "desk_btc_4h",
+   "desk": "desk_eth_4h",
    "timeframe": "4h",
    "ok": true,
-   "published": true,
-   "version": "v1.0",
-   "oos": 12.09,
-   "robustness": 87
-  },
-  {
-   "desk": "desk_1w",
-   "timeframe": "1w",
-   "ok": true,
    "published": false,
-   "version": "v1.0",
-   "oos": 0.3,
-   "robustness": 69
+   "version": null,
+   "oos": 14.06,
+   "robustness": 76
   },
   {
-   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "desk": "desk_eth_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.4",
-   "oos": 15.65,
-   "robustness": 71
+   "version": null,
+   "oos": 1.09,
+   "robustness": 70
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -34,17 +25,26 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 11.26,
-   "robustness": 87
+   "oos": 22.41,
+   "robustness": 78
   },
   {
-   "desk": "desk_1d",
+   "desk": "desk_eth_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.7",
-   "oos": 15.41,
-   "robustness": 75
+   "version": null,
+   "oos": -4.14,
+   "robustness": 64
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 19.66,
+   "robustness": 83
   },
   {
    "lifecycle": true,
@@ -55,23 +55,23 @@
   }
  ],
  "stats": {
-  "cycles": 349,
-  "backtests": 93306,
+  "cycles": 372,
+  "backtests": 105951,
   "deployments": 91,
-  "scans": 500,
+  "scans": 508,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 122928,
+  "durationMs": 89402,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_1w",
-  "strategyId": "ema_trend",
-  "rationale": "שולחן השבוע מציג OOS נמוך מאוד (0.3) למרות חוסן בינוני, ולכן יש להתמקד בו ולבחון מעקב מגמה עם טווח פרמטרים ממוקד.",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "structure_pullback",
+  "rationale": "השולחן נמצא באופטימיזציה עם OOS חלש (7.23%) ודורש התאמה מחדש של מבנה הנסיגה כדי לשפר את יציבות החלונות.",
   "provider": "gemini",
   "model": "gemini-3.5-flash-lite",
   "accountId": null,
