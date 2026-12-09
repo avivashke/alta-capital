@@ -49,17 +49,20 @@ function normaliseStatus(rec) {
 export function livePolicyFor(state, botId) {
   const rec = botProfitabilityMirror(state)?.[botId];
   if (!rec) {
+    // Default is block. A bot nobody measured has no evidence that it earns after
+    // costs, so it may not trade. It stays visible and keeps researching.
     return {
       botId,
       liveStatus: LIVE_STATUS.UNMEASURED,
-      trading: true,
+      trading: false,
       params: null,
       cfg: {},
       filters: {},
-      reason: 'לא נמדד בדוח הרווחיות — רץ בקונפיגורציית ברירת המחדל',
+      reason: 'לא נמדד בדוח הרווחיות — חסום כברירת מחדל עד למדידה קשיחה',
       oos: null,
       tf: null,
       gateTf: null,
+      label: LIVE_STATUS_LABEL[LIVE_STATUS.UNMEASURED],
     };
   }
   const liveStatus = normaliseStatus(rec);
@@ -70,7 +73,9 @@ export function livePolicyFor(state, botId) {
   return {
     botId,
     liveStatus,
-    trading: liveStatus !== LIVE_STATUS.DISABLED,
+    // Only a measured, profitable configuration may trade. "Info only" means no
+    // decisive out-of-sample sample, which is not permission either.
+    trading: liveStatus === LIVE_STATUS.ACTIVE_TUNED,
     params: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? params : null,
     cfg: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? cfg : {},
     filters: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? signalFilters(cfg) : {},

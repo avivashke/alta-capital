@@ -29,6 +29,20 @@ An autonomous, agent-driven quantitative trading research and backtesting platfo
 
 ---
 
+## Hard Execution Model & Promotion Gate
+
+Every measured number comes from one engine (`src/backtest.js` + `src/measure.js`):
+
+- **Next-bar fill.** Signal on bar close, fill at the next bar's open, gap-through stops. Evidence from the naive same-bar engine is marked stale and cannot back a live bot (`src/execution_model.js`).
+- **Per-venue costs** (`src/fee_schedule.js`). Equities pay a per-share commission with a per-order minimum; crypto pays maker/taker plus funding every 8 hours; MT5 pays pip spread, commission per lot, daily swap and a triple charge on Wednesday. Market impact is charged against the asset's real dollar volume, not a hard-coded 1,000,000 units. Profit targets are maker exits with no slippage.
+- **One promotion gate** (`src/promotion_gate.js`). A bot promotes only when its net return after fees beats buy-and-hold of the same symbol, its frozen holdout is positive, and the proof and truth audit passed.
+- **Frozen holdout** (`src/holdout.js`). The last 15% of bars is never used by a search, with a 20-bar gap before it; walk-forward folds keep the same gap (`src/stats.js`).
+- **Nostro is not an investment account** (`src/nostro_book.js`). A challenge book is scored on target, available trades, best-trade share and time to target. The investment route is the daily book in shadow against IBKR/Alpaca and Bybit/Binance until order-to-fill agreement is stable.
+- **Order engine outside the browser** (`src/order_engine.js`). Intent → submitted → acknowledged → partial → filled / rejected, with a broker order id, reconciliation against the real position, and a kill switch that closes positions. An unmeasured bot is blocked by default (`src/bot_live_policy.js`).
+- **Growth policy** (`src/growth_policy.js`). Fractional capped Kelly, a dollar heat cap for the book, and a stop rule when live expectancy falls below the round-trip cost.
+
+Run the focused checks with `npm run test:hardening`.
+
 ## Research & Promotion Pipeline
 
 1. **Discovery:** Scans market feeds, sentiment indicators, and public strategy repositories.

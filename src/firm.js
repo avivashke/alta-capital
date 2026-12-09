@@ -28,6 +28,8 @@ import { getApplicableAiLessons, analyzeDeskWithFreeAi } from './ai_learning.js'
 import { runBotLifecycle } from './bot_lifecycle.js';
 import { adoptResearchParams, syncLiveLabel } from './research_book.js';
 import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark } from './portfolio_hub.js';
+import { promotionGate } from './promotion_gate.js';
+import { shouldHaltOnExpectancy } from './growth_policy.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
 // backtest is not decided by a few weeks of one market regime.
@@ -907,15 +909,29 @@ export async function runDeskCycle(desk, opts = {}) {
     const oosPositive = (desk.oosMetrics?.returnPct ?? 0) > 0;
     const robustOk = (desk.assessment?.robustness ?? 0) >= (s.minRobustness ?? 50);
     const auditOk = !desk.lastAudit?.vetoed;
+    // One gate for every promotion: strict next-bar execution, net return above
+    // buy-and-hold of the same asset, positive frozen holdout, proof and audit.
+    const promotion = promotionGate({
+      metrics: desk.metrics,
+      benchmark: desk.benchmark,
+      frozenHoldout: desk.frozenHoldout,
+      executionModel: desk.executionModel || desk.metricsStamp?.executionModel,
+      proofOk,
+      auditOk,
+      gatesOk: gateCheck.ok,
+      reasons: gateCheck.reasons || [],
+    });
+    desk.promotion = { ...promotion, at: Date.now() };
+    const canPromote = promotion.ok && oosPositive && robustOk;
     if (desk.status === 'live') {
-      if (!gateCheck.ok || !oosPositive || !robustOk || !auditOk || !proofOk) {
+      if (!canPromote) {
         desk.status = 'optimizing';
         desk.dryRunCycles = 0;
         desk.openTrade = null;
         store.log('warn', !auditOk ? 'אמיר · ביקורת אמת' : 'דניאל · סיכונים',
-          `${desk.label}: ${!auditOk ? 'נחסם בביקורת אמת' : 'המדדים ירדו מתחת לשערים'} — חזרה לכיול וסגירת פוזיציית הנייר`);
+          `${desk.label}: ${!auditOk ? 'נחסם בביקורת אמת' : `המדדים ירדו מתחת לשער הקידום (${(promotion.blockers || []).slice(0, 2).join(' · ') || 'לא עבר'})`} — חזרה לכיול וסגירת פוזיציית הנייר`);
       }
-    } else if (desk.version && gateCheck.ok && oosPositive && robustOk && auditOk && proofOk) {
+    } else if (desk.version && canPromote) {
       // A dry-run cycle is evidence only when NEW market data has arrived. Three
       // identical cycles on the same bars used to count as three proofs and went
       // live within seconds; now each cycle must contain a bar the previous one
@@ -1360,6 +1376,30 @@ export function enforceLiveRiskControls() {
     } else if (recent.length >= LIVE_RISK.deskVerdictTrades && recentSum < 0 && winRate < LIVE_RISK.deskMinWinRate) {
       reason = `${recent.length} העסקאות האחרונות הפסידו ${recentSum.toFixed(1)}% (${Math.round(winRate * 100)}% הצלחה)`;
     }
+    // Live expectancy below the round trip is a stop rule, not a warning. If the
+    // measured book still has its costs, the desk is paying the market to trade.
+    if (!reason) {
+      const allLive = (desk.liveTrades || []).filter((t) => Number.isFinite(Number(t.pct)));
+      const m = desk.metrics || {};
+      const riskPct = ((Number(desk.riskPerTrade) || Number(state.settings?.riskPerTrade) || 0.015) * 100);
+      const costPct = (Number(m.trades) > 0)
+        ? (((Number(m.totalFees) || 0) + (Number(m.totalFunding) || 0) + (Number(m.totalSlippage) || 0)) / m.trades / Math.max(1, Number(m.finalEquity) || 1)) * 100
+        : null;
+      const liveMeanPct = allLive.length
+        ? allLive.reduce((sum, t) => sum + Number(t.pct), 0) / allLive.length
+        : null;
+      if (liveMeanPct != null && costPct != null && riskPct > 0) {
+        const halt = shouldHaltOnExpectancy({
+          liveExpectancy: liveMeanPct / riskPct,
+          roundTripCostR: costPct / riskPct,
+          liveTrades: allLive.length,
+        });
+        if (halt.halt) {
+          reason = halt.reason;
+          desk.expectancyHalt = { at: now, ...halt };
+        }
+      }
+    }
     if (!reason) continue;
     desk.status = 'paused';
     desk.pausedAt = now;
@@ -1464,6 +1504,11 @@ function nostroPromotionBlocker(bot) {
   if (bot.breached) return `נפסל בפירמה (${bot.breached})`;
   if (!(bot.readyFirms || []).length) return 'לא עבר אף חברת פרופ';
   if ((bot.candlesCount || 0) < NOSTRO_LIVE_GATES.minCandles) return 'היסטוריית בדיקה קצרה';
+  // A nosso bot may only move onto the regular book when its net return beats
+  // holding the same symbol. Summed strategy returns across assets are not P&L.
+  const bh = bot.benchmark?.returnPct;
+  if (!(bot.benchmark?.ok) || !(Number.isFinite(Number(bh)))) return 'חסר מדד קנייה והחזקה';
+  if (!(Number(bot.totalReturnPct) > Number(bh))) return `תשואה ${bot.totalReturnPct || 0}% לא עברה קנייה והחזקה ${bh}%`;
   const m = bot.metrics || {};
   if ((m.trades || 0) < NOSTRO_LIVE_GATES.minTrades) return `מעט מדי עסקאות (${m.trades || 0})`;
   if ((m.profitFactor || 0) < NOSTRO_LIVE_GATES.minProfitFactor) return `profit factor ${m.profitFactor || 0}`;
@@ -1581,6 +1626,12 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
   if (!candBot || !candBot.strategyId || !STRATEGIES[candBot.strategyId]) {
     return { ok: false, error: `לא נמצא בוט נוסטרו מוסמך על ${desk.symbol} ${desk.tf} — זהות הדסק לא משתנה` };
   }
+  // The same gate that governs every other promotion: net return must beat
+  // buy-and-hold of the same asset, on strict next-bar execution.
+  const candBh = Number(candBot.benchmark?.returnPct);
+  if (!candBot.benchmark?.ok || !Number.isFinite(candBh) || !(Number(candBot.totalReturnPct) > candBh)) {
+    return { ok: false, error: 'הבוט לא הוכיח תשואה נטו גבוהה מקנייה והחזקה של אותו סימבול' };
+  }
 
   const adoptVerdict = strategyGate(candBot.strategyId, gateForDesk(state, desk));
   if (!adoptVerdict.allowed) {
@@ -1644,6 +1695,17 @@ export async function promoteDryRuns() {
     const gatesOk = passesGates(desk.metrics, gateSettings(desk)).ok;
     const profitableAfterFees = isBacktestProfitableAfterFeesAndTax(desk.metrics, desk);
     const auditOk = !desk.lastAudit?.vetoed && !marketState.synthetic;
+    const promotion = promotionGate({
+      metrics: desk.metrics,
+      benchmark: desk.benchmark,
+      frozenHoldout: desk.frozenHoldout,
+      executionModel: desk.executionModel || desk.metricsStamp?.executionModel,
+      proofOk: !!desk.deepProof?.pass,
+      auditOk,
+      gatesOk,
+      reasons: [],
+    });
+    desk.promotion = { ...promotion, at: Date.now() };
 
     const liveCapReached = store.state.desks.filter((d) => d.status === 'live').length >= LIVE_RISK.maxLiveDesks;
     const emergencyStop = !!store.state.settings?.emergencyStop;
@@ -1652,7 +1714,7 @@ export async function promoteDryRuns() {
     }
     if (emergencyStop) continue;
 
-    if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && profitableAfterFees && auditOk && desk.deepProof?.pass) {
+    if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && profitableAfterFees && auditOk && desk.deepProof?.pass && promotion.ok) {
       desk.status = 'live';
       desk.liveSince = Date.now();
       syncLiveLabel(desk);
@@ -1668,6 +1730,9 @@ export async function promoteDryRuns() {
     } else if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && !profitableAfterFees) {
       store.log('warn', 'אוריה · CIO',
         `${desk.label}: עברה גדרות אך אינה רווחית אחרי עמלות ומס — לא תופעל במסחר דמה`);
+    } else if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && desk.deepProof?.pass && !promotion.ok) {
+      store.log('warn', 'אוריה · CIO',
+        `${desk.label}: שער הקידום האחיד חסם — ${(promotion.blockers || []).join(' · ')}`);
     }
   }
   if (promoted) {
@@ -1695,6 +1760,11 @@ export async function tick({ reason = 'auto' } = {}) {
     enforceLiveRiskControls();
     await promoteNostroWinnersToLive();
     await tickLive();
+    // Order-to-fill reconciliation runs with the cycle, not in the browser tab.
+    try {
+      const { reconcileOrderBook } = await import('./broker_router.js');
+      reconcileOrderBook(state);
+    } catch (err) { console.warn('[orders]', err?.message || err); }
     await promoteDryRuns();
     // Autonomous profit proof: each sweep re-proves bots whose evidence is stale and
     // opens bots for research blueprints nobody clicked yet. Scheduled after this

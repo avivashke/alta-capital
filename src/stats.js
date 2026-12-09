@@ -58,11 +58,14 @@ function stdev(values) {
  * Anchored walk-forward: each fold retrains on history up to the fold start,
  * then trades the unseen slice. Returns per-fold results + consistency.
  */
-export function walkForward({ candles, strategyId, params, cfg, folds = 4, retrainSamples = 4 }) {
+export function walkForward({ candles, strategyId, params, cfg, folds = 4, retrainSamples = 4, gapBars = 20 }) {
   const n = candles.length;
   const warmup = Math.min(220, Math.floor(n * 0.2));
   const usable = n - warmup;
   const foldSize = Math.floor(usable / folds);
+  // A gap between the training bars and the tested bars. Without it the last
+  // training bar is the bar before the first test bar, and a filter chosen on one
+  // tick can still look like it predicted the next.
   if (!params || foldSize < 50) {
     return {
       folds: [], consistency: 0, positiveFolds: 0, totalFolds: 0,
@@ -74,7 +77,8 @@ export function walkForward({ candles, strategyId, params, cfg, folds = 4, retra
   for (let f = 0; f < folds; f++) {
     const testStart = warmup + f * foldSize;
     const testEnd = f === folds - 1 ? n : testStart + foldSize;
-    const train = candles.slice(0, testStart);
+    const gap = Math.max(0, Math.min(Number(gapBars) || 0, Math.max(0, testStart - 2)));
+    const train = candles.slice(0, Math.max(1, testStart - gap));
     const test = candles.slice(Math.max(0, testStart - warmup), testEnd);
     let bestParams = params;
     let bestScore = -Infinity;

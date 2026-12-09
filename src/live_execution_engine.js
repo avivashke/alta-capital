@@ -23,6 +23,8 @@ import {
 } from './broker_router.js';
 import { isCryptoSymbol } from './strict_reality_proof.js';
 import { store } from './store.js';
+import { dollarHeatCap } from './growth_policy.js';
+import { standaloneNostroLegs } from './nostro_book.js';
 
 export const CORE_RADAR_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'NVDA', 'SPY', 'AAPL', 'QQQ', 'MSFT'];
 
@@ -99,6 +101,15 @@ export async function scanLiveSignalsForPortfolio({
   const tickets = [];
   let cumulativeHeatPct = 0;
 
+  // Dollar heat first: the cap is money, not a percentage of a portfolio that a
+  // growing book can quietly over-allocate.
+  const heat = dollarHeatCap({
+    equity: accountEquity,
+    openLegs: legs.map((l) => ({ ...l, riskPct: Number(l.effectiveRiskPct) || Number(l.maxRiskPct) || 0.75 })),
+    maxHeatPct: maxPortfolioHeatPct,
+  });
+  const heatAllowed = new Set(heat.accepted.map((l) => l.botId));
+
   for (const leg of legs) {
     try {
       const candles = await getCandles(leg.symbol, leg.tf || '1d', { limit: 350, force: false });
@@ -134,7 +145,11 @@ export async function scanLiveSignalsForPortfolio({
       const idempotencyKey = `${leg.botId}:${last.t}:${signal}`;
       const alreadyDispatched = executedKeys.has(idempotencyKey);
 
-      const heatExceeded = rawDir !== 0 && (cumulativeHeatPct + riskPct > maxPortfolioHeatPct);
+      const heatExceeded = rawDir !== 0 && (
+        !heatAllowed.has(leg.botId)
+        || (cumulativeHeatPct + riskPct > maxPortfolioHeatPct)
+        || (accountEquity * ((cumulativeHeatPct + riskPct) / 100) > heat.capUsd + 1e-9)
+      );
       if (rawDir !== 0 && !heatExceeded) cumulativeHeatPct += riskPct;
 
       const guard = rawDir !== 0
@@ -191,6 +206,8 @@ export async function scanLiveSignalsForPortfolio({
     accountEquity,
     maxPortfolioHeatPct,
     activeHeatPct: +cumulativeHeatPct.toFixed(2),
+    heatCapUsd: heat.capUsd,
+    heatUsedUsd: heat.usedUsd,
     activeSignalsCount: tickets.filter((t) => t.rawDir !== 0).length,
     tickets,
   };
@@ -244,6 +261,14 @@ export function bindWholePortfolioToBrokers({
       ? nostroBrokerId
       : (isCryptoSymbol(leg.symbol) ? cryptoBrokerId : equityBrokerId);
 
+    // A leg is not a nostro account. Only a leg whose own proof says
+    // QUALIFIED_NOSTRO may carry that verdict; everything else in a combined book
+    // is a book component, and the investment account is not nostro at all.
+    const legNostro = leg.nostro?.verdict === 'QUALIFIED_NOSTRO' || leg.verdicts?.nostro === 'QUALIFIED_NOSTRO'
+      ? 'QUALIFIED_NOSTRO'
+      : 'BOOK_COMPONENT_ONLY';
+    const nostroVerdict = portfolio.track === 'nostro' ? legNostro : null;
+
     const res = bindBotToBroker({
       botId: leg.botId,
       botName: leg.name,
@@ -257,8 +282,8 @@ export function bindWholePortfolioToBrokers({
       maxOpenPositions: portfolio.legs.length,
       qualification: {
         readinessScore: leg.readinessScore,
-        regular: { verdict: 'QUALIFIED_LIVE' },
-        nostro: { verdict: portfolio.track === 'nostro' ? 'QUALIFIED_NOSTRO' : 'BOOK_COMPONENT_ONLY' },
+        regular: { verdict: leg.regular?.verdict || 'QUALIFIED_LIVE' },
+        nostro: { verdict: nostroVerdict },
       },
     }, state);
 
@@ -266,7 +291,18 @@ export function bindWholePortfolioToBrokers({
     else errors.push(`${leg.symbol}: ${res.error}`);
   }
 
-  return { ok: bound > 0, bound, total: portfolio.legs.length, errors };
+  const nostro = standaloneNostroLegs(portfolio.legs);
+  return {
+    ok: bound > 0,
+    bound,
+    total: portfolio.legs.length,
+    errors,
+    track: portfolio.track,
+    nostroStandalone: nostro.verdict,
+    note: portfolio.track === 'nostro'
+      ? 'הספר מחובר כספר אתגר; אף רגל לא נרשמה כחשבון נוסטרו בודד ללא הוכחה משלה'
+      : 'חשבון השקעות — נוסטרו מנוהל בספר נפרד',
+  };
 }
 
 /**
