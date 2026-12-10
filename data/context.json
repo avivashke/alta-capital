@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10T05:20:02.819Z",
+ "generatedAt": "2026-12-10T21:16:19.884Z",
  "firm": "Alta Capital (agent-run research desk)",
  "disclaimer": "Backtest and paper-trading research only. Not investment advice.",
  "settings": {
@@ -77,7 +77,7 @@
    "label": "מומנטום · 4 שעות (ETHUSDT 4h)",
    "timeframe": "4h",
    "symbol": "ETHUSDT",
-   "status": "optimizing",
+   "status": "retired",
    "version": null,
    "strategyId": "rsi_reversion",
    "params": {
@@ -302,20 +302,26 @@
    "label": "סווינג · שנתי (שבועי) (ETHUSDT 1w)",
    "timeframe": "1w",
    "symbol": "ETHUSDT",
-   "status": "optimizing",
-   "version": null,
-   "strategyId": "macd_swing",
+   "status": "research",
+   "version": "v1.0",
+   "strategyId": "regime_trend",
    "params": {
-    "fast": 15,
-    "slow": 24,
-    "signal": 11,
-    "atrStop": 1.6,
-    "rr": 2
+    "fast": 17,
+    "slow": 52,
+    "slopeThreshold": 0.01,
+    "volCalm": 0.8,
+    "atrStop": 2.2,
+    "rr": 3.4
    },
    "metrics": null,
    "oos": null,
-   "bestReturn": null,
+   "bestReturn": 0.86,
    "versions": [
+    {
+     "version": "v1.0",
+     "at": 1796917520942,
+     "oos": 0.86
+    },
     {
      "version": "v1.0",
      "at": 1796820321010,
@@ -350,11 +356,6 @@
      "version": "v1.13",
      "at": 1795755330609,
      "oos": 20.39
-    },
-    {
-     "version": "v1.12",
-     "at": 1795701457963,
-     "oos": 10.59
     }
    ]
   },
@@ -675,10 +676,10 @@
    "status": "optimizing",
    "strategyId": "ema_trend",
    "params": {
-    "fast": 12,
-    "slow": 40,
-    "atrStop": 3,
-    "rr": 2.8,
+    "fast": 6,
+    "slow": 45,
+    "atrStop": 2.2,
+    "rr": 3.2,
     "trendFilter": true
    },
    "metrics": null,
@@ -744,7 +745,7 @@
    "label": "🏭 ערימת ממוצעים (4-EMA Stacked Alignment) · NVDA 1d [Evolved G1] (NVDA 1d)",
    "timeframe": "1d",
    "symbol": "NVDA",
-   "status": "dry-run",
+   "status": "research",
    "version": "v1.0",
    "strategyId": "multi_ema_stack",
    "params": {
@@ -894,9 +895,9 @@
  ],
  "ideas": [
   {
-   "title": "Intraday Hunter: GANN SQUARE OF NINE INTRADAY TRADING STRATEGY FOR BEGINNERS",
+   "title": "Financial Freedom FX: “The Secret Behind the Gann Fan 1x1 Line – High Accuracy Breakout St",
    "source": "YouTube · יונתן",
-   "url": "https://www.youtube.com/watch?v=fO00Vw4vZyU",
+   "url": "https://www.youtube.com/watch?v=v26uZz_x7pQ",
    "tested": false
   },
   {
@@ -924,10 +925,59 @@
    "tested": false
   },
   {
+   "title": "[arXiv] Semantic Dispersion in Earnings Conference Calls and Stock Market Reactions",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.14020",
+   "strategy": "breakout",
+   "tested": false
+  },
+  {
    "title": "fasiondog/hikyuu",
    "source": "GitHub",
    "url": "https://github.com/fasiondog/hikyuu",
    "strategy": "breakout",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Exploring the Performance of Lightweight LLMs for Portfolio Optimization",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.13753",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] The notion and some application of $\\boldsymbol{\\alpha}$-normal distributions",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.13737",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Earning and Learning in Media Mix Models",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.13736",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Actionable Signals in Prediction Markets: Evaluating Public and Private Information through Systematic Trading",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.13723",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Determinants of Wealth Inequality in the Game of Diplomacy: An economic and computational perspective",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.13711",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Does digital capability unlock the resilience value of financial inclusion? Evidence from five waves of the Gl",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.13706",
+   "strategy": "ema_trend",
    "tested": false
   },
   {
@@ -1048,59 +1098,10 @@
    "url": "https://arxiv.org/abs/2612.06476",
    "strategy": "ema_trend",
    "tested": false
-  },
-  {
-   "title": "[arXiv] BATTLE: Belief-Augmented Two-Timescale Learning Algorithm for General-Sum Stochastic Games and its Application",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.07868",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] (Convex) order restored: Gatheral conjecture in uncorrelated models",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.07824",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Perpetual Preferred Equity Against Bitcoin: A Closed-Form Structural Credit Model",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.07739",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Persons or institutions? Novelty in the ECB's monetary policy statements",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.07188",
-   "strategy": "rsi_reversion",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Nonlinear range accruals under time-dependent local volatility",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.06837",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Gender identity and mode-switching behavior: Evidence from the human voice",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.06350",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Financial Versus Industry Comparables: Evidence from Deep Learning and AI",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.05014",
-   "strategy": "ema_trend",
-   "tested": false
   }
  ],
  "sentiment": {
-  "updatedAt": 1796879985139,
+  "updatedAt": 1796937366508,
   "source": "Alternative.me Fear & Greed",
   "fearGreed": {
    "value": 5,
@@ -1125,71 +1126,566 @@
   },
   "assets": {
    "BTCUSDT": {
-    "score": -0.07,
-    "bias": "ניטרלי",
-    "technical": 0,
-    "news": 0.03,
+    "score": -0.6,
+    "bias": "דובי",
+    "technical": -0.7,
+    "news": -0.14,
     "drivers": [
-     "Here’s what happened in crypto today",
-     "BTC news: Prices drop to $49K ahead of U.S. inflation report - CoinDesk",
+     "AmericanFortress pitches free quantum shield for Bitcoin, with blind spots",
+     "Coinbase Aims to Make All Its Stored Bitcoin Quantum-Resistant by January",
      "Fed Raises Rates Despite Trump's Demands, Sending Bitcoin and Gold Lower - Yahoo Finance"
     ],
-    "price": 48901.5
+    "price": 47493.9
    },
    "ETHUSDT": {
-    "score": -0.28,
-    "bias": "דובי",
+    "score": -0.15,
+    "bias": "ניטרלי",
     "technical": -0.7,
-    "news": 0.28,
+    "news": 0.71,
     "drivers": [
-     "Ethereum Foundation Enters 'War Mode' Against Quantum Threat, Eyes Early 2027 Upgrade",
-     "Solana Recruits Coinbase, Mastercard and Stripe for a 60-Member Quantum Defense Squad",
-     "📺 Rubio on whether Huang's return to Nvidia poses a national security risk"
+     "Ethereum considers consensus overhaul in race against quantum threats",
+     "Nasdaq steps up tokenization push with plans for 2027 stock trading venue",
+     "Ethereum Foundation Enters 'War Mode' Against Quantum Threat, Eyes Early 2027 Upgrade"
     ],
-    "price": 1527.14
+    "price": 1457.17
    },
    "NVDA": {
-    "score": -0.51,
+    "score": -0.46,
     "bias": "דובי",
-    "technical": -0.5,
-    "news": -0.1,
+    "technical": -0.7,
+    "news": 0,
     "drivers": [
-     "Nvidia warns of stock volatility and investor lawsuits as it finally files its 10-Q",
-     "Broadcom&#x2019;s stock rises as the chip maker expects revenue to double",
-     "Jim Cramer makes blunt call on Nvidia stock, doubles down on AMD"
+     "📺 Nvidia to Own Chips, Control Use",
+     "Jensen Huang outlines new plan to stop Nvidia chip smuggling as he appears before Congress once more",
+     "Nvidia Shares Fall as Jensen Huang Faces Fresh Scrutiny Over AI Chip Smuggling to China"
     ],
-    "price": 129.86
+    "price": 132.82
    },
    "SPY": {
-    "score": -0.59,
+    "score": -0.64,
     "bias": "דובי",
     "technical": -0.7,
-    "news": -0.09,
+    "news": -0.27,
     "drivers": [
-     "Federal Reserve issues FOMC statement",
-     "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
-     "Federal Reserve Board announces approval of application by First Bancorp"
+     "📺 Stocks sharply lower following CPI report: The Investment Committee's market strategy",
+     "📺 Farm bill and NDAA may impact markets, says Pimco's Libby Cantrill",
+     "📺 Markets Rattled By Fed, CPI; Credit Fears Worsen"
     ],
-    "price": 724.36
+    "price": 724.75
    },
    "AAPL": {
-    "score": 0,
+    "score": -0.02,
     "bias": "ניטרלי",
     "technical": 0.7,
-    "news": -0.01,
+    "news": -0.05,
     "drivers": [],
-    "price": 354.05
+    "price": 352.27
    },
    "QQQ": {
-    "score": -0.56,
+    "score": -0.58,
     "bias": "דובי",
     "technical": -0.7,
-    "news": -0.01,
+    "news": -0.05,
     "drivers": [],
-    "price": 649.73
+    "price": 653.69
    }
   },
   "headlines": [
+   {
+    "title": "📺 1g REAL GOLD ON APP!!",
+    "url": "https://www.youtube.com/shorts/jotLcbK3I20",
+    "source": "YouTube · Coin Bureau",
+    "channelKind": "youtube",
+    "body": "📱 Coin Bureau Telegram 👉 https://t.me/+oDVuC3lXllwwMzBh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
+    "at": 1796936437000,
+    "score": 0
+   },
+   {
+    "title": "📺 Amazon taps Relativity Space to launch next-gen internet satellites",
+    "url": "https://www.youtube.com/shorts/JyAzqzLAJZA",
+    "source": "YouTube · CNBC Television",
+    "channelKind": "youtube",
+    "body": "Amazon said it has secured more than 70 satellite launches with Eric Schmidt’s rocket company Relativity Space. CNBC’s Kate Rooney has the details.",
+    "at": 1796936424000,
+    "score": 1
+   },
+   {
+    "title": "📺 Israel's Knesset Votes to Approve Eisenkot Government",
+    "url": "https://www.youtube.com/watch?v=gEdFYxNHUc8",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "Gadi Eisenkot replaced Benjamin Netanyahu as Israel’s prime minister following a parliamentary vote that sealed a dramatic end to the tenure of the country’s longest-serving leader. Galit Altstein reports on \"Bloomberg The Close.\"&#13; --------&#13; More on Bl",
+    "at": 1796936364000,
+    "score": 0
+   },
+   {
+    "title": "📺 Stocks sharply lower following CPI report: The Investment Committee's market strategy",
+    "url": "https://www.youtube.com/watch?v=B-hbfSVgmOU",
+    "source": "YouTube · CNBC Television",
+    "channelKind": "youtube",
+    "body": "The Investment Committee debates how to navigate a falling market as today's CPI report pushes stocks lower.",
+    "at": 1796936133000,
+    "score": 0
+   },
+   {
+    "title": "📺 Palantir's Alex Karp: There shouldn't be one AI model to rule the world",
+    "url": "https://www.youtube.com/watch?v=bhfXwqo3zF4",
+    "source": "YouTube · CNBC Television",
+    "channelKind": "youtube",
+    "body": "Alex Karp, Palantir co-founder and CEO, joins 'Power Lunch' to discuss the company's Sovereign AI strategy, why he says one AI model shouldn't rule the world, and more.",
+    "at": 1796936000000,
+    "score": 0
+   },
+   {
+    "title": "📺 Farm bill and NDAA may impact markets, says Pimco's Libby Cantrill",
+    "url": "https://www.youtube.com/watch?v=lTL69pPLmAM",
+    "source": "YouTube · CNBC Television",
+    "channelKind": "youtube",
+    "body": "Libby Cantrill, Pimco head of public policy, joins 'The Exchange' to discuss what the race to avoid a government shutdown, Jensen Huang's hearing and the Fed raising interest rates mean for the markets.",
+    "at": 1796935999000,
+    "score": 0
+   },
+   {
+    "title": "📺 Nvidia to Own Chips, Control Use",
+    "url": "https://www.youtube.com/watch?v=kbUacaY_TVA",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "On the early edition of Balance of Power, Bloomberg Washington Correspondents Joe Mathieu and Kailey Leinz discuss Nvidia CEO Jensen Huang’s latest trip to Capitol hill. On today’s show, Sen. Ted Budd (R-NC), Brownstein Hyatt Farber Schreck Partner Rosemary Be",
+    "at": 1796935956000,
+    "score": 0
+   },
+   {
+    "title": "📺 Markets Rattled By Fed, CPI; Credit Fears Worsen",
+    "url": "https://www.youtube.com/watch?v=yFFKEE10ngY",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "\"Bloomberg Real Yield\" highlights the market-moving news you need to know. Today's guests: JPMorgan Asset Management Head of Market Strategy, Alternative Fixed Income Oksana Aronov, RBC Global Asset Management head of Bluebay US Fixed Income Andrzej Skiba, and",
+    "at": 1796935486000,
+    "score": -1
+   },
+   {
+    "title": "📺 Democrats Eye Tariff Rollback, Health Care Changes",
+    "url": "https://www.youtube.com/watch?v=UJ9ZqogfH8M",
+    "source": "YouTube · Bloomberg Television",
+    "channelKind": "youtube",
+    "body": "Democratic Representative Jimmy Panetta tells Bloomberg New’s David Gura that his party will prioritize affordability, including housing, health care, food and fuel costs, when it takes control of the House. Panetta also discusses avoiding another government s",
+    "at": 1796935372000,
+    "score": -1
+   },
+   {
+    "title": "📺 Arc'teryx CEO: Our jackets aren't cheap, and customers embrace it",
+    "url": "https://www.youtube.com/watch?v=k8dDQOelWsc",
+    "source": "YouTube · Yahoo Finance",
+    "channelKind": "youtube",
+    "body": "Arc'teryx is betting that the hard shell jacket built for mountaineers will keep winning in midtown Manhattan. Stuart Haselden, CEO of Arc'teryx, tells Brian Sozzi, Executive Editor at Yahoo Finance, why the brand cut wholesale from about 80% of its business t",
+    "at": 1796934619000,
+    "score": 0
+   },
+   {
+    "title": "📺 Jensen Huang arrives at Capitol Hill for his third hearing.",
+    "url": "https://www.youtube.com/shorts/lMWKcnbIa3M",
+    "source": "YouTube · Yahoo Finance",
+    "channelKind": "youtube",
+    "body": "Jensen Huang arrives at Capitol Hill for his third hearing.",
+    "at": 1796931504000,
+    "score": 0
+   },
+   {
+    "title": "📺 Tesla's car and energy businesses may be worth $80 a share, an analyst says | Sozzi Unleashed",
+    "url": "https://www.youtube.com/watch?v=VOLBGQhQ_9k",
+    "source": "YouTube · Yahoo Finance",
+    "channelKind": "youtube",
+    "body": "Jed Dorsheimer, Group Head, Energy and Power Technologies Sector at William Blair, says Tesla's car and energy businesses may be worth around $80 a share on a sum of the parts, so the rest of the stock is a bet on humanoid robots and autonomy. He says the Tesl",
+    "at": 1796931004000,
+    "score": 0
+   },
+   {
+    "title": "Trump Media&#x2019;s shareholders are about to vote on its fusion merger. Democrats are gearing up to scrutinize the deal.",
+    "url": "https://www.marketwatch.com/story/trump-medias-shareholders-are-about-to-vote-on-its-fusion-merger-democrats-are-gearing-up-to-scrutinize-the-deal-a153f104?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "Truth Social&#x2019;s parent company on Monday will hold a shareholder vote on a merger with a nuclear-fusion company.",
+    "at": 1796936400000,
+    "score": 0
+   },
+   {
+    "title": "Jensen Huang outlines new plan to stop Nvidia chip smuggling as he appears before Congress once more",
+    "url": "https://www.marketwatch.com/story/jensen-huang-outlines-new-plan-to-stop-nvidia-chip-smuggling-as-he-appears-before-congress-once-more-3dfd17f4?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "Huang&#x2019;s prepared remarks for House appearance reveal plans for a system that &#x201c;would have addressed the diversion concerns raised about Megaspeed&#x201d; had they been in place earlier.",
+    "at": 1796933940000,
+    "score": 0
+   },
+   {
+    "title": "I used to avoid returning things. These 3 tips helped me get $135 back this fall.",
+    "url": "https://www.marketwatch.com/story/i-used-to-avoid-returning-things-these-3-tips-helped-me-get-135-back-this-fall-3593c578?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "It might be easier than you think to get your money back on impulse buys.",
+    "at": 1796931600000,
+    "score": 1
+   },
+   {
+    "title": "Time magazine&#x2019;s person of the year Dario Amodei is now the face of AI",
+    "url": "https://www.marketwatch.com/story/times-person-of-the-year-dario-amodei-is-now-the-face-of-ai-8a904b1e?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "Time chose Amodei &#x201c;for pioneering a new form of intelligence&#x201d; and &#x201c;giving voice to the promise and the risks of this new age,&#x201d; the magazine&#x2019;s editor-in-chief, Sam Jacobs. wrote in a letter to readers.",
+    "at": 1796930700000,
+    "score": 0
+   },
+   {
+    "title": "Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261210a.htm",
+    "source": "Federal Reserve",
+    "channelKind": "news",
+    "body": "Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system",
+    "at": 1796921100000,
+    "score": -1
+   },
+   {
+    "title": "Federal Reserve issues FOMC statement",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+    "source": "Federal Reserve",
+    "channelKind": "news",
+    "body": "Federal Reserve issues FOMC statement",
+    "at": 1796842800000,
+    "score": 0
+   },
+   {
+    "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
+    "source": "Federal Reserve",
+    "channelKind": "news",
+    "body": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+    "at": 1796842800000,
+    "score": 0
+   },
+   {
+    "title": "California BanCorp declares $0.12 dividend",
+    "url": "https://seekingalpha.com/news/4681370-california-bancorp-declares-0_12-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1796937067000,
+    "score": -1
+   },
+   {
+    "title": "Western Union declares $0.235 dividend",
+    "url": "https://seekingalpha.com/news/4681369-western-union-declares-0_235-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1796937019000,
+    "score": 0
+   },
+   {
+    "title": "Flowserve declares $0.22 dividend",
+    "url": "https://seekingalpha.com/news/4681368-flowserve-declares-0_22-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1796936988000,
+    "score": 0
+   },
+   {
+    "title": "Prediction markets whiff on Time ‘Person of the Year’ after Dario Amodei revealed as winner",
+    "url": "https://www.cnbc.com/2026/12/10/time-person-year-dario-amodei-prediction-markets.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "Anthropic CEO Dario Amodei had just a 1% chance of receiving the honor. New York City Mayor Zohran Mamdani had more than 90% odds.",
+    "at": 1796937167000,
+    "score": 0
+   },
+   {
+    "title": "Chinese AI models lose ground as U.S. rivals dominate on performance, overcome cost gap",
+    "url": "https://www.cnbc.com/2026/12/10/china-us-ai-race-costs.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "As of Thursday, no Chinese AI model made the top 10 list on rankings from Artificial Analysis, which runs an industry intelligence benchmark.",
+    "at": 1796887491000,
+    "score": 0
+   },
+   {
+    "title": "Here are the five key takeaways from the Fed rate decision and Warsh's press conference",
+    "url": "https://www.cnbc.com/2026/12/09/fed-rate-decision-warshs-press-conference-takeaways.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "The Federal Reserve on Wednesday delivered on a quarter-percentage-point rate increase",
+    "at": 1796854257000,
+    "score": 0
+   },
+   {
+    "title": "DoubleLine’s Gundlach warns of ‘classic signs of credit deterioration’ as Fed points to more rate hikes ahead",
+    "url": "https://www.cnbc.com/2026/12/09/gundlach-credit-deterioration-fed-rate-hike.html",
+    "source": "CNBC Finance",
+    "channelKind": "news",
+    "body": "DoubleLine CEO Jeffrey Gundlach warned of worsening credit conditions after the Fed raised rates and projected a higher 2027 policy path.",
+    "at": 1796855466000,
+    "score": -1
+   },
+   {
+    "title": "Ethereum considers consensus overhaul in race against quantum threats",
+    "url": "https://cointelegraph.com/news/ethereum-considers-consensus-overhaul-in-race-against-quantum-threats?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "Ethereum’s proposed quantum-resistant upgrade would rely on fewer validators, with major staking entities such as Lido and Bitmine potentially playing a key role.",
+    "at": 1796935955000,
+    "score": 1.414213562373095
+   },
+   {
+    "title": "AmericanFortress pitches free quantum shield for Bitcoin, with blind spots",
+    "url": "https://cointelegraph.com/interview/americanfortress-pitches-free-quantum-shield-bitcoin-blind-spots?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "The crypto security firm plans to unveil its Bitcoin integration proposal within a week, but the technology could leave some of the network’s oldest wallets vulnerable.",
+    "at": 1796929286000,
+    "score": 0
+   },
+   {
+    "title": "Nasdaq steps up tokenization push with plans for 2027 stock trading venue",
+    "url": "https://cointelegraph.com/news/nasdaq-tokenization-plans-q2-2027-stock-trading-venue?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "The proposed venue would allow publicly traded companies to control whether and how their shares are tokenized while preserving investors’ shareholder rights.",
+    "at": 1796925401000,
+    "score": 0
+   },
+   {
+    "title": "US inflation holds at 3.7%, offers little relief for battered crypto markets",
+    "url": "https://cointelegraph.com/news/us-inflation-cpi-november-little-relief-battered-crypto-markets?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "US consumer prices fell 0.1% in November, but persistent inflation and the prospect of further Fed rate hikes in 2027 could weigh on crypto markets.",
+    "at": 1796923839000,
+    "score": -1
+   },
+   {
+    "title": "Nvidia Shares Fall as Jensen Huang Faces Fresh Scrutiny Over AI Chip Smuggling to China",
+    "url": "https://decrypt.co/384983/nvidia-shares-fall-jensen-huang-scrutiny-ai-chip-china",
+    "source": "Decrypt",
+    "channelKind": "news",
+    "body": "Nvidia's CEO returned to Capitol Hill for a classified hearing Thursday, a day after the chipmaker warned investors of potentially substantial fines tied to semiconductor shipments to a customer in Taiwan.",
+    "at": 1796936842000,
+    "score": 0
+   },
+   {
+    "title": "Coinbase Aims to Make All Its Stored Bitcoin Quantum-Resistant by January",
+    "url": "https://decrypt.co/384980/coinbase-stored-bitcoin-quantum-resistant-january",
+    "source": "Decrypt",
+    "channelKind": "news",
+    "body": "The exchange is moving customers’ funds to single-use wallets, targeting January 19 for Bitcoin and the end of February for 85% of its assets, ahead of wider blockchain security upgrades.",
+    "at": 1796931963000,
+    "score": 1
+   },
+   {
+    "title": "Anthropic Finds AI Models Can Learn Bad Behavior Before Safety Training Even Begins",
+    "url": "https://decrypt.co/384973/anthropic-ai-models-learn-bad-behavior-before-safety-training",
+    "source": "Decrypt",
+    "channelKind": "news",
+    "body": "Researchers at Anthropic found that some undesirable AI behaviors originate in training data and can survive subsequent safety training, but removing problematic material doesn't consistently make AI agents safer overall.",
+    "at": 1796930163000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia Slips as Delayed Filing Reveals Risk of Material Fines",
+    "url": "https://finance.yahoo.com/technology/articles/nvidia-slips-delayed-filing-reveals-204506696.html?.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "Nvidia warns of potentially material fines over export-control breaches.",
+    "at": 1796935506000,
+    "score": 0
+   },
+   {
+    "title": "Sector Update: Tech Stocks Drop Late Afternoon",
+    "url": "https://finance.yahoo.com/markets/stocks/articles/sector-tech-stocks-drop-afternoon-204039302.html?.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "Tech stocks slumped late Thursday afternoon with the State Street Technology Select Sector SPDR ETF",
+    "at": 1796935239000,
+    "score": -1
+   },
+   {
+    "title": "Prediction: These Will Be Nvidia's and Anthropic's Stock Prices by the End of 2027 (Hint: Only One Is a Buy)",
+    "url": "https://www.fool.com/investing/2026/12/10/prediction-these-will-be-nvidias-and-anthropics-stock-prices-by-the-end-of-2027-hint-only-1-is-a-buy/?.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "Both companies are growing fast, but when considering future value relative to future share count, only one stock comes out ahead of where it trades now.",
+    "at": 1796935021000,
+    "score": 1
+   },
+   {
+    "title": "CoreWeave, Nebius and Iren Shares Fall as Nvidia Flags Neocloud Risks",
+    "url": "https://finance.yahoo.com/technology/ai/articles/coreweave-nebius-iren-shares-fall-203527234.html?.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "Nvidia warns of financing difficulties and infrastructure delays among its neocloud partners.",
+    "at": 1796934927000,
+    "score": 0
+   },
+   {
+    "title": "Fed Raises Rates Despite Trump's Demands, Sending Bitcoin and Gold Lower - Yahoo Finance",
+    "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxORE55TVRYWWEtZ0FPWUx5RDR1NzY1SWtqU3VHSnJIeUQxRGlBbk9IWmxfMy04Y21IaUE1bG9YNHNNYU9MYklUY2s0R1NCcFFGamFpdkMwSjlUYnFmWDhhMjQ2WXc3eU5tVEN2QW9KWnpnTVpHbTZ3UkRzdXAtcmRuT25STjY1Ql9uQ3ExX0twUQ?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "Fed Raises Rates Despite Trump's Demands, Sending Bitcoin and Gold Lower &nbsp;&nbsp; Yahoo Finance",
+    "at": 1796843000000,
+    "score": 0
+   },
+   {
+    "title": "Live updates: Bitcoin adds to losses as U.S. stocks plunge nearly 3% - CoinDesk",
+    "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPdEFvbkh4T1dQNF9wVTZKZUN0Wk5OakJmRUtzN19VTEZ3Ri1jNFRkVEQ2OXE4ZmZWQmtYYzhEVEVvSHRWTVpWeHRzcXBsNFU2RHF0UkQwT0kwZ1FCMDhheDc5VzhsdHdPSkNWSjdqQk82aG9SSGt3ZVVseFJCSkVJYjZQb25LbGlHdHdZMkNBam9CS1VvWlRUa1lEOGhTSnNpR2gtRkl6TncxN1g5UDNhdFRoR3Zqa1BsVHFxVmxUTnE2dDBuWHc?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "Live updates: Bitcoin adds to losses as U.S. stocks plunge nearly 3% &nbsp;&nbsp; CoinDesk",
+    "at": 1796933644000,
+    "score": -1.414213562373095
+   },
+   {
+    "title": "Bitcoin’s Rebound to $50,000 Falters as Fed Signals More Hikes - Bloomberg",
+    "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQZHhNMHI5ZVBXbGhPN1dISURHNHU5QWIwMFJra1RUeGZaUi04VHFvWlBUdmMxUUJ5RkdaQ2RXY3czcEZHUmh5eUxaSm5NTGpDMU5qZjlKQlJTR0VWZFViWW9QWVRUbFVUSUg5OGdJLWZOSkZoeVFRU0xEbzRnWE5QcDd3aDF3XzFmcG1YMm4zOXJ4cEY1dVd6T0s4NGpxTUpUVHAtSmdzZUxzQ19KSzZaUGhB?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "Bitcoin’s Rebound to $50,000 Falters as Fed Signals More Hikes &nbsp;&nbsp; Bloomberg",
+    "at": 1796914701000,
+    "score": 0
+   },
+   {
+    "title": "Show HN: Drift – a GPS for your attention (Chrome ext and Android, local-first)",
+    "url": "https://joindrift.surge.sh/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1796937090000,
+    "score": 0
+   },
+   {
+    "title": "Show HN: Doom for a 1980s MIT CADR Lisp Machine, runs in browser",
+    "url": "https://github.com/stass/cadr-doom/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1796936845000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia announcesproposal to overhaul exports in Huang's testimony",
+    "url": "https://www.washingtonpost.com/technology/2026/12/10/lawmakers-probe-chinese-spying-secret-hearing-with-nvidia-ceo/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 3 · Comments: 0",
+    "at": 1796931598000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia-backed Nscale halts work on Anthropic data center over funding crunch",
+    "url": "https://www.reuters.com/business/nscale-temporarily-pause-work-west-virginia-ai-campus-over-financing-delays-2026-12-10/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 3 · Comments: 0",
+    "at": 1796931470000,
+    "score": 0
+   },
+   {
+    "title": "Show HN: I made a VHS video effect app that simulates real tape and signal wear",
+    "url": "https://www.apposite.ai/vhs/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1796929804000,
+    "score": 0
+   },
+   {
+    "title": "Nscale's Anthropic data center on hold as Nvidia's austerity bites",
+    "url": "https://techcrunch.com/2026/12/10/nscales-anthropic-data-center-on-hold-as-nvidias-austerity-bites/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 4 · Comments: 1",
+    "at": 1796929499000,
+    "score": 0
+   },
+   {
+    "title": "A Denver man is trapping and egging Waymo's self-driving cars, police say",
+    "url": "https://www.washingtonpost.com/technology/2026/11/27/denver-man-is-trapping-egging-waymos-self-driving-cars-police-say/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1796928454000,
+    "score": 0
+   },
+   {
+    "title": "When Nvidia sneezes, SoftBank catches a cold",
+    "url": "https://www.ft.com/content/a98a4af0-9f26-4fb2-ba76-faa34188b82a",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 5 · Comments: 1",
+    "at": 1796927274000,
+    "score": -1
+   },
+   {
+    "title": "Fast-eroding mountains add carbon to atmosphere, research shows",
+    "url": "https://phys.org/news/2026-12-fast-eroding-mountains-carbon-atmosphere.html",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1796926454000,
+    "score": 0
+   },
+   {
+    "title": "Supermicro sales dir. sues for firing after flagged China deal w Nvidia chips",
+    "url": "https://www.cnbc.com/2026/12/10/supermicro-china-nvidia-chip-lawsuit.html",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 3 · Comments: 1",
+    "at": 1796923672000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia-Backed Nscale Pauses Anthropic Data-Center Work over Financing Holdup",
+    "url": "https://www.wsj.com/tech/ai/nvidia-backed-nscale-pauses-anthropic-data-center-work-amid-financing-holdup-a34e049c",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1796923065000,
+    "score": 0
+   },
+   {
+    "title": "House passes bill that would ban lawmakers from buying stocks",
+    "url": "https://www.npr.org/2026/12/09/nx-s1-6070728/congress-stock-trading-ban",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 5 · Comments: 1",
+    "at": 1796922313000,
+    "score": 0
+   },
+   {
+    "title": "America needs more Buffett, less Bitcoin",
+    "url": "https://economist.com/business/2026/12/09/america-needs-more-buffett-less-bitcoin",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 4 · Comments: 3",
+    "at": 1796868211000,
+    "score": 0
+   },
+   {
+    "title": "Texas lost half of its $10M Bitcoin investment",
+    "url": "https://www.texastribune.org/2026/12/09/texas-bitcoin-fund-loss-hacking-artificial-intelligence/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 27 · Comments: 5",
+    "at": 1796862666000,
+    "score": 0
+   },
+   {
+    "title": "13 Quantum Computers with 1450 Qubits Could Crack a Bitcoin Key in 21 Seconds",
+    "url": "https://decrypt.co/384889/google-13-quantum-computers-crack-bitcoin-21-seconds",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 86 · Comments: 2",
+    "at": 1796850289000,
+    "score": 0
+   },
    {
     "title": "I&#x2019;m 55, inherited an $850,000 IRA and owe $300,000 on my house at 5.5%. Should I pay off my mortgage?",
     "url": "https://www.marketwatch.com/story/im-55-inherited-an-850-000-ira-and-owe-300-000-on-my-house-at-5-5-should-i-pay-off-my-mortgage-d7673123?mod=mw_rss_topstories",
@@ -1225,24 +1721,6 @@
     "body": "Broadcom issued an upbeat forecast that comes on the heels of 245% growth in its AI chip revenue for the latest quarter.",
     "at": 1796864640000,
     "score": 1
-   },
-   {
-    "title": "Federal Reserve issues FOMC statement",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
-    "source": "Federal Reserve",
-    "channelKind": "news",
-    "body": "Federal Reserve issues FOMC statement",
-    "at": 1796842800000,
-    "score": 0
-   },
-   {
-    "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
-    "source": "Federal Reserve",
-    "channelKind": "news",
-    "body": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
-    "at": 1796842800000,
-    "score": 0
    },
    {
     "title": "Federal Reserve Board announces approval of application by First Bancorp",
@@ -1380,24 +1858,6 @@
     "score": 0
    },
    {
-    "title": "Here are the five key takeaways from the Fed rate decision and Warsh's press conference",
-    "url": "https://www.cnbc.com/2026/12/09/fed-rate-decision-warshs-press-conference-takeaways.html",
-    "source": "CNBC Finance",
-    "channelKind": "news",
-    "body": "The Federal Reserve on Wednesday delivered on a quarter-percentage-point rate increase",
-    "at": 1796854257000,
-    "score": 0
-   },
-   {
-    "title": "DoubleLine’s Gundlach warns of ‘classic signs of credit deterioration’ as Fed points to more rate hikes ahead",
-    "url": "https://www.cnbc.com/2026/12/09/gundlach-credit-deterioration-fed-rate-hike.html",
-    "source": "CNBC Finance",
-    "channelKind": "news",
-    "body": "DoubleLine CEO Jeffrey Gundlach warned of worsening credit conditions after the Fed raised rates and projected a higher 2027 policy path.",
-    "at": 1796855466000,
-    "score": -1
-   },
-   {
     "title": "Jamie Dimon, David Solomon to attend White House AI security meeting",
     "url": "https://www.cnbc.com/2026/12/09/white-house-ai-security-meeting.html",
     "source": "CNBC Finance",
@@ -1434,15 +1894,6 @@
     "score": 1
    },
    {
-    "title": "Fed Raises Rates Despite Trump's Demands, Sending Bitcoin and Gold Lower - Yahoo Finance",
-    "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxORE55TVRYWWEtZ0FPWUx5RDR1NzY1SWtqU3VHSnJIeUQxRGlBbk9IWmxfMy04Y21IaUE1bG9YNHNNYU9MYklUY2s0R1NCcFFGamFpdkMwSjlUYnFmWDhhMjQ2WXc3eU5tVEN2QW9KWnpnTVpHbTZ3UkRzdXAtcmRuT25STjY1Ql9uQ3ExX0twUQ?oc=5",
-    "source": "Google News",
-    "channelKind": "news",
-    "body": "Fed Raises Rates Despite Trump's Demands, Sending Bitcoin and Gold Lower &nbsp;&nbsp; Yahoo Finance",
-    "at": 1796843000000,
-    "score": 0
-   },
-   {
     "title": "📺 “If you disagree… just call each other out.”",
     "url": "https://www.youtube.com/shorts/D04zbG0MW-Y",
     "source": "YouTube · Benjamin Cowen",
@@ -1459,459 +1910,19 @@
     "body": "If you carry a credit card balance, your rate could go up within one to two billing cycles of the Fed’s quarter-point rate hike. Auto loan rates are moving higher too, and mortgage rates are still above 7%",
     "at": 1796873530000,
     "score": -1
-   },
-   {
-    "title": "📺 A Foundation of Innovation: Nasdaq and the Fabric of Finance | Chief Future Officer",
-    "url": "https://www.youtube.com/watch?v=eP_-63TMByg",
-    "source": "YouTube · Bloomberg Television",
-    "channelKind": "youtube",
-    "body": "Chief Financial Officers now play a critical role in shaping corporate strategy and positioning organizations to meet future challenges. This episode profiles Nasdaq CFO Sarah Youngwood, who is guiding the transformation of the 55 year-old stock exchange into ",
-    "at": 1796869812000,
-    "score": 0
-   },
-   {
-    "title": "📺 MacGuineas Says US Is Nearing a Fiscal Tipping Point",
-    "url": "https://www.youtube.com/watch?v=kNoF4xK9zR4",
-    "source": "YouTube · Bloomberg Television",
-    "channelKind": "youtube",
-    "body": "Maya MacGuineas, president of the Committee for a Responsible Federal Budget, discusses the stopgap funding debate, the impact of higher interest rates on federal borrowing costs and the fiscal tradeoffs facing the next Congress. She says lawmakers should full",
-    "at": 1796864044000,
-    "score": 0
-   },
-   {
-    "title": "📺 Fed Hikes as Warsh Signals Communication Changes",
-    "url": "https://www.youtube.com/watch?v=mwIth4SZ6ik",
-    "source": "YouTube · Bloomberg Television",
-    "channelKind": "youtube",
-    "body": "Bloomberg’s Mike McKee and Betsey Stevenson, former chief economist at the Labor Department under President Obama and a professor of public policy and economics at the University of Michigan, discuss the Federal Reserve’s quarter-point rate increase, the outlo",
-    "at": 1796863879000,
-    "score": 0
-   },
-   {
-    "title": "📺 What Comes After Coding? AI's Next Big Market",
-    "url": "https://www.youtube.com/watch?v=YlUSYdrQTbY",
-    "source": "YouTube · Yahoo Finance",
-    "channelKind": "youtube",
-    "body": "Hyperscalers are expected to spend more than 100% of their operating cash flow on capex from 2026 through 2028, according to Battery Ventures' new State of AI report. Battery general partner Dharmesh Thakker tells Deirdre Bosa why open models are winning on ad",
-    "at": 1796863721000,
-    "score": 0
-   },
-   {
-    "title": "📺 Sen. Daines: Nvidia Must ‘Tighten Up’ Its Governance",
-    "url": "https://www.youtube.com/watch?v=0Yo_dqVRpXU",
-    "source": "YouTube · Bloomberg Television",
-    "channelKind": "youtube",
-    "body": "Senator Steve Daines, a Montana Republican who spent six years in China with Procter & Gamble and later helped take a cloud-computing company public, says Nvidia’s board should closely examine the company’s corporate governance and that companies and the feder",
-    "at": 1796863616000,
-    "score": 0
-   },
-   {
-    "title": "📺 Mad Money Cramer’s Exclusive with Tapestry & Simon Property Group, plus Fed Hike Reaction 12/9/26",
-    "url": "https://www.youtube.com/watch?v=GL-1ZBZAZvw",
-    "source": "YouTube · CNBC Television",
-    "channelKind": "youtube",
-    "body": "Jim Cramer heads to Woodbury Common Premium Outlets in Central Valley, New York, to explore the latest trends in consumer spending and holiday shopping. First, Cramer’s sitting down with the CEO of Tapestry, the parent company of Coach and Kate Spade to hear h",
-    "at": 1796862603000,
-    "score": 0
-   },
-   {
-    "title": "📺 Disappointing 2027 revenue outlook overshadows Adobe's earnings beat",
-    "url": "https://www.youtube.com/shorts/Nlnb68M0p0M",
-    "source": "YouTube · CNBC Television",
-    "channelKind": "youtube",
-    "body": "CNBC’s MacKenzie Sigalos reports on Adobe’s first earnings release under new CEO Anil Chakravarthy.",
-    "at": 1796859010000,
-    "score": 1
-   },
-   {
-    "title": "📺 Nvidia files delayed 10-Q report after missing last week's deadline",
-    "url": "https://www.youtube.com/shorts/wuWiBIvd_HI",
-    "source": "YouTube · CNBC Television",
-    "channelKind": "youtube",
-    "body": "Nvidia on Wednesday filed its highly-anticipated Form 10-Q report with the Securities and Exchange Commission, after saying last week that it would be delayed. CNBC’s Seema Mody has the details.",
-    "at": 1796858126000,
-    "score": -1
-   },
-   {
-    "title": "📺 Rubio on whether Huang's return to Nvidia poses a national security risk",
-    "url": "https://www.youtube.com/shorts/nhLsoSjeC1A",
-    "source": "YouTube · CNBC Television",
-    "channelKind": "youtube",
-    "body": "Secretary of State Marco Rubio responds to a question from CNBC’s Megan Cassella about whether Jensen Huang returning as CEO of Nvidia poses a national security risk.",
-    "at": 1796857236000,
-    "score": 0
-   },
-   {
-    "title": "📺 The Fed Just Made the AI Boom More Expensive. | Deirdre Bosa Live",
-    "url": "https://www.youtube.com/watch?v=nhWSb-KtutE",
-    "source": "YouTube · Yahoo Finance",
-    "channelKind": "youtube",
-    "body": "The Federal Reserve raised interest rates by a quarter point, its second hike since September, and the AI boom is running more and more on borrowed money. Deirdre Bosa explains why Big Tech is leaning on debt to fund data centers and why the neoclouds are sque",
-    "at": 1796853827000,
-    "score": 0
-   },
-   {
-    "title": "Ex-NASA contractor pleads guilty to selling a lunar rover wheel on Facebook",
-    "url": "https://www.smithsonianmag.com/smart-news/former-nasa-contractor-pleads-guilty-to-stealing-a-40000-wheel-from-the-agencys-lunar-rover-and-trying-to-sell-it-on-facebook-180990002/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796879197000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: Isaac SIM game for learning robot policy",
-    "url": "https://isaacquadron.dev",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796878374000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia Responds to Linus Torvalds (2012)",
-    "url": "https://linux.slashdot.org/story/12/06/20/1237257/nvidia-responds-to-linus-torvalds",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 1",
-    "at": 1796877566000,
-    "score": 0
-   },
-   {
-    "title": "Who owns my AI data",
-    "url": "https://news.ycombinator.com/item?id=50833546",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 1",
-    "at": 1796877313000,
-    "score": 0
-   },
-   {
-    "title": "I Love the Nvidia Scandal",
-    "url": "https://karlbode.com/i-love-the-nvidia-scandal/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 9 · Comments: 0",
-    "at": 1796875697000,
-    "score": 0
-   },
-   {
-    "title": "Apollo chief warns Nvidia turmoil could undermine AI investment boom",
-    "url": "https://www.ft.com/content/0f42eb03-5976-4137-b98b-f53c0b0d8b93",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796875029000,
-    "score": 0
-   },
-   {
-    "title": "House passes bill to curb stock trading by government officials",
-    "url": "https://abcnews.com/Business/wireStory/house-passes-bill-curb-stock-trading-government-officials-138802825",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 8 · Comments: 0",
-    "at": 1796872237000,
-    "score": 0
-   },
-   {
-    "title": "Train a Neural Network as a Transformer and Deploy It as an RNN",
-    "url": "https://arxiv.org/abs/2512.04198",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796870174000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: A 2.4M lipsync model that runs in the browser",
-    "url": "https://research.callable.com.ai/lipsync/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1796869528000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia Warns Investors of Potential Financial Fallout from Jensen Huang Scandal",
-    "url": "https://www.wired.com/story/nvidia-warns-of-coming-financial-hits-for-jensen-huang-scandal/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1796868750000,
-    "score": 0
-   },
-   {
-    "title": "America needs more Buffett, less Bitcoin",
-    "url": "https://economist.com/business/2026/12/09/america-needs-more-buffett-less-bitcoin",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 3 · Comments: 2",
-    "at": 1796868211000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia says it may owe large fines as it reviews chip shipments in Taiwan",
-    "url": "https://www.washingtonpost.com/technology/2026/12/09/nvidia-says-it-may-owe-large-fines-it-reviews-chip-shipments-taiwan/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 3 · Comments: 0",
-    "at": 1796864957000,
-    "score": 0
-   },
-   {
-    "title": "Boot straight to RTX3090 with zero Linux, zero CUDA, zero Nvidia driver",
-    "url": "https://github.com/alesha-pro/llm.asm",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 4 · Comments: 1",
-    "at": 1796863284000,
-    "score": 0
-   },
-   {
-    "title": "Texas lost half of its $10M Bitcoin investment",
-    "url": "https://www.texastribune.org/2026/12/09/texas-bitcoin-fund-loss-hacking-artificial-intelligence/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 23 · Comments: 5",
-    "at": 1796862666000,
-    "score": 0
-   },
-   {
-    "title": "13 Quantum Computers with 1450 Qubits Could Crack a Bitcoin Key in 21 Seconds",
-    "url": "https://decrypt.co/384889/google-13-quantum-computers-crack-bitcoin-21-seconds",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 83 · Comments: 2",
-    "at": 1796850289000,
-    "score": 0
-   },
-   {
-    "title": "Americans sour on Nvidia CEO Huang, skeptical of AI, Reuters/Ipsos poll finds",
-    "url": "https://www.reuters.com/world/americans-sour-nvidia-ceo-huang-skeptical-ai-reutersipsos-poll-finds-2026-12-09/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796826813000,
-    "score": 0
-   },
-   {
-    "title": "Bitcoin's Migration Trilemma",
-    "url": "https://murmurationstwo.substack.com/p/bitcoins-migration-trilemma",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1796826694000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: The Sticker Kitchen – Turn one photo into fun, physical, vinyl stickers",
-    "url": "https://thestickerkitchen.com",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796826626000,
-    "score": 0
-   },
-   {
-    "title": "Why are we taking AI executives seriously?",
-    "url": "https://news.ycombinator.com/item?id=50822944",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 2",
-    "at": 1796826213000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: Regex for Trees (Quarb)",
-    "url": "https://quarb.org/articles/regex-for-trees.html",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796825878000,
-    "score": 0
-   },
-   {
-    "title": "Ask HN: Am I doing this right (SaaS)?",
-    "url": "https://news.ycombinator.com/item?id=50822734",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1796825199000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: Scopelint is a Zero-dependency CLI to stop AI agents over-reading repos",
-    "url": "https://github.com/zoeark-labs/scopelint",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1796824905000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: Brevier – a reading browser without JavaScript",
-    "url": "https://github.com/gurov/brevier",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 4",
-    "at": 1796824625000,
-    "score": 0
-   },
-   {
-    "title": "Reviving the Nvidia Jetson TK1 with a Hardened Mainline Debian Image",
-    "url": "https://blog.fosketts.net/2026/12/01/reviving-the-nvidia-jetson-tk1-with-a-hardened-mainline-debian-image/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 1",
-    "at": 1796823292000,
-    "score": 0
-   },
-   {
-    "title": "Crypto world turns on Cloudflare's CEO",
-    "url": "https://decrypt.co/384853/cloudflare-ceo-bitcoin-quantum-warning-backlash",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 20 · Comments: 1",
-    "at": 1796815459000,
-    "score": 0
-   },
-   {
-    "title": "Show HN: I made a Bitcoin lottery miner 54× faster on an M5",
-    "url": "https://github.com/icesurf666/formic",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1796812854000,
-    "score": 0
-   },
-   {
-    "title": "Bare-Metal Nvidia Blackwell Notes",
-    "url": "https://blackwellsmatter.com/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1796811990000,
-    "score": 0
-   },
-   {
-    "title": "Is Bitcoin dead, for real this time?",
-    "url": "https://www.economist.com/finance-and-economics/2026/12/08/is-bitcoin-dead-for-real-this-time",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 4 · Comments: 3",
-    "at": 1796810217000,
-    "score": 0
-   },
-   {
-    "title": "Breaking Bitcoin requires ≤ 629 logical qubits",
-    "url": "https://ecdsa.fail",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 4 · Comments: 0",
-    "at": 1796804847000,
-    "score": 0
-   },
-   {
-    "title": "Daily Nvidia Revelations Expose Huang's Deep Failure",
-    "url": "https://www.bloomberg.com/opinion/articles/2026-12-09/daily-nvidia-revelations-expose-huang-s-deep-failure",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 4 · Comments: 0",
-    "at": 1796801559000,
-    "score": 0
-   },
-   {
-    "title": "Pet owners are delaying vet visits and downsizing prescriptions because of inflation, Petco says",
-    "url": "https://www.marketwatch.com/story/pet-owners-are-delaying-vet-visits-and-downsizing-prescriptions-because-of-inflation-petco-says-002c1417?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "Petco&#x2019;s stock is sinking after the company acknowledged that animal owners &#x201c;skipped nonessential tests&#x201d; and &#x201c;stretched the time between visits&#x201d; to the vet.",
-    "at": 1796826180000,
-    "score": 0
-   },
-   {
-    "title": "Lululemon is staring down yet another reset: &#x2018;Our beloved icons became stale&#x2019;",
-    "url": "https://www.marketwatch.com/story/lululemon-has-gotten-off-to-a-tough-start-this-holiday-season-3b2fee56?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "The yoga-wear maker trimmed its full-year forecast, citing &#x201c;softer sales trends during the Cyber Five period.&#x201d;",
-    "at": 1796825820000,
-    "score": 0
-   },
-   {
-    "title": "This biotech&#x2019;s stock is rallying as rival delays clinical-trial results for liver-disease drug",
-    "url": "https://www.marketwatch.com/story/this-biotechs-stock-is-rallying-as-rival-delays-clinical-trial-results-for-liver-disease-drug-28c7cf2c?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "Madrigal&#x2019;s shares were up after a French biotech pushed back the release of the Phase 3 results for its experimental MASH drug.",
-    "at": 1796822820000,
-    "score": 1
-   },
-   {
-    "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastructure",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
-    "source": "Federal Reserve",
-    "channelKind": "news",
-    "body": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow&reg; Service, the Federal Reserve’s instant payments infrastructure",
-    "at": 1796158800000,
-    "score": -1
-   },
-   {
-    "title": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
-    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm",
-    "source": "Federal Reserve",
-    "channelKind": "news",
-    "body": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
-    "at": 1795636800000,
-    "score": 0
-   },
-   {
-    "title": "Google researchers’ Bitcoin quantum attack scenario needs up to 37 machines",
-    "url": "https://cointelegraph.com/news/google-researchers-bitcoin-attack-needs-up-to-37-hypothetical-machines?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "The proposed method could recover Bitcoin private keys in 21 seconds using a fleet of quantum computers with capabilities beyond existing hardware.",
-    "at": 1796825806000,
-    "score": 0
-   },
-   {
-    "title": "Bitcoin’s race to PQAI: Will it upgrade in time?",
-    "url": "https://cointelegraph.com/magazine/bitcoins-race-to-pqai-will-it-upgrade-in-time?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "‘The Avengers’ new plan to upgrade Bitcoin to post quantum and post-AI is technically achievable… but gaining consensus for a soft fork in time will be challenging.",
-    "at": 1796823000000,
-    "score": 1.414213562373095
-   },
-   {
-    "title": "Ethereum Foundation, Bitmine back decentralization policy group as regulators debate DeFi",
-    "url": "https://cointelegraph.com/news/ethereum-foundation-bitmine-back-decentralization-research-center-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "The Decentralization Research Center’s 2027 backing comes as US and European regulators debate decentralization criteria.",
-    "at": 1796823000000,
-    "score": 0
-   },
-   {
-    "title": "What happens if Nvidia misses its SEC filing deadline?",
-    "url": "https://finance.yahoo.com/video/what-happens-if-nvidia-misses-its-sec-filing-deadline-140940937.html?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "Embattled AI giant Nvidia (NVDA) faces another hurdle Wednesday as its 5:30 p.m. ET deadline to submit its latest 10-Q filing to the Securities and Exchange Commission (SEC) approaches On \"The 8:30,\" host Julie Hyman, Pras Subramanian, and Jake Conley examine ",
-    "at": 1796825380000,
-    "score": -1
-   },
-   {
-    "title": "GPU for Deep Learning Market Forecast to Grow from $10.01 Billion (2026) to $19.49 Billion by 2030, Profiling NVIDIA, AMD, Intel, Broadcom & 17 Other Key Players",
-    "url": "https://finance.yahoo.com/technology/ai/articles/gpu-deep-learning-market-forecast-142100673.html?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "Generative AI, large-scale model training and cloud AI computing drive demand for high-memory, energy-efficient GPUs, with North America dominant in 2025.Dublin, Dec. 09, 2026 (GLOBE NEWSWIRE) -- \"Graphics Processing Unit (GPU) For Deep Learning Market Global ",
-    "at": 1796826060000,
-    "score": 0
    }
   ],
   "trending": [
+   {
+    "name": "Solana",
+    "symbol": "SOL",
+    "rank": 7
+   },
+   {
+    "name": "cat wif sword",
+    "symbol": "SWORDCAT",
+    "rank": 646
+   },
    {
     "name": "Bitcoin",
     "symbol": "BTC",
@@ -1920,174 +1931,344 @@
    {
     "name": "Pudgy Penguins",
     "symbol": "PENGU",
-    "rank": 140
+    "rank": 144
    },
    {
-    "name": "Saturn",
-    "symbol": "STRN",
-    "rank": 720
+    "name": "Chainlink",
+    "symbol": "LINK",
+    "rank": 17
    },
    {
-    "name": "IoTeX",
-    "symbol": "IOTX",
-    "rank": 421
+    "name": "Pons",
+    "symbol": "PONS",
+    "rank": 284
    },
    {
-    "name": "ZetaChain",
-    "symbol": "ZETA",
-    "rank": 342
+    "name": "Bittensor",
+    "symbol": "TAO",
+    "rank": 43
    },
    {
-    "name": "Venice Token",
-    "symbol": "VVV",
-    "rank": 56
-   },
-   {
-    "name": "Zcash",
-    "symbol": "ZEC",
-    "rank": 11
-   },
-   {
-    "name": "Lighter",
-    "symbol": "LIT",
-    "rank": 94
+    "name": "Extended",
+    "symbol": "XTEN",
+    "rank": 377
    },
    {
     "name": "Starknet",
     "symbol": "STRK",
-    "rank": 111
+    "rank": 106
    },
    {
-    "name": "Beldex",
-    "symbol": "BDX",
-    "rank": 90
+    "name": "Ethereum",
+    "symbol": "ETH",
+    "rank": 2
    }
   ],
-  "newsScore": -0.01,
+  "newsScore": -0.05,
   "arxivPapers": [
    {
-    "title": "SAVIN: Scalable, Auditable, Valued Impacts on Nature",
-    "url": "https://arxiv.org/abs/2612.11937",
-    "summary": "arXiv:2612.11937v1 Announce Type: new Abstract: We introduce SAVINs: Scalable, Auditable, Valued Impacts on Nature. SAVINs describe a mechanism developed for converting the contractually verified performance embedded in sustainability-linked debt instruments i",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Does digital capability unlock the resilience value of financial inclusion? Evidence from five waves of the Global Findex",
+    "url": "https://arxiv.org/abs/2612.13706",
+    "summary": "arXiv:2612.13706v1 Announce Type: new Abstract: Access to financial services does not automatically confer the capacity to withstand economic shocks. This paper asks under what conditions financial inclusion translates into financial resilience, defined as the",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Optimal Minting and Redemption of the Ethena Yield-Bearing Stablecoin",
-    "url": "https://arxiv.org/abs/2612.11941",
-    "summary": "arXiv:2612.11941v1 Announce Type: new Abstract: We extend the stochastic control framework of arXiv:2605.11263 for the Ethena delta-neutral yield-generating strategy along two directions. First, we introduce a \\textit{crowding effect}: as the protocol's positi",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Determinants of Wealth Inequality in the Game of Diplomacy: An economic and computational perspective",
+    "url": "https://arxiv.org/abs/2612.13711",
+    "summary": "arXiv:2612.13711v1 Announce Type: new Abstract: This paper presents the first comprehensive analysis of wealth inequality within the strategic game of Diplomacy, addressing a significant gap in existing literature, which typically focuses on tactics, cooperati",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Fractional distributions and polynomially tilted stable law",
-    "url": "https://arxiv.org/abs/2612.12082",
-    "summary": "arXiv:2612.12082v1 Announce Type: new Abstract: Fractional distribution families can be organized around the polynomially tilted positive stable variable. We give an explicit parameter mapping for fractional gamma and fractional chi variables, relating degrees",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Actionable Signals in Prediction Markets: Evaluating Public and Private Information through Systematic Trading",
+    "url": "https://arxiv.org/abs/2612.13723",
+    "summary": "arXiv:2612.13723v1 Announce Type: new Abstract: Prediction markets aggregate the private beliefs of many participants into publicly observable probability estimates. Beyond prices alone, the trading behavior they generate may reveal public and private signals ",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
+    "strategy": "ema_trend"
+   },
+   {
+    "title": "Earning and Learning in Media Mix Models",
+    "url": "https://arxiv.org/abs/2612.13736",
+    "summary": "arXiv:2612.13736v1 Announce Type: new Abstract: Media mix models (MMMs) are usually run in a loop: fit the model on past spend and revenue, let an optimizer turn its saturation curves into a budget split, spend accordingly, and re-fit as new data arrive. We si",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Adverse Selection and Fill Timing in Limit Orders: A Dynamic Competing-Risks Framework",
-    "url": "https://arxiv.org/abs/2612.12087",
-    "summary": "arXiv:2612.12087v1 Announce Type: new Abstract: Passive limit order execution exposes traders to adverse selection: informed counterparties fill orders just before unfavorable price moves. Prior work models fill timing or toxicity separately, and dominant Tran",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "The notion and some application of $\\boldsymbol{\\alpha}$-normal distributions",
+    "url": "https://arxiv.org/abs/2612.13737",
+    "summary": "arXiv:2612.13737v1 Announce Type: new Abstract: In this article, we present the definition of the multivariate $\\boldsymbol{\\alpha}$-normal distribution. Random vectors from such distributions are signed power-law transformations of Gaussian random vectors. Fo",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Learning tilt intensity and direction in end-to-end portfolio optimization with dual-space governance",
-    "url": "https://arxiv.org/abs/2612.12578",
-    "summary": "arXiv:2612.12578v1 Announce Type: new Abstract: End-to-end portfolio optimization trains on a decision loss, so training should decide a portfolio's tilt intensity and direction. The former is how far it tilts from reference weights; the latter, which stocks i",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Exploring the Performance of Lightweight LLMs for Portfolio Optimization",
+    "url": "https://arxiv.org/abs/2612.13753",
+    "summary": "arXiv:2612.13753v1 Announce Type: new Abstract: We investigate the performance of Small Language Models (SLMs) (lightweight LLMs with less than 10B parameters) on the task of portfolio optimization to assess their feasibility for financial tasks that require o",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Look-Ahead Bias and Point-in-Time Modeling in LLM-Based Financial Forecasting: A Survey",
-    "url": "https://arxiv.org/abs/2612.13003",
-    "summary": "arXiv:2612.13003v1 Announce Type: new Abstract: Large language models (LLMs) are increasingly used for financial forecasting and investment analysis, yet historical evaluations are vulnerable to look-ahead bias: information unavailable at the decision time may",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Semantic Dispersion in Earnings Conference Calls and Stock Market Reactions",
+    "url": "https://arxiv.org/abs/2612.14020",
+    "summary": "arXiv:2612.14020v1 Announce Type: new Abstract: Earnings conference calls are an important channel through which firms can reduce information asymmetry between managers and investors. However, managers may not always use these calls to provide a clear and tran",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
+    "strategy": "breakout"
+   },
+   {
+    "title": "Structural Macroeconomics with AI Agents",
+    "url": "https://arxiv.org/abs/2612.14106",
+    "summary": "arXiv:2612.14106v1 Announce Type: new Abstract: We propose a method for estimating and simulating dynamic structural models in which the rational-expectations decision rule is replaced by the forward pass of a pre-trained large language model. We consider a ca",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
+    "strategy": "ema_trend"
+   },
+   {
+    "title": "Understanding Stablecoin Depegging through Role-Aware Fund Flow Analysis",
+    "url": "https://arxiv.org/abs/2612.14298",
+    "summary": "arXiv:2612.14298v1 Announce Type: new Abstract: Stablecoins support trading and settlement on blockchains, yet can lose their pegs during periods of stress. While price deviations reveal this instability, the fund movements preceding depegging remain poorly un",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
+    "strategy": "ema_trend"
+   },
+   {
+    "title": "Portfolio Risk Measurement and Optimization Based on Gaussian Mixture Models",
+    "url": "https://arxiv.org/abs/2612.14586",
+    "summary": "arXiv:2612.14586v1 Announce Type: new Abstract: In this paper, we propose a joint input modeling and computation approach in risk measurement and portfolio optimization. We propose to use the Gaussian mixture model (GMM) to learn the randomness of the asset re",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Performance as a Path: Function-on-Scalar and Scalar-on-Function Regression for Comparing Trading-Strategy Backtest Paths",
-    "url": "https://arxiv.org/abs/2612.13072",
-    "summary": "arXiv:2612.13072v1 Announce Type: new Abstract: Standard - or more modern, probabilistic - strategy evaluation compresses an entire backtest into a handful of scalar statistics (performance measures), or random variables built around them, discarding informati",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Who is using AI to code? Global diffusion and impact of generative AI",
+    "url": "https://arxiv.org/abs/2506.08945",
+    "summary": "arXiv:2506.08945v2 Announce Type: cross Abstract: Generative coding tools promise big productivity gains, but uneven uptake could widen skill and income gaps. We train a neural classifier to spot AI-generated Python functions in over 30 million GitHub commits ",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "The Carbon Cost of Computing: AI, Data Externalities, and Climate Policy",
-    "url": "https://arxiv.org/abs/2612.13560",
-    "summary": "arXiv:2612.13560v1 Announce Type: new Abstract: How does AI adoption affect emissions and optimal carbon pricing? We develop a dynamic general-equilibrium model in which AI services are produced using carbon-intensive compute and unpriced, household-generated ",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Correlated Risk in Agentic Liability",
+    "url": "https://arxiv.org/abs/2612.13783",
+    "summary": "arXiv:2612.13783v1 Announce Type: cross Abstract: Insurance finances evidence from premium savings. We price claims and producer compensation jointly for a fixed covered portfolio under Knightian uncertainty. As the assessed tail narrows, the affordable unit c",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Testing the Thermodynamics of Order-Book Economies",
-    "url": "https://arxiv.org/abs/2612.11721",
-    "summary": "arXiv:2612.11721v1 Announce Type: cross Abstract: Thermal macroeconomics (TM) applies the axiomatic structure of classical thermodynamics to exchange economies, predicting that each economy admits an entropy function of state that governs macroscopic behaviour",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "When Does Hindsight Supervision Help Commodity Futures Forecasting? Evidence from Matched Neural Controls, Latent Factor Audits, and Signal-to-Noise Transitions",
+    "url": "https://arxiv.org/abs/2612.14486",
+    "summary": "arXiv:2612.14486v1 Announce Type: cross Abstract: Training a neural forecaster with a hindsight teacher -- refining a sparse latent code from realized future targets while an amortized encoder predicts it from history -- instantiates privileged-information lea",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
+    "strategy": "momentum"
+   },
+   {
+    "title": "Poisson optimal stopping and its high-intensity limit",
+    "url": "https://arxiv.org/abs/2612.14872",
+    "summary": "arXiv:2612.14872v1 Announce Type: cross Abstract: We study optimal stopping for a Hunt process when stopping is restricted to the arrival times of an independent Poisson process, together with its high-intensity limit in which the Poisson arrival rate diverges",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    },
    {
-    "title": "Agents in the Archive: Does an Agentic Loop Improve LLM Transcription and Extraction of Historical Print?",
-    "url": "https://arxiv.org/abs/2612.11774",
-    "summary": "arXiv:2612.11774v1 Announce Type: cross Abstract: When digitizing historical sources with Large Language Models, researchers usually let the model process a page in one request. But does performance improve if the model checks its output against the page? I in",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
-    "strategy": null
-   },
-   {
-    "title": "An Axiomatic Case for Disjunctive Accounts of Moral Status",
-    "url": "https://arxiv.org/abs/2612.11824",
-    "summary": "arXiv:2612.11824v1 Announce Type: cross Abstract: Beings have moral status by virtue of possessing one or more properties such as sentience or rationality. But status-conferring properties come in bundles and in degrees, based on a range of attributes, and the",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
-    "strategy": null
-   },
-   {
-    "title": "Invisible Hand Theorem at Walras's Bourse",
-    "url": "https://arxiv.org/abs/2612.12276",
-    "summary": "arXiv:2612.12276v1 Announce Type: cross Abstract: We present and study a model that gives a purely frequentist formulation of groping by Walras's auctioneer and applies to every aggregate economy of Debreu~(1959, \\S\\S~5.6--5.7). The sole primitive is Walras's ",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
-    "strategy": null
-   },
-   {
-    "title": "The Fundamental Matrix: Diversification, the Square-Root Formula, and Manifolds of Constant Risk",
-    "url": "https://arxiv.org/abs/2612.13479",
-    "summary": "arXiv:2612.13479v1 Announce Type: cross Abstract: Aggregating risk capital with the square-root formula and a matrix of tail correlations is standard in insurance regulation and banking, but the formula is exact only in special cases such as elliptical risks. ",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
-    "strategy": "rsi_reversion"
-   },
-   {
-    "title": "Option pricing under non-Markovian stochastic volatility models: A deep signature approach",
-    "url": "https://arxiv.org/abs/2508.15237",
-    "summary": "arXiv:2508.15237v4 Announce Type: replace Abstract: This paper studies the pricing problem in which the underlying asset follows a non-Markovian stochastic volatility model. Classical partial differential equation methods face significant challenges in this co",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
-    "strategy": null
-   },
-   {
-    "title": "Lambda Expected Shortfall",
-    "url": "https://arxiv.org/abs/2512.23139",
-    "summary": "arXiv:2512.23139v5 Announce Type: replace Abstract: The Lambda Value-at-Risk (Lambda-VaR) is a generalization of the Value-at-Risk (VaR), which has been actively studied in quantitative finance. Over the past two decades, the Expected Shortfall (ES) has become",
-    "pubDate": "Wed, 09 Dec 2026 00:00:00 -0500",
-    "at": 1796792400000,
+    "title": "Unlocking AI Usage Data for Labor Market Research: Design Choices and Tradeoffs",
+    "url": "https://arxiv.org/abs/2612.15240",
+    "summary": "arXiv:2612.15240v1 Announce Type: cross Abstract: Governments are under pressure to set policy on AI and jobs, as use of frontier AI has grown rapidly in the few years since these systems became widely available. Anthropic, OpenAI, Microsoft, and Google have b",
+    "pubDate": "Thu, 10 Dec 2026 00:00:00 -0500",
+    "at": 1796878800000,
     "strategy": null
    }
   ],
-  "arxivUpdatedAt": 1796827089572,
+  "arxivUpdatedAt": 1796937356271,
   "youtubeVideos": [
+   {
+    "title": "1g REAL GOLD ON APP!!",
+    "url": "https://www.youtube.com/shorts/jotLcbK3I20",
+    "videoId": "jotLcbK3I20",
+    "thumbnail": "https://i3.ytimg.com/vi/jotLcbK3I20/hqdefault.jpg",
+    "channel": "Coin Bureau",
+    "category": "מחקר קריפטו פונדמנטלי",
+    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+oDVuC3lXllwwMzBh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
+    "pubDate": "2026-12-10T21:00:37+00:00",
+    "at": 1796936437000,
+    "score": 0
+   },
+   {
+    "title": "Amazon taps Relativity Space to launch next-gen internet satellites",
+    "url": "https://www.youtube.com/shorts/JyAzqzLAJZA",
+    "videoId": "JyAzqzLAJZA",
+    "thumbnail": "https://i3.ytimg.com/vi/JyAzqzLAJZA/hqdefault.jpg",
+    "channel": "CNBC Television",
+    "category": "חדשות שוק ומניות",
+    "summary": "Amazon said it has secured more than 70 satellite launches with Eric Schmidt’s rocket company Relativity Space. CNBC’s Kate Rooney has the details.",
+    "pubDate": "2026-12-10T21:00:24+00:00",
+    "at": 1796936424000,
+    "score": 1
+   },
+   {
+    "title": "Israel's Knesset Votes to Approve Eisenkot Government",
+    "url": "https://www.youtube.com/watch?v=gEdFYxNHUc8",
+    "videoId": "gEdFYxNHUc8",
+    "thumbnail": "https://i4.ytimg.com/vi/gEdFYxNHUc8/hqdefault.jpg",
+    "channel": "Bloomberg Television",
+    "category": "מאקרו ושווקים גלובליים",
+    "summary": "Gadi Eisenkot replaced Benjamin Netanyahu as Israel’s prime minister following a parliamentary vote that sealed a dramatic end to the tenure of the country’s longest-serving leader. Galit Altstein reports on \"Bloomberg The Close.\"&#13; --------&#13; More on Bl",
+    "pubDate": "2026-12-10T20:59:24+00:00",
+    "at": 1796936364000,
+    "score": 0
+   },
+   {
+    "title": "Stocks sharply lower following CPI report: The Investment Committee's market strategy",
+    "url": "https://www.youtube.com/watch?v=B-hbfSVgmOU",
+    "videoId": "B-hbfSVgmOU",
+    "thumbnail": "https://i3.ytimg.com/vi/B-hbfSVgmOU/hqdefault.jpg",
+    "channel": "CNBC Television",
+    "category": "חדשות שוק ומניות",
+    "summary": "The Investment Committee debates how to navigate a falling market as today's CPI report pushes stocks lower.",
+    "pubDate": "2026-12-10T20:55:33+00:00",
+    "at": 1796936133000,
+    "score": 0
+   },
+   {
+    "title": "Palantir's Alex Karp: There shouldn't be one AI model to rule the world",
+    "url": "https://www.youtube.com/watch?v=bhfXwqo3zF4",
+    "videoId": "bhfXwqo3zF4",
+    "thumbnail": "https://i3.ytimg.com/vi/bhfXwqo3zF4/hqdefault.jpg",
+    "channel": "CNBC Television",
+    "category": "חדשות שוק ומניות",
+    "summary": "Alex Karp, Palantir co-founder and CEO, joins 'Power Lunch' to discuss the company's Sovereign AI strategy, why he says one AI model shouldn't rule the world, and more.",
+    "pubDate": "2026-12-10T20:53:20+00:00",
+    "at": 1796936000000,
+    "score": 0
+   },
+   {
+    "title": "Farm bill and NDAA may impact markets, says Pimco's Libby Cantrill",
+    "url": "https://www.youtube.com/watch?v=lTL69pPLmAM",
+    "videoId": "lTL69pPLmAM",
+    "thumbnail": "https://i1.ytimg.com/vi/lTL69pPLmAM/hqdefault.jpg",
+    "channel": "CNBC Television",
+    "category": "חדשות שוק ומניות",
+    "summary": "Libby Cantrill, Pimco head of public policy, joins 'The Exchange' to discuss what the race to avoid a government shutdown, Jensen Huang's hearing and the Fed raising interest rates mean for the markets.",
+    "pubDate": "2026-12-10T20:53:19+00:00",
+    "at": 1796935999000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia to Own Chips, Control Use",
+    "url": "https://www.youtube.com/watch?v=kbUacaY_TVA",
+    "videoId": "kbUacaY_TVA",
+    "thumbnail": "https://i4.ytimg.com/vi/kbUacaY_TVA/hqdefault.jpg",
+    "channel": "Bloomberg Television",
+    "category": "מאקרו ושווקים גלובליים",
+    "summary": "On the early edition of Balance of Power, Bloomberg Washington Correspondents Joe Mathieu and Kailey Leinz discuss Nvidia CEO Jensen Huang’s latest trip to Capitol hill. On today’s show, Sen. Ted Budd (R-NC), Brownstein Hyatt Farber Schreck Partner Rosemary Be",
+    "pubDate": "2026-12-10T20:52:36+00:00",
+    "at": 1796935956000,
+    "score": 0
+   },
+   {
+    "title": "Markets Rattled By Fed, CPI; Credit Fears Worsen",
+    "url": "https://www.youtube.com/watch?v=yFFKEE10ngY",
+    "videoId": "yFFKEE10ngY",
+    "thumbnail": "https://i2.ytimg.com/vi/yFFKEE10ngY/hqdefault.jpg",
+    "channel": "Bloomberg Television",
+    "category": "מאקרו ושווקים גלובליים",
+    "summary": "\"Bloomberg Real Yield\" highlights the market-moving news you need to know. Today's guests: JPMorgan Asset Management Head of Market Strategy, Alternative Fixed Income Oksana Aronov, RBC Global Asset Management head of Bluebay US Fixed Income Andrzej Skiba, and",
+    "pubDate": "2026-12-10T20:44:46+00:00",
+    "at": 1796935486000,
+    "score": -1
+   },
+   {
+    "title": "Democrats Eye Tariff Rollback, Health Care Changes",
+    "url": "https://www.youtube.com/watch?v=UJ9ZqogfH8M",
+    "videoId": "UJ9ZqogfH8M",
+    "thumbnail": "https://i2.ytimg.com/vi/UJ9ZqogfH8M/hqdefault.jpg",
+    "channel": "Bloomberg Television",
+    "category": "מאקרו ושווקים גלובליים",
+    "summary": "Democratic Representative Jimmy Panetta tells Bloomberg New’s David Gura that his party will prioritize affordability, including housing, health care, food and fuel costs, when it takes control of the House. Panetta also discusses avoiding another government s",
+    "pubDate": "2026-12-10T20:42:52+00:00",
+    "at": 1796935372000,
+    "score": -1
+   },
+   {
+    "title": "Arc'teryx CEO: Our jackets aren't cheap, and customers embrace it",
+    "url": "https://www.youtube.com/watch?v=k8dDQOelWsc",
+    "videoId": "k8dDQOelWsc",
+    "thumbnail": "https://i4.ytimg.com/vi/k8dDQOelWsc/hqdefault.jpg",
+    "channel": "Yahoo Finance",
+    "category": "דוחות, פד ומניות",
+    "summary": "Arc'teryx is betting that the hard shell jacket built for mountaineers will keep winning in midtown Manhattan. Stuart Haselden, CEO of Arc'teryx, tells Brian Sozzi, Executive Editor at Yahoo Finance, why the brand cut wholesale from about 80% of its business t",
+    "pubDate": "2026-12-10T20:30:19+00:00",
+    "at": 1796934619000,
+    "score": 0
+   },
+   {
+    "title": "Jensen Huang arrives at Capitol Hill for his third hearing.",
+    "url": "https://www.youtube.com/shorts/lMWKcnbIa3M",
+    "videoId": "lMWKcnbIa3M",
+    "thumbnail": "https://i1.ytimg.com/vi/lMWKcnbIa3M/hqdefault.jpg",
+    "channel": "Yahoo Finance",
+    "category": "דוחות, פד ומניות",
+    "summary": "Jensen Huang arrives at Capitol Hill for his third hearing.",
+    "pubDate": "2026-12-10T19:38:24+00:00",
+    "at": 1796931504000,
+    "score": 0
+   },
+   {
+    "title": "Tesla's car and energy businesses may be worth $80 a share, an analyst says | Sozzi Unleashed",
+    "url": "https://www.youtube.com/watch?v=VOLBGQhQ_9k",
+    "videoId": "VOLBGQhQ_9k",
+    "thumbnail": "https://i3.ytimg.com/vi/VOLBGQhQ_9k/hqdefault.jpg",
+    "channel": "Yahoo Finance",
+    "category": "דוחות, פד ומניות",
+    "summary": "Jed Dorsheimer, Group Head, Energy and Power Technologies Sector at William Blair, says Tesla's car and energy businesses may be worth around $80 a share on a sum of the parts, so the rest of the stock is a bet on humanoid robots and autonomy. He says the Tesl",
+    "pubDate": "2026-12-10T19:30:04+00:00",
+    "at": 1796931004000,
+    "score": 0
+   },
+   {
+    "title": "“Jumping back into the Cryptoverse.”",
+    "url": "https://www.youtube.com/shorts/uC_GdW8Ixy8",
+    "videoId": "uC_GdW8Ixy8",
+    "thumbnail": "https://i2.ytimg.com/vi/uC_GdW8Ixy8/hqdefault.jpg",
+    "channel": "Benjamin Cowen",
+    "category": "מחזורי שוק וקוונט קריפטו",
+    "summary": "Investing Through the Cycles 2026 The ITC Conference came to Miami on November 20–22, 2026. Thank you to everyone who joined us. Sign up to receive notifications for the next ITC conference: https://www.benjamincowen.com/conference#updates More information abo",
+    "pubDate": "2026-12-10T14:00:25+00:00",
+    "at": 1796911225000,
+    "score": 1
+   },
+   {
+    "title": "DeFi, NFTs and the CRAZIEST Boom in Crypto History",
+    "url": "https://www.youtube.com/watch?v=OQgSkt1U1go",
+    "videoId": "OQgSkt1U1go",
+    "thumbnail": "https://i4.ytimg.com/vi/OQgSkt1U1go/hqdefault.jpg",
+    "channel": "Coin Bureau",
+    "category": "מחקר קריפטו פונדמנטלי",
+    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+oDVuC3lXllwwMzBh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
+    "pubDate": "2026-12-10T14:00:02+00:00",
+    "at": 1796911202000,
+    "score": 0
+   },
+   {
+    "title": "NFA Live with Benjamin Cowen, Rob Wolff, Guy Turner - ITC Conference 2026",
+    "url": "https://www.youtube.com/watch?v=w_D7oCravg0",
+    "videoId": "w_D7oCravg0",
+    "thumbnail": "https://i4.ytimg.com/vi/w_D7oCravg0/hqdefault.jpg",
+    "channel": "Benjamin Cowen",
+    "category": "מחזורי שוק וקוונט קריפטו",
+    "summary": "Investing Through the Cycles 2026 The ITC Conference came to Miami on November 20–22, 2026. Thank you to everyone who joined us. NFA Live with Ben Cowen, Rob Wolff, Guy Turner Follow Rob Wolff: https://x.com/NewsAsset Follow Guy Turner: https://x.com/realguytu",
+    "pubDate": "2026-12-10T10:36:14+00:00",
+    "at": 1796898974000,
+    "score": 0
+   },
    {
     "title": "“If you disagree… just call each other out.”",
     "url": "https://www.youtube.com/shorts/D04zbG0MW-Y",
@@ -2098,150 +2279,6 @@
     "summary": "Investing Through the Cycles 2026 The ITC Conference came to Miami on November 20–22, 2026. Thank you to everyone who joined us. Sign up to receive notifications for the next ITC conference: https://www.benjamincowen.com/conference#updates More information abo",
     "pubDate": "2026-12-10T04:53:48+00:00",
     "at": 1796878428000,
-    "score": 0
-   },
-   {
-    "title": "How the Fed's decision will impact your credit card rate",
-    "url": "https://www.youtube.com/shorts/_F2heycbLiA",
-    "videoId": "_F2heycbLiA",
-    "thumbnail": "https://i4.ytimg.com/vi/_F2heycbLiA/hqdefault.jpg",
-    "channel": "Yahoo Finance",
-    "category": "דוחות, פד ומניות",
-    "summary": "If you carry a credit card balance, your rate could go up within one to two billing cycles of the Fed’s quarter-point rate hike. Auto loan rates are moving higher too, and mortgage rates are still above 7%",
-    "pubDate": "2026-12-10T03:32:10+00:00",
-    "at": 1796873530000,
-    "score": -1
-   },
-   {
-    "title": "A Foundation of Innovation: Nasdaq and the Fabric of Finance | Chief Future Officer",
-    "url": "https://www.youtube.com/watch?v=eP_-63TMByg",
-    "videoId": "eP_-63TMByg",
-    "thumbnail": "https://i2.ytimg.com/vi/eP_-63TMByg/hqdefault.jpg",
-    "channel": "Bloomberg Television",
-    "category": "מאקרו ושווקים גלובליים",
-    "summary": "Chief Financial Officers now play a critical role in shaping corporate strategy and positioning organizations to meet future challenges. This episode profiles Nasdaq CFO Sarah Youngwood, who is guiding the transformation of the 55 year-old stock exchange into ",
-    "pubDate": "2026-12-10T02:30:12+00:00",
-    "at": 1796869812000,
-    "score": 0
-   },
-   {
-    "title": "MacGuineas Says US Is Nearing a Fiscal Tipping Point",
-    "url": "https://www.youtube.com/watch?v=kNoF4xK9zR4",
-    "videoId": "kNoF4xK9zR4",
-    "thumbnail": "https://i4.ytimg.com/vi/kNoF4xK9zR4/hqdefault.jpg",
-    "channel": "Bloomberg Television",
-    "category": "מאקרו ושווקים גלובליים",
-    "summary": "Maya MacGuineas, president of the Committee for a Responsible Federal Budget, discusses the stopgap funding debate, the impact of higher interest rates on federal borrowing costs and the fiscal tradeoffs facing the next Congress. She says lawmakers should full",
-    "pubDate": "2026-12-10T00:54:04+00:00",
-    "at": 1796864044000,
-    "score": 0
-   },
-   {
-    "title": "Fed Hikes as Warsh Signals Communication Changes",
-    "url": "https://www.youtube.com/watch?v=mwIth4SZ6ik",
-    "videoId": "mwIth4SZ6ik",
-    "thumbnail": "https://i2.ytimg.com/vi/mwIth4SZ6ik/hqdefault.jpg",
-    "channel": "Bloomberg Television",
-    "category": "מאקרו ושווקים גלובליים",
-    "summary": "Bloomberg’s Mike McKee and Betsey Stevenson, former chief economist at the Labor Department under President Obama and a professor of public policy and economics at the University of Michigan, discuss the Federal Reserve’s quarter-point rate increase, the outlo",
-    "pubDate": "2026-12-10T00:51:19+00:00",
-    "at": 1796863879000,
-    "score": 0
-   },
-   {
-    "title": "What Comes After Coding? AI's Next Big Market",
-    "url": "https://www.youtube.com/watch?v=YlUSYdrQTbY",
-    "videoId": "YlUSYdrQTbY",
-    "thumbnail": "https://i2.ytimg.com/vi/YlUSYdrQTbY/hqdefault.jpg",
-    "channel": "Yahoo Finance",
-    "category": "דוחות, פד ומניות",
-    "summary": "Hyperscalers are expected to spend more than 100% of their operating cash flow on capex from 2026 through 2028, according to Battery Ventures' new State of AI report. Battery general partner Dharmesh Thakker tells Deirdre Bosa why open models are winning on ad",
-    "pubDate": "2026-12-10T00:48:41+00:00",
-    "at": 1796863721000,
-    "score": 0
-   },
-   {
-    "title": "Sen. Daines: Nvidia Must ‘Tighten Up’ Its Governance",
-    "url": "https://www.youtube.com/watch?v=0Yo_dqVRpXU",
-    "videoId": "0Yo_dqVRpXU",
-    "thumbnail": "https://i1.ytimg.com/vi/0Yo_dqVRpXU/hqdefault.jpg",
-    "channel": "Bloomberg Television",
-    "category": "מאקרו ושווקים גלובליים",
-    "summary": "Senator Steve Daines, a Montana Republican who spent six years in China with Procter & Gamble and later helped take a cloud-computing company public, says Nvidia’s board should closely examine the company’s corporate governance and that companies and the feder",
-    "pubDate": "2026-12-10T00:46:56+00:00",
-    "at": 1796863616000,
-    "score": 0
-   },
-   {
-    "title": "Mad Money Cramer’s Exclusive with Tapestry & Simon Property Group, plus Fed Hike Reaction 12/9/26",
-    "url": "https://www.youtube.com/watch?v=GL-1ZBZAZvw",
-    "videoId": "GL-1ZBZAZvw",
-    "thumbnail": "https://i4.ytimg.com/vi/GL-1ZBZAZvw/hqdefault.jpg",
-    "channel": "CNBC Television",
-    "category": "חדשות שוק ומניות",
-    "summary": "Jim Cramer heads to Woodbury Common Premium Outlets in Central Valley, New York, to explore the latest trends in consumer spending and holiday shopping. First, Cramer’s sitting down with the CEO of Tapestry, the parent company of Coach and Kate Spade to hear h",
-    "pubDate": "2026-12-10T00:30:03+00:00",
-    "at": 1796862603000,
-    "score": 0
-   },
-   {
-    "title": "Disappointing 2027 revenue outlook overshadows Adobe's earnings beat",
-    "url": "https://www.youtube.com/shorts/Nlnb68M0p0M",
-    "videoId": "Nlnb68M0p0M",
-    "thumbnail": "https://i3.ytimg.com/vi/Nlnb68M0p0M/hqdefault.jpg",
-    "channel": "CNBC Television",
-    "category": "חדשות שוק ומניות",
-    "summary": "CNBC’s MacKenzie Sigalos reports on Adobe’s first earnings release under new CEO Anil Chakravarthy.",
-    "pubDate": "2026-12-09T23:30:10+00:00",
-    "at": 1796859010000,
-    "score": 1
-   },
-   {
-    "title": "Nvidia files delayed 10-Q report after missing last week's deadline",
-    "url": "https://www.youtube.com/shorts/wuWiBIvd_HI",
-    "videoId": "wuWiBIvd_HI",
-    "thumbnail": "https://i4.ytimg.com/vi/wuWiBIvd_HI/hqdefault.jpg",
-    "channel": "CNBC Television",
-    "category": "חדשות שוק ומניות",
-    "summary": "Nvidia on Wednesday filed its highly-anticipated Form 10-Q report with the Securities and Exchange Commission, after saying last week that it would be delayed. CNBC’s Seema Mody has the details.",
-    "pubDate": "2026-12-09T23:15:26+00:00",
-    "at": 1796858126000,
-    "score": -1
-   },
-   {
-    "title": "Rubio on whether Huang's return to Nvidia poses a national security risk",
-    "url": "https://www.youtube.com/shorts/nhLsoSjeC1A",
-    "videoId": "nhLsoSjeC1A",
-    "thumbnail": "https://i3.ytimg.com/vi/nhLsoSjeC1A/hqdefault.jpg",
-    "channel": "CNBC Television",
-    "category": "חדשות שוק ומניות",
-    "summary": "Secretary of State Marco Rubio responds to a question from CNBC’s Megan Cassella about whether Jensen Huang returning as CEO of Nvidia poses a national security risk.",
-    "pubDate": "2026-12-09T23:00:36+00:00",
-    "at": 1796857236000,
-    "score": 0
-   },
-   {
-    "title": "The Fed Just Made the AI Boom More Expensive. | Deirdre Bosa Live",
-    "url": "https://www.youtube.com/watch?v=nhWSb-KtutE",
-    "videoId": "nhWSb-KtutE",
-    "thumbnail": "https://i3.ytimg.com/vi/nhWSb-KtutE/hqdefault.jpg",
-    "channel": "Yahoo Finance",
-    "category": "דוחות, פד ומניות",
-    "summary": "The Federal Reserve raised interest rates by a quarter point, its second hike since September, and the AI boom is running more and more on borrowed money. Deirdre Bosa explains why Big Tech is leaning on debt to fund data centers and why the neoclouds are sque",
-    "pubDate": "2026-12-09T22:03:47+00:00",
-    "at": 1796853827000,
-    "score": 0
-   },
-   {
-    "title": "Warsh says he’s proud of the Fed’s culture and strategy.",
-    "url": "https://www.youtube.com/shorts/MqWyGiWZsUI",
-    "videoId": "MqWyGiWZsUI",
-    "thumbnail": "https://i2.ytimg.com/vi/MqWyGiWZsUI/hqdefault.jpg",
-    "channel": "Yahoo Finance",
-    "category": "דוחות, פד ומניות",
-    "summary": "Fed Chairman Kevin Warsh reflects on the last 6 to 7 months on the job.",
-    "pubDate": "2026-12-09T21:54:27+00:00",
-    "at": 1796853267000,
     "score": 0
    },
    {
@@ -2269,6 +2306,18 @@
     "score": 0
    },
    {
+    "title": "Deirdre Bosa Live (4:00–5:00 p.m. ET)",
+    "url": "https://www.youtube.com/watch?v=o6PZD20BYio",
+    "videoId": "o6PZD20BYio",
+    "thumbnail": "https://i4.ytimg.com/vi/o6PZD20BYio/hqdefault.jpg",
+    "channel": "Yahoo Finance",
+    "category": "דוחות, פד ומניות",
+    "summary": "Live from San Francisco, Yahoo Finance closes the market day with one of the sharpest minds in tech journalism, Deirdre Bosa, giving retail investors real access to the people and stories reshaping the economy through AI. == AlphaSpace by Yahoo Finance: A Prof",
+    "pubDate": "2026-12-09T13:18:29+00:00",
+    "at": 1796822309000,
+    "score": 0
+   },
+   {
     "title": "The Macro Outlook: What Comes Next? - ITC Conference 2026",
     "url": "https://www.youtube.com/watch?v=eJ3ujlVlI4w",
     "videoId": "eJ3ujlVlI4w",
@@ -2279,57 +2328,9 @@
     "pubDate": "2026-12-09T11:18:46+00:00",
     "at": 1796815126000,
     "score": 0
-   },
-   {
-    "title": "“Is this on-chain thing bullish or bearish?”",
-    "url": "https://www.youtube.com/shorts/jAnTd9nBcsU",
-    "videoId": "jAnTd9nBcsU",
-    "thumbnail": "https://i3.ytimg.com/vi/jAnTd9nBcsU/hqdefault.jpg",
-    "channel": "Benjamin Cowen",
-    "category": "מחזורי שוק וקוונט קריפטו",
-    "summary": "Investing Through the Cycles 2026 The ITC Conference came to Miami on November 20–22, 2026. Thank you to everyone who joined us. Sign up to receive notifications for the next ITC conference: https://www.benjamincowen.com/conference#updates More information abo",
-    "pubDate": "2026-12-08T21:19:18+00:00",
-    "at": 1796764758000,
-    "score": 0
-   },
-   {
-    "title": "“We didn’t have that final euphoric peak.”",
-    "url": "https://www.youtube.com/shorts/te7HLxlUhx8",
-    "videoId": "te7HLxlUhx8",
-    "thumbnail": "https://i1.ytimg.com/vi/te7HLxlUhx8/hqdefault.jpg",
-    "channel": "Benjamin Cowen",
-    "category": "מחזורי שוק וקוונט קריפטו",
-    "summary": "Investing Through the Cycles 2026 The ITC Conference came to Miami on November 20–22, 2026. Thank you to everyone who joined us. Sign up to receive notifications for the next ITC conference: https://www.benjamincowen.com/conference#updates More information abo",
-    "pubDate": "2026-12-08T18:41:40+00:00",
-    "at": 1796755300000,
-    "score": 0
-   },
-   {
-    "title": "Can AI Now BREAK Bitcoin's Math?",
-    "url": "https://www.youtube.com/watch?v=IGEM3SCdpUI",
-    "videoId": "IGEM3SCdpUI",
-    "thumbnail": "https://i2.ytimg.com/vi/IGEM3SCdpUI/hqdefault.jpg",
-    "channel": "Coin Bureau",
-    "category": "מחקר קריפטו פונדמנטלי",
-    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+oDVuC3lXllwwMzBh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
-    "pubDate": "2026-12-08T14:00:28+00:00",
-    "at": 1796738428000,
-    "score": 0
-   },
-   {
-    "title": "Is the Trump family's crypto empire collapsing?",
-    "url": "https://www.youtube.com/shorts/wO982MoUM8U",
-    "videoId": "wO982MoUM8U",
-    "thumbnail": "https://i4.ytimg.com/vi/wO982MoUM8U/hqdefault.jpg",
-    "channel": "Coin Bureau",
-    "category": "מחקר קריפטו פונדמנטלי",
-    "summary": "📱 Coin Bureau Telegram 👉 https://t.me/+oDVuC3lXllwwMzBh 🛒 Get The Hottest Crypto Deals 👉 https://www.coinbureau.com/deals/ Crypto Exchanges: 📊TOOBIT: Deposit, Trade & Win Up to 60,000 USDT👉 https://go.coinbureau.com/toobit 📈BINANCE: https://go.coinburea",
-    "pubDate": "2026-12-08T06:59:55+00:00",
-    "at": 1796713195000,
-    "score": 0
    }
   ],
-  "youtubeUpdatedAt": 1796879974883
+  "youtubeUpdatedAt": 1796937357023
  },
  "lessons": [
   "Successful: nostro_iron_vol_eth4h on ETHUSDT 4h PF=2.24",

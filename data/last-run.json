@@ -1,77 +1,77 @@
 {
- "at": "2026-12-10T05:20:02.642Z",
+ "at": "2026-12-10T21:16:19.745Z",
  "summary": [
   {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -4.02,
-   "robustness": 51
-  },
-  {
-   "desk": "desk_1w",
-   "timeframe": "1w",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -0.16,
-   "robustness": 60
-  },
-  {
    "desk": "factory_idea_ema_trend_QQQ_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -8.3,
-   "robustness": 36
-  },
-  {
-   "desk": "desk_1w",
-   "timeframe": "1w",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -0.27,
-   "robustness": 59
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -6.62,
+   "oos": -5.98,
    "robustness": 35
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -6.52,
+   "robustness": 35
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -8.09,
+   "robustness": 37
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -1.28,
+   "robustness": 35
+  },
+  {
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 36
   },
   {
    "lifecycle": true,
    "champions": 0,
-   "retuning": 25,
-   "retired": 1,
+   "retuning": 24,
+   "retired": 2,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 427,
-  "backtests": 134266,
+  "cycles": 465,
+  "backtests": 153406,
   "deployments": 92,
-  "scans": 540,
+  "scans": 548,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 80336,
+  "durationMs": 65006,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "factory_idea_ema_trend_QQQ_1d",
   "strategyId": "ema_trend",
-  "rationale": "השולחן מציג חוסן נמוך (36), דורש אופטימיזציה מחדש עם מעקב מגמה מבוסס EMA בהתאם לתנאי המאקרו והאיכות הפונדמנטלית.",
+  "rationale": "השולחן מציג חוסן נמוך של 35 בלבד, נדרש כוונון מחדש של ממוצעים נעים ומעקב מגמה עבור QQQ.",
   "provider": "gemini",
   "model": "gemini-3.5-flash-lite",
   "accountId": null,
