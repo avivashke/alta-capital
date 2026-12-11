@@ -1,14 +1,23 @@
 {
- "at": "2026-12-10T21:16:19.745Z",
+ "at": "2026-12-11T10:58:40.915Z",
  "summary": [
   {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -5.98,
-   "robustness": 35
+   "oos": -4.3,
+   "robustness": 56
+  },
+  {
+   "desk": "desk_1w",
+   "timeframe": "1w",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -0.16,
+   "robustness": 58
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -16,26 +25,8 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -6.52,
-   "robustness": 35
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -8.09,
-   "robustness": 37
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -1.28,
-   "robustness": 35
+   "oos": -8,
+   "robustness": 36
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -47,34 +38,45 @@
    "robustness": 36
   },
   {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -3.33,
+   "robustness": 38
+  },
+  {
    "lifecycle": true,
    "champions": 0,
-   "retuning": 24,
-   "retired": 2,
-   "aiProvider": null
+   "retuning": 25,
+   "retired": 1,
+   "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 465,
-  "backtests": 153406,
+  "cycles": 503,
+  "backtests": 173641,
   "deployments": 92,
-  "scans": 548,
+  "scans": 556,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 65006,
+  "durationMs": 75906,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
-  "strategyId": "ema_trend",
-  "rationale": "השולחן מציג חוסן נמוך של 35 בלבד, נדרש כוונון מחדש של ממוצעים נעים ומעקב מגמה עבור QQQ.",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "rsi_reversion",
+  "rationale": "השולחן מדווח על OOS שלילי (-4.02%) למרות PF חיובי, מה שמעיד על רגישות יתר לפרמטרים או רעש; צמצום טווחי ה-RSI והסטופים יבדוק אם קיימת יציבות אמיתית או שהאסטרטגיה דורשת החלפה.",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
   "accountId": null,
-  "fallbacks": []
+  "fallbacks": [
+   "Google Gemini"
+  ]
  }
 }
