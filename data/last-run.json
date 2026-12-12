@@ -1,23 +1,14 @@
 {
- "at": "2026-12-11T10:58:40.915Z",
+ "at": "2026-12-12T04:06:15.266Z",
  "summary": [
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -4.3,
-   "robustness": 56
-  },
   {
    "desk": "desk_1w",
    "timeframe": "1w",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -0.16,
-   "robustness": 58
+   "oos": -1.66,
+   "robustness": 56
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -25,8 +16,26 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -8,
-   "robustness": 36
+   "oos": -7.16,
+   "robustness": 27
+  },
+  {
+   "desk": "desk_1w",
+   "timeframe": "1w",
+   "ok": true,
+   "published": true,
+   "version": "v1.0",
+   "oos": 0.28,
+   "robustness": 70
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -9.54,
+   "robustness": 28
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -35,48 +44,37 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 36
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -3.33,
-   "robustness": 38
+   "robustness": 32
   },
   {
    "lifecycle": true,
    "champions": 0,
-   "retuning": 25,
-   "retired": 1,
-   "aiProvider": "gemini"
+   "retuning": 24,
+   "retired": 2,
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 503,
-  "backtests": 173641,
-  "deployments": 92,
-  "scans": 556,
+  "cycles": 539,
+  "backtests": 192441,
+  "deployments": 93,
+  "scans": 564,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 75906,
+  "durationMs": 61349,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "rsi_reversion",
-  "rationale": "השולחן מדווח על OOS שלילי (-4.02%) למרות PF חיובי, מה שמעיד על רגישות יתר לפרמטרים או רעש; צמצום טווחי ה-RSI והסטופים יבדוק אם קיימת יציבות אמיתית או שהאסטרטגיה דורשת החלפה.",
-  "provider": "groq",
-  "model": "qwen/qwen3.8-27b",
+  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
+  "strategyId": "ema_trend",
+  "rationale": "השולחן מציג חוסן נמוך (38), ולכן נדרש מיקוד באסטרטגיית מעקב מגמה בסיסית ופרמטרים מבוקרים לשיפור היציבות.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
   "accountId": null,
-  "fallbacks": [
-   "Google Gemini"
-  ]
+  "fallbacks": []
  }
 }
