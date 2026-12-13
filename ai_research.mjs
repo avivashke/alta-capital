@@ -40,6 +40,7 @@ function compactDigestForLocalGpu(digest) {
 async function askCloudPool(digest) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25_000);
+  const compact = compactDigestForLocalGpu(digest);
   try {
     const res = await fetch(CF_BRIDGE(), {
       method: 'POST',
@@ -48,8 +49,8 @@ async function askCloudPool(digest) {
       body: JSON.stringify({
         action: 'env_chat',
         system: `${buildSystemPrompt('en')}\nReturn valid JSON only.`,
-        messages: [{ role: 'user', content: `תקציר נתונים:\n${JSON.stringify(digest)}` }],
-        maxTokens: 700,
+        messages: [{ role: 'user', content: `תקציר נתונים:\n${JSON.stringify(compact)}` }],
+        maxTokens: 650,
         temperature: 0.2,
       }),
     });

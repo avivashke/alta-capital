@@ -272,11 +272,19 @@ async function callEntry(entry, opts) {
     });
     return text;
   }
-  // Same-origin proxy: no CORS, no Origin allowlist, runs the whole pool server-side.
+  // Same-origin proxy in browser; in Node.js (Base Server / cron worker) route seamlessly via Cloudflare Free AI Bridge!
   if (entry?.provider === 'server-proxy') {
-    const res = await callServerEnvChat(opts);
-    entry._lastServerMeta = { provider: res.provider, model: res.model, label: res.label };
-    return res.text;
+    if (typeof window !== 'undefined') {
+      const res = await callServerEnvChat(opts);
+      entry._lastServerMeta = { provider: res.provider, model: res.model, label: res.label };
+      return res.text;
+    }
+    const bridgeUrl = (typeof process !== 'undefined' && process.env?.CLOUDFLARE_AI_BRIDGE_URL)
+      || 'https://alta-capital.avivashke95.workers.dev/api/llm';
+    const bridgeEntry = { ...entry, provider: 'cloudflare-bridge', baseUrl: bridgeUrl };
+    const text = await callEntry(bridgeEntry, opts);
+    if (bridgeEntry._lastServerMeta) entry._lastServerMeta = bridgeEntry._lastServerMeta;
+    return text;
   }
   // Cloudflare Free AI Bridge (works from Node Base Server & 24/7 cron -> unlocks Groq/Gemini/OpenRouter/WorkersAI/Z.ai/NVIDIA)
   if (entry?.provider === 'cloudflare-bridge') {
@@ -455,6 +463,21 @@ export function freeZeroKeyEntries() {
       label: 'Alta Proxy (/api/llm · ללא CORS)',
       shape: 'openai',
       baseUrl: '/api/llm',
+      accountId: '',
+      model: 'auto',
+      key: '',
+      enabled: true,
+      valid: true,
+    });
+  } else {
+    const bridgeUrl = (typeof process !== 'undefined' && process.env?.CLOUDFLARE_AI_BRIDGE_URL)
+      || 'https://alta-capital.avivashke95.workers.dev/api/llm';
+    list.unshift({
+      id: 'cloudflare_bridge_alta',
+      provider: 'cloudflare-bridge',
+      label: '☁️ Cloudflare Free AI Pool (Groq · Gemini · OpenRouter · 70B)',
+      shape: 'openai',
+      baseUrl: bridgeUrl,
       accountId: '',
       model: 'auto',
       key: '',
