@@ -61,6 +61,7 @@ function readLiveGannSnapshot() {
  * Returns live header metadata and a change-detection fingerprint for the floating Page AI Chat.
  */
 export function getLivePageHeaderMeta(route = 'overview') {
+  const s = store.state || {};
   const baseLabel = ROUTE_LABELS[route] || route || 'סקירה ותיק ראשי';
   if (route === 'gann') {
     const { gann, pro, chart } = readLiveGannSnapshot();
@@ -77,10 +78,48 @@ export function getLivePageHeaderMeta(route = 'overview') {
       fingerprint: `gann|${mainTab}|${gann?.subTab || ''}|${sym}|${tf}|i${idealRank}|d${drawings}`,
     };
   }
+  if (route === 'nostro') {
+    const nSum = getNostroSummary(s);
+    const sqPct = nSum.squadBestFirm?.payoutSuccessRatePct ?? 0;
+    return {
+      title: `🤖 הסבר פשוט · ${baseLabel}`,
+      subtitle: `${nSum.readyBots.length}/${nSum.activeBots.length} עוברים · נבחרת ${sqPct}% · ${nSum.roomActive} בחדר המסחר`,
+      fingerprint: `nostro|${nSum.readyBots.length}|${nSum.activeBots.length}|${nSum.evPositiveBots.length}|${nSum.disabledBots.length}|${nSum.roomActive}|${nSum.roomFunded}|${nSum.vaultBalance}|${sqPct}|${nSum.totalWithdrawableUsd}`,
+    };
+  }
+  if (route === 'overview' || route === 'portfolio' || route === 'invo') {
+    const hub = hubSummary(s);
+    const main = hub.books.find((b) => b.id === MAIN_BOOK_ID);
+    const nSum = getNostroSummary(s);
+    const eq = Math.round(Number(main?.equity) || 50000);
+    return {
+      title: `🤖 הסבר פשוט · ${baseLabel}`,
+      subtitle: `תיק ראשי ${fmtMoney(eq)} · ${hub.books.length} תיקים · נוסטרו ${nSum.readyBots.length}/${nSum.activeBots.length}`,
+      fingerprint: `${route}|${eq}|${hub.books.length}|${nSum.readyBots.length}/${nSum.activeBots.length}|${nSum.roomActive}|${nSum.vaultBalance}`,
+    };
+  }
+  if (route === 'bots' || route === 'proven') {
+    const nSum = getNostroSummary(s);
+    const liveDesks = (s.desks || []).filter((d) => d.status === 'live').length;
+    return {
+      title: `🤖 הסבר פשוט · ${baseLabel}`,
+      subtitle: `${liveDesks} שולחנות חיים · נוסטרו ${nSum.readyBots.length}/${nSum.activeBots.length} עוברים`,
+      fingerprint: `${route}|${liveDesks}|${(s.desks || []).length}|${nSum.readyBots.length}/${nSum.activeBots.length}|${nSum.evPositiveBots.length}|${nSum.roomActive}`,
+    };
+  }
+  if (route === 'agents' || route === 'advisor' || route === 'academy') {
+    const tel = s.aiPoolTelemetry || {};
+    const nSum = getNostroSummary(s);
+    return {
+      title: `🤖 הסבר פשוט · ${baseLabel}`,
+      subtitle: `${tel.okCalls || 0} קריאות AI · נוסטרו ${nSum.readyBots.length}/${nSum.activeBots.length}`,
+      fingerprint: `${route}|${tel.okCalls || 0}|${tel.estTokensTotal || 0}|${nSum.readyBots.length}/${nSum.activeBots.length}`,
+    };
+  }
   return {
     title: `🤖 הסבר פשוט · ${baseLabel}`,
     subtitle: `עמוד נוכחי: ${baseLabel}`,
-    fingerprint: `route|${route}`,
+    fingerprint: `route|${route}|${s.stats?.cycles || 0}`,
   };
 }
 
@@ -390,12 +429,14 @@ export function buildBeginnerLiveBrief(route = 'overview') {
     const hub = hubSummary(s);
     const main = hub.books.find((b) => b.id === MAIN_BOOK_ID);
     const gannBook = hub.books.find((b) => b.id === GANN_PRO_BOOK_ID);
+    const nSum = getNostroSummary(s);
     return [
       '🔰 **הסבר פשוט למסך הסקירה הראשית**',
       'זה "חדר הבקרה" שלך — כאן רואים במבט אחד איך הכסף המדומה (הדמיה, לא כסף אמיתי) מתפקד:',
       '',
       main ? `• 💼 **התיק הראשי ($50,000):** שווי נוכחי **${fmtMoney(main.equity)}** (${pctStr(main.pnlPct)}), ${main.open ?? 0} עסקאות פתוחות כרגע ו-${main.closed ?? 0} שכבר נסגרו. התיק הזה לוקח רק אסטרטגיות שעברו בדיקות קפדניות.` : '• 💼 **התיק הראשי ($50,000):** מרכז את האסטרטגיות המוכחות בלבד.',
       gannBook ? `• 🔯 **תיק בוט גאן Pro ($10,000):** שווי נוכחי **${fmtMoney(gannBook.equity)}** (${pctStr(gannBook.pnlPct)}) — בוט נפרד שסוחר רק לפי שיטת גאן.` : '',
+      `• 🏛️ **מוכנות נוסטרו:** **${nSum.readyBots.length}/${nSum.activeBots.length}** בוטים עוברים מבחן נוסטרו כחשבון בודד (${nSum.evPositiveBots.length} בעלי EV+ חיובי, ${nSum.roomActive} פעילים בחדר המסחר, כספת ${fmtMoney(nSum.vaultBalance)}).`,
       `• 🤖 **כמה תיקים פועלים במקביל:** ${hub.books.length} תיקים נפרדים (כדי שתראה איזה רובוט באמת מרוויח ואיזה לא).`,
       '',
       'שאל אותי כל שאלה למטה ואסביר בפשטות!',
@@ -427,6 +468,20 @@ export function buildBeginnerLiveBrief(route = 'overview') {
       `• 🤖 **צי הבוטים היחידים:** **${nSum.readyBots.length} מתוך ${nSum.activeBots.length}** בוטים פעילים עוברים גם כחשבון בודד (${nSum.evPositiveBots.length} בעלי תוחלת EV+ חיובית, ו-${nSum.disabledBots.length} מושבתים כדי להגן עליך).`,
       `• 🏛️ **חדר מסחר דמה חי וכספת:** **${nSum.roomActive}** חשבונות פעילים כרגע (${nSum.roomFunded} בשלב Funded) · יתרה מוגנת בכספת: **${fmtMoney(nSum.vaultBalance)}**.`,
       '• 🔌 **רוצה לחבר לחשבון דמו חינמי (Free Trial) או אמיתי?** היכנס ללשונית "🔌 חיבור חי ו-Free Trial" למעלה.',
+    ].filter(Boolean).join('\n');
+  }
+
+  if (route === 'bots' || route === 'proven') {
+    const nSum = getNostroSummary(s);
+    const sq = nSum.squadBestFirm;
+    const liveDesks = (s.desks || []).filter((d) => d.status === 'live').length;
+    return [
+      `🔰 **הסבר פשוט לעמוד "${ROUTE_LABELS[route] || 'בוטים והוכחת רווחיות'}"**`,
+      'כאן המערכת מפרידה בצורה שקופה בין רובוטים שהוכיחו רווחיות אמת על נתונים שלא ראו באימון (מחוץ למדגם) לבין רובוטים שמושבתים להגנתך:',
+      '',
+      `• 🤖 **שולחנות מסחר חיים בתיק:** **${liveDesks}** שולחנות פעילים מתוך ${(s.desks || []).length}.`,
+      `• 🏛️ **צי הנוסטרו (מסונכרן 1:1 עם לשונית נוסטרו):** **${nSum.readyBots.length} מתוך ${nSum.activeBots.length}** בוטים פעילים עוברים מבחן נוסטרו כחשבון בודד (${nSum.evPositiveBots.length} בעלי EV+ חיובי, ${nSum.disabledBots.length} מושבתים, ${nSum.roomActive} פעילים בחדר המסחר).`,
+      sq ? `• ⚡ **נבחרת Alpha Squad:** **${sq.payoutSuccessRatePct}%** הגעה למשיכה ב-**${sq.firmName}**.` : '',
     ].filter(Boolean).join('\n');
   }
 

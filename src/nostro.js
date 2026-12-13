@@ -544,16 +544,26 @@ export function selectChallengeRisk({
   return plan;
 }
 
-export function buildNostroBotsFromExistingDesks(desks = store.state.desks || []) {
+export function buildNostroBotsFromExistingDesks(desks = store.state.desks || [], existingBots = store.state.nostro?.bots || []) {
   // Only clone proven live desks on valid swing timeframes (4h/1d/1w), and never duplicate
   // a (symbol, tf, strategyId) combination already present in NOSTRO_BOT_TEMPLATES.
+  // Also keep already-proven existing Nostro clones stable across temporary desk re-optimization cycles
+  // unless their source desk was explicitly retired.
   const seenSig = new Set(
     NOSTRO_BOT_TEMPLATES.map((t) => `${String(t.symbol || '').toUpperCase()}|${safeTf(t.tf, '4h')}|${t.strategyId}`)
+  );
+  const provenCloneDeskIds = new Set(
+    (existingBots || [])
+      .filter((b) => b?.id?.startsWith('nostro_clone_') && b.sourceDeskId && (
+        (b.readyFirms || []).length > 0 || b.strictProof?.verdict === 'PROVEN_EV_POSITIVE'
+      ))
+      .map((b) => b.sourceDeskId)
   );
   const source = (desks || [])
     .filter((d) => {
       if (!d?.id || /^nostro_/.test(d.id) || d.source === 'nostro_promotion' || d.source === 'nostro_promotion_manual' || d.nostroBotId) return false;
-      if (d.status !== 'live') return false;
+      if (d.status === 'retired' || d.status === 'disabled') return false;
+      if (d.status !== 'live' && !provenCloneDeskIds.has(d.id)) return false;
       const tf = safeTf(d.tf, '');
       if (!tf) return false;
       const strategyId = d.history?.[0]?.strategyId || d.strategyId || 'ema_trend';
@@ -562,7 +572,12 @@ export function buildNostroBotsFromExistingDesks(desks = store.state.desks || []
       seenSig.add(k);
       return true;
     })
-    .sort((a, b) => (Number(b.oosMetrics?.returnPct ?? b.metrics?.returnPct) || 0) - (Number(a.oosMetrics?.returnPct ?? a.metrics?.returnPct) || 0))
+    .sort((a, b) => {
+      const pA = provenCloneDeskIds.has(a.id) ? 1 : 0;
+      const pB = provenCloneDeskIds.has(b.id) ? 1 : 0;
+      if (pA !== pB) return pB - pA;
+      return (Number(b.oosMetrics?.returnPct ?? b.metrics?.returnPct) || 0) - (Number(a.oosMetrics?.returnPct ?? a.metrics?.returnPct) || 0);
+    })
     .slice(0, 4);
 
   return source.map((d) => {
@@ -1044,7 +1059,7 @@ function disabledNostroBot(tpl, prev, policy) {
 export async function runNostroFleetSimulation(customRules = {}, { doOptimize = false, forceLive = true, maxBars = 0 } = {}) {
   const rules = { ...DEFAULT_NOSTRO_RULES, ...(store.state.nostro?.rules || {}), ...customRules };
   const existingBots = store.state.nostro?.bots || [];
-  const deskClones = buildNostroBotsFromExistingDesks(store.state.desks || []);
+  const deskClones = buildNostroBotsFromExistingDesks(store.state.desks || [], existingBots);
   const allTemplates = [...NOSTRO_BOT_TEMPLATES, ...deskClones];
   const results = [];
   // The profitability report is the fleet's operating licence: bot accounts holding measured

@@ -1236,15 +1236,20 @@ export function renderNostro(root, ui) {
     setTimeout(() => { runBooksOnce(); }, 350);
   }
 
-  // Autonomous Auto-Run on page visit if empty or stale (> 3 minutes)
-  const isStale = !nostro.updatedAt || (Date.now() - nostro.updatedAt > 180_000);
+  // Autonomous Auto-Run on page visit ONLY if fleet has never run or server cron is genuinely stale (> 45 min).
+  // Do NOT overwrite deep 5,000-bar Base Server measurements every 3 minutes from a browser tab;
+  // instead, tick lightweight live Paper Trading Room mark-to-market every 3 minutes.
+  const isStale = !nostro.updatedAt || (Date.now() - nostro.updatedAt > 45 * 60_000);
   if (autoMode && (!bots.length || isStale) && !runningFleet) {
     setTimeout(() => runAll(false, true), 50);
   }
   if (autoMode && !autoTimer) {
-    autoTimer = setInterval(() => {
+    autoTimer = setInterval(async () => {
       if (store.state.nostro?.autoMode !== false && !runningFleet) {
-        runAll(false, true);
+        try {
+          await tickNostroTradingRoom({ force: false });
+          if (ui.route === 'nostro') ui.rerender();
+        } catch { /* ignore transient quote error */ }
       }
     }, 180_000);
   }

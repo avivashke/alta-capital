@@ -310,22 +310,35 @@ export function mountPageChat(ui) {
     askPageAi(q);
   };
 
+  function isOnlyInitialBrief() {
+    return chatState.messages.length <= 1 && (!chatState.messages[0] || chatState.messages[0].role === 'assistant');
+  }
+
   function toggle(force) {
     chatState.open = typeof force === 'boolean' ? force : !chatState.open;
     panel.style.display = chatState.open ? 'flex' : 'none';
     toggleBtn.textContent = chatState.open ? '✖ סגור צ׳אט AI' : '💬 הסבר AI על העמוד';
     if (chatState.open) {
-      syncLiveIntro({ force: false });
+      syncLiveIntro({ force: isOnlyInitialBrief() });
     }
   }
 
-  // Keep panel synced automatically when user navigates or switches Gann asset/sub-tab while chat is open.
+  // Keep panel synced automatically when user navigates, switches Gann asset/sub-tab, or background state updates while chat is open.
   if (typeof window !== 'undefined') {
     const onLiveChange = () => {
-      if (chatState.open && !chatState.busy) setTimeout(() => syncLiveIntro({ force: false }), 120);
+      if (chatState.open && !chatState.busy) {
+        setTimeout(() => syncLiveIntro({ force: false }), 120);
+      }
     };
     window.addEventListener('hashchange', onLiveChange);
     window.addEventListener('alta:page-state-changed', onLiveChange);
+    if (typeof store.subscribe === 'function') {
+      store.subscribe(() => {
+        if (chatState.open && !chatState.busy && isOnlyInitialBrief()) {
+          syncLiveIntro({ force: false });
+        }
+      });
+    }
   }
 
   toggleBtn.onclick = () => toggle();
