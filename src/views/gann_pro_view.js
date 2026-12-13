@@ -323,9 +323,9 @@ export function renderGannProWorkstation({ candles, symbol, tf, ui, onSelectSymb
       gannBook: gannBookRow
         ? {
             equity: gannBookRow.equity,
-            returnPct: gannBookRow.returnPct,
-            openCount: gannBookRow.openCount,
-            tradesCount: gannBookRow.tradesCount,
+            returnPct: gannBookRow.pnlPct,
+            openCount: gannBookRow.open,
+            tradesCount: gannBookRow.closed,
           }
         : null,
       gannDesksCount: gannDesks.length,

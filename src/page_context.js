@@ -23,6 +23,12 @@ function fmtMoney(v) {
   return `${n < 0 ? '-' : ''}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
 }
 
+function pctStr(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '0.00%';
+  return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
+}
+
 function tfHebrew(tf) {
   const map = { '1d': 'יומי (נר אחד = יום)', '4h': '4 שעות', '1h': 'שעתי', '1w': 'שבועי (נר אחד = שבוע)' };
   return map[tf] || tf || 'יומי';
@@ -181,7 +187,7 @@ export function buildComprehensivePageContext(route = 'overview') {
       }
 
       if (pro.gannBook) {
-        sections.push(`- תיק בוט Gann Pro אוטונומי ($10,000): שווי נוכחי ${fmtMoney(pro.gannBook.equity)} (${pro.gannBook.returnPct >= 0 ? '+' : ''}${pro.gannBook.returnPct}%), ${pro.gannBook.openCount} פוזיציות פתוחות, ${pro.gannBook.tradesCount} עסקאות על ${pro.gannDesksCount} שולחנות.`);
+        sections.push(`- תיק בוט Gann Pro אוטונומי ($10,000): שווי נוכחי ${fmtMoney(pro.gannBook.equity)} (${pctStr(pro.gannBook.returnPct)}), ${pro.gannBook.openCount ?? 0} פוזיציות פתוחות, ${pro.gannBook.tradesCount ?? 0} עסקאות סגורות על ${pro.gannDesksCount} שולחנות.`);
       }
     } else if (gann?.analysis) {
       const a = gann.analysis;
@@ -204,12 +210,12 @@ export function buildComprehensivePageContext(route = 'overview') {
     const mirrorBooks = hub.books.filter((b) => b.kind === 'mirror');
     sections.push(`\n💼 מצב התיקים החי כרגע:`);
     if (main) {
-      sections.push(`- תיק ראשי ($50,000): שווי ${fmtMoney(main.equity)} (${main.returnPct >= 0 ? '+' : ''}${main.returnPct}%), מזומן ${fmtMoney(main.cash)}, ${main.openCount} עסקאות פתוחות, ${main.tradesCount} עסקאות סה״כ.`);
+      sections.push(`- תיק ראשי ($50,000): שווי ${fmtMoney(main.equity)} (${pctStr(main.pnlPct)}), רווח/הפסד ${fmtMoney(main.pnl)}, ${main.open ?? 0} עסקאות פתוחות, ${main.closed ?? 0} עסקאות שנסגרו${main.winRate != null ? `, אחוז הצלחה ${Math.round(main.winRate)}%` : ''}.`);
     }
     if (gannBook) {
-      sections.push(`- תיק בוט Gann Pro ($10,000): שווי ${fmtMoney(gannBook.equity)} (${gannBook.returnPct >= 0 ? '+' : ''}${gannBook.returnPct}%), ${gannBook.openCount} פתוחות.`);
+      sections.push(`- תיק בוט Gann Pro ($10,000): שווי ${fmtMoney(gannBook.equity)} (${pctStr(gannBook.pnlPct)}), ${gannBook.open ?? 0} פתוחות, ${gannBook.closed ?? 0} נסגרו.`);
     }
-    sections.push(`- תיקי אסטרטגיות נפרדים: ${stratBooks.length} תיקים | תיקי חיקוי סוחרים (Copy): ${mirrorBooks.length} תיקים | סה״כ הון מנוהל בהדמיה: ${fmtMoney(hub.totalEquity)}.`);
+    sections.push(`- תיקי אסטרטגיות נפרדים: ${stratBooks.length} תיקים | תיקי חיקוי סוחרים (Copy): ${mirrorBooks.length} תיקים | סה״כ הון מנוהל בהדמיה: ${fmtMoney(hub.books.reduce((sum, b) => sum + (Number(b.equity) || 0), 0))}.`);
   } else if (route === 'nostro') {
     const bots = s.nostro?.bots || [];
     const accounts = s.nostro?.tradingRoom?.accounts || [];
@@ -385,8 +391,8 @@ export function buildBeginnerLiveBrief(route = 'overview') {
       '🔰 **הסבר פשוט למסך הסקירה הראשית**',
       'זה "חדר הבקרה" שלך — כאן רואים במבט אחד איך הכסף המדומה (הדמיה, לא כסף אמיתי) מתפקד:',
       '',
-      main ? `• 💼 **התיק הראשי ($50,000):** שווי נוכחי **${fmtMoney(main.equity)}** (${main.returnPct >= 0 ? '+' : ''}${main.returnPct}%), ${main.openCount} עסקאות פתוחות כרגע. התיק הזה לוקח רק אסטרטגיות שעברו בדיקות קפדניות.` : '• 💼 **התיק הראשי ($50,000):** מרכז את האסטרטגיות המוכחות בלבד.',
-      gannBook ? `• 🔯 **תיק בוט גאן Pro ($10,000):** שווי נוכחי **${fmtMoney(gannBook.equity)}** (${gannBook.returnPct >= 0 ? '+' : ''}${gannBook.returnPct}%) — בוט נפרד שסוחר רק לפי שיטת גאן.` : '',
+      main ? `• 💼 **התיק הראשי ($50,000):** שווי נוכחי **${fmtMoney(main.equity)}** (${pctStr(main.pnlPct)}), ${main.open ?? 0} עסקאות פתוחות כרגע ו-${main.closed ?? 0} שכבר נסגרו. התיק הזה לוקח רק אסטרטגיות שעברו בדיקות קפדניות.` : '• 💼 **התיק הראשי ($50,000):** מרכז את האסטרטגיות המוכחות בלבד.',
+      gannBook ? `• 🔯 **תיק בוט גאן Pro ($10,000):** שווי נוכחי **${fmtMoney(gannBook.equity)}** (${pctStr(gannBook.pnlPct)}) — בוט נפרד שסוחר רק לפי שיטת גאן.` : '',
       `• 🤖 **כמה תיקים פועלים במקביל:** ${hub.books.length} תיקים נפרדים (כדי שתראה איזה רובוט באמת מרוויח ואיזה לא).`,
       '',
       'שאל אותי כל שאלה למטה ואסביר בפשטות!',
@@ -401,7 +407,7 @@ export function buildBeginnerLiveBrief(route = 'overview') {
       '🔰 **הסבר פשוט למסך התיקים וחיקוי הסוחרים**',
       'במקום לערבב הכול בסל אחד, המערכת פתחה "ארנק הדמיה" נפרד לכל רובוט ולכל סוחר מוביל כדי שתוכל להשוות תוצאות אמיתיות:',
       '',
-      main ? `• 💼 **תיק ראשי:** ${fmtMoney(main.equity)} (${main.returnPct >= 0 ? '+' : ''}${main.returnPct}%)` : '',
+      main ? `• 💼 **תיק ראשי:** ${fmtMoney(main.equity)} (${pctStr(main.pnlPct)})` : '',
       `• 👥 **תיקי חיקוי סוחרים (Copy):** ${mirrors.length} תיקים שעוקבים אחרי פעולות של סוחרים מובילים מ-OKX.`,
       '• ⚠️ **חשוב לדעת:** כל המסחר כאן הוא על כסף מדומה (Paper Trading) — שום פקודה לא יוצאת לחשבון בנק אמיתי בלי חיבור מפורש שלך.',
     ].filter(Boolean).join('\n');
