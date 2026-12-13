@@ -1701,3 +1701,354 @@ export function computeCausalGannProFeatures(candles, { swingBars = 3 } = {}) {
 
   return { trend, swingLo, swingHi, overbalDir, timeWinActive };
 }
+
+// ============================================================================
+// 14. IDEAL GANN PRICE-TIME SQUARE OPTIMIZER (Low↔High Squaring in Time)
+//     Scans major & intermediate structural Low/High swing pairs for the asset,
+//     scores each Price-Time Box + Natural 1×1 Gann Fan empirically against
+//     subsequent real swing reversals (Time Accuracy + Price/Angle Hold Rate +
+//     Gann Number Harmony + Active Market Relevance), and returns the #1 Ideal
+//     Setup plus top ranked alternatives.
+// ============================================================================
+
+function extractMajorStructuralPivots(candles, lookbackStart) {
+  const n = candles.length;
+  const start = Math.max(0, lookbackStart);
+  const pivots = [];
+
+  // Multi-radius structural extrema detector (finds genuine cycle highs & lows)
+  const radii = [12, 24, 42];
+  const seen = new Map();
+
+  for (const r of radii) {
+    for (let i = Math.max(start + 2, r); i < n - 3; i++) {
+      const lo = Math.max(start, i - r);
+      const hi = Math.min(n - 1, i + r);
+      let isHigh = true;
+      let isLow = true;
+      const curH = candles[i].h;
+      const curL = candles[i].l;
+      for (let j = lo; j <= hi; j++) {
+        if (j === i) continue;
+        if (candles[j].h > curH) isHigh = false;
+        if (candles[j].l < curL) isLow = false;
+        if (!isHigh && !isLow) break;
+      }
+      if (isHigh) {
+        const key = `H_${i}`;
+        const prev = seen.get(key);
+        if (!prev || r > prev.radius) {
+          seen.set(key, { idx: i, t: candles[i].t, price: curH, type: 'high', radius: r });
+        }
+      }
+      if (isLow) {
+        const key = `L_${i}`;
+        const prev = seen.get(key);
+        if (!prev || r > prev.radius) {
+          seen.set(key, { idx: i, t: candles[i].t, price: curL, type: 'low', radius: r });
+        }
+      }
+    }
+  }
+
+  // Also include absolute highest high and lowest low in the scan window (critical Gann anchors!)
+  let absHi = start;
+  let absLo = start;
+  for (let i = start; i < n; i++) {
+    if (candles[i].h > candles[absHi].h) absHi = i;
+    if (candles[i].l < candles[absLo].l) absLo = i;
+  }
+  if (!seen.has(`H_${absHi}`)) {
+    seen.set(`H_${absHi}`, { idx: absHi, t: candles[absHi].t, price: candles[absHi].h, type: 'high', radius: 60 });
+  }
+  if (!seen.has(`L_${absLo}`)) {
+    seen.set(`L_${absLo}`, { idx: absLo, t: candles[absLo].t, price: candles[absLo].l, type: 'low', radius: 60 });
+  }
+
+  // Deduplicate nearby same-type pivots (keep more prominent/extreme)
+  const raw = Array.from(seen.values()).sort((a, b) => a.idx - b.idx);
+  for (const p of raw) {
+    const last = pivots[pivots.length - 1];
+    if (last && last.type === p.type && Math.abs(p.idx - last.idx) <= 10) {
+      if ((p.type === 'high' && p.price > last.price) || (p.type === 'low' && p.price < last.price)) {
+        pivots[pivots.length - 1] = p;
+      }
+    } else {
+      pivots.push(p);
+    }
+  }
+  return pivots;
+}
+
+const GANN_HARMONIC_NUMS = [24, 30, 36, 45, 52, 60, 72, 90, 108, 120, 144, 180, 216, 225, 270, 315, 360];
+const TIME_HARMONIC_RATIOS = [
+  { r: 0.25,  label: '1/4 ΔT' },
+  { r: 0.333, label: '1/3 ΔT' },
+  { r: 0.5,   label: '1/2 ΔT (אמצע)' },
+  { r: 0.667, label: '2/3 ΔT' },
+  { r: 0.75,  label: '3/4 ΔT' },
+  { r: 1.0,   label: '1.0×ΔT (ריבוע מלא)' },
+  { r: 1.25,  label: '1.25×ΔT' },
+  { r: 1.5,   label: '1.5×ΔT (ריבוע וחצי)' },
+  { r: 2.0,   label: '2.0×ΔT (ריבוע כפול)' },
+  { r: 2.5,   label: '2.5×ΔT' },
+  { r: 3.0,   label: '3.0×ΔT (ריבוע משולש)' },
+];
+const BOX_PRICE_RATIOS = [
+  { r: 0,     label: '0% (בסיס שפל)', major: true },
+  { r: 0.125, label: '1/8 (12.5%)',   major: false },
+  { r: 0.25,  label: '1/4 (25%)',     major: true },
+  { r: 1 / 3, label: '1/3 (33.3%)',   major: true },
+  { r: 0.375, label: '3/8 (37.5%)',   major: false },
+  { r: 0.5,   label: '1/2 (50% מאסטר)', major: true },
+  { r: 0.625, label: '5/8 (62.5%)',   major: false },
+  { r: 2 / 3, label: '2/3 (66.7%)',   major: true },
+  { r: 0.75,  label: '3/4 (75%)',     major: true },
+  { r: 0.875, label: '7/8 (87.5%)',   major: false },
+  { r: 1.0,   label: '100% (שיא ריבוע)', major: true },
+  { r: 1.25,  label: '125% (הרחבה)', major: false },
+  { r: 1.5,   label: '150% (הרחבה)', major: true },
+  { r: 2.0,   label: '200% (כפול)',   major: false },
+];
+
+export function findIdealGannSetup(candles, swingsResult = null, { tf = '1d' } = {}) {
+  if (!Array.isArray(candles) || candles.length < 60) {
+    return { ok: false, best: null, alternatives: [] };
+  }
+
+  const n = candles.length;
+  const barMs = avgBarMs(candles);
+  const lastBar = candles[n - 1];
+  const curPrice = lastBar.c;
+
+  // Scan up to the last ~1100 bars (~4.3y on 1d, ~6m on 4h) so setups stay structurally relevant
+  const scanWindow = tf === '1w' ? 400 : tf === '4h' ? 1400 : 1100;
+  const scanStart = Math.max(0, n - scanWindow);
+
+  // Use confirmed 3-bar Gann swings as ground-truth reversal points for scoring Time/Price resonance
+  const sw = swingsResult?.points?.length ? swingsResult : gannSwings(candles, { mode: 'bars', bars: 3 });
+  const turnIndices = (sw.points || []).filter((p) => !p.forming && p.idx >= scanStart).map((p) => p.idx);
+  const majorPivots = extractMajorStructuralPivots(candles, scanStart);
+
+  // Fallback if sparse
+  const anchors = majorPivots.length >= 4
+    ? majorPivots.slice(-18)
+    : (sw.points || []).filter((p) => p.idx >= scanStart).slice(-14);
+
+  if (anchors.length < 2) return { ok: false, best: null, alternatives: [] };
+
+  const minBars = tf === '1w' ? 8 : 14;
+  const maxBars = tf === '1w' ? 160 : 420;
+  const minMovePct = 0.06; // at least 6% price swing
+  const timeTolBars = tf === '1w' ? 2 : 3;
+
+  const candidates = [];
+
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const p1 = anchors[i];
+    for (let j = i + 1; j < anchors.length; j++) {
+      const p2 = anchors[j];
+      if (p1.type === p2.type) continue;
+      const deltaBars = p2.idx - p1.idx;
+      if (deltaBars < minBars || deltaBars > maxBars) continue;
+
+      const lowPrice = Math.min(p1.price, p2.price);
+      const highPrice = Math.max(p1.price, p2.price);
+      const deltaPrice = highPrice - lowPrice;
+      if (!(lowPrice > 0) || (deltaPrice / lowPrice) < minMovePct) continue;
+
+      const direction = p2.price > p1.price ? 'up' : 'down';
+      const scale1x1 = deltaPrice / deltaBars; // exact natural $/bar of this Low↔High square
+
+      // 1) Empirical Time-Squaring Accuracy: test projected harmonic verticals after p2 against real swings
+      let timeTested = 0;
+      let timeHits = 0;
+      const futureTimeDates = [];
+      const testedTimeLines = [];
+
+      for (const hr of TIME_HARMONIC_RATIOS) {
+        const projIdx = Math.round(p2.idx + hr.r * deltaBars);
+        const projTs = projIdx < n
+          ? candles[projIdx].t
+          : lastBar.t + (projIdx - (n - 1)) * barMs;
+        const projDate = new Date(projTs).toISOString().slice(0, 10);
+
+        if (projIdx > p2.idx + 3 && projIdx <= n - 4) {
+          timeTested += 1;
+          const hit = turnIndices.some((ti) => Math.abs(ti - projIdx) <= timeTolBars);
+          if (hit) timeHits += 1;
+          testedTimeLines.push({ idx: projIdx, ratio: hr.r, label: hr.label, date: projDate, hit });
+        } else if (projIdx >= n - 3 && projIdx <= n + 180) {
+          futureTimeDates.push({
+            idx: projIdx,
+            barsAhead: projIdx - (n - 1),
+            ratio: hr.r,
+            label: hr.label,
+            t: projTs,
+            date: projDate,
+            isActive: Math.abs(projIdx - (n - 1)) <= 3,
+          });
+        }
+      }
+
+      // 2) Empirical Price-Level & 1×1 / 2×1 / 1×2 Fan Angle Respect after p2
+      const evalStart = Math.min(n - 1, p2.idx + 1);
+      const evalEnd = Math.min(n - 4, p2.idx + Math.max(60, deltaBars * 3));
+      const boxPrices = [0, 0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1.0, 1.25, 1.5].map((r) => lowPrice + deltaPrice * r);
+      const fanRatios = [2, 1, 0.5]; // 2x1, 1x1, 1x2 from p1 (in direction) & counter from p2
+      const fanDir1 = direction === 'up' ? 1 : -1;
+      const fanDir2 = -fanDir1;
+
+      let priceTouches = 0;
+      let priceHolds = 0;
+      const step = Math.max(1, Math.floor((evalEnd - evalStart) / 140));
+
+      for (let b = evalStart; b < evalEnd; b += step) {
+        const bar = candles[b];
+        const fut = candles[Math.min(n - 1, b + 3)];
+        // Gather active horizontal box levels + diagonal fan ray prices at bar b
+        const activeLevels = [...boxPrices];
+        const dt1 = b - p1.idx;
+        const dt2 = b - p2.idx;
+        for (const fr of fanRatios) {
+          activeLevels.push(p1.price + fanDir1 * scale1x1 * fr * dt1);
+          activeLevels.push(p2.price + fanDir2 * scale1x1 * fr * dt2);
+        }
+
+        let matched = false;
+        for (const lv of activeLevels) {
+          if (!(lv > 0)) continue;
+          const tol = lv * 0.008;
+          if (bar.l - tol <= lv && bar.h + tol >= lv) {
+            priceTouches += 1;
+            const fromAbove = bar.o >= lv;
+            const held = fromAbove ? fut.c >= lv * 0.994 : fut.c <= lv * 1.006;
+            if (held) priceHolds += 1;
+            matched = true;
+            break;
+          }
+        }
+        if (matched && priceTouches >= 90) break;
+      }
+
+      const timeHitRatePct = timeTested > 0 ? +((timeHits / timeTested) * 100).toFixed(1) : null;
+      const priceHitRatePct = priceTouches > 0 ? +((priceHolds / priceTouches) * 100).toFixed(1) : null;
+
+      // 3) Gann Natural Number Harmony (deltaBars or calendar days close to classic Gann square numbers)
+      const deltaDays = Math.max(1, Math.round((p2.t - p1.t) / DAY_MS));
+      const nearestGann = GANN_HARMONIC_NUMS.reduce(
+        (best, g) => (Math.abs(deltaBars - g) < Math.abs(deltaBars - best) ? g : best),
+        GANN_HARMONIC_NUMS[0],
+      );
+      const nearestGannDays = GANN_HARMONIC_NUMS.reduce(
+        (best, g) => (Math.abs(deltaDays - g) < Math.abs(deltaDays - best) ? g : best),
+        GANN_HARMONIC_NUMS[0],
+      );
+      const relErrBars = Math.abs(deltaBars - nearestGann) / Math.max(1, nearestGann);
+      const relErrDays = Math.abs(deltaDays - nearestGannDays) / Math.max(1, nearestGannDays);
+      const bestGannErr = Math.min(relErrBars, relErrDays);
+      const harmonyScore = Math.max(0, Math.round((1 - Math.min(1, bestGannErr * 4.5)) * 100));
+
+      // 4) Structural Prominence & Active Market Relevance (does this square frame today's price & upcoming dates?)
+      const recencyBars = (n - 1) - p2.idx;
+      const priceInsideExtended = curPrice >= lowPrice * 0.65 && curPrice <= highPrice * 1.65;
+      const priceInsideCore = curPrice >= lowPrice * 0.9 && curPrice <= highPrice * 1.25;
+      const hasUpcomingDate = futureTimeDates.length > 0;
+      const prominence = Math.min(1, ((p1.radius || 15) + (p2.radius || 15)) / 90);
+      const moveMagnitudeScore = Math.min(1, (deltaPrice / lowPrice) / 0.45);
+      const recencyScore = Math.max(0.15, 1 - recencyBars / Math.max(250, scanWindow * 0.85));
+
+      // Composite Resonance Score (0-100): empirically prioritizes verified hits + structural clarity + active relevance
+      const timeComponent = timeTested >= 3
+        ? (timeHitRatePct / 100) * 32
+        : (timeTested > 0 ? (timeHitRatePct / 100) * 18 + 8 : 14);
+      const priceComponent = priceTouches >= 6
+        ? Math.min(30, Math.max(0, ((priceHitRatePct - 35) / 50) * 30))
+        : 14;
+      const harmonyComponent = (harmonyScore / 100) * 14;
+      const structureComponent = (prominence * 0.45 + moveMagnitudeScore * 0.35 + recencyScore * 0.2) * 16;
+      const relevanceBonus = (priceInsideCore ? 6 : priceInsideExtended ? 3 : -10) + (hasUpcomingDate ? 4 : -4);
+
+      const resonanceScore = Math.max(1, Math.min(99, Math.round(
+        timeComponent + priceComponent + harmonyComponent + structureComponent + relevanceBonus
+      )));
+
+      const boxLevels = BOX_PRICE_RATIOS.map((br) => ({
+        ratio: br.r,
+        label: br.label,
+        price: +(lowPrice + deltaPrice * br.r).toFixed(4),
+        major: br.major,
+      }));
+
+      const fanSpecs = [
+        { name: '4×1', mult: 4 },
+        { name: '2×1', mult: 2 },
+        { name: '1×1', mult: 1 },
+        { name: '1×2', mult: 0.5 },
+        { name: '1×4', mult: 0.25 },
+      ];
+      const dtNow = Math.max(1, (n - 1) - p1.idx);
+      const fanNowLevels = fanSpecs.map((fs) => ({
+        name: fs.name,
+        mult: fs.mult,
+        priceNow: +(p1.price + fanDir1 * scale1x1 * fs.mult * dtNow).toFixed(4),
+      }));
+
+      const p1Date = new Date(p1.t).toISOString().slice(0, 10);
+      const p2Date = new Date(p2.t).toISOString().slice(0, 10);
+      const nextDateObj = futureTimeDates[0] || null;
+      const reasonHebrew = `ריבוע ${direction === 'up' ? 'שפל→שיא' : 'שיא→שפל'} (${p1Date} → ${p2Date}, ${deltaBars} נרות / ${deltaDays} ימים, קרוב למחזור גאן ${relErrDays < relErrBars ? nearestGannDays + ' ימים' : nearestGann + ' נרות'}). ` +
+        `אימות היסטורי: ${timeTested > 0 ? `${timeHits}/${timeTested} פגיעות היפוך בזמן (${timeHitRatePct}%)` : 'גל חדש פעיל'} · ` +
+        `${priceTouches > 0 ? `החזקת רמות/זוויות ${priceHitRatePct}% (${priceTouches} נגיעות)` : 'טווח פעיל'}` +
+        `${nextDateObj ? ` · חלון ריבוע זמן קרוב: ${nextDateObj.date} (${nextDateObj.label})` : ''}.`;
+
+      candidates.push({
+        id: `ideal_${p1.idx}_${p2.idx}`,
+        direction,
+        p1: { idx: p1.idx, t: p1.t, date: p1Date, price: +p1.price.toFixed(4), type: p1.type },
+        p2: { idx: p2.idx, t: p2.t, date: p2Date, price: +p2.price.toFixed(4), type: p2.type },
+        lowPrice: +lowPrice.toFixed(4),
+        highPrice: +highPrice.toFixed(4),
+        deltaPrice: +deltaPrice.toFixed(4),
+        deltaPct: +((deltaPrice / lowPrice) * 100).toFixed(1),
+        deltaBars,
+        deltaDays,
+        scale1x1: +scale1x1.toFixed(6),
+        nearestGannCycle: relErrDays < relErrBars ? `${nearestGannDays}d` : `${nearestGann}b`,
+        harmonyScore,
+        timeTested,
+        timeHits,
+        timeHitRatePct,
+        priceTouches,
+        priceHolds,
+        priceHitRatePct,
+        resonanceScore,
+        testedTimeLines,
+        futureTimeDates: futureTimeDates.slice(0, 6),
+        boxLevels,
+        fanNowLevels,
+        reasonHebrew,
+      });
+    }
+  }
+
+  if (!candidates.length) return { ok: false, best: null, alternatives: [] };
+
+  candidates.sort((a, b) => b.resonanceScore - a.resonanceScore);
+
+  // Select diverse top setups (avoid near-identical anchor pairs)
+  const picked = [];
+  for (const c of candidates) {
+    const dup = picked.some((p) => Math.abs(p.p1.idx - c.p1.idx) <= 8 && Math.abs(p.p2.idx - c.p2.idx) <= 8);
+    if (dup) continue;
+    picked.push(c);
+    if (picked.length >= 4) break;
+  }
+
+  return {
+    ok: true,
+    best: picked[0],
+    alternatives: picked.slice(1),
+    allCount: candidates.length,
+  };
+}

@@ -181,6 +181,94 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
   cursor: pointer;
 }
 .overview-mini-book:hover { border-color: rgba(88, 166, 255, 0.45); }
+
+/* Interactive 2D Gann Pro Workstation Canvas */
+.gp-interactive-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: none;
+}
+.gp-toolbar, .gp-rangebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(12, 20, 34, 0.92);
+  border: 1px solid var(--line-soft);
+}
+.gp-hud {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(8, 14, 26, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: #cbd5e1;
+  direction: ltr;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gp-canvas-box {
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: #080e1a;
+}
+.gp-main-canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+.gp-mini-canvas {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line-soft);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.gp-drawings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(10, 16, 28, 0.85);
+  border: 1px solid var(--line-soft);
+}
+.gp-draw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-family: var(--mono);
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e2e8f0;
+}
+.gp-draw-chip.ideal {
+  border-color: rgba(245, 158, 11, 0.7);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+  cursor: pointer;
+}
+.gp-chip-act {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 3px;
+}
+.gp-chip-act:hover { color: #f8fafc; }
 .sidebar-foot { border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; }
 .mini-stat { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 2px 4px; }
 .mini-stat b { color: var(--text); font-family: var(--mono); }

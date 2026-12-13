@@ -7,12 +7,14 @@ import { h, num, pct, money, tag, toast } from '../ui.js';
 import { getCandles } from '../market.js';
 import {
   confluence,
+  findIdealGannSetup,
   forecastPath,
   gannSwings,
   overbalance,
   scanUniverse,
   validateWalkForward,
 } from '../gann_pro.js';
+import { createInteractiveGannProChart } from '../gann_pro_chart.js';
 import {
   GANN_PRO_BOOK_ID,
   bootstrapBooks,
@@ -52,6 +54,8 @@ const proUi = {
   showTimeWindows: true,
   showForecast: true,
   showOverbalance: true,
+  showIdealSetup: true,
+  selectedIdealIdx: 0,
   scannerBusy: false,
   scannerRows: null,
   scannerTf: null,
@@ -64,6 +68,8 @@ const proUi = {
   cacheData: null,
 };
 
+let activeChartApi = null;
+
 function computeProSnapshot(candles, symbol, tf) {
   const key = `${symbol}|${tf}|${candles?.length || 0}|${candles?.[candles.length - 1]?.t || 0}|${proUi.swingMode}|${proUi.swingBars}|${proUi.helio}`;
   if (proUi.cacheKey === key && proUi.cacheData) return proUi.cacheData;
@@ -75,229 +81,11 @@ function computeProSnapshot(candles, symbol, tf) {
   const customOb = proUi.swingMode === 'bars' ? conf.overbalance : overbalance(customSwings);
   const fp = forecastPath(candles, conf);
   const wf = validateWalkForward(candles, { tf, swingBars: proUi.swingBars });
-  const data = { conf, swings: customSwings, ob: customOb, fp, wf };
+  const ideal = findIdealGannSetup(candles, customSwings, { tf });
+  const data = { conf, swings: customSwings, ob: customOb, fp, wf, ideal };
   proUi.cacheKey = key;
   proUi.cacheData = data;
   return data;
-}
-
-// ---------- Institutional Master SVG Chart (Candles + Swings + Confluence Zones + GPL + Time Windows + Forecast) ----------
-
-function renderGannProMasterSvg(candles, snap) {
-  const { conf, swings, ob, fp } = snap;
-  const show = Math.min(candles.length, 160);
-  const slice = candles.slice(-show);
-  const offset = candles.length - show;
-  const futureBars = 32;
-
-  const highs = slice.map((c) => c.h);
-  const lows = slice.map((c) => c.l);
-  const fpPrices = (fp.points || []).map((p) => p.price);
-  const zonePrices = (conf.priceZones || []).slice(0, 6).map((z) => z.price);
-
-  const rawMax = Math.max(...highs, ...(proUi.showForecast ? fpPrices : []), ...zonePrices);
-  const rawMin = Math.min(...lows, ...(proUi.showForecast ? fpPrices : []), ...zonePrices);
-  const pad = (rawMax - rawMin || 1) * 0.06;
-  const maxV = rawMax + pad;
-  const minV = rawMin - pad;
-  const range = maxV - minV || 1;
-
-  const W = 960;
-  const H = 390;
-  const padL = 66;
-  const padR = 178;
-  const padT = 24;
-  const padB = 30;
-  const chartW = W - padL - padR;
-  const chartH = H - padT - padB;
-  const futW = padR - 10;
-
-  const xAtIdx = (globalIdx) => {
-    const rel = globalIdx - offset;
-    if (rel <= show - 1) return padL + (rel / Math.max(1, show - 1)) * chartW;
-    return padL + chartW + ((rel - (show - 1)) / futureBars) * futW;
-  };
-  const yAt = (v) => padT + ((maxV - v) / range) * chartH;
-
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
-  svg.style.width = '100%';
-  svg.style.height = 'auto';
-  svg.style.display = 'block';
-  svg.style.background = '#080e1a';
-  svg.style.borderRadius = '10px';
-  svg.style.border = '1px solid rgba(56, 189, 248, 0.22)';
-
-  const clipId = 'gpClip_' + Math.random().toString(36).slice(2, 7);
-  const defs = svgEl('defs');
-  const cp = svgEl('clipPath', { id: clipId });
-  cp.appendChild(svgEl('rect', { x: padL, y: padT, width: W - padL - 8, height: chartH }));
-  defs.appendChild(cp);
-  svg.appendChild(defs);
-
-  // Future Projection Zone
-  svg.appendChild(svgEl('rect', {
-    x: padL + chartW, y: padT, width: futW, height: chartH,
-    fill: 'rgba(56, 189, 248, 0.05)', stroke: 'rgba(56, 189, 248, 0.25)', 'stroke-dasharray': '3,3',
-  }));
-  svg.appendChild(svgEl('text', {
-    x: padL + chartW + 8, y: padT + 14, fill: '#7dd3fc', 'font-size': '10', 'font-weight': '700',
-  }, 'חיזוי עתידי · גאן Pro'));
-
-  // Horizontal Price Grid
-  for (let i = 0; i <= 5; i++) {
-    const val = minV + (range * i) / 5;
-    const y = yAt(val);
-    svg.appendChild(svgEl('line', { x1: padL, x2: W - 8, y1: y, y2: y, stroke: '#152236', 'stroke-width': 1 }));
-    svg.appendChild(svgEl('text', { x: 4, y: y + 3.5, fill: '#94a3b8', 'font-size': '10', 'font-family': 'monospace' }, fmtPx(val)));
-  }
-
-  const plotG = svgEl('g', { 'clip-path': `url(#${clipId})` });
-  svg.appendChild(plotG);
-
-  // Layer 1: Time Confluence Windows (vertical translucent bands)
-  if (proUi.showTimeWindows) {
-    const barMs = show >= 2 ? (slice[show - 1].t - slice[0].t) / (show - 1) : 86_400_000;
-    for (const tw of (conf.timeWindows || []).slice(0, 7)) {
-      const idxEst = (candles.length - 1) + ((tw.t - candles[candles.length - 1].t) / Math.max(60_000, barMs));
-      const x = xAtIdx(idxEst);
-      if (x < padL || x > W - 10) continue;
-      plotG.appendChild(svgEl('rect', {
-        x: x - 4, y: padT, width: 8, height: chartH,
-        fill: tw.activeNow ? 'rgba(250, 204, 21, 0.22)' : 'rgba(167, 139, 250, 0.13)',
-      }));
-      plotG.appendChild(svgEl('line', {
-        x1: x, x2: x, y1: padT, y2: padT + chartH,
-        stroke: tw.activeNow ? '#facc15' : '#a78bfa', 'stroke-width': 1, 'stroke-dasharray': '3,3',
-      }));
-      plotG.appendChild(svgEl('text', {
-        x: x + 3, y: padT + chartH - 6, fill: tw.activeNow ? '#fde047' : '#c4b5fd', 'font-size': '8.5', 'font-family': 'monospace',
-      }, tw.date.slice(5)));
-    }
-  }
-
-  // Layer 2: Multi-Method Price Confluence Zones
-  if (proUi.showPriceZones) {
-    for (const z of (conf.priceZones || []).slice(0, 6)) {
-      const yMid = yAt(z.price);
-      const yTop = yAt(z.high);
-      const yBot = yAt(z.low);
-      const bandH = Math.max(4, Math.abs(yBot - yTop));
-      const isSupp = z.distPct <= 0;
-      const strokeCol = isSupp ? 'rgba(52, 211, 153, 0.7)' : 'rgba(248, 113, 113, 0.7)';
-      const fillCol = isSupp ? 'rgba(16, 185, 129, 0.10)' : 'rgba(239, 68, 68, 0.10)';
-      plotG.appendChild(svgEl('rect', { x: padL, y: Math.min(yTop, yBot) - 1, width: W - padL - 8, height: bandH, fill: fillCol }));
-      plotG.appendChild(svgEl('line', { x1: padL, x2: W - 8, y1: yMid, y2: yMid, stroke: strokeCol, 'stroke-width': 1, 'stroke-dasharray': '5,3' }));
-      plotG.appendChild(svgEl('text', {
-        x: padL + 6, y: yMid - 3, fill: isSupp ? '#6ee7b7' : '#fca5a5', 'font-size': '9.5', 'font-family': 'monospace',
-      }, `${isSupp ? 'תמיכה' : 'התנגדות'} ${fmtPx(z.price)} · ציון ${z.score} (${z.familyCount} שיטות)`));
-    }
-  }
-
-  // Layer 3: Optuma Gann Planetary Price Lines (GPL)
-  if (proUi.showGpl) {
-    for (const line of (conf.planetaryLines?.lines || []).slice(0, 10)) {
-      let seg = [];
-      const flushSeg = () => {
-        if (seg.length >= 2) {
-          plotG.appendChild(svgEl('polyline', {
-            points: seg.join(' '),
-            fill: 'none',
-            stroke: line.color,
-            'stroke-width': 1.15,
-            opacity: '0.58',
-          }));
-        }
-        seg = [];
-      };
-      for (const pt of line.points) {
-        if (pt.wrapBreak) flushSeg();
-        const x = xAtIdx(pt.idx);
-        const y = yAt(pt.price);
-        if (x >= padL - 4 && x <= W - 6 && y >= padT - 40 && y <= padT + chartH + 40) {
-          seg.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-        }
-      }
-      flushSeg();
-    }
-  }
-
-  // Layer 4: Candlesticks
-  const bw = Math.max(1.8, (chartW / Math.max(1, show)) * 0.62);
-  for (let i = 0; i < show; i++) {
-    const c = slice[i];
-    const x = xAtIdx(offset + i);
-    const up = c.c >= c.o;
-    const col = up ? '#22c55e' : '#ef4444';
-    plotG.appendChild(svgEl('line', { x1: x, x2: x, y1: yAt(c.h), y2: yAt(c.l), stroke: col, 'stroke-width': 1 }));
-    const yO = yAt(c.o);
-    const yC = yAt(c.c);
-    plotG.appendChild(svgEl('rect', {
-      x: x - bw / 2,
-      y: Math.min(yO, yC),
-      width: bw,
-      height: Math.max(1.2, Math.abs(yC - yO)),
-      fill: col,
-      opacity: '0.88',
-    }));
-  }
-
-  // Layer 5: Authentic Gann N-Bar Swing Polyline
-  if (proUi.showSwings && swings?.points?.length >= 2) {
-    const visPts = swings.points.filter((p) => p.idx >= offset - 8);
-    if (visPts.length >= 2) {
-      const polyPts = visPts.map((p) => `${xAtIdx(p.idx).toFixed(1)},${yAt(p.price).toFixed(1)}`).join(' ');
-      plotG.appendChild(svgEl('polyline', {
-        points: polyPts, fill: 'none', stroke: '#38bdf8', 'stroke-width': 1.85,
-      }));
-      for (const p of visPts) {
-        if (p.idx < offset) continue;
-        plotG.appendChild(svgEl('circle', {
-          cx: xAtIdx(p.idx), cy: yAt(p.price), r: 3.2,
-          fill: p.type === 'high' ? '#fb7185' : '#34d399', stroke: '#080e1a', 'stroke-width': 1,
-        }));
-      }
-    }
-  }
-
-  // Layer 6: Overbalance Markers
-  if (proUi.showOverbalance && ob?.events?.length) {
-    for (const ev of ob.events) {
-      if (ev.idx < offset) continue;
-      const cx = xAtIdx(ev.idx);
-      const bar = candles[ev.idx];
-      if (!bar) continue;
-      const cy = yAt(ev.dir > 0 ? bar.h : bar.l);
-      plotG.appendChild(svgEl('circle', {
-        cx, cy, r: ev.dualOverbalance ? 6 : 4.2,
-        fill: 'none', stroke: ev.dir > 0 ? '#34d399' : '#f59e0b', 'stroke-width': 2,
-      }));
-    }
-  }
-
-  // Layer 7: Composite Spectral + Gann Forecast Path
-  if (proUi.showForecast && fp?.points?.length >= 2) {
-    const fPts = fp.points.map((p) => `${xAtIdx(p.idx).toFixed(1)},${yAt(p.price).toFixed(1)}`).join(' ');
-    plotG.appendChild(svgEl('polyline', {
-      points: fPts, fill: 'none', stroke: '#22d3ee', 'stroke-width': 2.2, 'stroke-dasharray': '5,3',
-    }));
-    const endP = fp.points[fp.points.length - 1];
-    plotG.appendChild(svgEl('circle', {
-      cx: xAtIdx(endP.idx), cy: yAt(endP.price), r: 4, fill: '#22d3ee',
-    }));
-    plotG.appendChild(svgEl('text', {
-      x: Math.min(W - 62, xAtIdx(endP.idx) + 5), y: yAt(endP.price) + 3, fill: '#67e8f9', 'font-size': '10', 'font-family': 'monospace',
-    }, fmtPx(endP.price)));
-  }
-
-  // Bottom Date Axis (start, mid, now, +30 bars)
-  const dateTicks = [0, Math.floor(show / 2), show - 1];
-  for (const di of dateTicks) {
-    const x = xAtIdx(offset + di);
-    const dt = new Date(slice[di].t).toISOString().slice(0, 10);
-    svg.appendChild(svgEl('text', { x: x - 26, y: H - 10, fill: '#94a3b8', 'font-size': '9.5', 'font-family': 'monospace' }, dt));
-  }
-
-  return svg;
 }
 
 // ---------- Bradley Siderograph / Astro Mass Pressure Mini-Chart ----------
@@ -448,7 +236,39 @@ export function renderGannProWorkstation({ candles, symbol, tf, ui, onSelectSymb
     );
   }
 
-  const { conf, swings, ob, fp, wf } = snap;
+  const { conf, swings, ob, fp, wf, ideal } = snap;
+  const idealList = ideal?.ok ? [ideal.best, ...(ideal.alternatives || [])].filter(Boolean) : [];
+  if (proUi.selectedIdealIdx >= idealList.length) proUi.selectedIdealIdx = 0;
+  const activeIdeal = idealList[proUi.selectedIdealIdx] || null;
+  const chartKey = `${symbol}|${tf}`;
+  const currentLayers = {
+    showIdealSetup: proUi.showIdealSetup,
+    showSwings: proUi.showSwings,
+    showPriceZones: proUi.showPriceZones,
+    showGpl: proUi.showGpl,
+    showTimeWindows: proUi.showTimeWindows,
+    showForecast: proUi.showForecast,
+    showOverbalance: proUi.showOverbalance,
+  };
+  if (!activeChartApi || activeChartApi.key !== chartKey) {
+    proUi.selectedIdealIdx = 0;
+    activeChartApi = createInteractiveGannProChart({
+      candles,
+      symbol,
+      tf,
+      snap,
+      idealSetup: idealList[0] || null,
+      layers: currentLayers,
+      squareSize: proUi.squareSize,
+    });
+  } else {
+    activeChartApi.updateData({ candles, snap, idealSetup: activeIdeal });
+    activeChartApi.setLayers(currentLayers);
+    activeChartApi.setSquareSize(proUi.squareSize);
+  }
+  const chartNode = (ui?.__patch && activeChartApi?.el && document.contains(activeChartApi.el))
+    ? h('div', { class: 'gp-interactive-wrap', 'data-live-static': '1' })
+    : activeChartApi.el;
   const arc = ollamaPoolSummary(state);
   const gannBook = getBook(state, GANN_PRO_BOOK_ID);
   const hub = hubSummary(state);
@@ -536,6 +356,7 @@ export function renderGannProWorkstation({ candles, symbol, tf, ui, onSelectSymb
         ),
         h('div', { class: 'row wrap', style: { gap: '5px' } },
           ...[
+            ['showIdealSetup', 'סטאפ אידיאלי'],
             ['showSwings', 'סווינג'],
             ['showPriceZones', 'אזורי מחיר'],
             ['showGpl', 'קווים פלנטריים (GPL)'],
@@ -544,16 +365,91 @@ export function renderGannProWorkstation({ candles, symbol, tf, ui, onSelectSymb
             ['showOverbalance', 'Overbalance'],
           ].map(([k, lbl]) => h('button', {
             class: `btn btn-xs ${proUi[k] ? 'btn-primary' : 'btn-ghost'}`,
-            onclick: () => { proUi[k] = !proUi[k]; ui.rerender(); },
+            onclick: () => {
+              proUi[k] = !proUi[k];
+              activeChartApi?.setLayers({ [k]: proUi[k] });
+              ui.rerender();
+            },
           }, `${proUi[k] ? '☑' : '☐'} ${lbl}`)),
         ),
       ),
-      renderGannProMasterSvg(candles, snap),
+      chartNode,
       h('div', { class: 'row between wrap', style: { marginTop: '8px', gap: '8px' } },
         h('span', { class: 'tiny muted', text: fp.summary }),
-        h('span', { class: 'tiny mono muted', text: `Price Unit: ${conf.priceUnit} · ${wf.label}` }),
+        h('span', { class: 'tiny mono muted', text: `היסטוריה טעונה: ${candles.length} נרות · Price Unit: ${conf.priceUnit} · ${wf.label}` }),
       ),
     ),
+
+    // 2B. Ideal Gann Price-Time Square Executive Card (Auto-Selected Best Low↔High Square for This Asset)
+    activeIdeal
+      ? h('div', { class: 'card', style: { borderColor: 'rgba(245, 158, 11, 0.52)', background: 'linear-gradient(180deg, rgba(28, 22, 12, 0.85), rgba(10, 14, 24, 0.94))' } },
+          h('div', { class: 'row between wrap', style: { gap: '8px', marginBottom: '10px' } },
+            h('div', {},
+              h('div', { class: 'row center wrap', style: { gap: '8px' } },
+                h('h2', { style: { margin: 0, color: '#fcd34d' }, text: `🎯 סטאפ גאן אידיאלי לנכס ${symbol} · ריבוע שפל↔שיא בזמן` }),
+                tag(`ציון תהודה ${activeIdeal.resonanceScore}/100`, activeIdeal.resonanceScore >= 75 ? 'live' : 'opt'),
+                tag(activeIdeal.direction === 'up' ? '▲ ריבוע שפל→שיא' : '▼ ריבוע שיא→שפל', activeIdeal.direction === 'up' ? 'live' : 'paused'),
+              ),
+              h('div', { class: 'card-sub', style: { marginTop: '4px' }, text: activeIdeal.reasonHebrew }),
+            ),
+            h('div', { class: 'row wrap', style: { gap: '6px' } },
+              h('button', {
+                class: 'btn btn-sm btn-primary',
+                onclick: () => activeChartApi?.centerOnIdealSetup?.(),
+              }, '🎯 מרכז גרף על הסטאפ'),
+              h('button', {
+                class: 'btn btn-sm',
+                onclick: () => {
+                  activeChartApi?.cloneIdealToDrawing?.();
+                  toast('הסטאפ האידיאלי הועתק לציורים הידניים — ניתן לפתוח עליו זוויות וריבועים נוספים', 'ok');
+                },
+              }, '✨ העתק לעריכה כציור'),
+            ),
+          ),
+          h('div', { class: 'grid cols-4', style: { gap: '10px', marginBottom: '10px' } },
+            h('div', { class: 'metric' },
+              h('span', { text: 'עוגן 1 ←→ עוגן 2 (שפל/שיא)' }),
+              h('b', { class: 'mono', style: { fontSize: '13px' }, text: `${fmtPx(activeIdeal.p1.price)} → ${fmtPx(activeIdeal.p2.price)}` }),
+              h('div', { class: 'tiny muted mono', text: `${activeIdeal.p1.date} → ${activeIdeal.p2.date} (${activeIdeal.deltaPct > 0 ? '+' : ''}${activeIdeal.deltaPct}%)` }),
+            ),
+            h('div', { class: 'metric' },
+              h('span', { text: 'זמן הריבוע & יחס 1×1 טבעי' }),
+              h('b', { class: 'mono', style: { fontSize: '13px' }, text: `${activeIdeal.deltaBars} נרות (${activeIdeal.deltaDays}d)` }),
+              h('div', { class: 'tiny muted mono', text: `1×1: ${fmtPx(activeIdeal.scale1x1)}/נר · מחזור קרוב: ${activeIdeal.nearestGannCycle}` }),
+            ),
+            h('div', { class: 'metric' },
+              h('span', { text: 'אימות היסטורי (מחיר + זמן)' }),
+              h('b', { class: 'mono green', style: { fontSize: '13px' }, text: `רמות ${activeIdeal.priceHitRatePct ?? '—'}% · זמן ${activeIdeal.timeHitRatePct ?? '—'}%` }),
+              h('div', { class: 'tiny muted', text: `${activeIdeal.priceTouches} נגיעות מחיר/זווית · ${activeIdeal.timeHits}/${activeIdeal.timeTested} פגיעות היפוך` }),
+            ),
+            h('div', { class: 'metric' },
+              h('span', { text: 'תאריכי ריבוע זמן קרובים' }),
+              h('b', { class: 'mono', style: { fontSize: '13px', color: '#fde047' }, text: activeIdeal.futureTimeDates?.[0] ? `${activeIdeal.futureTimeDates[0].date} (${activeIdeal.futureTimeDates[0].label})` : 'הריבוע הסתיים' }),
+              h('div', { class: 'tiny muted mono', text: activeIdeal.futureTimeDates?.[1] ? `הבא: ${activeIdeal.futureTimeDates[1].date} (${activeIdeal.futureTimeDates[1].label})` : `נבדקו ${ideal.allCount} קומבינציות` }),
+            ),
+          ),
+          // Alternative ranked setups switcher + Upcoming Time Square Chips
+          h('div', { class: 'row between wrap', style: { gap: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)' } },
+            h('div', { class: 'row wrap center', style: { gap: '6px' } },
+              h('span', { class: 'tiny muted', text: 'השוואת סטאפים מובילים לנכס:' }),
+              ...idealList.map((cand, idx) => h('button', {
+                class: `btn btn-xs ${idx === proUi.selectedIdealIdx ? 'btn-primary' : 'btn-ghost'}`,
+                onclick: () => {
+                  proUi.selectedIdealIdx = idx;
+                  proUi.showIdealSetup = true;
+                  activeChartApi?.setIdealSetup?.(cand, { center: true });
+                  ui.rerender();
+                },
+              }, `#${idx + 1} ${cand.p1.date.slice(2)}→${cand.p2.date.slice(2)} (${cand.deltaBars}b · ציון ${cand.resonanceScore})`)),
+            ),
+            h('div', { class: 'row wrap', style: { gap: '5px' } },
+              ...(activeIdeal.futureTimeDates || []).slice(0, 3).map((ft) =>
+                tag(`⏳ ${ft.date} · ${ft.label} (+${ft.barsAhead}b)`, ft.isActive ? 'live' : 'opt')
+              ),
+            ),
+          ),
+        )
+      : null,
 
     // 3. Price Confluence Clusters + Time Confluence & Bradley Siderograph
     h('div', { class: 'grid cols-2', style: { gap: '14px' } },
