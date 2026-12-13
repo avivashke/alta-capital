@@ -34,13 +34,14 @@ import { renderGannForecastFeed } from '../gann_news_feed.js';
 import { openGannProofExampleModal } from '../gann_proof_example.js';
 import { renderGannModuleMapCard, renderGannProofLabCard, getGannLabFor } from '../gann_lab_ui.js';
 import { gateForSymbol, buildGannGate, gateSummaryLine } from '../gann_gate.js';
+import { renderGannProWorkstation } from './gann_pro_view.js';
 
 let gannViewState = {
   symbol: 'BTCUSDT',
   customSymbol: '',
   tf: '1d',
   chartMode: 'tv', // 'tv' (TradingView grade workspace) | 'classic' (SVG map)
-  mainTab: 'chart', // 'chart' | 'calc' | 'radar' | 'tools' | 'calendar' | 'proof' | 'ai' | 'library'
+  mainTab: 'pro', // 'pro' | 'chart' | 'calc' | 'radar' | 'tools' | 'calendar' | 'pct' | 'proof' | 'ai' | 'library'
   chartWorkspace: null,
   manualPrice: '',
   manualDate: '',
@@ -2422,6 +2423,7 @@ export function renderGann(root, ui) {
     h('div', { class: 'card', style: { marginTop: '10px', padding: '8px 10px' } },
       h('div', { class: 'row wrap', style: { gap: '6px' } },
         [
+          ['pro', '🔯 Gann Pro (Optuma+)'],
           ['chart', '🕯️ גרף ומניפות'],
           ['calc', '🧮 חישובים (Sq9/MSJ/ג׳נקינס)'],
           ['radar', '🔮 רדר ותחזיות'],
@@ -2441,28 +2443,30 @@ export function renderGann(root, ui) {
     ),
   );
 
+  // New Optuma-grade+ Gann Pro Workstation tab (default)
+  if (gannViewState.mainTab === 'pro') {
+    mount(root, renderGannProWorkstation({
+      candles: gannViewState.candles,
+      symbol: gannViewState.symbol,
+      tf: gannViewState.tf,
+      ui,
+      onSelectSymbol: (sym) => selectGannAsset(sym, ui),
+    }));
+    return;
+  }
+
   // Accessible module map ("what you see") + the proof lab that gates every forecast.
   if (gannViewState.mainTab === 'chart' || gannViewState.mainTab === 'tools') {
     mount(root, renderGannModuleMapCard(a, getGannzillaConfig(), gannViewState.symbol));
-  }
-  if (gannViewState.mainTab === 'chart' || gannViewState.mainTab === 'tools') {
     mount(root, renderGannProofLabCard({
-    candles: gannViewState.candles,
-    symbol: gannViewState.symbol,
-    tf: gannViewState.tf,
-    lookback: gannViewState.labLookback || 12,
-    a,
-    onLookback: (lb) => { gannViewState.labLookback = lb; ui.rerender(); },
-  }));
+      candles: gannViewState.candles,
+      symbol: gannViewState.symbol,
+      tf: gannViewState.tf,
+      lookback: gannViewState.labLookback || 12,
+      a,
+      onLookback: (lb) => { gannViewState.labLookback = lb; ui.rerender(); },
+    }));
   }
-  mount(root, renderGannProofLabCard({
-    candles: gannViewState.candles,
-    symbol: gannViewState.symbol,
-    tf: gannViewState.tf,
-    lookback: gannViewState.labLookback || 12,
-    a,
-    onLookback: (lb) => { gannViewState.labLookback = lb; ui.rerender(); },
-  }));
 
   // Manual Anchor & Custom Symbol Bar
   const customInputEl = h('input', {

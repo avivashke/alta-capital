@@ -235,8 +235,11 @@ export function syncLocalModelsToPool(state, models = []) {
   for (const m of models) {
     const isColibri = m.engine === 'colibri' || /colibri/i.test(m.model || '');
     const isFastSmall = !isColibri && /(:[1-4]b|3b|mini|small)/i.test(m.model || '');
-    const targetWeight = isColibri ? 1 : (isFastSmall ? 4 : 2);
+    const isHeavyLocal = !isColibri && !isFastSmall && (/(:[7-9]b|:1[0-9]b|7b|8b|14b|32b)/i.test(m.model || '') || (Number(m.sizeGB) || 0) > 3.5);
+    const targetWeight = isColibri ? 1 : (isFastSmall ? 4 : 1);
     const targetLabel = m.label || (isFastSmall ? `⚡ Intel Arc Ollama · ${m.model}` : `🖥️ מקומי · ${m.model}`);
+    // Keep 4 GB Intel Arc VRAM pinned to fast 3B models (100% GPU) instead of thrashing 5+ GB 7B models on CPU
+    const autoEnable = !isHeavyLocal;
 
     const res = addPoolEntry(state, {
       provider: 'ollama',
@@ -245,7 +248,7 @@ export function syncLocalModelsToPool(state, models = []) {
       model: m.model,
       key: '',
       weight: targetWeight,
-      enabled: true,
+      enabled: autoEnable,
     });
     if (!res.duplicate) {
       addedCount++;
@@ -254,6 +257,10 @@ export function syncLocalModelsToPool(state, models = []) {
       let changed = false;
       if (existing.weight !== targetWeight) {
         existing.weight = targetWeight;
+        changed = true;
+      }
+      if (isHeavyLocal && existing.enabled !== false && !existing.userPinned) {
+        existing.enabled = false;
         changed = true;
       }
       if (/^🖥️ (Ollama מקומי|מקומי)/.test(existing.label || '') && targetLabel.startsWith('⚡')) {

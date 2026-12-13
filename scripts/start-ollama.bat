@@ -14,5 +14,9 @@ set OLLAMA_NUM_PARALLEL=1
 set OLLAMA_HOST=0.0.0.0:11434
 set OLLAMA_ORIGINS=*
 
-REM Start Ollama in background
-start "" /B ollama serve
+REM Run Ollama in foreground so Windows Task Scheduler (AltaOllamaServe) tracks & restarts it 24/7
+if exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" (
+  "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" serve
+) else (
+  ollama serve
+)

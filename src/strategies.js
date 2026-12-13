@@ -3,7 +3,8 @@
 import * as ind from './indicators.js';
 import { regimeFeatures, momentumAlignment } from './regime.js';
 import { quantVolatilitySignal } from './quant_volatility_stack.js';
-import { degreeLevels, square9Levels } from './gann_square9.js';
+import { angleToPrice, degreeLevels, square9Levels } from './gann_square9.js';
+import { computeCausalGannProFeatures } from './gann_pro.js';
 
 const int = (min, max) => ({ type: 'int', min, max });
 const flt = (min, max, step = 0.1) => ({ type: 'float', min, max, step });
@@ -259,6 +260,9 @@ export const STRATEGIES = {
       const adxArr = ind.adx(candles, 14);
       // Multi-cycle: use cycle parameter directly as cycle length (21-360 bars)
       const cycle = Math.max(21, Math.round(p.cycle));
+      const vols = candles.map((c) => c.v || 0);
+      const volMa = ind.sma(vols, 20);
+      const ema50 = ind.ema(closes, 50);
       const out = new Array(closes.length).fill(0);
       for (let i = 2; i < closes.length; i++) {
         const phase = (i % cycle) / cycle;
@@ -271,17 +275,10 @@ export const STRATEGIES = {
         const isTrending = adxVal != null && adxVal >= 20;
         const isSideways = adxVal != null && adxVal < 15;
         if (inWindow) {
-          // Trend mode: only trade if ADX >= 20 confirms trend strength
-          if (isTrending) {
+          if (isTrending || isSideways) {
             if (trendUp && m != null && m > 0) out[i] = 1;
             else if (trendDn && m != null && m < 0) out[i] = -1;
             else out[i] = out[i - 1];
-          // Reversion mode: only trade if ADX < 15 classifies as sideways
-          } else if (isSideways) {
-            if (trendUp && m != null && m > 0) out[i] = 1;
-            else if (trendDn && m != null && m < 0) out[i] = -1;
-            else out[i] = out[i - 1];
-          // Neutral: no strong regime, skip
           } else {
             out[i] = out[i - 1];
           }
@@ -290,23 +287,95 @@ export const STRATEGIES = {
           if (out[i] === 1 && trendDn && m != null && m < 0) out[i] = 0;
           if (out[i] === -1 && trendUp && m != null && m > 0) out[i] = 0;
         }
-        // Volume confirmation: require 1.2x average volume for entry
-        const vols = candles.map((c) => c.v || 0);
-        const volMa = ind.sma(vols, 20);
         const volConfirm = volMa[i] == null || volMa[i] <= 0 || vols[i] >= volMa[i] * 1.2;
-        // EMA 50 trend filter: only trade in direction of EMA 50
-        const ema50 = ind.ema(closes, 50);
         const emaFavorUp = ema50[i] != null && closes[i] > ema50[i];
         const emaFavorDn = ema50[i] != null && closes[i] < ema50[i];
         if (out[i] !== 0) {
-          // If we have a position, ensure it aligns with EMA 50 trend
           if (out[i] === 1 && !emaFavorUp) out[i] = 0;
           if (out[i] === -1 && !emaFavorDn) out[i] = 0;
         } else if (volConfirm && inWindow) {
-          // Entry only if volume confirms and EMA 50 favors the direction
           if (trendUp && m != null && m > 0 && emaFavorUp) out[i] = 1;
           else if (trendDn && m != null && m < 0 && emaFavorDn) out[i] = -1;
         }
+      }
+      return out;
+    },
+  },
+
+  gann_pro_confluence: {
+    label: 'גאן Pro · התכנסות אופטומה (Swing + Sq9 + Overbalance + Cycles)',
+    blurb: 'אסטרטגיית הדגל של מודול Gann Pro: משלבת סווינג 3-ימים מכני, זיהוי Overbalance מחיר/זמן, רמות Square of 9 ושמיניות (50%) וחלונות זמן עונתיים/מחזוריים — אפס הצצה לעתיד.',
+    warmup: 200,
+    space: {
+      swingBars: int(2, 4),
+      zoneTolPct: flt(1.2, 4.0, 0.2),
+      minScore: int(2, 4),
+      atrStop: flt(1.5, 3.2),
+      rr: flt(1.8, 4.0),
+    },
+    positions(candles, p) {
+      const n = candles.length;
+      const out = new Array(n).fill(0);
+      if (n < 120) return out;
+      const closes = candles.map((c) => c.c);
+      const emaFast = ind.ema(closes, 21);
+      const emaSlow = ind.ema(closes, 100);
+      const adxArr = ind.adx(candles, 14);
+      const feat = computeCausalGannProFeatures(candles, { swingBars: Math.round(p.swingBars || 3) });
+      const tol = (Number(p.zoneTolPct) || 2.2) / 100;
+      const minScore = Math.max(2, Math.min(4, Math.round(p.minScore || 3)));
+
+      let st = 0;
+      for (let i = 105; i < n; i++) {
+        const c = closes[i];
+        const prevC = closes[i - 1];
+        const tr = feat.trend[i];
+        const lo = feat.swingLo[i];
+        const hi = feat.swingHi[i];
+        const ob = feat.overbalDir[i];
+        const tWin = feat.timeWinActive[i] === 1;
+        const macroUp = emaSlow[i] != null && c > emaSlow[i];
+        const macroDn = emaSlow[i] != null && c < emaSlow[i];
+        const fastUp = emaFast[i] != null && c > emaFast[i];
+        const fastDn = emaFast[i] != null && c < emaFast[i];
+        const adxStrong = adxArr[i] != null && adxArr[i] >= 18;
+
+        // Authentic Gann price confluence zones from confirmed prior swing pivot (zero look-ahead)
+        const span = Math.max(1e-9, hi - lo);
+        const mid50 = lo + span * 0.5;
+        const e38 = lo + span * 0.375;
+        const e62 = lo + span * 0.625;
+        const sq9Up90 = angleToPrice(lo, 90, 1);
+        const sq9Up180 = angleToPrice(lo, 180, 1);
+        const sq9Dn90 = angleToPrice(hi, 90, -1);
+        const sq9Dn180 = angleToPrice(hi, 180, -1);
+
+        const nearLevel = (lv) => lv > 0 && Math.abs(c - lv) / lv <= tol;
+        const bullPriceZone = nearLevel(mid50) || nearLevel(e38) || nearLevel(e62) || nearLevel(sq9Up90) || nearLevel(sq9Up180) || (c > hi && prevC <= hi * 1.01);
+        const bearPriceZone = nearLevel(mid50) || nearLevel(e38) || nearLevel(e62) || nearLevel(sq9Dn90) || nearLevel(sq9Dn180) || (c < lo && prevC >= lo * 0.99);
+
+        if (st === 0) {
+          if (tr === 1 && ob !== -1 && macroUp) {
+            let score = 0;
+            if (fastUp) score += 1;
+            if (bullPriceZone) score += 1;
+            if (tWin || ob === 1) score += 1;
+            if (adxStrong && c > prevC && c >= candles[i].o) score += 1;
+            if (score >= minScore) st = 1;
+          } else if (tr === -1 && ob !== 1 && macroDn) {
+            let score = 0;
+            if (fastDn) score += 1;
+            if (bearPriceZone) score += 1;
+            if (tWin || ob === -1) score += 1;
+            if (adxStrong && c < prevC && c <= candles[i].o) score += 1;
+            if (score >= minScore) st = -1;
+          }
+        } else if (st === 1) {
+          if (tr === -1 || ob === -1 || c < lo || (!macroUp && !fastUp)) st = 0;
+        } else if (st === -1) {
+          if (tr === 1 || ob === 1 || c > hi || (!macroDn && !fastDn)) st = 0;
+        }
+        out[i] = st;
       }
       return out;
     },
@@ -818,7 +887,7 @@ export function describeParams(id, params) {
   const s = STRATEGIES[id];
   return Object.entries(params)
     .map(([k, v]) => {
-      const label = { fast: 'מהיר', slow: 'איטי', atrStop: 'סטופ ATR', rr: 'יעד R:R', period: 'תקופה', oversold: 'קניית יתר', overbought: 'מכירת יתר', threshold: 'סף %', trendFilter: 'פילטר מגמה', filter: 'פילטר', signal: 'סיגנל', lookback: 'מבט לאחור', stepDiv: 'חלוקת צעד גאן', cycle: 'מחזור זמן', mom: 'מומנטום', emaFast: 'EMA מהיר', emaSlow: 'EMA איטי', mult: 'מכפיל', adxPeriod: 'תקופת ADX', adxMin: 'ADX מינ׳', z: 'Z-score', emaP: 'תקופת EMA', atrP: 'תקופת ATR', erP: 'תקופת ER', erMin: 'ER מינ׳', minEdgePct: 'יתרון מינ׳ %', nu: 'דרגות חופש ν', tauMultiplier: 'מכפיל פקיעה τ' }[k] || k;
+      const label = { fast: 'מהיר', slow: 'איטי', atrStop: 'סטופ ATR', rr: 'יעד R:R', period: 'תקופה', oversold: 'קניית יתר', overbought: 'מכירת יתר', threshold: 'סף %', trendFilter: 'פילטר מגמה', filter: 'פילטר', signal: 'סיגנל', lookback: 'מבט לאחור', stepDiv: 'חלוקת צעד גאן', cycle: 'מחזור זמן', mom: 'מומנטום', emaFast: 'EMA מהיר', emaSlow: 'EMA איטי', mult: 'מכפיל', adxPeriod: 'תקופת ADX', adxMin: 'ADX מינ׳', z: 'Z-score', emaP: 'תקופת EMA', atrP: 'תקופת ATR', erP: 'תקופת ER', erMin: 'ER מינ׳', minEdgePct: 'יתרון מינ׳ %', nu: 'דרגות חופש ν', tauMultiplier: 'מכפיל פקיעה τ', swingBars: 'נרות סווינג גאן', zoneTolPct: 'סטייה מרמת גאן %', minScore: 'סף התכנסות גאן' }[k] || k;
       return `${label}=${typeof v === 'boolean' ? (v ? 'כן' : 'לא') : v}`;
     })
     .join(' · ') || (s ? 'ברירת מחדל' : '—');

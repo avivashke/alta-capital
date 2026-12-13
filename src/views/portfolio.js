@@ -5,7 +5,7 @@ import { ensurePaperPortfolio, getPaperPortfolio, analyzeManualClose, manualClos
 import { syncBidirectional } from '../remote.js';
 import { dbState } from '../db.js';
 import { getAllBrokerStatuses, routeBotToBroker } from '../broker_router.js';
-import { MAIN_BOOK_ID, bootstrapBooks, hubSummary, syncMirrorBooks } from '../portfolio_hub.js';
+import { MAIN_BOOK_ID, GANN_PRO_BOOK_ID, bootstrapBooks, hubSummary, syncMirrorBooks } from '../portfolio_hub.js';
 import { fetchLeaders, fetchPositions } from '../traders.js';
 import { renderTop10TradersPanel } from './top10_traders_panel.js';
 
@@ -20,7 +20,7 @@ function mount(root, ...children) {
 export function renderPortfolio(root, ui) {
   const state = store.state;
   const s = state.settings;
-  if (!state.portfolioHub?.books?.[MAIN_BOOK_ID]) {
+  if (!state.portfolioHub?.books?.[MAIN_BOOK_ID] || !state.portfolioHub?.books?.[GANN_PRO_BOOK_ID]) {
     bootstrapBooks(state);
     store.save();
   }

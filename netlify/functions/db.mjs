@@ -122,6 +122,7 @@ export function getSqlDb() {
   d.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
+    PRAGMA busy_timeout = 10000;
     CREATE TABLE IF NOT EXISTS firm_state (
       id TEXT PRIMARY KEY, state TEXT NOT NULL,
       cycles INTEGER DEFAULT 0, backtests INTEGER DEFAULT 0, deployments INTEGER DEFAULT 0,

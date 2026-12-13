@@ -614,9 +614,11 @@ export async function chatDetailed({
   // 3. cloudBuiltin: same-origin Cloudflare Workers AI / server env proxy (/api/llm)
   // 4. freePublic: Pollinations / WebLLM keyless fallbacks
   // 5. colibriEntry: local slow 35B MoE brain (last-resort guarantee)
-  const localArcFast = list
+  // Keep at most 1 primary fast GPU model per call so Ollama never thrashes VRAM swapping models mid-fallback
+  const localArcAll = list
     .filter((e) => !isColibriEntry(e) && isFastOllamaEntry(e))
     .sort((a, b) => rankLocalArcEntry(b) - rankLocalArcEntry(a));
+  const localArcFast = localArcAll.slice(0, 1);
   const colibriEntry = list.find((e) => isColibriEntry(e));
   const cloudBuiltin = list.filter((e) => !isColibriEntry(e) && !isFastOllamaEntry(e)
     && (e.provider === 'server-proxy' || e.provider === 'cloudflare_workers_ai'));

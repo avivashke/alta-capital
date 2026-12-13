@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { handlePropBridgeRequest } from './cloudflare/prop-bridge.js';
 import { handleBrokerBridgeRequest } from './cloudflare/broker-bridge.js';
@@ -469,7 +470,16 @@ async function probeLocalAiEngines({ force = false } = {}) {
       vulkanEnabled: process.env.OLLAMA_VULKAN === '1' || process.env.OLLAMA_INTEL_GPU === '1' || runningGpu.some((g) => g.gpuOffloadPct > 0),
       runningGpu,
     });
-    for (const m of ollamaTags.models) {
+    const rankModel = (m) => {
+      const n = String(m?.name || m?.model || '').toLowerCase();
+      if (/^qwen2\.5:3b/i.test(n)) return 100;
+      if (/^llama3\.2:3b/i.test(n)) return 90;
+      if (/(:[1-4]b|3b|mini)/i.test(n)) return 80;
+      if (/^qwen2\.5:7b/i.test(n)) return 40;
+      return 20;
+    };
+    const sortedOllama = [...ollamaTags.models].sort((a, b) => rankModel(b) - rankModel(a));
+    for (const m of sortedOllama) {
       const name = m.name || m.model;
       if (!name) continue;
       models.push({
@@ -541,10 +551,114 @@ async function probeLocalAiEngines({ force = false } = {}) {
   return data;
 }
 
+const ollamaWatchdog = {
+  ok: false,
+  lastOkAt: null,
+  lastCheckAt: null,
+  gpuOffloadPct: 0,
+  loadedModels: [],
+  consecutiveFails: 0,
+  restarts: 0,
+  lastRestartAt: null,
+  lastWarmAt: null,
+  warmModel: (process.env.OLLAMA_MODEL || 'qwen2.5:3b').trim(),
+};
+
+let healthDbCache = {
+  at: 0,
+  revision: 0,
+  updatedAt: null,
+  portfolio: null,
+  stats: { cycles: 0, backtests: 0, deployments: 0 },
+};
+
+function refreshHealthDbCache() {
+  try {
+    const db = readDbFile();
+    const st = db.state || {};
+    const pf = st.paperPortfolio || null;
+    healthDbCache = {
+      at: Date.now(),
+      revision: st.stateRevision || 0,
+      updatedAt: st.updatedAt || db.updatedAt || null,
+      portfolio: pf
+        ? {
+          initialBalance: pf.initialBalance ?? 100000,
+          cash: Math.round((pf.cash ?? 0) * 100) / 100,
+          openPositions: Object.keys(pf.positions || {}).length,
+          tradesCount: Math.max(Number(pf.totalTradesCount) || 0, (pf.trades || []).length),
+          isActive: !!pf.isActive,
+        }
+        : null,
+      stats: st.stats || { cycles: 0, backtests: 0, deployments: 0 },
+    };
+  } catch { /* keep last cached health metadata */ }
+}
+
+async function warmOllamaModel() {
+  const host = (process.env.OLLAMA_BASE_URL || process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+  const model = ollamaWatchdog.warmModel || 'qwen2.5:3b';
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 45_000);
+  try {
+    const r = await fetch(`${host}/api/generate`, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, prompt: 'hi', options: { num_predict: 1 }, keep_alive: '30m', stream: false }),
+    });
+    if (r.ok) ollamaWatchdog.lastWarmAt = Date.now();
+  } catch { /* non-fatal */ } finally {
+    clearTimeout(t);
+  }
+}
+
+async function runOllamaWatchdog() {
+  const host = (process.env.OLLAMA_BASE_URL || process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+  ollamaWatchdog.lastCheckAt = Date.now();
+  const tryJson = async (url, ms = 3500) => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      return r.ok ? await r.json() : null;
+    } catch { return null; } finally { clearTimeout(t); }
+  };
+  const [tags, ps] = await Promise.all([tryJson(`${host}/api/tags`), tryJson(`${host}/api/ps`)]);
+  if (Array.isArray(tags?.models) && tags.models.length > 0) {
+    ollamaWatchdog.ok = true;
+    ollamaWatchdog.lastOkAt = Date.now();
+    ollamaWatchdog.consecutiveFails = 0;
+    const loaded = Array.isArray(ps?.models) ? ps.models : [];
+    ollamaWatchdog.loadedModels = loaded.map((m) => ({
+      model: m.name || m.model,
+      vramGB: +((Number(m.size_vram) || 0) / 1e9).toFixed(2),
+      gpuOffloadPct: Number(m.size) > 0 ? Math.round(((Number(m.size_vram) || 0) / Number(m.size)) * 100) : 0,
+    }));
+    ollamaWatchdog.gpuOffloadPct = ollamaWatchdog.loadedModels.reduce((acc, m) => Math.max(acc, m.gpuOffloadPct), 0);
+    return;
+  }
+  ollamaWatchdog.ok = false;
+  ollamaWatchdog.consecutiveFails += 1;
+  if (ollamaWatchdog.consecutiveFails >= 3 && process.platform === 'win32') {
+    const bat = path.join(ROOT, 'scripts', 'start-ollama.bat');
+    if (fs.existsSync(bat) && (!ollamaWatchdog.lastRestartAt || Date.now() - ollamaWatchdog.lastRestartAt > 120_000)) {
+      ollamaWatchdog.restarts += 1;
+      ollamaWatchdog.lastRestartAt = Date.now();
+      ollamaWatchdog.consecutiveFails = 0;
+      console.warn(`[Ollama Watchdog] 3 consecutive failures — restarting Intel Arc Ollama via ${bat}`);
+      try {
+        const child = spawn('cmd.exe', ['/c', bat], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
+        child.unref();
+      } catch (err) {
+        console.warn('[Ollama Watchdog] Failed to restart Ollama:', err.message);
+      }
+    }
+  }
+}
+
 function buildHealthPayload() {
-  const db = readDbFile();
-  const st = db.state || {};
-  const pf = st.paperPortfolio || null;
+  if (!healthDbCache.at) refreshHealthDbCache();
   const supaEnv = getSupaEnv();
   return {
     ok: true,
@@ -558,8 +672,16 @@ function buildHealthPayload() {
     localAi: localAiCache.data
       ? { ok: localAiCache.data.ok, modelsCount: localAiCache.data.models.length, models: localAiCache.data.models.map((m) => m.model) }
       : { ok: false, modelsCount: 0, models: [] },
-    revision: st.stateRevision || 0,
-    updatedAt: st.updatedAt || db.updatedAt || null,
+    ollama: {
+      ok: ollamaWatchdog.ok,
+      gpuOffloadPct: ollamaWatchdog.gpuOffloadPct,
+      loadedModels: ollamaWatchdog.loadedModels,
+      lastOkAt: ollamaWatchdog.lastOkAt,
+      lastWarmAt: ollamaWatchdog.lastWarmAt,
+      restarts: ollamaWatchdog.restarts,
+    },
+    revision: healthDbCache.revision,
+    updatedAt: healthDbCache.updatedAt,
     sync: {
       supabaseConfigured: supaEnv.configured,
       supabaseConnected: syncStatus.supabaseConnected,
@@ -574,16 +696,8 @@ function buildHealthPayload() {
       lastCronError: syncStatus.lastCronError,
       nextCronInSec: syncStatus.nextCronAt ? Math.max(0, Math.round((syncStatus.nextCronAt - Date.now()) / 1000)) : null,
     },
-    portfolio: pf
-      ? {
-        initialBalance: pf.initialBalance ?? 100000,
-        cash: Math.round((pf.cash ?? 0) * 100) / 100,
-        openPositions: Object.keys(pf.positions || {}).length,
-        tradesCount: Math.max(Number(pf.totalTradesCount) || 0, (pf.trades || []).length),
-        isActive: !!pf.isActive,
-      }
-      : null,
-    stats: st.stats || { cycles: 0, backtests: 0, deployments: 0 },
+    portfolio: healthDbCache.portfolio,
+    stats: healthDbCache.stats,
   };
 }
 
@@ -1444,9 +1558,16 @@ setTimeout(() => {
 }, 9000);
 
 startResearchWorker();
-// Keep the local-AI status fresh so /api/health always reflects Ollama / LM Studio reality
+// Keep health DB metadata cached asynchronously so /api/health always responds in <5ms
+setTimeout(() => refreshHealthDbCache(), 1500);
+setInterval(() => refreshHealthDbCache(), 20_000);
+// Keep the local-AI status fresh + 24/7 Intel Arc Ollama watchdog & keep-warm
 probeLocalAiEngines({ force: true }).catch(() => {});
 setInterval(() => { probeLocalAiEngines({ force: true }).catch(() => {}); }, 30_000);
+runOllamaWatchdog().catch(() => {});
+setInterval(() => { runOllamaWatchdog().catch(() => {}); }, 60_000);
+setTimeout(() => { warmOllamaModel().then(() => runOllamaWatchdog()).catch(() => {}); }, 10_000);
+setInterval(() => { warmOllamaModel().then(() => runOllamaWatchdog()).catch(() => {}); }, 20 * 60_000);
 
 const syncTimer = setInterval(() => {
   syncBaseServerWithCloud().catch(() => {});

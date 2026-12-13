@@ -3,7 +3,7 @@
 // 2. POST /api/llm { action: 'env_chat' | 'env_test', ... } -> runs inference using Netlify Env Vars
 // 3. POST /api/llm { targetUrl, method, headers, body } -> CORS proxy for browser pool calls
 
-import { buildPoolFromEnv } from '../../src/keypool.js';
+import { buildPoolFromEnv, isFastOllamaEntry } from '../../src/keypool.js';
 
 export async function handleLlmProxy(payload = {}) {
   const { targetUrl, method = 'POST', headers = {}, body } = payload;
@@ -175,7 +175,12 @@ export const handler = async (event) => {
     }
 
     if (payload.action === 'env_chat') {
-      const entries = buildPoolFromEnv(process.env);
+      let entries = buildPoolFromEnv(process.env);
+      if (process.env.ALTA_BASE_SERVER === '1') {
+        const fastLocal = entries.filter((e) => isFastOllamaEntry(e));
+        const rest = entries.filter((e) => !isFastOllamaEntry(e));
+        entries = [...fastLocal, ...rest];
+      }
       for (const entry of entries) {
         const res = await callEnvEntry(entry, payload);
         if (res.ok) return { statusCode: 200, headers: corsHeaders, body: JSON.stringify(res) };
