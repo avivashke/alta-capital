@@ -2584,7 +2584,7 @@ export function getNostroSummary(state = store.state, speedTier = 'fast') {
     bot,
     audit: verifyNostroBotComplianceAndPayout(bot, rules),
   }));
-  const totalWithdrawableUsd = auditedReady.reduce((s, x) => s + (x.audit?.withdrawableUsd || 0), 0);
+  const totalWithdrawableUsd = auditedReady.reduce((s, x) => s + (x.audit?.canWithdraw ? (x.audit.withdrawableUsd || 0) : 0), 0);
 
   // Multi-Asset Alpha Squad (4 uncorrelated legs on 1 prop account — primary recommended Nostro path)
   const squad = nostro.squadProof?.ok ? nostro.squadProof : null;

@@ -13,6 +13,7 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
   const trailing = !!rules.trailingDd;
   let peak = startCap;
   let maxTotalDdPct = 0;
+  let maxPeakToTroughDdPct = 0;
   let maxDailyLossPct = 0;
   let worstDailyLossDate = null;
   let breached = null;
@@ -65,8 +66,8 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     const ddAnchor = trailing ? peak : startCap;
     const peakDd = peak > 0 ? Math.max(0, ((peak - eq) / peak) * 100) : 0;
     const effectiveDd = ddAnchor > 0 ? Math.max(0, ((ddAnchor - eq) / ddAnchor) * 100) : 0;
-    // Record true peak-to-trough drawdown for honest display while enforcing firm's static/trailing limit for breach
-    if (Math.max(effectiveDd, peakDd) > maxTotalDdPct) maxTotalDdPct = Math.max(effectiveDd, peakDd);
+    if (effectiveDd > maxTotalDdPct) maxTotalDdPct = effectiveDd;
+    if (peakDd > maxPeakToTroughDdPct) maxPeakToTroughDdPct = peakDd;
 
     const dailyDrop = dayStart > 0 ? Math.max(0, ((dayStart - eq) / dayStart) * 100) : 0;
     if (dailyDrop > maxDailyLossPct) {
@@ -132,6 +133,7 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     finalEquity: Math.round(finalEq),
     peakEquity: Math.round(peak),
     maxTotalDdPct: +maxTotalDdPct.toFixed(2),
+    maxPeakToTroughDdPct: +maxPeakToTroughDdPct.toFixed(2),
     maxDailyLossPct: +maxDailyLossPct.toFixed(2),
     worstDailyLossDate,
     tradingDays,
