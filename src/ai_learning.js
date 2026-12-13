@@ -143,6 +143,7 @@ ${brainContextLines.length ? `\nזיכרון המוח הפנימי (חוקי מ�
       messages: [{ role: 'user', content: userPrompt }],
       maxTokens: 850,
       preferWeb: true,
+      preferLocal: false,
       preferColibri: false,
     });
 

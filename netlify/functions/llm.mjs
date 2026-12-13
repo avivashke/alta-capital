@@ -5,6 +5,14 @@
 
 import { buildPoolFromEnv, isFastOllamaEntry } from '../../src/keypool.js';
 
+function estimatePromptTokens(system, messages) {
+  const s = `${system || ''} ${JSON.stringify(messages || [])}`;
+  let nonAscii = 0;
+  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) nonAscii += 1;
+  const ascii = s.length - nonAscii;
+  return Math.ceil(ascii * 0.28 + nonAscii * 0.72);
+}
+
 let localHybridSeq = 0;
 const localCooldownUntil = new Map();
 
@@ -239,6 +247,7 @@ export const handler = async (event) => {
     if (payload.action === 'env_chat') {
       let entries = buildPoolFromEnv(process.env);
       const promptLen = String(payload.system || '').length + JSON.stringify(payload.messages || []).length;
+      const estPromptTok = estimatePromptTokens(payload.system, payload.messages);
       if (process.env.ALTA_BASE_SERVER === '1') {
         const fastLocal = entries.filter((e) => isFastOllamaEntry(e));
         const cloudBridge = entries.filter((e) => e.provider === 'cloudflare-bridge');
@@ -247,16 +256,14 @@ export const handler = async (event) => {
 
         // Warm Hybrid Rotation: consistently combine ALL free cloud tokens (Groq, Gemini, OpenRouter,
         // Workers AI, NVIDIA, Z.ai via cloudflare-bridge + local cloud keys) with Local Intel Arc
-        // Ollama (~2 cloud turns <-> 1 local Ollama turn), while respecting explicit caller preferences
-        // and routing oversized prompts (>7500 chars) to high-context cloud first.
+        // Ollama (~2 cloud turns <-> 1 local Ollama turn on <=450-token single-batch prompts that
+        // complete in 0.15-3.5s on Intel Arc A370M), routing heavier prompts to high-context cloud first.
         localHybridSeq += 1;
         const explicitLocal = payload.preferLocal === true || payload.preferWeb === false || payload.provider === 'ollama';
         const explicitCloudOnly = payload.preferLocal === false;
-        // Compact prompts (<=2600 chars) finish in 1-6s on Intel Arc A370M GPU without stalling the queue;
-        // explicit preferLocal calls work up to 6000 chars; oversized prompts always route to fast high-context cloud first.
         const preferLocalTurn = !explicitCloudOnly && (
-          (explicitLocal && promptLen <= 6000)
-          || (!payload.provider && promptLen <= 2600 && localHybridSeq % 3 === 0)
+          (explicitLocal && estPromptTok <= 900)
+          || (!payload.provider && estPromptTok <= 450 && localHybridSeq % 3 === 0)
         );
         // Rotate cloudBridge (all 16 CF free models) ahead of local NVIDIA keys most turns,
         // and periodically give local NVIDIA keys the lead so every free quota stays active.

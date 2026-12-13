@@ -707,6 +707,14 @@ function routeLocalEntryToBaseServer(entry) {
   return { ...entry, baseUrl: `${origin}/api/local-ai/v1`, viaBaseServerProxy: true };
 }
 
+function estimatePromptTokens(system, messages) {
+  const s = `${system || ''} ${JSON.stringify(messages || [])}`;
+  let nonAscii = 0;
+  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) nonAscii += 1;
+  const ascii = s.length - nonAscii;
+  return Math.ceil(ascii * 0.28 + nonAscii * 0.72);
+}
+
 let hybridTurnSeq = 0;
 
 export async function chatDetailed({
@@ -722,6 +730,7 @@ export async function chatDetailed({
   const temperature = Number(state.settings?.llm?.temperature ?? 0.4);
   const list = candidates(state);
   const promptChars = String(system || '').length + JSON.stringify(messages || []).length;
+  const estPromptTok = estimatePromptTokens(system, messages);
 
   // Partition pool cleanly into 5 smart tiers:
   // 1. fastCloudKeys: personal API keys, Cloudflare Free AI Bridge & configured proxies
@@ -756,12 +765,14 @@ export async function chatDetailed({
   const isBaseServerEnv = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
 
   // Hybrid Interleaving: consistently exercise BOTH free cloud token quotas AND local Intel Arc Ollama!
-  // On Base Server / normal calls with compact prompts (<=2600 chars, ~1-6s on Intel Arc A370M),
-  // alternate (~2 Free Cloud turns <-> 1 Local Ollama turn). Oversized prompts go to high-context cloud first.
+  // Intel Arc A370M (Vulkan -b 512) completes <=450-token single-batch prompts in 0.15s-3.5s, whereas
+  // multi-batch >512-token prompts (especially Hebrew) stall the single GPU slot for 45-70s.
+  // Route compact prompts (<=450 est. tokens) in ~2 Free Cloud <-> 1 Local Ollama hybrid rotation,
+  // and keep heavy prompts on fast high-context Free Cloud models first!
   hybridTurnSeq += 1;
   const explicitLocalReq = preferLocal || preferWeb === false;
-  const takeLocalFirst = (explicitLocalReq && promptChars <= 6000)
-    || (isBaseServerEnv && promptChars <= 2600 && (hybridTurnSeq % 3 === 0 || !allFreeCloud.length));
+  const takeLocalFirst = (explicitLocalReq && estPromptTok <= 900)
+    || (isBaseServerEnv && estPromptTok <= 450 && (hybridTurnSeq % 3 === 0 || !allFreeCloud.length));
 
   let queue = [];
   if (image != null) {
