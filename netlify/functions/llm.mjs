@@ -6,6 +6,24 @@
 import { buildPoolFromEnv, isFastOllamaEntry } from '../../src/keypool.js';
 
 let localHybridSeq = 0;
+const localCooldownUntil = new Map();
+
+function localEntryKey(e) {
+  return `${e?.provider || ''}|${e?.model || ''}|${e?.baseUrl || ''}`;
+}
+
+function isLocalEntryCooling(e, now = Date.now()) {
+  return (localCooldownUntil.get(localEntryKey(e)) || 0) > now;
+}
+
+function markLocalEntryFailure(e, status = 0, now = Date.now()) {
+  const ttl = (status === 402 || status === 404)
+    ? 60 * 60_000
+    : (status === 429 || status === 408)
+      ? 5 * 60_000
+      : 2 * 60_000;
+  localCooldownUntil.set(localEntryKey(e), now + ttl);
+}
 
 async function callCloudflareBridge(entry, payload) {
   const started = Date.now();
@@ -99,7 +117,7 @@ async function callEnvEntry(entry, { system, messages, maxTokens = 800, temperat
 
   const started = Date.now();
   let lastErr = null;
-  const timeoutMs = entry.provider === 'ollama' ? 60_000 : 25_000;
+  const timeoutMs = entry.provider === 'ollama' ? 45_000 : 18_000;
   for (const chatUrl of urls) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -228,21 +246,52 @@ export const handler = async (event) => {
         const rest = entries.filter((e) => !fastLocal.includes(e) && !cloudBridge.includes(e) && !cloudKeys.includes(e));
 
         // Warm Hybrid Rotation: consistently combine ALL free cloud tokens (Groq, Gemini, OpenRouter,
-        // Workers AI, NVIDIA, Z.ai) with Local Intel Arc Ollama (~2 cloud turns <-> 1 local Ollama turn),
-        // while routing oversized prompts (>7500 chars) to high-context cloud first.
+        // Workers AI, NVIDIA, Z.ai via cloudflare-bridge + local cloud keys) with Local Intel Arc
+        // Ollama (~2 cloud turns <-> 1 local Ollama turn), while respecting explicit caller preferences
+        // and routing oversized prompts (>7500 chars) to high-context cloud first.
         localHybridSeq += 1;
-        const preferLocalTurn = !payload.provider && promptLen <= 7500 && (payload.preferLocal === true || localHybridSeq % 3 === 0);
-        const cloudTier = [...cloudBridge, ...cloudKeys];
-        entries = preferLocalTurn
-          ? [...fastLocal, ...cloudTier, ...rest]
-          : [...cloudTier, ...fastLocal, ...rest];
+        const explicitLocal = payload.preferLocal === true || payload.preferWeb === false || payload.provider === 'ollama';
+        const explicitCloudOnly = payload.preferLocal === false;
+        // Compact prompts (<=2600 chars) finish in 1-6s on Intel Arc A370M GPU without stalling the queue;
+        // explicit preferLocal calls work up to 6000 chars; oversized prompts always route to fast high-context cloud first.
+        const preferLocalTurn = !explicitCloudOnly && (
+          (explicitLocal && promptLen <= 6000)
+          || (!payload.provider && promptLen <= 2600 && localHybridSeq % 3 === 0)
+        );
+        // Rotate cloudBridge (all 16 CF free models) ahead of local NVIDIA keys most turns,
+        // and periodically give local NVIDIA keys the lead so every free quota stays active.
+        const cloudTier = (localHybridSeq % 4 === 2 && cloudKeys.length)
+          ? [...cloudKeys, ...cloudBridge]
+          : [...cloudBridge, ...cloudKeys];
+
+        if (payload.provider) {
+          const matching = entries.filter((e) => e.provider === payload.provider);
+          entries = matching.length
+            ? [...matching, ...(explicitCloudOnly ? cloudTier : [...cloudTier, ...fastLocal]), ...rest]
+            : [...cloudTier, ...fastLocal, ...rest];
+        } else if (explicitCloudOnly) {
+          entries = [...cloudTier, ...rest, ...fastLocal];
+        } else {
+          entries = preferLocalTurn
+            ? [...fastLocal, ...cloudTier, ...rest]
+            : [...cloudTier, ...fastLocal, ...rest];
+        }
       }
-      for (const entry of entries) {
+      const now = Date.now();
+      const readyFirst = [
+        ...entries.filter((e) => !isLocalEntryCooling(e, now)),
+        ...entries.filter((e) => isLocalEntryCooling(e, now)),
+      ];
+      for (const entry of readyFirst) {
         if (entry.provider === 'pollinations' && promptLen > 4500) continue;
         const res = entry.provider === 'cloudflare-bridge'
           ? await callCloudflareBridge(entry, payload)
           : await callEnvEntry(entry, payload);
-        if (res.ok) return { statusCode: 200, headers: corsHeaders, body: JSON.stringify(res) };
+        if (res.ok) {
+          localCooldownUntil.delete(localEntryKey(entry));
+          return { statusCode: 200, headers: corsHeaders, body: JSON.stringify(res) };
+        }
+        markLocalEntryFailure(entry, res.status || 0);
       }
       return {
         statusCode: 502,

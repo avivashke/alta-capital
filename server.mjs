@@ -447,7 +447,7 @@ async function probeLocalAiEngines({ force = false } = {}) {
   };
 
   // 1. Ollama (default 11434) + live GPU/VRAM offload check via /api/ps
-  const ollamaHost = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+  const ollamaHost = (process.env.OLLAMA_BASE_URL || process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
   const [ollamaTags, ollamaPs] = await Promise.all([
     tryJson(`${ollamaHost}/api/tags`),
     tryJson(`${ollamaHost}/api/ps`),

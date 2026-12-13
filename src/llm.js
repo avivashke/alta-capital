@@ -482,7 +482,7 @@ export function candidates(state = store.state) {
   return list;
 }
 
-async function callServerEnvChat({ system, messages, maxTokens = 1200, temperature = 0.4 }) {
+async function callServerEnvChat({ system, messages, maxTokens = 1200, temperature = 0.4, preferLocal, preferWeb } = {}) {
   if (typeof window === 'undefined') throw new LlmError('env_chat browser only', 0);
   const res = await fetch('/api/llm', {
     method: 'POST',
@@ -493,6 +493,8 @@ async function callServerEnvChat({ system, messages, maxTokens = 1200, temperatu
       messages: historyOf(messages),
       maxTokens,
       temperature,
+      ...(typeof preferLocal === 'boolean' ? { preferLocal } : {}),
+      ...(typeof preferWeb === 'boolean' ? { preferWeb } : {}),
     }),
   });
   if (!res.ok) throw await readError(res);
@@ -719,18 +721,24 @@ export async function chatDetailed({
     && !isFastOllamaEntry(e)
     && !cloudBuiltin.includes(e)
     && !freePublic.includes(e)
-    && (!!String(e.key || '').trim() || e.provider === 'gateway'));
+    && !!String(e.key || '').trim());
+  const freeGateways = list.filter((e) => !isColibriEntry(e)
+    && !isFastOllamaEntry(e)
+    && !cloudBuiltin.includes(e)
+    && !freePublic.includes(e)
+    && !fastCloudKeys.includes(e)
+    && e.provider === 'gateway');
 
-  const allFreeCloud = [...fastCloudKeys, ...cloudBuiltin];
+  const allFreeCloud = [...fastCloudKeys, ...cloudBuiltin, ...freeGateways];
   const isBaseServerEnv = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
 
   // Hybrid Interleaving: consistently exercise BOTH free cloud token quotas AND local Intel Arc Ollama!
-  // On Base Server / normal calls with compact prompts, alternate (~2 Free Cloud turns <-> 1 Local Ollama turn).
-  // Oversized prompts (>7500 chars) prefer high-context cloud models first to avoid 3B 4K-context timeouts.
+  // On Base Server / normal calls with compact prompts (<=2600 chars, ~1-6s on Intel Arc A370M),
+  // alternate (~2 Free Cloud turns <-> 1 Local Ollama turn). Oversized prompts go to high-context cloud first.
   hybridTurnSeq += 1;
-  const takeLocalFirst = preferLocal
-    || preferWeb === false
-    || (isBaseServerEnv && promptChars <= 7500 && (hybridTurnSeq % 3 === 0 || !allFreeCloud.length));
+  const explicitLocalReq = preferLocal || preferWeb === false;
+  const takeLocalFirst = (explicitLocalReq && promptChars <= 6000)
+    || (isBaseServerEnv && promptChars <= 2600 && (hybridTurnSeq % 3 === 0 || !allFreeCloud.length));
 
   let queue = [];
   if (image != null) {
@@ -747,7 +755,7 @@ export async function chatDetailed({
       ...allFreeCloud,
       ...freePublic,
     ];
-  } else if (takeLocalFirst && promptChars <= 7500) {
+  } else if (takeLocalFirst) {
     queue = [
       ...localArcFast,
       ...allFreeCloud,
@@ -791,11 +799,11 @@ export async function chatDetailed({
       }
       let text = null;
       try {
-        text = await callEntry(entry, { system, messages, maxTokens, temperature, image });
+        text = await callEntry(entry, { system, messages, maxTokens, temperature, image, preferLocal, preferWeb });
       } catch (callErr) {
         // If model failed on vision/image, retry that model with text only
         if (image && (/vision|image|unsupported|not supported|400/i.test(callErr?.message || ''))) {
-          text = await callEntry(entry, { system, messages, maxTokens, temperature, image: null });
+          text = await callEntry(entry, { system, messages, maxTokens, temperature, image: null, preferLocal, preferWeb });
         } else {
           throw callErr;
         }
@@ -845,8 +853,20 @@ export async function chatDetailed({
 
   // Fallback 1: server-side Cloudflare / Netlify Env AI (/api/llm env_chat)
   if (typeof window !== 'undefined') {
+    const fbStarted = Date.now();
     try {
-      const envRes = await callServerEnvChat({ system, messages, maxTokens, temperature });
+      const envRes = await callServerEnvChat({ system, messages, maxTokens, temperature, preferLocal, preferWeb });
+      recordAiPoolTelemetry(state, {
+        provider: envRes.provider,
+        model: envRes.model,
+        label: envRes.label,
+        isLocal: envRes.provider === 'ollama',
+        ok: true,
+        promptChars,
+        replyChars: String(envRes.text || '').length,
+        latencyMs: Date.now() - fbStarted,
+      });
+      store.save();
       return { ...envRes, attempts };
     } catch (err) {
       attempts.push({ provider: 'Server Env / Cloudflare AI', model: 'env_chat', error: err.message, status: err.status || 0 });
@@ -855,8 +875,20 @@ export async function chatDetailed({
 
   // Fallback 2: Direct Local Base Server AI (Ollama / Intel Arc GPU)
   if (typeof window !== 'undefined') {
+    const fbStarted = Date.now();
     try {
       const localRes = await callLocalBaseServerAi({ system, messages, maxTokens, temperature });
+      recordAiPoolTelemetry(state, {
+        provider: localRes.provider,
+        model: localRes.model,
+        label: localRes.label,
+        isLocal: true,
+        ok: true,
+        promptChars,
+        replyChars: String(localRes.text || '').length,
+        latencyMs: Date.now() - fbStarted,
+      });
+      store.save();
       return { ...localRes, attempts };
     } catch (err) {
       attempts.push({ provider: 'Local Ollama (Base Server)', model: 'auto', error: err.message, status: err.status || 0 });
