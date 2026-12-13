@@ -1,41 +1,23 @@
 {
- "at": "2026-12-13T08:15:50.121Z",
+ "at": "2026-12-13T23:57:19.609Z",
  "summary": [
   {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": -2.66,
-   "robustness": 57
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 26
   },
   {
-   "desk": "desk_1w",
-   "timeframe": "1w",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 0.06,
-   "robustness": 60
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "desk": "factory_macd_swing_ETHUSDT_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -15.31,
-   "robustness": 24
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -11.28,
-   "robustness": 24
+   "oos": 3.15,
+   "robustness": 73
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -47,34 +29,46 @@
    "robustness": 27
   },
   {
+   "desk": "factory_macd_swing_ETHUSDT_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 1.34,
+   "robustness": 73
+  },
+  {
+   "desk": "factory_vol_breakout_ETHUSDT_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 1.96,
+   "robustness": 69
+  },
+  {
    "lifecycle": true,
-   "champions": 0,
-   "retuning": 24,
-   "retired": 2,
+   "champions": 7,
+   "retuning": 23,
+   "retired": 3,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 615,
-  "backtests": 232631,
+  "cycles": 620,
+  "backtests": 233716,
   "deployments": 93,
-  "scans": 580,
+  "scans": 588,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 78757,
+  "durationMs": 126864,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "rsi_reversion",
-  "rationale": "השולחן מציג OOS שלילי (-4.3%) עם תוצאות מעורבות, נדרש כוונון של משפחת ה-rsi_reversion לשיפור הביצועים",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
-  "accountId": null,
-  "fallbacks": []
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
