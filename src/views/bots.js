@@ -32,6 +32,7 @@ import {
 import { renderPolymarket5mSection } from './polymarket_5m_panel.js';
 import { renderAtsaSwarmSection } from './atsa_swarm_panel.js';
 import { renderLaunchDeskSection } from './launch_desk_panel.js';
+import { getNostroSummary } from '../nostro.js';
 
 let strictCache = null;
 let brainCache = null;
@@ -835,6 +836,33 @@ export function renderBots(root, ui) {
         h('div', { class: 'metric' }, h('span', { text: '💪 שרדו עומס ×2 עלויות' }), h('b', { class: 'mono green', text: `${summary.stress2xSurvivalCount}/${summary.totalAudited} (${summary.stress2xSurvivalRatePct}%)` })),
         h('div', { class: 'metric' }, h('span', { text: '⛔ חסומים (נכשלו במציאות)' }), h('b', { class: 'mono red', text: `${summary.blockedCount}` })),
       ) : null,
+
+      // Live Cross-Tab Nostro Sync Strip (matches #/nostro and #/overview 1:1)
+      (() => {
+        const nSum = getNostroSummary(store.state);
+        const sq = nSum.squadBestFirm;
+        return h('div', {
+          class: 'row between wrap',
+          style: {
+            gap: '8px',
+            alignItems: 'center',
+            padding: '9px 12px',
+            marginBottom: '10px',
+            borderRadius: '8px',
+            background: 'rgba(16, 185, 129, 0.08)',
+            border: '1px solid rgba(52, 211, 153, 0.35)',
+            fontSize: '12.5px',
+          },
+        },
+          h('div', {},
+            h('strong', { style: { color: '#34d399' }, text: '🔄 סנכרון חי עם מודול נוסטרו (#/nostro): ' }),
+            h('span', {
+              text: `${nSum.readyBots.length}/${nSum.activeBots.length} בוטים פעילים עוברים כחשבון בודד (${nSum.evPositiveBots.length} בעלי EV+) · נבחרת Alpha Squad: ${sq ? `${sq.payoutSuccessRatePct}% משיכה ב-${sq.firmName} (שריפה ${sq.blownRatePct}%)` : 'בבישול'} · חדר מסחר חי: ${nSum.roomActive} פעילים · כספת: ${money(nSum.vaultBalance)}`,
+            }),
+          ),
+          h('button', { class: 'btn btn-xs btn-primary', onclick: () => ui.go('nostro') }, 'פתח מודול נוסטרו ←'),
+        );
+      })(),
 
       // Multi-Asset Nostro Book Highlight Card
       nostroBook?.ok ? h('div', {

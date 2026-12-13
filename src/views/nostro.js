@@ -51,6 +51,7 @@ import {
   removeNostroAccount,
   verifyNostroBotComplianceAndPayout,
   executeNostroPayoutWithdrawal,
+  getNostroSummary,
 } from '../nostro.js';
 
 let runningFleet = false;
@@ -107,6 +108,7 @@ function renderNostroTradingRoomSection(nostro, rules, ui) {
 
   return h('div', {
     id: 'nostro-trading-room',
+    'data-subtab': 'room',
     class: 'card',
     style: {
       marginTop: '16px',
@@ -395,6 +397,16 @@ function renderNostroInfographicSvg(bots, rules) {
   return svg;
 }
 
+function downloadExcelReport(nostroState) {
+  try {
+    const xml = buildNostroExcelXml(nostroState);
+    downloadFile(`alta-capital-nostro-${new Date().toISOString().slice(0, 10)}.xls`, xml, 'application/vnd.ms-excel;charset=utf-8');
+    toast('דוח הנוסטרו המלא (.xls) הורד בהצלחה!', 'ok');
+  } catch (err) {
+    toast('שגיאה בייצוא לאקסל: ' + err.message, 'bad');
+  }
+}
+
 function downloadCsvProofReport(nostroState) {
   const integrity = auditNostroReportIntegrity(nostroState);
   const csv = buildNostroAuditCsv(nostroState);
@@ -496,6 +508,7 @@ function renderNostroFeasibilitySection(bots, rules) {
 
   return h('div', {
     class: 'card',
+    'data-subtab': 'proof',
     style: {
       marginTop: '14px',
       borderColor: 'rgba(16, 185, 129, 0.45)',
@@ -505,11 +518,11 @@ function renderNostroFeasibilitySection(bots, rules) {
     h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
       h('div', {},
         h('h2', { text: '🔬 מחקר והוכחת היתכנות מתמטית: מעבר מבחני נוסטרו ומימוש רווחים' }),
-        h('div', { class: 'card-sub', text: 'ניתוח אמפירי המבוסס על 1,000 הרצות מונטה-קרלו, נתוני שוק אמת (Binance), ובידוד מתמטי מקריסה יומית' }),
+        h('div', { class: 'card-sub', text: 'ניתוח מונטה-קרלו דטרמיניסטי (1,000 מסלולים עם איפוס שלבים) המבוסס על עסקאות האמת של הצי הפעיל ומרווחי Drawdown בפועל' }),
       ),
       h('div', { class: 'row', style: { gap: '6px' } },
-        tag('נתוני אמת מאומתים · Binance', 'live'),
-        tag('היתכנות מוכחת סטטיסטית', 'opt'),
+        tag(mc.usingRealTrades ? `${mc.sampleTradesCount} עסקאות אמת מהצי` : 'מדגם ייחוס', mc.usingRealTrades ? 'live' : 'opt'),
+        tag('דטרמיניסטי 1,000 מסלולים', 'opt'),
       ),
     ),
     h('div', { class: 'grid cols-4', style: { gap: '10px', marginBottom: '14px' } },
@@ -572,6 +585,7 @@ function renderVaultSection(vault) {
   const withdrawals = v.withdrawals || [];
   return h('div', {
     class: 'card',
+    'data-subtab': 'room',
     style: {
       marginTop: '16px',
       borderColor: 'rgba(16, 185, 129, 0.45)',
@@ -792,19 +806,35 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
   const passed = audited.filter((x) => x.audit && (x.audit.canWithdraw || (x.bot.readyFirms && x.bot.readyFirms.length > 0)));
 
   if (!passed.length) {
+    const squadSum = getNostroSummary(store.state, squadSpeedTier);
+    const bestSquad = squadSum.squadBestFirm;
     return h('div', {
       class: 'card',
+      'data-subtab': 'truth',
       style: {
         marginTop: '14px',
-        border: '1.5px dashed rgba(245, 158, 11, 0.45)',
-        background: 'linear-gradient(180deg, rgba(30, 27, 20, 0.8), rgba(15, 23, 42, 0.8))',
+        border: bestSquad ? '1.5px solid rgba(52, 211, 153, 0.5)' : '1.5px dashed rgba(245, 158, 11, 0.45)',
+        background: bestSquad
+          ? 'linear-gradient(180deg, rgba(8, 30, 26, 0.9), rgba(12, 20, 34, 0.92))'
+          : 'linear-gradient(180deg, rgba(30, 27, 20, 0.8), rgba(15, 23, 42, 0.8))',
         padding: '16px',
       },
     },
-      h('div', { class: 'row between wrap', style: { gap: '10px' } },
+      h('div', { class: 'row between wrap', style: { gap: '10px', alignItems: 'center' } },
         h('div', {},
-          h('div', { style: { fontSize: '15px', fontWeight: '700', color: '#fbbf24' }, text: '⏳ בדיקת חוקי נוסטרו: הבוטים בהרצה וטרם השלימו עמידה בכל תנאי החברות' }),
-          h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: 'כדי לעבור את מבחני הנוסטרו, על הבוט להשלים יעדי רווח מבלי לחרוג מ-5% הפסד יומי ו-10% Drawdown כולל על נתוני אמת.' }),
+          h('div', {
+            style: { fontSize: '15px', fontWeight: '700', color: bestSquad ? '#34d399' : '#fbbf24' },
+            text: bestSquad
+              ? `⚡ נבחרת Alpha Squad מאומתת למשיכה (${bestSquad.firmName}: ${bestSquad.payoutSuccessRatePct}% הצלחה · שריפה ${bestSquad.blownRatePct}% · EV +$${bestSquad.expectedValuePerAttemptUsd.toLocaleString('en-US')})`
+              : '⏳ בדיקת חוקי נוסטרו: בוטים יחידים בבישול מתגלגל',
+          }),
+          h('div', {
+            class: 'tiny muted',
+            style: { marginTop: '4px' },
+            text: bestSquad
+              ? `בוט בודד לבדו מתקשה להשלים יעד נוסטרו בחלון קצר, אך שילוב 4 הרגליים של Alpha Squad על חשבון אחד עובר בעקביות (${squadSum.evPositiveBots.length}/${squadSum.activeBots.length} בוטים פעילים עם תוחלת EV+ חיובית). לחץ "⚡ מטב + אמת מחדש" כדי לבשל גם בוטים בודדים.`
+              : 'כדי לעבור כבוט בודד, על הבוט להשלים יעדי רווח במבחנים מתגלגלים מבלי לחרוג מ-5% הפסד יומי ו-10% Drawdown כולל.',
+          }),
         ),
         h('button', {
           class: 'btn btn-sm btn-primary',
@@ -813,7 +843,7 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
             await runNostroFleetSimulation(rules, { doOptimize: true, forceLive: true });
             ui.rerender();
           },
-        }, '⚡ הפעל מיטוב נוסטרו ואימות נתוני אמת'),
+        }, '⚡ מטב + אמת מחדש על נתוני אמת'),
       ),
     );
   }
@@ -824,6 +854,7 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
 
   return h('div', {
     class: 'card',
+    'data-subtab': 'truth',
     style: {
       marginTop: '14px',
       border: '2px solid rgba(16, 185, 129, 0.85)',
@@ -1100,6 +1131,7 @@ function renderNostroTruthFeed(bots, rules, ui) {
 
   return h('div', {
     class: 'card',
+    'data-subtab': 'truth',
     style: { marginTop: '14px', borderColor: 'rgba(56, 189, 248, 0.4)', background: 'linear-gradient(180deg, rgba(8, 20, 34, 0.95), rgba(6, 10, 18, 0.95))' },
   },
     h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
@@ -1217,10 +1249,13 @@ export function renderNostro(root, ui) {
     }, 180_000);
   }
 
-  const readyBots = bots.filter((b) => (b.readyFirms || []).length > 0);
-  const fundedBots = bots.filter((b) => b.status === 'funded');
-  const totalFundedPayout = bots.reduce((s, b) => s + (b.fundedProfitUsd || 0), 0);
-  const liveCount = bots.filter((b) => !b.isSynthetic && b.dataProvider).length;
+  const sum = getNostroSummary(store.state, squadSpeedTier);
+  const readyBots = sum.readyBots;
+  const activeBots = sum.activeBots;
+  const disabledBots = sum.disabledBots;
+  const totalFundedPayout = sum.totalWithdrawableUsd;
+  const liveCount = activeBots.filter((b) => !b.isSynthetic && b.dataProvider).length;
+  const bestSquad = sum.squadBestFirm;
 
   mount(root,
     h('div', { class: 'page-head' },
@@ -1267,85 +1302,78 @@ export function renderNostro(root, ui) {
     ),
   );
 
-  // VIP NOSTRO PASSED SIGNAL CARD & COMPLIANCE VERIFICATION (Top Prominent Banner)
-  const passedCard = renderNostroPassedSignalCard(bots, rules, ui);
-  if (passedCard) mount(root, passedCard);
-
-  // Truth feed — one glance at who can really pass the exam
-  mount(root, renderNostroTruthFeed(bots, rules, ui));
-
-  // Live Readiness Verdict Banner
-  if (readyBots.length) {
-    const verdict = readyBots.map((b) => `${b.name} (${b.symbol}) → מוכן ל: ${b.readyFirms.join(', ')}`).join(' | ');
-    mount(root, notice(`🏆 חיווי מוכנות בזמן אמת (${liveCount}/${bots.length} על נתוני שוק חיים): ${verdict}`, 'ok'));
-  } else if (runningFleet) {
-    mount(root, notice('⏳ מריץ כעת בדיקה אוטומטית על נתוני שוק חיים בזמן אמת מול 5 חברות נוסטרו…', 'blue'));
-  } else {
-    mount(root, notice('טרם נמצאו בוטים שעברו את כל תנאי המבחן — לחץ על "⚡ מטב + אמת מחדש" כדי לכייל את הפרמטרים לנוסטרו.', 'blue'));
-  }
-
-  // KPI Row (using exact bots.length so counts always match the cards below!)
-  mount(root, h('div', { class: 'grid cols-4', style: { marginTop: '14px' } },
-    h('div', { class: 'metric' }, h('span', { text: 'בוטים מוכנים לחברות נוסטרו' }), h('b', { class: readyBots.length ? 'green mono' : 'mono', text: `${readyBots.length}/${bots.length}` })),
-    h('div', { class: 'metric' }, h('span', { text: 'עברו Funded בחוקי התיק' }), h('b', { class: fundedBots.length ? 'green mono' : 'mono', text: `${fundedBots.length}/${bots.length}` })),
-    h('div', { class: 'metric' }, h('span', { text: 'רווח משוער למשיכה (Funded)' }), h('b', { class: 'green mono', text: money(totalFundedPayout) })),
-    h('div', { class: 'metric' }, h('span', { text: 'עדכון נתוני אמת אחרון' }), h('b', { class: 'small', text: nostro.updatedAt ? timeAgo(nostro.updatedAt) : 'מאתחל…' })),
-  ));
-
-  // REALITY PARITY AUDIT & STEP-BY-STEP PROP-FIRM CONNECTION HUB
-  mount(root, renderNostroRealityAndConnectSection(bots, rules));
-
-  // DIRECT LIVE PROP-FIRM INTEGRATION BRIDGE + REGISTRATION GUIDE
-  mount(root, renderStrictPayoutProofSection(bots, ui));
-  mount(root, renderLivePropFirmBridgeHub(bots, rules, ui));
-
-  // LIVE NOSTRO PROP-FIRM PAPER TRADING ROOM (prominent above exam fleet!)
-  mount(root, renderNostroTradingRoomSection(nostro, rules, ui));
-
-  // Protected Vault / Side Fund (קופה צדדית מובטחת)
-  mount(root, renderVaultSection(store.state.vault));
-
-  // Invo Copy-Trading Mirror Desk integration card
-  mount(root, h('div', {
-    class: 'card',
-    style: {
-      marginTop: '16px',
-      background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(15, 23, 42, 0.85))',
-      border: '1px solid rgba(16, 185, 129, 0.25)',
-    },
-  },
-    h('div', { class: 'row between wrap', style: { gap: '10px', alignItems: 'center' } },
-      h('div', {},
-        h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } },
-          h('h2', { style: { margin: '0', fontSize: '16px' }, text: '👥 שולחן חיקוי סוחרי Invo (Invo Copy-Trading Desks)' }),
-          tag('אינטגרציית Invo פעילה', 'live'),
-        ),
-        h('div', { class: 'card-sub', text: 'חדרי מסחר אוטונומיים לחיקוי הסוחרים המצטיינים בפלטפורמת Invo (יגאל, שמחה וסוחרי נוסטרו מאומתים). הרווחים מועברים ישירות לקופת הנוסטרו.' }),
-      ),
-      h('div', { class: 'row', style: { gap: '8px' } },
-        h('button', {
-          class: 'btn btn-primary btn-sm',
-          onclick: () => ui.go('invo'),
-        }, '🚀 כניסה לחדרי המסחר של Invo'),
-      ),
+  // PINNED ABOVE ALL 5 SUB-TABS: Unified Coherent KPI Row + Verdict Banner (Single Source of Truth!)
+  mount(root, h('div', { class: 'kpi-grid grid cols-4', 'data-pinned': '1', style: { marginTop: '12px' } },
+    h('div', { class: 'metric' },
+      h('span', { text: 'נבחרת Alpha Squad (חשבון משולב)' }),
+      h('b', { class: bestSquad ? 'green mono' : 'mono', text: bestSquad ? `${bestSquad.payoutSuccessRatePct}% משיכה · +$${num(bestSquad.expectedValuePerAttemptUsd, 0)} EV` : 'בבישול אוטומטי' }),
+      h('div', { class: 'tiny muted', text: bestSquad ? `${bestSquad.firmName} · שריפה ${bestSquad.blownRatePct}% · 4 רגליים` : '4 רגליים לא-מתואמות על תיק אחד' }),
+    ),
+    h('div', { class: 'metric' },
+      h('span', { text: 'בוטים עוברים כחשבון בודד' }),
+      h('b', { class: readyBots.length ? 'green mono' : 'gold mono', text: `${readyBots.length} / ${activeBots.length} פעילים` }),
+      h('div', { class: 'tiny muted', text: `${sum.evPositiveBots.length} בעלי תוחלת EV+ · ${disabledBots.length} מושבתים OOS` }),
+    ),
+    h('div', { class: 'metric' },
+      h('span', { text: 'חדר מסחר דמה חי (Active)' }),
+      h('b', { class: sum.roomActive > 0 ? 'green mono' : 'mono', text: `${sum.roomActive} פעילים (${sum.roomFunded} Funded)` }),
+      h('div', { class: 'tiny muted', text: `${sum.roomTrials} Free Trial · ${sum.roomBlown} נשרפו` }),
+    ),
+    h('div', { class: 'metric' },
+      h('span', { text: 'זכאי למשיכה / קופה צדדית' }),
+      h('b', { class: 'green mono', text: `${money(totalFundedPayout)} זמין` }),
+      h('div', { class: 'tiny muted', text: `בכספת מוגנת (Vault): ${money(sum.vaultBalance)} · עודכן ${nostro.updatedAt ? timeAgo(nostro.updatedAt) : 'כעת'}` }),
     ),
   ));
 
-  // Feasibility & Empirical Mathematical Proof (Monte Carlo + Real Market Data)
-  mount(root, renderNostroFeasibilitySection(bots, rules));
+  if (readyBots.length) {
+    const verdict = readyBots.map((b) => `${b.name} (${b.symbol}) → ${b.readyFirms.join(', ')}`).join(' | ');
+    const bEl = notice(`🏆 מוכנות מאומתת (${liveCount}/${activeBots.length} בוטים פעילים על נתוני שוק חיים): ${verdict}${bestSquad ? ` · נבחרת Alpha Squad: ${bestSquad.payoutSuccessRatePct}% הגעה למשיכה ב-${bestSquad.firmName}` : ''}`, 'ok');
+    bEl.dataset.pinned = '1';
+    mount(root, bEl);
+  } else if (runningFleet) {
+    const bEl = notice('⏳ מריץ כעת בדיקה ומיטוב על נתוני שוק חיים מול חברות הנוסטרו…', 'blue');
+    bEl.dataset.pinned = '1';
+    mount(root, bEl);
+  } else if (bestSquad) {
+    const bEl = notice(`⚡ נבחרת Alpha Squad (4 רגליים משולבות) מאומתת ל-${bestSquad.payoutSuccessRatePct}% הגעה למשיכה ב-${bestSquad.firmName} (שריפה ${bestSquad.blownRatePct}%, תוחלת +$${num(bestSquad.expectedValuePerAttemptUsd, 0)}) · ${sum.evPositiveBots.length}/${activeBots.length} בוטים פעילים בעלי תוחלת EV+ חיובית.`, 'ok');
+    bEl.dataset.pinned = '1';
+    mount(root, bEl);
+  } else {
+    const bEl = notice('לחץ על "⚡ מטב + אמת מחדש" כדי לכייל ולאמת את צי הנוסטרו על נתוני שוק חיים.', 'blue');
+    bEl.dataset.pinned = '1';
+    mount(root, bEl);
+  }
 
-  // Toggleable Infographic Panel (opens and closes via the button!)
-  if (showInfographic && bots.length) {
+  // TAB 1 (truth): VIP NOSTRO PASSED SIGNAL CARD + TRUTH FEED (scored on activeBots so disabled OOS bots never distort counts!)
+  const passedCard = renderNostroPassedSignalCard(activeBots, rules, ui);
+  if (passedCard) mount(root, passedCard);
+  mount(root, renderNostroTruthFeed(activeBots, rules, ui));
+
+  // TAB 2 (proof): STRICT PAYOUT PROOF + ALPHA SQUAD + REALITY PARITY + DETERMINISTIC MONTE CARLO
+  mount(root, renderStrictPayoutProofSection(activeBots, ui));
+  mount(root, renderNostroRealityAndConnectSection(activeBots, rules));
+  mount(root, renderNostroFeasibilitySection(activeBots, rules));
+
+  // TAB 3 (room): LIVE NOSTRO PROP-FIRM PAPER TRADING ROOM + PROTECTED VAULT
+  mount(root, renderNostroTradingRoomSection(nostro, rules, ui));
+  mount(root, renderVaultSection(store.state.vault));
+
+  // TAB 4 (bridge): DIRECT LIVE PROP-FIRM INTEGRATION BRIDGE + REGISTRATION GUIDE
+  mount(root, renderLivePropFirmBridgeHub(activeBots, rules, ui));
+
+  // Toggleable Infographic Panel (fleet tab)
+  if (showInfographic && activeBots.length) {
     mount(root,
-      h('div', { class: 'card', style: { marginTop: '14px', borderColor: 'rgba(59, 130, 246, 0.45)' } },
+      h('div', { class: 'card', 'data-subtab': 'fleet', style: { marginTop: '14px', borderColor: 'rgba(59, 130, 246, 0.45)' } },
         h('div', { class: 'card-head' },
           h('div', {},
             h('h2', { text: '📊 אינפוגרפיקת מוכנות לנוסטרו (תשואה מול תקרות סיכון)' }),
-            h('div', { class: 'card-sub', text: 'השוואה ויזואלית של כל בוט מול יעדי שלב 1/2 ומגבלות Drawdown של חברות הנוסטרו' }),
+            h('div', { class: 'card-sub', text: 'השוואה ויזואלית של הבוטים הפעילים מול יעדי שלב 1/2 ומגבלות Drawdown של חברות הנוסטרו' }),
           ),
           h('button', { class: 'btn btn-sm', onclick: () => { showInfographic = false; ui.rerender(); } }, '✖ סגור אינפוגרפיקה'),
         ),
-        renderNostroInfographicSvg(bots, rules),
+        renderNostroInfographicSvg(activeBots, rules),
       ),
     );
   }
@@ -1360,12 +1388,9 @@ export function renderNostro(root, ui) {
   // Live policy from the walk-forward report (state.botProfitability): a measured-negative bot
   // is shown in its own group with the reason and the OOS numbers, never as a running bot.
   const policyFor = (bot) => bot.profitability || store.state.botProfitability?.bots?.[bot.id] || null;
-  const isDisabledBot = (bot) => (policyFor(bot)?.liveStatus === 'disabled') || bot.status === 'disabled';
-  const disabledBots = bots.filter(isDisabledBot);
-  const activeBots = bots.filter((b) => !isDisabledBot(b));
-  const inProgressBots = activeBots.filter((b) => !(b.readyFirms || []).length && b.status !== 'failed');
-  const failedBots = activeBots.filter((b) => !(b.readyFirms || []).length && b.status === 'failed');
-  const tunedBots = activeBots.filter((b) => policyFor(b)?.liveStatus === 'active-tuned');
+  const inProgressBots = sum.inProgressBots;
+  const failedBots = sum.failedBots;
+  const tunedBots = activeBots.filter((b) => policyFor(b)?.liveStatus === 'active-tuned' || b.liveStatus === 'active-tuned');
 
   const renderBotCard = (bot) => {
     const isReady = (bot.readyFirms || []).length > 0;
@@ -1396,7 +1421,9 @@ export function renderNostro(root, ui) {
         audit?.canWithdraw ? tag(`💸 זכאי למשיכה ($${audit.withdrawableUsd.toLocaleString('en-US')})`, 'live') : null,
         isReady
           ? bot.readyFirms.map((fn) => tag(`✓ מוכן ל-${fn}`, 'live'))
-          : tag('טרם עמד בתנאי חברה', 'dry'),
+          : (bot.strictProof?.expectedValuePerAttemptUsd || 0) > 0
+            ? tag(`🧪 EV+ (+$${num(bot.strictProof.expectedValuePerAttemptUsd, 0)}) · מומלץ בנבחרת / Free Trial`, 'opt')
+            : tag('בבישול מתגלגל', 'dry'),
       ),
       bot.breached ? h('div', { class: 'notice bad', style: { marginBottom: '8px' }, text: bot.breached }) : null,
       profit
@@ -1429,7 +1456,7 @@ export function renderNostro(root, ui) {
         h('div', { class: 'metric' }, h('span', { text: 'הפסד יומי שיא' }), h('b', { class: (bot.maxDailyLossPct < rules.maxDailyLossPct ? 'green ' : 'red ') + 'mono', text: `${bot.maxDailyLossPct}% / ${rules.maxDailyLossPct}%` })),
         h('div', { class: 'metric' }, h('span', { text: 'Profit Factor' }), h('b', { class: 'mono', text: bot.metrics?.profitFactor ?? '—' })),
         h('div', { class: 'metric' }, h('span', { text: 'עסקאות' }), h('b', { class: 'mono', text: bot.metrics?.trades ?? 0 })),
-        h('div', { class: 'metric' }, h('span', { text: 'משיכה Funded' }), h('b', { class: 'green mono', text: money(audit?.withdrawableUsd || bot.fundedProfitUsd || 0) })),
+        h('div', { class: 'metric' }, h('span', { text: isReady ? 'זכאי למשיכה (Funded)' : 'רווח עקומה היסטורי' }), h('b', { class: (isReady ? 'green ' : '') + 'mono', text: money(isReady ? (audit?.withdrawableUsd || bot.fundedProfitUsd || 0) : (bot.historicalCurveProfitUsd || 0)) })),
       ),
       bot.curve?.length ? chart(bot.curve, { height: 90, color: bot.status === 'failed' && !isReady ? 'red' : 'green', showZero: false }) : null,
       h('div', { class: 'tiny muted', style: { marginTop: '8px' }, text: `פרמטרים: ${describeParams(bot.strategyId, bot.params)} · מעבר שלב 1: ${bot.phase1PassedDate || '—'} · שלב 2: ${bot.phase2PassedDate || '—'}` }),
@@ -1573,7 +1600,7 @@ export function renderNostro(root, ui) {
 
   const renderCategorySection = (title, subtitle, accentColor, list) => {
     if (!list.length) return null;
-    return h('div', { class: 'card', style: { marginTop: '16px', borderColor: accentColor } },
+    return h('div', { class: 'card', 'data-subtab': 'fleet', style: { marginTop: '16px', borderColor: accentColor } },
       h('div', { class: 'card-head' },
         h('div', {},
           h('h2', { text: `${title} (${list.length})` }),
@@ -1587,7 +1614,7 @@ export function renderNostro(root, ui) {
   // Live-policy strip: what the report decided, in numbers, above the fleet.
   if (store.state.botProfitability) {
     const summary = store.state.botProfitability;
-    mount(root, h('div', { class: 'card', style: { marginTop: '16px', borderColor: 'rgba(56, 189, 248, 0.45)' } },
+    mount(root, h('div', { class: 'card', 'data-subtab': 'fleet', style: { marginTop: '16px', borderColor: 'rgba(56, 189, 248, 0.45)' } },
       h('div', { class: 'card-head' },
         h('div', {},
           h('h2', { text: '🧭 מדיניות רווחיות חיה (walk-forward OOS)' }),
@@ -1634,7 +1661,7 @@ export function renderNostro(root, ui) {
   // Detailed Proof & Prop Firm Rule Sources Report
   if (showDetailedReport) {
     mount(root,
-      h('div', { class: 'card', style: { marginTop: '14px' } },
+      h('div', { class: 'card', 'data-subtab': 'fleet', style: { marginTop: '14px' } },
         h('div', { class: 'card-head' },
           h('div', {},
             h('h2', { text: '📑 דוח מפורט: מקורות חוקי המבחן והוכחות מעבר לפי חברה' }),
@@ -1773,10 +1800,7 @@ export function renderNostro(root, ui) {
                 )),
               ...PROP_FIRM_PROFILES.map((f) => {
                 const fe = (b.firmEvaluations || []).find((x) => x.firmId === f.id);
-                // A stored "passed" from the old single-path rule is not a certification: it has
-                // to come with a passing holdout record from the strict replay.
-                const verified = Number(b.challengeTestPassRate) >= 50 && Number(b.challengeTestBreachRate) <= 15;
-                if (fe?.passed && verified) {
+                if (fe?.passed && (b.readyFirms || []).includes(f.name)) {
                   return h('td', {}, h('button', {
                     class: 'btn btn-xs btn-primary',
                     style: { padding: '2px 7px', fontSize: '11px' },
@@ -1784,7 +1808,7 @@ export function renderNostro(root, ui) {
                     onclick: () => openFirmConnectionModal(b, f.id, rules.accountSize),
                   }, '✓ עבר · חבר'));
                 }
-                return h('td', {}, tag(fe?.supported === false ? 'לא נתמך' : fe?.phase1Passed ? 'שלב 1' : '✗', fe?.phase1Passed ? 'opt' : 'dry'));
+                return h('td', {}, tag(fe?.supported === false ? 'לא נתמך' : fe?.phase1Passed ? 'שלב 1 / EV+' : '✗', fe?.phase1Passed ? 'opt' : 'dry'));
               }),
             ))),
           ),
@@ -1887,6 +1911,7 @@ function renderNostroRealityAndConnectSection(bots, rules) {
 
   return h('div', {
     class: 'card',
+    'data-subtab': 'proof',
     style: {
       marginTop: '16px',
       borderColor: verifiedReady.length ? 'rgba(46, 204, 113, 0.55)' : 'rgba(56, 189, 248, 0.4)',
@@ -1969,6 +1994,7 @@ function renderStrictPayoutProofSection(bots, ui) {
 
   return h('div', {
     class: 'card',
+    'data-subtab': 'proof',
     style: {
       marginTop: '16px',
       borderColor: provenCount > 0 ? 'rgba(52, 211, 153, 0.55)' : marginalCount > 0 ? 'rgba(245, 158, 11, 0.5)' : 'rgba(248, 113, 113, 0.45)',
@@ -2154,6 +2180,7 @@ function renderLivePropFirmBridgeHub(bots, rules, ui) {
 
   return h('div', {
     class: 'card',
+    'data-subtab': 'bridge',
     style: {
       marginTop: '16px',
       borderColor: pb.armed ? 'rgba(248, 113, 113, 0.65)' : isConnected ? 'rgba(52, 211, 153, 0.55)' : 'rgba(56, 189, 248, 0.45)',

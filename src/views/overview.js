@@ -7,6 +7,7 @@ import { lastAutoFor, autoActionsEnabled } from '../autopilot_actions.js';
 import { marketState, quotes } from '../market.js';
 import { tick, runDeskCycle, ensurePaperPortfolio, getPaperPortfolio } from '../firm.js';
 import { MAIN_BOOK_ID, GANN_PRO_BOOK_ID, hubSummary, mainEligibility, HUB_DEFAULTS } from '../portfolio_hub.js';
+import { getNostroSummary } from '../nostro.js';
 import { dbState } from '../db.js';
 
 function computeMainPositionRows(rawBook, liveQuotes = {}) {
@@ -68,13 +69,9 @@ export function renderOverview(root, ui) {
     });
   const topDesks = activeDesks.slice(0, 6);
 
-  // Nostro summary
-  const nostroBots = state.nostro?.bots || [];
-  const passedNostroBots = nostroBots.filter((b) => (b.readyFirms || []).length > 0 && !b.isSynthetic);
-  const squadProof = state.nostro?.squadProof || state.nostro?.alphaSquadProof || null;
-  const squadFast = squadProof?.profiles?.sprint || squadProof?.profiles?.fast || squadProof?.profiles?.balanced || null;
-  const squadBestFirm = squadFast?.byFirm?.[0] || null;
-  const nostroRoomAccounts = state.nostro?.tradingRoom?.accounts || [];
+  // Nostro summary (canonical single source of truth shared across all tabs)
+  const nostroSum = getNostroSummary(state);
+  const squadBestFirm = nostroSum.squadBestFirm;
 
   const run = async (fn) => {
     try { await fn(); ui.rerender(); } catch (err) { console.error(err); }
@@ -237,11 +234,11 @@ export function renderOverview(root, ui) {
 
       h('div', { class: 'stack' },
         // Nostro Readiness Card
-        section('🏆 מוכנות נוסטרו ומשיכות', `${passedNostroBots.length} בוטים עוברים · ${nostroRoomAccounts.length} בחדר המסחר`,
+        section('🏆 מוכנות נוסטרו ומשיכות', `${nostroSum.readyBots.length}/${nostroSum.activeBots.length} בוטים עוברים · ${nostroSum.roomActive} בחדר המסחר`,
           h('div', { class: 'grid cols-2', style: { gap: '8px', marginBottom: '10px' } },
             h('div', { class: 'metric' },
-              h('span', { text: 'בוטים מוכנים לפירמה' }),
-              h('b', { class: (passedNostroBots.length > 0 ? 'green ' : 'gold ') + 'mono', text: `${passedNostroBots.length} / ${nostroBots.length}` }),
+              h('span', { text: 'בוטים עוברים / EV+' }),
+              h('b', { class: (nostroSum.readyBots.length > 0 ? 'green ' : 'gold ') + 'mono', text: `${nostroSum.readyBots.length} / ${nostroSum.activeBots.length} (${nostroSum.evPositiveBots.length} EV+)` }),
             ),
             h('div', { class: 'metric' },
               h('span', { text: 'נבחרת Alpha Squad' }),
@@ -249,7 +246,7 @@ export function renderOverview(root, ui) {
             ),
           ),
           squadBestFirm
-            ? h('div', { class: 'tiny muted', style: { marginBottom: '8px' }, text: `${squadBestFirm.firmName}: תוחלת +$${num(squadBestFirm.expectedValuePerAttemptUsd, 0)} למבחן · שריפה ${squadBestFirm.blownRatePct}% · משיכה ממוצעת $${num(squadBestFirm.avgFirstPayoutUsd, 0)}` })
+            ? h('div', { class: 'tiny muted', style: { marginBottom: '8px' }, text: `${squadBestFirm.firmName}: תוחלת +$${num(squadBestFirm.expectedValuePerAttemptUsd, 0)} למבחן · שריפה ${squadBestFirm.blownRatePct}% · כספת מוגנת: ${money(nostroSum.vaultBalance)}` })
             : h('div', { class: 'tiny muted', style: { marginBottom: '8px' }, text: 'מנוע הנוסטרו מבשל ואומד בוטים מתגלגלים על 4h/1d עם איפוס שלבים ו-DD תוך-נרי.' }),
           h('div', { class: 'row wrap', style: { gap: '6px' } },
             h('button', { class: 'btn btn-sm btn-primary', onclick: () => ui.go('nostro') }, 'פתח מרכז נוסטרו ←'),

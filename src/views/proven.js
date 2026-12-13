@@ -10,6 +10,7 @@ import { PLATFORMS } from '../config.js';
 import { buildArtifact } from '../platforms.js';
 import { loadStrictQualificationReport } from '../internal_brain.js';
 import { loadInstitutionalPortfolios } from '../portfolio_allocator.js';
+import { getNostroSummary } from '../nostro.js';
 import {
   BROKER_TYPES,
   ensureBrokerRouterState,
@@ -655,8 +656,8 @@ export function renderProven(root, ui) {
         h('b', { style: { color: '#2ecc71' }, text: String(liveReadyCount) }),
       ),
       h('div', { class: 'pb-stat-card', style: { '--accent': '#fbbf24' } },
-        h('span', { text: 'מאושרים לתיק נוסטרו (Book)' }),
-        h('b', { style: { color: '#fbbf24' }, text: String(nostroReadyCount) }),
+        h('span', { text: 'רכיבי Book + צי נוסטרו פעיל' }),
+        h('b', { style: { color: '#fbbf24' }, text: `${nostroReadyCount} Book · ${getNostroSummary(state).readyBots.length}/${getNostroSummary(state).activeBots.length} בצי` }),
       ),
       h('div', { class: 'pb-stat-card', style: { '--accent': '#38bdf8' } },
         h('span', { text: 'מחוברים כרגע לחשבון' }),

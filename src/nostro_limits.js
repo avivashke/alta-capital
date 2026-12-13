@@ -40,6 +40,7 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
 
   let dayKey = null;
   let dayStart = startCap;
+  let prevEq = startCap;
 
   for (let i = 0; i < curve.length; i++) {
     const pt = curve[i];
@@ -47,21 +48,25 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     if (!Number.isFinite(eq)) continue;
     const key = new Date(pt.t || Date.now()).toISOString().slice(0, 10);
     if (key !== dayKey) {
+      // On daily (1d) candles every bar has a new calendar date, so start-of-day equity
+      // is the previous bar's closing equity (prevEq), NOT today's already-moved close (eq)!
       dayKey = key;
-      dayStart = eq;
+      dayStart = prevEq;
       marketDays += 1;
       if (activeTradeDays.has(key)) {
         tradingDays += 1;
       }
     }
     if (eq > peak) peak = eq;
+    prevEq = eq;
 
     // Real rule books differ: FTMO/The5ers/FundedNext measure max loss from the initial
-    // balance, Topstep/Apex trail it from the high-water mark. Applying trailing to a
-    // static firm invented breaches that the firm would never issue.
+    // balance, Topstep/Apex trail it from the high-water mark.
     const ddAnchor = trailing ? peak : startCap;
+    const peakDd = peak > 0 ? Math.max(0, ((peak - eq) / peak) * 100) : 0;
     const effectiveDd = ddAnchor > 0 ? Math.max(0, ((ddAnchor - eq) / ddAnchor) * 100) : 0;
-    if (effectiveDd > maxTotalDdPct) maxTotalDdPct = effectiveDd;
+    // Record true peak-to-trough drawdown for honest display while enforcing firm's static/trailing limit for breach
+    if (Math.max(effectiveDd, peakDd) > maxTotalDdPct) maxTotalDdPct = Math.max(effectiveDd, peakDd);
 
     const dailyDrop = dayStart > 0 ? Math.max(0, ((dayStart - eq) / dayStart) * 100) : 0;
     if (dailyDrop > maxDailyLossPct) {

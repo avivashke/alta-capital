@@ -22,6 +22,7 @@ import {
 } from '../ai_learning.js';
 import { openFreeAiConnectModal } from '../page_context.js';
 import { renderTeamTower } from '../team_floors.js';
+import { getNostroSummary } from '../nostro.js';
 
 const viewUi = {
   showProxyPanel: false,
@@ -229,26 +230,35 @@ const PIPELINE = [
 
 function buildOpsTelemetry() {
   const s = store.state || {};
-  const nostroBots = s.nostro?.bots || [];
-  const provenBots = nostroBots.filter((b) => b.strictProof?.verdict === 'PROVEN_EV_POSITIVE');
-  const topBot = provenBots[0] || nostroBots.find((b) => b.strictProof?.ok) || null;
-  const topPassRate = topBot?.strictProof?.payoutSuccessRatePct || 0;
-  const roomAccts = s.nostro?.tradingRoom?.accounts || [];
-  const activeTrials = roomAccts.filter((a) => a.isFreeTrial && a.phase !== 'blown').length;
-  const burnedCount = roomAccts.filter((a) => a.phase === 'blown').length;
+  const nSum = getNostroSummary(s);
+  const topPassRate = nSum.squadBestFirm?.payoutSuccessRatePct
+    || nSum.readyBots[0]?.strictProof?.payoutSuccessRatePct
+    || nSum.evPositiveBots[0]?.strictProof?.payoutSuccessRatePct
+    || 0;
   const desks = s.desks || [];
   const liveDesks = desks.filter((d) => d.status === 'live').length;
   const aiLessons = (s.aiMemory?.lessons || []).length;
-  return { provenCount: provenBots.length, topPassRate, activeTrials, burnedCount, liveDesks, totalDesks: desks.length, aiLessons };
+  return {
+    readyCount: nSum.readyBots.length,
+    activeCount: nSum.activeBots.length,
+    evPosCount: nSum.evPositiveBots.length,
+    topPassRate,
+    roomActive: nSum.roomActive,
+    activeTrials: nSum.roomTrials,
+    burnedCount: nSum.roomBlown,
+    liveDesks,
+    totalDesks: desks.length,
+    aiLessons,
+  };
 }
 
 function renderExecutiveTelemetryCard() {
   const tel = buildOpsTelemetry();
   return h('div', { class: 'card', style: { marginBottom: '14px', padding: '12px 14px', borderColor: 'rgba(56, 189, 248, 0.3)' } },
     h('div', { class: 'grid cols-4', style: { gap: '10px' } },
-      h('div', { class: 'metric' }, h('span', { text: 'הוכחת משיכה (EV+)' }), h('b', { class: 'green mono', text: `${tel.topPassRate}% · ${tel.provenCount} מוכחים` })),
+      h('div', { class: 'metric' }, h('span', { text: 'מוכנות נוסטרו (נבחרת / צי)' }), h('b', { class: 'green mono', text: `${tel.topPassRate}% משיכה · ${tel.readyCount}/${tel.activeCount} עוברים` })),
       h('div', { class: 'metric' }, h('span', { text: 'שולחנות מסחר פעילים' }), h('b', { class: 'mono', text: `${tel.liveDesks} / ${tel.totalDesks} שולחנות` })),
-      h('div', { class: 'metric' }, h('span', { text: 'חשבונות Free Trial · שריפה' }), h('b', { class: 'mono', text: `${tel.activeTrials} פעילים · ${tel.burnedCount} נשרפו` })),
+      h('div', { class: 'metric' }, h('span', { text: 'חדר מסחר נוסטרו · שריפה' }), h('b', { class: 'mono', text: `${tel.roomActive} פעילים (${tel.activeTrials} Trial) · ${tel.burnedCount} נשרפו` })),
       h('div', { class: 'metric' }, h('span', { text: 'תפוקת מחקר ו-AI' }), h('b', { class: 'mono', text: `${num(store.state?.stats?.cycles || 0)} מחזורים · ${tel.aiLessons} לקחים` })),
     ),
   );

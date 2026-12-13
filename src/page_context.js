@@ -7,6 +7,7 @@ import { quotes, lastPrice, marketState } from './market.js';
 import { addPoolEntry } from './keypool.js';
 import { ROUTE_LABELS } from './config.js';
 import { MAIN_BOOK_ID, GANN_PRO_BOOK_ID, hubSummary } from './portfolio_hub.js';
+import { getNostroSummary } from './nostro.js';
 import { h, openModal, toast } from './ui.js';
 
 function fmtPx(v) {
@@ -217,13 +218,15 @@ export function buildComprehensivePageContext(route = 'overview') {
     }
     sections.push(`- תיקי אסטרטגיות נפרדים: ${stratBooks.length} תיקים | תיקי חיקוי סוחרים (Copy): ${mirrorBooks.length} תיקים | סה״כ הון מנוהל בהדמיה: ${fmtMoney(hub.books.reduce((sum, b) => sum + (Number(b.equity) || 0), 0))}.`);
   } else if (route === 'nostro') {
-    const bots = s.nostro?.bots || [];
-    const accounts = s.nostro?.tradingRoom?.accounts || [];
-    const funded = accounts.filter((a) => a.stage === 'FUNDED' || a.status === 'FUNDED');
-    const vault = s.vault || { balance: 0, totalWithdrawn: 0 };
-    sections.push(`\n🏆 מצב מודול נוסטרו (Prop Firm):`);
-    sections.push(`- בוטים במבחן: ${bots.length} | חשבונות חדר מסחר: ${accounts.length} | חשבונות שעברו למימון (Funded): ${funded.length}`);
-    sections.push(`- כספת רווחים (Vault): יתרה ${fmtMoney(vault.balance)}, סך משיכות ${fmtMoney(vault.totalWithdrawn)}`);
+    const nSum = getNostroSummary(s);
+    const sq = nSum.squadBestFirm;
+    sections.push(`\n🏆 מצב מודול נוסטרו (Prop Firm — נתונים מסונכרנים):`);
+    sections.push(`- צי בוטים פעילים: ${nSum.activeBots.length} (מתוך ${nSum.totalBots} סה״כ, ${nSum.disabledBots.length} מושבתים מדוח OOS) | עוברים כחשבון בודד: ${nSum.readyBots.length} | בעלי תוחלת חיובית (EV+): ${nSum.evPositiveBots.length}`);
+    if (sq) {
+      sections.push(`- נבחרת Alpha Squad (4 רגליים משולבות על תיק אחד): ${sq.payoutSuccessRatePct}% הגעה למשיכה ב-${sq.firmName}, שריפה ${sq.blownRatePct}%, תוחלת +${fmtMoney(sq.expectedValuePerAttemptUsd)} למבחן`);
+    }
+    sections.push(`- חדר מסחר דמה חי: ${nSum.roomActive} חשבונות פעילים (${nSum.roomFunded} Funded, ${nSum.roomTrials} Free Trial, ${nSum.roomBlown} נשרפו)`);
+    sections.push(`- זכאי למשיכה כעת: ${fmtMoney(nSum.totalWithdrawableUsd)} | כספת רווחים מוגנת (Vault): יתרה ${fmtMoney(nSum.vaultBalance)}, סך משיכות ${fmtMoney(nSum.vaultTotalWithdrawn)}`);
   } else if (route === 'agents' || route === 'advisor' || route === 'academy') {
     const tel = s.aiPoolTelemetry || {};
     sections.push(`\n🤖 מצב צוות הסוכנים ובריכת ה-AI:`);
@@ -414,15 +417,17 @@ export function buildBeginnerLiveBrief(route = 'overview') {
   }
 
   if (route === 'nostro') {
-    const accounts = s.nostro?.tradingRoom?.accounts || [];
-    const funded = accounts.filter((a) => a.stage === 'FUNDED' || a.status === 'FUNDED').length;
+    const nSum = getNostroSummary(s);
+    const sq = nSum.squadBestFirm;
     return [
       '🔰 **הסבר פשוט למודול נוסטרו (Prop Firm)**',
-      '**מה זה נוסטרו?** חברות מסחר (כמו FTMO או The5ers) נותנות לך לסחור בכסף שלהן (למשל $100,000) אם עוברים קודם מבחן משמעת: להרוויח יעד מוגדר בלי להפסיד יותר מדי ביום אחד (Drawdown).',
+      '**מה זה נוסטרו?** חברות מסחר (כמו FTMO או The5ers) נותנות לך לסחור בכסף שלהן (למשל $100,000) אם עוברים קודם מבחן משמעת: להרוויח יעד מוגדר בלי להפסיד יותר מדי ביום אחד (5%) או בסך הכול (10%).',
       '',
-      `• 🧪 **מה קורה כאן עכשיו:** המערכת "מבשלת" ובודקת **${accounts.length} חשבונות מבחן** על נתונים אמיתיים (${funded} הגיעו לשלב ממומן).`,
-      '• 🔌 **רוצה לחבר לחשבון אמת?** למטה יש מדריך חיבור מסודר שלב-אחר-שלב — בלי לנחש.',
-    ].join('\n');
+      sq ? `• ⚡ **המסלול המומלץ — נבחרת Alpha Squad (4 בוטים משולבים על חשבון אחד):** מגיעה למשיכת רווחים ב-**${sq.payoutSuccessRatePct}%** מהמבחנים ב-**${sq.firmName}** (שריפה: ${sq.blownRatePct}%, תוחלת רווח: +${fmtMoney(sq.expectedValuePerAttemptUsd)}).` : '',
+      `• 🤖 **צי הבוטים היחידים:** **${nSum.readyBots.length} מתוך ${nSum.activeBots.length}** בוטים פעילים עוברים גם כחשבון בודד (${nSum.evPositiveBots.length} בעלי תוחלת EV+ חיובית, ו-${nSum.disabledBots.length} מושבתים כדי להגן עליך).`,
+      `• 🏛️ **חדר מסחר דמה חי וכספת:** **${nSum.roomActive}** חשבונות פעילים כרגע (${nSum.roomFunded} בשלב Funded) · יתרה מוגנת בכספת: **${fmtMoney(nSum.vaultBalance)}**.`,
+      '• 🔌 **רוצה לחבר לחשבון דמו חינמי (Free Trial) או אמיתי?** היכנס ללשונית "🔌 חיבור חי ו-Free Trial" למעלה.',
+    ].filter(Boolean).join('\n');
   }
 
   if (route === 'agents' || route === 'advisor' || route === 'academy') {

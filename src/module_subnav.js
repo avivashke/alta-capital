@@ -24,11 +24,11 @@ function extractSectionTitle(el, idx) {
 // Curated semantic tab groups for our largest multi-section modules so tabs are always intuitive & well-balanced
 const CURATED_GROUPS = {
   nostro: [
-    { key: 'truth', label: '🔎 פיד אמת — מי עובר', match: /פיד אמת/i },
-    { key: 'proof', label: '🏆 הוכחת משיכה ונבחרת', match: /הוכחת משיכה|מוכנים לחיבור|נבחרת|Alpha Squad|מוכנות/i },
+    { key: 'truth', label: '🔎 פיד אמת ומוכנות', match: /פיד אמת|אות VIP מאומת|בדיקת חוקי נוסטרו/i },
+    { key: 'proof', label: '🏆 הוכחת משיכה ונבחרת', match: /הוכחת משיכה|אימות תאימות למציאות|מוכנים לחיבור|נבחרת|Alpha Squad|היתכנות מתמטית/i },
+    { key: 'room', label: '🏛️ חדר מסחר חי וכספת', match: /חדר מסחר דמה|Trading Room|קופה צדדית|Protected Vault/i, idMatch: 'nostro-trading-room' },
     { key: 'bridge', label: '🔌 חיבור חי ו-Free Trial', match: /תשתית חיבור ישיר|Free Trial|Direct Live Prop Bridge/i },
-    { key: 'room', label: '🏛️ חדר מסחר חי', match: /חדר מסחר דמה|Trading Room/i, idMatch: 'nostro-trading-room' },
-    { key: 'fleet', label: '🤖 צי הבוטים ודוחות', match: /צי הבוטים|טבלת השוואה|דוח|מבחני נוסטרו|חוקי|כללי|היתכנות|אינפוגרפיקה/i },
+    { key: 'fleet', label: '🤖 צי הבוטים ודוחות', match: /צי הבוטים|טבלת השוואה|דוח|מבחני נוסטרו|חוקי|כללי|מדיניות רווחיות|אינפוגרפיקה/i },
   ],
   gann: [
     { key: 'integral', label: '🔬 הוכחה ותחזיות (1M–5Y)', match: /מערכת הוכחה אינטגרלית|תקציר תחזית|Executive|שורה תחתונה/i },
@@ -71,6 +71,9 @@ const CURATED_GROUPS = {
 function classifyElement(el, route) {
   const groups = CURATED_GROUPS[route];
   if (!groups) return null;
+  if (el.dataset?.subtab && groups.some((g) => g.key === el.dataset.subtab)) {
+    return el.dataset.subtab;
+  }
   if (el.id) {
     const byId = groups.find((g) => g.idMatch === el.id);
     if (byId) return byId.key;
@@ -109,11 +112,13 @@ export function applyModuleSubnav(viewEl, route) {
   let firstTabChildIdx = anchorIdx + 1;
   while (firstTabChildIdx < children.length) {
     const c = children[firstTabChildIdx];
+    const explicitlyPinned = c.dataset?.pinned === '1';
     const isSmallControlBar =
-      !c.classList.contains('card') &&
-      !c.querySelector('h2') &&
-      (c.classList.contains('kpis') || c.classList.contains('kpi-grid') || c.classList.contains('row') || c.classList.contains('notice'));
-    if (isSmallControlBar && firstTabChildIdx - anchorIdx <= 2) {
+      explicitlyPinned ||
+      (!c.classList.contains('card') &&
+        !c.querySelector('h2') &&
+        (c.classList.contains('kpis') || c.classList.contains('kpi-grid') || c.classList.contains('row') || c.classList.contains('notice')));
+    if (isSmallControlBar && firstTabChildIdx - anchorIdx <= 3) {
       firstTabChildIdx++;
     } else {
       break;

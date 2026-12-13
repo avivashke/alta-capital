@@ -466,32 +466,74 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);
   shell.knowledge = mergeKnowledge(base.knowledge, incoming.knowledge);
 
+  const ALPHA_SQUAD_IDS = new Set([
+    'nostro_iron_vol_eth4h',
+    'nostro_btc_st_4h',
+    'nostro_nvda_macd_1d',
+    'nostro_gann_pro_gld1d',
+  ]);
+  const VALID_NOSTRO_TFS = new Set(['4h', '1d', '1w']);
+  const cleanNostroAccounts = (accts = [], bots = []) => {
+    const activeBotIds = new Set([
+      ...ALPHA_SQUAD_IDS,
+      ...(bots || []).filter((b) => b && b.status !== 'disabled' && b.status !== 'gate-closed').map((b) => b.id),
+    ]);
+    const bySlot = new Map();
+    for (const a of accts) {
+      if (!a?.id || !a?.botId) continue;
+      if (a.policyDisabled) continue;
+      if (a.tf && !VALID_NOSTRO_TFS.has(String(a.tf).toLowerCase())) continue;
+      if (!activeBotIds.has(a.botId)) continue;
+      const slot = `${a.botId}|${a.firmId || 'ftmo'}|${a.isFreeTrial ? 'trial' : 'std'}`;
+      const prev = bySlot.get(slot);
+      const aScore = (a.trades?.length || 0) * 100 + (a.openTrade ? 50 : 0) + (a.lastTickAt || 0) / 1e12;
+      const pScore = prev ? ((prev.trades?.length || 0) * 100 + (prev.openTrade ? 50 : 0) + (prev.lastTickAt || 0) / 1e12) : -1;
+      if (!prev || aScore >= pScore) {
+        const copy = clone(a);
+        if (!['phase1', 'phase2', 'funded', 'blown'].includes(copy.phase)) copy.phase = copy.breached ? 'blown' : 'phase1';
+        bySlot.set(slot, copy);
+      }
+    }
+    return [...bySlot.values()];
+  };
   const nostroScore = (n) => {
-    const bots = n.bots?.length || 0;
-    const accts = n.tradingRoom?.accounts || [];
-    const roomTrades = accts.reduce((s, a) => s + (a.trades?.length || 0) + (a.openTrade ? 1 : 0), 0);
-    return bots + accts.length * 15 + roomTrades * 100;
+    if (!n) return 0;
+    const activeBots = (n.bots || []).filter((b) => b && b.status !== 'disabled').length;
+    const readyBots = (n.bots || []).filter((b) => (b.readyFirms || []).length > 0).length;
+    const squadBonus = n.squadProof?.ok ? 400 : 0;
+    const booksBonus = (n.books || []).length * 80;
+    const cleanAccts = cleanNostroAccounts(n.tradingRoom?.accounts || [], n.bots || []);
+    const roomTrades = cleanAccts.reduce((s, a) => s + (a.trades?.length || 0) + (a.openTrade ? 1 : 0), 0);
+    return activeBots * 20 + readyBots * 120 + squadBonus + booksBonus + cleanAccts.length * 15 + roomTrades * 100;
   };
   const nostro = pickFresherRicher(base.nostro, incoming.nostro, nostroScore);
   if (nostro) {
-    // Also union tradingRoom accounts by id so no live Nostro demo account is ever dropped across devices
+    // Preserve squadProof, certified books, and payoutHistory across merges so neither device drops them
+    if (!nostro.squadProof?.ok) {
+      nostro.squadProof = clone(incoming.nostro?.squadProof?.ok ? incoming.nostro.squadProof : base.nostro?.squadProof) || null;
+    }
+    if (!nostro.books?.length) {
+      const fallbackBooks = incoming.nostro?.books?.length ? incoming.nostro : (base.nostro?.books?.length ? base.nostro : null);
+      if (fallbackBooks) {
+        nostro.books = clone(fallbackBooks.books);
+        nostro.booksMeta = clone(fallbackBooks.booksMeta || null);
+      }
+    }
+    const pMap = new Map();
+    for (const p of [...(base.nostro?.payoutHistory || []), ...(incoming.nostro?.payoutHistory || [])]) {
+      if (p?.id && !pMap.has(p.id)) pMap.set(p.id, clone(p));
+    }
+    if (pMap.size) {
+      nostro.payoutHistory = [...pMap.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 50);
+    }
+    // Union ONLY valid active fleet accounts (pruning legacy 1h / deleted-clone / policyDisabled zombies)
     const baseAccts = base.nostro?.tradingRoom?.accounts || [];
     const incAccts = incoming.nostro?.tradingRoom?.accounts || [];
-    if (baseAccts.length || incAccts.length) {
-      const byId = new Map();
-      for (const a of [...baseAccts, ...incAccts]) {
-        if (!a?.id) continue;
-        const prev = byId.get(a.id);
-        const aScore = (a.trades?.length || 0) * 100 + (a.lastTickAt || 0) / 1e12;
-        const pScore = prev ? ((prev.trades?.length || 0) * 100 + (prev.lastTickAt || 0) / 1e12) : -1;
-        if (!prev || aScore >= pScore) byId.set(a.id, clone(a));
-      }
-      nostro.tradingRoom = {
-        ...(nostro.tradingRoom || {}),
-        accounts: [...byId.values()],
-        lastTickAt: Math.max(base.nostro?.tradingRoom?.lastTickAt || 0, incoming.nostro?.tradingRoom?.lastTickAt || 0) || null,
-      };
-    }
+    nostro.tradingRoom = {
+      ...(nostro.tradingRoom || {}),
+      accounts: cleanNostroAccounts([...baseAccts, ...incAccts], nostro.bots || []),
+      lastTickAt: Math.max(base.nostro?.tradingRoom?.lastTickAt || 0, incoming.nostro?.tradingRoom?.lastTickAt || 0) || null,
+    };
     shell.nostro = nostro;
   }
   const gann = pickFresherRicher(base.gannLibrary, incoming.gannLibrary, (g) => (g.items?.length || g.entries?.length || g.events?.length || 0));
