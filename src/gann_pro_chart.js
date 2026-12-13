@@ -575,6 +575,8 @@ export function createInteractiveGannProChart({
     }
     const ctx = mainCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
 
     const pr = plotRect();
     const c = state.candles;
@@ -890,6 +892,8 @@ export function createInteractiveGannProChart({
     }
     const ctx = miniCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#060b14';
     ctx.fillRect(0, 0, cssW, miniH);
 
@@ -935,9 +939,9 @@ export function createInteractiveGannProChart({
     ctx.strokeRect(vx1, 2, Math.max(12, vx2 - vx1), miniH - 4);
 
     // Date bounds labels
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = '9.5px monospace';
-    ctx.fillText(`היסטוריה מלאה: ${fmtDate(c[0].t)} → ${fmtDate(c[n - 1].t)} (${n} נרות) · גרור כאן למעבר לכל תקופה`, 12, miniH - 5);
+    ctx.fillText(`History: ${fmtDate(c[0].t)} -> ${fmtDate(c[n - 1].t)} (${n} bars) | Drag minimap to jump to any era`, 10, miniH - 5);
   }
 
   function updateStatusHud() {
