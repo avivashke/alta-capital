@@ -15,8 +15,8 @@ import * as webllm from './webllm.js';
 // model the Worker was built for before dropping the entry for this request.
 const GATEWAY_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.1-8b-instant', 'llama-3.3-70b-versatile'];
 
-const TIMEOUT_MS = 45_000;
-const LOCAL_TIMEOUT_MS = 90_000;
+const TIMEOUT_MS = 28_000;
+const LOCAL_TIMEOUT_MS = typeof window !== 'undefined' ? 24_000 : 60_000;
 // Colibri streams a 35B MoE from disk at about a token a second on this machine, so it
 // needs its own budget and a smaller answer cap: it is the brain that never goes offline,
 // not a fast chat model.
@@ -275,6 +275,7 @@ async function callEntry(entry, opts) {
   // Same-origin proxy: no CORS, no Origin allowlist, runs the whole pool server-side.
   if (entry?.provider === 'server-proxy') {
     const res = await callServerEnvChat(opts);
+    entry._lastServerMeta = { provider: res.provider, model: res.model, label: res.label };
     return res.text;
   }
 
@@ -763,13 +764,14 @@ export async function chatDetailed({
       }
       if (entry.id !== 'legacy' && entry.id !== 'webllm') markUsed(state, entry);
       store.save();
+      const srvMeta = entry.provider === 'server-proxy' ? entry._lastServerMeta : null;
       return {
         text,
         entryId: entry.id,
-        provider: entry.provider,
-        model: entry.model,
+        provider: srvMeta?.provider || entry.provider,
+        model: srvMeta?.model || entry.model,
         accountId: entry.accountId || null,
-        label: entry.label || entry.provider,
+        label: srvMeta?.label || entry.label || entry.provider,
         attempts,
       };
     } catch (err) {

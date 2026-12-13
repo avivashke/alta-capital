@@ -166,9 +166,9 @@ export async function discoverLocalAiModels({ baseServerUrl = '' } = {}) {
     } catch { /* Ollama not running on this host */ }
   }
 
-  // 3. Direct LM Studio & 4. Colibri: skip on HTTPS origins (browser CORS blocks unproxied localhost:1234/8000,
-  //    and Base Server /api/local-ai/status already exposes them with proper CORS headers).
-  if (!isHttpsBrowser) {
+  // 3. Direct LM Studio & 4. Colibri: only probe directly from Node (browsers hit CORS on unproxied
+  //    localhost:1234 / localhost:8000, while Base Server /api/local-ai/status already proxies them cleanly).
+  if (typeof window === 'undefined') {
     const lmHost = typeof window === 'undefined' ? 'http://127.0.0.1:1234' : 'http://localhost:1234';
     try {
       const data = await fetchJsonFast(`${lmHost}/v1/models`, 1500);
