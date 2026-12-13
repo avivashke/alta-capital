@@ -8,7 +8,7 @@
 import { LLM_PROVIDERS } from './config.js';
 import { POLLINATIONS_MODELS } from './providers.js';
 import { store } from './store.js';
-import { availableEntries, isFastOllamaEntry, markFailure, markUsed, poolEntries } from './keypool.js';
+import { availableEntries, isFastOllamaEntry, markFailure, markUsed, poolEntries, recordAiPoolTelemetry } from './keypool.js';
 import * as webllm from './webllm.js';
 
 // A proxy that answers 400 "Model not allowed" is misconfigured, not dead. Try the
@@ -277,6 +277,35 @@ async function callEntry(entry, opts) {
     const res = await callServerEnvChat(opts);
     entry._lastServerMeta = { provider: res.provider, model: res.model, label: res.label };
     return res.text;
+  }
+  // Cloudflare Free AI Bridge (works from Node Base Server & 24/7 cron -> unlocks Groq/Gemini/OpenRouter/WorkersAI/Z.ai/NVIDIA)
+  if (entry?.provider === 'cloudflare-bridge') {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(entry.baseUrl || 'https://alta-capital.avivashke95.workers.dev/api/llm', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'env_chat',
+          system: opts.system,
+          messages: historyOf(opts.messages),
+          maxTokens: opts.maxTokens || 1000,
+          temperature: opts.temperature ?? 0.4,
+        }),
+      });
+      if (!res.ok) throw await readError(res);
+      const data = await res.json();
+      if (!data?.ok || !data?.text) throw new LlmError(data?.error || 'Cloudflare Bridge failed', res.status || 502);
+      entry._lastServerMeta = { provider: data.provider, model: data.model, label: data.label };
+      return data.text;
+    } catch (err) {
+      if (err?.name === 'AbortError') throw new LlmError('Cloudflare Bridge timeout', 408);
+      throw err instanceof LlmError ? err : new LlmError(err?.message || 'Cloudflare Bridge error', 0);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   const models = entry.provider === 'gateway'
@@ -653,6 +682,8 @@ function routeLocalEntryToBaseServer(entry) {
   return { ...entry, baseUrl: `${origin}/api/local-ai/v1`, viaBaseServerProxy: true };
 }
 
+let hybridTurnSeq = 0;
+
 export async function chatDetailed({
   system,
   messages,
@@ -665,14 +696,14 @@ export async function chatDetailed({
   const state = store.state;
   const temperature = Number(state.settings?.llm?.temperature ?? 0.4);
   const list = candidates(state);
+  const promptChars = String(system || '').length + JSON.stringify(messages || []).length;
 
   // Partition pool cleanly into 5 smart tiers:
-  // 1. fastCloudKeys: personal API keys & configured proxies (Gemini, Groq, OpenRouter, etc.)
-  // 2. localArcFast: unlimited local Intel Arc GPU Ollama / LM Studio models (non-Colibri)
+  // 1. fastCloudKeys: personal API keys, Cloudflare Free AI Bridge & configured proxies
+  // 2. localArcFast: unlimited local Intel Arc GPU Ollama models (1 primary model pinned to prevent VRAM thrash)
   // 3. cloudBuiltin: same-origin Cloudflare Workers AI / server env proxy (/api/llm)
-  // 4. freePublic: Pollinations / WebLLM keyless fallbacks
+  // 4. freePublic: Pollinations (skipped if prompt > 4500 chars to avoid HTTP 413) / WebLLM
   // 5. colibriEntry: local slow 35B MoE brain (last-resort guarantee)
-  // Keep at most 1 primary fast GPU model per call so Ollama never thrashes VRAM swapping models mid-fallback
   const localArcAll = list
     .filter((e) => !isColibriEntry(e) && isFastOllamaEntry(e))
     .sort((a, b) => rankLocalArcEntry(b) - rankLocalArcEntry(a))
@@ -680,22 +711,31 @@ export async function chatDetailed({
   const localArcFast = localArcAll.slice(0, 1);
   const colibriEntry = list.find((e) => isColibriEntry(e));
   const cloudBuiltin = list.filter((e) => !isColibriEntry(e) && !isFastOllamaEntry(e)
-    && (e.provider === 'server-proxy' || e.provider === 'cloudflare_workers_ai'));
+    && (e.provider === 'server-proxy' || e.provider === 'cloudflare_workers_ai' || e.provider === 'cloudflare-bridge'));
   const freePublic = list.filter((e) => !isColibriEntry(e) && !isFastOllamaEntry(e)
-    && (e.provider === 'pollinations' || e.provider === 'webllm'));
+    && (e.provider === 'pollinations' || e.provider === 'webllm')
+    && !(e.provider === 'pollinations' && promptChars > 4500));
   const fastCloudKeys = list.filter((e) => !isColibriEntry(e)
     && !isFastOllamaEntry(e)
     && !cloudBuiltin.includes(e)
     && !freePublic.includes(e)
     && (!!String(e.key || '').trim() || e.provider === 'gateway'));
 
+  const allFreeCloud = [...fastCloudKeys, ...cloudBuiltin];
   const isBaseServerEnv = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
+
+  // Hybrid Interleaving: consistently exercise BOTH free cloud token quotas AND local Intel Arc Ollama!
+  // On Base Server / normal calls with compact prompts, alternate (~2 Free Cloud turns <-> 1 Local Ollama turn).
+  // Oversized prompts (>7500 chars) prefer high-context cloud models first to avoid 3B 4K-context timeouts.
+  hybridTurnSeq += 1;
+  const takeLocalFirst = preferLocal
+    || preferWeb === false
+    || (isBaseServerEnv && promptChars <= 7500 && (hybridTurnSeq % 3 === 0 || !allFreeCloud.length));
 
   let queue = [];
   if (image != null) {
     queue = [
-      ...fastCloudKeys,
-      ...cloudBuiltin,
+      ...allFreeCloud,
       ...localArcFast,
       ...freePublic,
       ...(colibriEntry ? [colibriEntry] : []),
@@ -704,23 +744,20 @@ export async function chatDetailed({
     queue = [
       colibriEntry,
       ...localArcFast,
-      ...fastCloudKeys,
-      ...cloudBuiltin,
+      ...allFreeCloud,
       ...freePublic,
     ];
-  } else if (isBaseServerEnv || preferLocal || preferWeb === false) {
+  } else if (takeLocalFirst && promptChars <= 7500) {
     queue = [
       ...localArcFast,
-      ...fastCloudKeys,
-      ...cloudBuiltin,
+      ...allFreeCloud,
       ...freePublic,
       ...(colibriEntry ? [colibriEntry] : []),
     ];
   } else {
     queue = [
-      ...fastCloudKeys,
+      ...allFreeCloud,
       ...localArcFast,
-      ...cloudBuiltin,
       ...freePublic,
       ...(colibriEntry ? [colibriEntry] : []),
     ];
@@ -739,6 +776,7 @@ export async function chatDetailed({
 
   const attempts = [];
   for (const entry of dedupedQueue) {
+    const callStarted = Date.now();
     try {
       // Local models are free but not always up. Skip a host that does not answer its
       // health probe so the answer comes from the next model in seconds, not after 90s.
@@ -763,21 +801,44 @@ export async function chatDetailed({
         }
       }
       if (entry.id !== 'legacy' && entry.id !== 'webllm') markUsed(state, entry);
+      const srvMeta = (entry.provider === 'server-proxy' || entry.provider === 'cloudflare-bridge') ? entry._lastServerMeta : null;
+      const resolvedProvider = srvMeta?.provider || entry.provider;
+      const resolvedModel = srvMeta?.model || entry.model;
+      const resolvedLabel = srvMeta?.label || entry.label || entry.provider;
+      const resolvedIsLocal = resolvedProvider === 'ollama' || isFastOllamaEntry(entry) || isColibriEntry(entry);
+      recordAiPoolTelemetry(state, {
+        provider: resolvedProvider,
+        model: resolvedModel,
+        label: resolvedLabel,
+        isLocal: resolvedIsLocal,
+        ok: true,
+        promptChars,
+        replyChars: String(text || '').length,
+        latencyMs: Date.now() - callStarted,
+      });
       store.save();
-      const srvMeta = entry.provider === 'server-proxy' ? entry._lastServerMeta : null;
       return {
         text,
         entryId: entry.id,
-        provider: srvMeta?.provider || entry.provider,
-        model: srvMeta?.model || entry.model,
+        provider: resolvedProvider,
+        model: resolvedModel,
         accountId: entry.accountId || null,
-        label: srvMeta?.label || entry.label || entry.provider,
+        label: resolvedLabel,
+        isLocal: resolvedIsLocal,
         attempts,
       };
     } catch (err) {
       if (entry.id !== 'legacy' && entry.id !== 'webllm') {
         markFailure(state, entry, { status: err.status || 0, message: err.message });
       }
+      recordAiPoolTelemetry(state, {
+        provider: entry.provider,
+        model: entry.model,
+        label: entry.label || entry.provider,
+        isLocal: entry.provider === 'ollama' || isFastOllamaEntry(entry) || isColibriEntry(entry),
+        ok: false,
+        error: err.message,
+      });
       attempts.push({ provider: entry.label || entry.provider, model: entry.model, error: err.message, status: err.status || 0 });
     }
   }

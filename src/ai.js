@@ -285,15 +285,16 @@ export async function runAiDirector({ useFallback = false } = {}) {
   try {
     const fullPrompt = buildPrompt(state);
     const localOllamaActive = ollamaConfigured(state);
-    const useCompact = (!hasCloudKey(state) && localOllamaActive) || fullPrompt.length > 8000;
+    const useCompact = (!hasCloudKey(state) && localOllamaActive) || fullPrompt.length > 7500;
     const promptContent = useCompact ? buildColibriPlanPrompt(state) : fullPrompt;
-    const preferLocal = typeof process !== 'undefined' && process.env?.ALTA_BASE_SERVER === '1';
+    // Hybrid routing: allow chatDetailed to balance free cloud token pools (Groq/Gemini/OpenRouter/WorkersAI/NVIDIA)
+    // seamlessly alongside local Intel Arc Ollama instead of pinning exclusively to one side.
     used = await chatDetailed({
       system: SYSTEM,
       messages: [{ role: 'user', content: promptContent }],
       maxTokens: 900,
-      preferWeb: !preferLocal,
-      preferLocal,
+      preferWeb: true,
+      preferLocal: false,
       preferColibri: false,
     });
     reply = used.text;

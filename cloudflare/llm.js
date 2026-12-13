@@ -6,7 +6,7 @@
 // 4. Free keyless web AI fallback (Pollinations)
 // 5. Browser CORS proxy
 
-import { buildPoolFromEnv, PROVIDER_PRIORITY } from '../src/keypool.js';
+import { buildPoolFromEnv, PROVIDER_PRIORITY, limitsFor, dayKey } from '../src/keypool.js';
 import { isSafeExternalHttpsUrl, LLM_ALLOWED_HOSTS } from './security.js';
 
 const CF_DEFAULT_MODELS = [
@@ -14,6 +14,80 @@ const CF_DEFAULT_MODELS = [
   '@cf/meta/llama-3.1-8b-instruct',
   '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b',
 ];
+
+// In-worker quota-balanced rotation & smart cooldown state (resets cleanly at UTC midnight)
+const workerPoolState = {
+  day: '',
+  rrSeq: 0,
+  byKey: new Map(),
+};
+
+function utcNextMidnightMs(now = Date.now()) {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 1, 0);
+}
+
+function getHealthRec(key, now = Date.now()) {
+  const today = dayKey(now);
+  if (workerPoolState.day !== today) {
+    workerPoolState.day = today;
+    workerPoolState.byKey.clear();
+  }
+  let rec = workerPoolState.byKey.get(key);
+  if (!rec) {
+    rec = { usesToday: 0, failsToday: 0, estTokensToday: 0, lastUsedAt: 0, cooldownUntil: 0, failStreak: 0, lastError: '', status: 'ready' };
+    workerPoolState.byKey.set(key, rec);
+  }
+  if (rec.cooldownUntil && rec.cooldownUntil <= now) {
+    rec.cooldownUntil = 0;
+    rec.status = 'ready';
+  }
+  return rec;
+}
+
+function markWorkerSuccess(key, promptChars = 0, replyChars = 0, now = Date.now()) {
+  const rec = getHealthRec(key, now);
+  rec.usesToday += 1;
+  rec.estTokensToday += Math.max(12, Math.round((promptChars + replyChars) / 3.5));
+  rec.lastUsedAt = now;
+  rec.failStreak = 0;
+  rec.cooldownUntil = 0;
+  rec.lastError = '';
+  rec.status = 'ready';
+}
+
+function markWorkerFailure(key, status, errorMsg = '', now = Date.now()) {
+  const rec = getHealthRec(key, now);
+  rec.failsToday += 1;
+  rec.failStreak += 1;
+  rec.lastError = String(errorMsg || `HTTP ${status}`).slice(0, 160);
+  const errLower = rec.lastError.toLowerCase();
+  if (status === 402 || /subscription|billing|used up your daily free allocation|4006/i.test(errLower)) {
+    // Exhausted daily quota or paid-only tier: park cleanly until next UTC midnight so zero latency is wasted
+    rec.cooldownUntil = utcNextMidnightMs(now);
+    rec.status = 'exhausted';
+  } else if (status === 429 || /rate limit|too many requests|quota/i.test(errLower)) {
+    const backoff = Math.min(30 * 60_000, 60_000 * Math.pow(2, Math.min(rec.failStreak - 1, 4)));
+    rec.cooldownUntil = now + backoff;
+    rec.status = 'cooling';
+  } else if (status === 404 || status === 410 || /model.*not found|decommissioned/i.test(errLower)) {
+    rec.cooldownUntil = now + 6 * 60 * 60_000;
+    rec.status = 'cooling';
+  } else {
+    rec.cooldownUntil = now + Math.min(5 * 60_000, 20_000 * rec.failStreak);
+    rec.status = 'cooling';
+  }
+}
+
+const entryHealthKey = (e) => `${e.provider}|${e.model || 'default'}`;
+
+function promptCharLen(payload) {
+  let len = String(payload?.system || '').length;
+  for (const m of payload?.messages || []) {
+    len += typeof m?.content === 'string' ? m.content.length : JSON.stringify(m?.content || '').length;
+  }
+  return len;
+}
 
 export async function handleLlmProxy(payload = {}) {
   const { targetUrl, method = 'POST', headers = {}, body } = payload;
@@ -39,25 +113,34 @@ export async function handleLlmProxy(payload = {}) {
 }
 
 export function getCloudflareEnvPool(env = {}) {
+  const now = Date.now();
   const entries = [];
 
   // 1. Native Cloudflare Workers AI (if bound)
   if (env.AI) {
+    const m = env.CF_AI_MODEL || CF_DEFAULT_MODELS[0];
+    const h = getHealthRec(`cloudflare_workers_ai|${m}`, now);
     entries.push({
       id: 'cf-workers-ai',
       provider: 'cloudflare_workers_ai',
       label: 'Cloudflare Workers AI (Edge GPU · חינם)',
-      model: env.CF_AI_MODEL || CF_DEFAULT_MODELS[0],
+      model: m,
       baseUrl: 'internal://workers-ai',
       hasKey: true,
       free: true,
       native: true,
+      status: h.cooldownUntil > now ? h.status : 'ready',
+      usesToday: h.usesToday,
+      estTokensToday: h.estTokensToday,
+      cooldownSec: h.cooldownUntil > now ? Math.round((h.cooldownUntil - now) / 1000) : 0,
+      lastError: h.lastError || null,
     });
   }
 
-  // 2. Providers configured via Cloudflare Environment Variables / Secrets
+  // 2. Providers configured via Cloudflare Environment Variables / Secrets (all free models unlocked)
   const fromEnv = getSortedEnvKeyEntries(env);
   for (const e of fromEnv) {
+    const h = getHealthRec(entryHealthKey(e), now);
     entries.push({
       id: e.id,
       provider: e.provider,
@@ -65,12 +148,18 @@ export function getCloudflareEnvPool(env = {}) {
       model: e.model,
       baseUrl: e.baseUrl,
       hasKey: !!e.key,
-      free: !e.key,
+      free: true,
       native: false,
+      status: h.cooldownUntil > now ? h.status : 'ready',
+      usesToday: h.usesToday,
+      estTokensToday: h.estTokensToday,
+      cooldownSec: h.cooldownUntil > now ? Math.round((h.cooldownUntil - now) / 1000) : 0,
+      lastError: h.lastError || null,
     });
   }
 
   // 3. Keyless fallback
+  const ph = getHealthRec('pollinations|openai-fast', now);
   entries.push({
     id: 'free-pollinations',
     provider: 'pollinations',
@@ -80,6 +169,11 @@ export function getCloudflareEnvPool(env = {}) {
     hasKey: false,
     free: true,
     native: false,
+    status: ph.cooldownUntil > now ? ph.status : 'ready',
+    usesToday: ph.usesToday,
+    estTokensToday: ph.estTokensToday,
+    cooldownSec: ph.cooldownUntil > now ? Math.round((ph.cooldownUntil - now) / 1000) : 0,
+    lastError: ph.lastError || null,
   });
 
   return entries;
@@ -227,9 +321,24 @@ async function callEnvEntry(entry, { system, messages, maxTokens = 400, temperat
 }
 
 function getSortedEnvKeyEntries(env = {}) {
+  const now = Date.now();
   return buildPoolFromEnv(env)
-    .filter((e) => e.provider !== 'server-proxy' && e.provider !== 'pollinations' && /^https?:\/\//i.test(e.baseUrl || ''))
-    .sort((a, b) => (PROVIDER_PRIORITY[b.provider] || 50) - (PROVIDER_PRIORITY[a.provider] || 50));
+    .filter((e) => e.provider !== 'server-proxy' && e.provider !== 'cloudflare-bridge' && e.provider !== 'pollinations' && /^https?:\/\//i.test(e.baseUrl || ''))
+    .sort((a, b) => {
+      const ha = getHealthRec(entryHealthKey(a), now);
+      const hb = getHealthRec(entryHealthKey(b), now);
+      const ra = ha.cooldownUntil > now ? 0 : 1;
+      const rb = hb.cooldownUntil > now ? 0 : 1;
+      if (ra !== rb) return rb - ra;
+      // Quota-balanced rotation: lowest daily utilization ratio first, then least-recently-used!
+      const capA = limitsFor(a).rpd || 500;
+      const capB = limitsFor(b).rpd || 500;
+      const utilA = ha.usesToday / capA;
+      const utilB = hb.usesToday / capB;
+      if (Math.abs(utilA - utilB) > 0.05) return utilA - utilB;
+      if (ha.lastUsedAt !== hb.lastUsedAt) return ha.lastUsedAt - hb.lastUsedAt;
+      return (PROVIDER_PRIORITY[b.provider] || 50) - (PROVIDER_PRIORITY[a.provider] || 50);
+    });
 }
 
 export async function handleCloudflareLlmRequest(request, env = {}) {
@@ -237,7 +346,15 @@ export async function handleCloudflareLlmRequest(request, env = {}) {
 
   if (method === 'GET') {
     const pool = getCloudflareEnvPool(env);
-    return { ok: true, envPool: pool, workersAiAvailable: !!env.AI };
+    const readyCount = pool.filter((p) => p.status === 'ready').length;
+    const usesToday = pool.reduce((s, p) => s + (p.usesToday || 0), 0);
+    const estTokensToday = pool.reduce((s, p) => s + (p.estTokensToday || 0), 0);
+    return {
+      ok: true,
+      envPool: pool,
+      workersAiAvailable: !!env.AI,
+      summary: { total: pool.length, ready: readyCount, usesToday, estTokensToday, day: dayKey() },
+    };
   }
 
   let payload = {};
@@ -247,25 +364,27 @@ export async function handleCloudflareLlmRequest(request, env = {}) {
     payload = {};
   }
 
-  // 1. Test ping
+  // 1. Test ping (tests ALL models for the requested provider so multi-model quotas are verified!)
   if (payload.action === 'env_test') {
     if (env.AI && (!payload.provider || payload.provider === 'cloudflare_workers_ai')) {
+      const m = env.CF_AI_MODEL || CF_DEFAULT_MODELS[0];
       const res = await callWorkersAi(env, {
         system: 'You are a health check. Reply with exactly: OK',
         messages: [{ role: 'user', content: 'ping' }],
         maxTokens: 20,
         temperature: 0,
       });
+      if (res.ok) markWorkerSuccess(`cloudflare_workers_ai|${m}`, 30, res.text.length);
+      else markWorkerFailure(`cloudflare_workers_ai|${m}`, res.status, res.error);
       return res;
     }
 
     const entries = getSortedEnvKeyEntries(env);
-    const target = payload.provider
-      ? entries.find((e) => e.provider === payload.provider)
-      : entries[0];
+    const matching = payload.provider
+      ? entries.filter((e) => e.provider === payload.provider)
+      : entries.slice(0, 3);
 
-    if (!target) {
-      // If no env keys, test with Workers AI or Pollinations
+    if (!matching.length) {
       if (env.AI) {
         return await callWorkersAi(env, {
           system: 'Reply with OK',
@@ -276,56 +395,125 @@ export async function handleCloudflareLlmRequest(request, env = {}) {
       return { ok: false, error: 'לא נמצא ספק מוגדר ב-Cloudflare Environment Variables' };
     }
 
-    return await callEnvEntry(target, {
-      system: 'You are a health check. Reply with exactly: OK',
-      messages: [{ role: 'user', content: 'ping' }],
-      maxTokens: 120,
-      temperature: 0,
-    });
+    let lastRes = null;
+    for (const target of matching) {
+      const res = await callEnvEntry(target, {
+        system: 'You are a health check. Reply with exactly: OK',
+        messages: [{ role: 'user', content: 'ping' }],
+        maxTokens: 60,
+        temperature: 0,
+      });
+      if (res.ok) {
+        markWorkerSuccess(entryHealthKey(target), 30, res.text.length);
+        return res;
+      }
+      markWorkerFailure(entryHealthKey(target), res.status, res.error);
+      lastRes = res;
+    }
+    return lastRes || { ok: false, error: 'כל המודלים של הספק נכשלו' };
   }
 
-  // 2. Chat using Cloudflare internal AI & configured keys
+  // 2. Chat using Quota-Balanced Rotation across ALL Cloudflare Free AI providers!
   if (payload.action === 'env_chat') {
-    // If caller explicitly requests a specific provider, try it first
+    const now = Date.now();
+    const pChars = promptCharLen(payload);
     const entries = getSortedEnvKeyEntries(env);
-    if (payload.provider && payload.provider !== 'cloudflare_workers_ai') {
-      const exact = entries.filter((e) => e.provider === payload.provider);
-      for (const entry of exact) {
-        const res = await callEnvEntry(entry, payload);
-        if (res.ok) return res;
+
+    // Explicit provider override if requested
+    if (payload.provider) {
+      if (payload.provider === 'cloudflare_workers_ai' && env.AI) {
+        const m = env.CF_AI_MODEL || CF_DEFAULT_MODELS[0];
+        const aiRes = await callWorkersAi(env, payload);
+        if (aiRes.ok) { markWorkerSuccess(`cloudflare_workers_ai|${m}`, pChars, aiRes.text.length, now); return aiRes; }
+        markWorkerFailure(`cloudflare_workers_ai|${m}`, aiRes.status, aiRes.error, now);
+      } else {
+        for (const entry of entries.filter((e) => e.provider === payload.provider)) {
+          const res = await callEnvEntry(entry, payload);
+          if (res.ok) { markWorkerSuccess(entryHealthKey(entry), pChars, res.text.length, now); return res; }
+          markWorkerFailure(entryHealthKey(entry), res.status, res.error, now);
+        }
       }
     }
 
-    // Priority 1: Native Cloudflare Workers AI if enabled and requested / first
-    if (env.AI && (!payload.provider || payload.provider === 'cloudflare_workers_ai')) {
-      const aiRes = await callWorkersAi(env, payload);
-      if (aiRes.ok) return aiRes;
-    }
-
-    // Priority 2: Providers configured in Cloudflare Environment Variables (sorted by priority)
-    for (const entry of entries) {
-      const res = await callEnvEntry(entry, payload);
-      if (res.ok) return res;
-    }
-
-    // Priority 3: Fallback to Cloudflare Workers AI if not tried yet
+    // Build unified quota-balanced candidate list (Workers AI + all free-tier API keys rotated evenly!)
+    const candidates = [];
     if (env.AI) {
-      const aiRes = await callWorkersAi(env, payload);
-      if (aiRes.ok) return aiRes;
+      const cfModel = env.CF_AI_MODEL || CF_DEFAULT_MODELS[0];
+      const cfHealth = getHealthRec(`cloudflare_workers_ai|${cfModel}`, now);
+      if (!(cfHealth.cooldownUntil > now)) {
+        candidates.push({
+          isWorkersAi: true,
+          key: `cloudflare_workers_ai|${cfModel}`,
+          util: cfHealth.usesToday / 180,
+          lastUsedAt: cfHealth.lastUsedAt,
+          priority: 94,
+        });
+      }
+    }
+    for (const entry of entries) {
+      const k = entryHealthKey(entry);
+      const h = getHealthRec(k, now);
+      if (h.cooldownUntil > now) continue;
+      const cap = limitsFor(entry).rpd || 500;
+      candidates.push({
+        isWorkersAi: false,
+        entry,
+        key: k,
+        util: h.usesToday / cap,
+        lastUsedAt: h.lastUsedAt,
+        priority: PROVIDER_PRIORITY[entry.provider] || 50,
+      });
     }
 
-    // Priority 4: Free web Pollinations fallback
-    const freeRes = await callEnvEntry({
-      provider: 'pollinations',
-      baseUrl: 'https://text.pollinations.ai/openai',
-      model: 'openai-fast',
-      key: '',
-    }, payload);
-    if (freeRes.ok) return freeRes;
+    // Rotate cleanly: lowest daily utilization ratio first, then least-recently-used, then rotate offset
+    workerPoolState.rrSeq = (workerPoolState.rrSeq + 1) % 10000;
+    candidates.sort((a, b) => {
+      if (Math.abs(a.util - b.util) > 0.04) return a.util - b.util;
+      if (a.lastUsedAt !== b.lastUsedAt) return a.lastUsedAt - b.lastUsedAt;
+      return b.priority - a.priority;
+    });
+
+    const attempts = [];
+    for (const c of candidates) {
+      if (c.isWorkersAi) {
+        const aiRes = await callWorkersAi(env, payload);
+        if (aiRes.ok) {
+          markWorkerSuccess(c.key, pChars, aiRes.text.length, now);
+          return { ...aiRes, attempts };
+        }
+        markWorkerFailure(c.key, aiRes.status, aiRes.error, now);
+        attempts.push({ provider: 'cloudflare_workers_ai', error: aiRes.error });
+      } else {
+        const res = await callEnvEntry(c.entry, payload);
+        if (res.ok) {
+          markWorkerSuccess(c.key, pChars, res.text.length, now);
+          return { ...res, attempts };
+        }
+        markWorkerFailure(c.key, res.status, res.error, now);
+        attempts.push({ provider: `${c.entry.provider}/${c.entry.model}`, error: res.error });
+      }
+    }
+
+    // Last-resort keyless Pollinations fallback (skip oversized prompts to avoid 413 PAYLOAD_TOO_LARGE)
+    if (pChars <= 4500) {
+      const freeRes = await callEnvEntry({
+        provider: 'pollinations',
+        baseUrl: 'https://text.pollinations.ai/openai',
+        model: 'openai-fast',
+        key: '',
+      }, payload);
+      if (freeRes.ok) {
+        markWorkerSuccess('pollinations|openai-fast', pChars, freeRes.text.length, now);
+        return { ...freeRes, attempts };
+      }
+      markWorkerFailure('pollinations|openai-fast', freeRes.status, freeRes.error, now);
+      attempts.push({ provider: 'pollinations', error: freeRes.error });
+    }
 
     return {
       ok: false,
-      error: 'כל מודלי ה-AI ב-Cloudflare נכשלו או שלא הוגדרו משתני סביבה מתאימים',
+      error: 'כל מודלי ה-AI החינמיים ב-Cloudflare נמצאים כרגע בקירור/מיצוי מכסה',
+      attempts,
     };
   }
 

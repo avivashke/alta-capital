@@ -1,8 +1,8 @@
 import { store } from '../store.js';
 import { LLM_PROVIDERS } from '../config.js';
 import { PROVIDERS } from '../providers.js';
-import { addPoolEntry, poolEntries } from '../keypool.js';
-import { testConnection, colibriConfigured, ollamaPoolSummary } from '../llm.js';
+import { addPoolEntry, poolEntries, poolStats } from '../keypool.js';
+import { testConnection, colibriConfigured, ollamaPoolSummary, chatDetailed } from '../llm.js';
 import { h, num, section, notice, timeAgo, toast, tag } from '../ui.js';
 import { feedList } from './shared.js';
 import { tick } from '../firm.js';
@@ -23,7 +23,197 @@ import {
 import { openFreeAiConnectModal } from '../page_context.js';
 import { renderTeamTower } from '../team_floors.js';
 
-const viewUi = { showProxyPanel: false };
+const viewUi = {
+  showProxyPanel: false,
+  cloudPool: null,
+  cloudPoolAt: 0,
+  cloudPoolBusy: false,
+  warmBusy: false,
+  warmLog: null,
+};
+
+async function refreshCloudPoolStatus(ui, force = false) {
+  if (viewUi.cloudPoolBusy) return;
+  if (!force && viewUi.cloudPool && Date.now() - viewUi.cloudPoolAt < 45_000) return;
+  viewUi.cloudPoolBusy = true;
+  try {
+    const urls = ['/api/llm'];
+    if (typeof window !== 'undefined' && /localhost|127\.0\.0\.1/.test(window.location.hostname)) {
+      urls.push('https://alta-capital.avivashke95.workers.dev/api/llm');
+    }
+    const results = await Promise.all(urls.map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+    const cf = results.find((r) => r?.workersAiAvailable || (r?.envPool || []).some((e) => e.provider === 'groq' || e.provider === 'gemini'));
+    const local = results[0];
+    viewUi.cloudPool = {
+      cloud: cf?.envPool || [],
+      cloudSummary: cf?.summary || null,
+      local: local?.envPool || [],
+    };
+    viewUi.cloudPoolAt = Date.now();
+  } catch { /* ignore */ } finally {
+    viewUi.cloudPoolBusy = false;
+    ui?.rerender?.();
+  }
+}
+
+async function runHybridPoolWarmup(ui) {
+  if (viewUi.warmBusy) return;
+  viewUi.warmBusy = true;
+  ui.rerender();
+  const lines = [];
+  try {
+    // 1) Fire a real Free-Cloud rotating call
+    const tCloud = Date.now();
+    try {
+      const cRes = await chatDetailed({
+        system: 'You are a concise trading analyst. Reply in 1 short Hebrew sentence.',
+        messages: [{ role: 'user', content: 'אשר חיבור תקין לבריכת הטוקנים החינמיים של Alta Capital.' }],
+        maxTokens: 90,
+        preferWeb: true,
+        preferLocal: false,
+      });
+      lines.push(`☁️ ענן חינמי: ✅ ${cRes.provider}/${cRes.model} (${Date.now() - tCloud}ms)`);
+    } catch (err) {
+      lines.push(`☁️ ענן חינמי: ⚠️ ${err.message}`);
+    }
+    // 2) Fire a real Local Intel Arc Ollama call
+    const tLoc = Date.now();
+    try {
+      const lRes = await chatDetailed({
+        system: 'You are a concise trading analyst. Reply in 1 short Hebrew sentence.',
+        messages: [{ role: 'user', content: 'אשר חימום Intel Arc Ollama מקומי ב-Alta Capital.' }],
+        maxTokens: 90,
+        preferLocal: true,
+        preferWeb: false,
+      });
+      lines.push(`⚡ Intel Arc Ollama: ✅ ${lRes.provider}/${lRes.model} (${Date.now() - tLoc}ms)`);
+    } catch (err) {
+      lines.push(`⚡ Intel Arc Ollama: ⚠️ ${err.message}`);
+    }
+    viewUi.warmLog = { at: Date.now(), lines };
+    toast('בדיקת חימום ואיזון בריכת AI הושלמה!', 'ok');
+    await refreshCloudPoolStatus(ui, true);
+  } finally {
+    viewUi.warmBusy = false;
+    ui.rerender();
+  }
+}
+
+function renderWarmAiPoolCard(state, ui) {
+  if (!viewUi.cloudPool && !viewUi.cloudPoolBusy) {
+    setTimeout(() => refreshCloudPoolStatus(ui, false), 60);
+  }
+  const tel = state.aiPoolTelemetry || {};
+  const pStats = poolStats(state);
+  const arc = ollamaPoolSummary(state);
+  const cloudList = viewUi.cloudPool?.cloud || [];
+  const cloudReady = cloudList.filter((e) => e.status === 'ready').length;
+  const cloudCalls = Number(tel.cloudCalls) || 0;
+  const ollamaCalls = Number(tel.ollamaCalls) || 0;
+  const totalCalls = Math.max(cloudCalls + ollamaCalls, Number(tel.okCalls) || 0);
+  const cloudPct = totalCalls > 0 ? Math.round((cloudCalls / totalCalls) * 100) : 0;
+  const ollamaPct = totalCalls > 0 ? Math.max(0, 100 - cloudPct) : 0;
+  const byProv = Object.values(tel.byProvider || {}).sort((a, b) => (b.calls || 0) - (a.calls || 0));
+
+  return h('div', { class: 'card', style: { marginBottom: '14px', borderColor: 'rgba(56, 189, 248, 0.45)', background: 'rgba(12, 20, 34, 0.94)' } },
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px', marginBottom: '10px' } },
+      h('div', {},
+        h('div', { class: 'row center wrap', style: { gap: '8px' } },
+          h('h2', { style: { margin: 0 }, text: '⚡ בריכת AI חמה · טוקנים חינמיים + Intel Arc Ollama' }),
+          tag(arc.count > 0 ? `Ollama 100% GPU (${arc.primary})` : 'Ollama במעקב', arc.count > 0 ? 'live' : 'opt'),
+          cloudList.length ? tag(`☁️ ענן חינמי: ${cloudReady}/${cloudList.length} זמינים`, cloudReady > 0 ? 'live' : 'opt') : null,
+        ),
+        h('div', { class: 'card-sub', text: 'סבב מאוזן-מכסה בין כל המודלים החינמיים בענן (Groq ×4 · Gemini ×3 · OpenRouter ×3 · Workers AI 70B · NVIDIA ×2 · Z.ai) במשולב רציף עם Intel Arc Ollama מקומי.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        h('button', {
+          class: 'btn btn-sm btn-primary',
+          disabled: viewUi.warmBusy,
+          onclick: () => runHybridPoolWarmup(ui),
+        }, viewUi.warmBusy ? '⏳ מחמם ענן + Ollama…' : '⚡ בדוק וחמם ענן + Ollama עכשיו'),
+        h('button', {
+          class: 'btn btn-sm',
+          disabled: viewUi.cloudPoolBusy,
+          onclick: () => refreshCloudPoolStatus(ui, true),
+        }, '⟳ רענן סטטוס בריכה'),
+      ),
+    ),
+
+    h('div', { class: 'grid cols-4', style: { gap: '8px', marginBottom: '10px' } },
+      h('div', { class: 'metric' },
+        h('span', { text: 'קריאות AI היום (סה״כ)' }),
+        h('b', { class: 'mono green', text: `${num(totalCalls || pStats.requestsToday)} קריאות` }),
+        h('div', { class: 'tiny muted', text: `ענן חינמי: ${cloudCalls} (${cloudPct}%) · Ollama: ${ollamaCalls} (${ollamaPct}%)` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'טוקנים חינמיים שנוצלו היום (אומדן)' }),
+        h('b', { class: 'mono', text: num(tel.estTokensTotal || 0) }),
+        h('div', { class: 'tiny muted', text: `ענן: ${num(tel.estCloudTokens || 0)} · מקומי: ${num(tel.estOllamaTokens || 0)}` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'ספקים מוכנים בבריכה' }),
+        h('b', { class: 'mono', text: `${pStats.ready}/${pStats.total} מקומי · ${cloudReady}/${cloudList.length || '—'} ענן` }),
+        h('div', { class: 'tiny muted', text: `מודל אחרון: ${tel.lastProvider ? `${tel.lastProvider}/${tel.lastModel}` : (state.aiDirector?.model || '—')}` }),
+      ),
+      h('div', { class: 'metric' },
+        h('span', { text: 'פולס סיכון Intel Arc (24/7)' }),
+        h('b', { class: 'mono', style: { fontSize: '12.5px' }, text: state.aiBriefing?.at ? timeAgo(state.aiBriefing.at) : 'ממתין לסבב' }),
+        h('div', { class: 'tiny muted', text: state.aiBriefing?.model ? `${state.aiBriefing.provider}/${state.aiBriefing.model}` : 'מופעל כל 15 דק׳ בקרון' }),
+      ),
+    ),
+
+    state.aiBriefing?.text
+      ? h('div', { class: 'tiny', style: { padding: '8px 10px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.28)', marginBottom: '10px', color: '#e2e8f0' } },
+          h('strong', { style: { color: '#34d399' }, text: `⚡ פולס אחרון (${state.aiBriefing.provider}/${state.aiBriefing.model}): ` }),
+          state.aiBriefing.text,
+        )
+      : null,
+
+    viewUi.warmLog
+      ? h('div', { class: 'tiny mono', style: { padding: '8px 10px', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(56, 189, 248, 0.3)', marginBottom: '10px' } },
+          ...viewUi.warmLog.lines.map((ln) => h('div', { text: ln })),
+        )
+      : null,
+
+    (byProv.length || cloudList.length)
+      ? h('div', { class: 'table-wrap' },
+          h('table', {},
+            h('thead', {}, h('tr', {},
+              h('th', { text: 'ספק / מודל' }),
+              h('th', { text: 'סוג' }),
+              h('th', { text: 'סטטוס' }),
+              h('th', { class: 'num', text: 'קריאות היום' }),
+              h('th', { class: 'num', text: 'טוקנים (אומדן)' }),
+              h('th', { class: 'num', text: 'זמן תגובה' }),
+            )),
+            h('tbody', {},
+              ...[
+                ...byProv.map((r) => h('tr', {},
+                  h('td', { class: 'mono tiny', style: { fontWeight: 700 }, text: `${r.provider} · ${r.lastModel || ''}` }),
+                  h('td', {}, tag(r.isLocal ? '⚡ Ollama מקומי' : '☁️ ענן חינמי', r.isLocal ? 'live' : 'opt')),
+                  h('td', {}, tag(r.lastError ? '⚠ קירור' : '✅ חם ופעיל', r.lastError ? 'opt' : 'live')),
+                  h('td', { class: 'num mono', text: String(r.calls || 0) }),
+                  h('td', { class: 'num mono', text: num(r.estTokens || 0) }),
+                  h('td', { class: 'num mono tiny', text: r.lastLatencyMs ? `${r.lastLatencyMs}ms` : '—' }),
+                )),
+                ...cloudList
+                  .filter((c) => !byProv.some((r) => r.provider === c.provider))
+                  .slice(0, 8)
+                  .map((c) => h('tr', {},
+                    h('td', { class: 'mono tiny', text: `${c.provider} · ${c.model}` }),
+                    h('td', {}, tag('☁️ ענן חינמי', 'opt')),
+                    h('td', {}, tag(c.status === 'ready' ? '✅ זמין' : c.status === 'exhausted' ? '⏳ מוצה היום' : `⏳ קירור ${c.cooldownSec}s`, c.status === 'ready' ? 'live' : 'dry')),
+                    h('td', { class: 'num mono', text: String(c.usesToday || 0) }),
+                    h('td', { class: 'num mono', text: num(c.estTokensToday || 0) }),
+                    h('td', { class: 'num mono tiny', text: '—' }),
+                  )),
+              ],
+            ),
+          ),
+        )
+      : null,
+  );
+}
 
 const PIPELINE = [
   ['סריקה', 'איסוף אסטרטגיות, קוד ומחקר מ-GitHub, חדשות ומקורות פתוחים'],
@@ -364,6 +554,7 @@ export function renderAgents(root, ui) {
     ),
   );
 
+  mount(root, renderWarmAiPoolCard(state, ui));
   mount(root, renderExecutiveTelemetryCard());
   mount(root, renderTeamTower(state));
   if (viewUi.showProxyPanel) mount(root, renderQuickProxyApiPanel(ui));

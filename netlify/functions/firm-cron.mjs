@@ -80,6 +80,55 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     aiResult = { ok: false, reason: err.message };
   }
 
+  // Warm Hybrid AI Utilization Pack (every 15-min cycle):
+  // Consistently exercises BOTH the free cloud token pool (Groq/Gemini/OpenRouter/WorkersAI/NVIDIA/Z.ai)
+  // AND local Intel Arc Ollama so every free daily allowance stays warm & produces real desk improvements.
+  let aiWarmPack = { deskDiag: null, localPulse: null };
+  try {
+    const { analyzeDeskWithFreeAi } = await import('../../src/ai_learning.js');
+    const { chatDetailed, ollamaConfigured } = await import('../../src/llm.js');
+    // 1) Deep AI root-cause diagnostic on the weakest / stalest active desk (rotates onto next free cloud/Ollama model)
+    const activeDesks = (store.state.desks || []).filter((d) => d.status === 'live' || d.status === 'dry-run' || d.status === 'optimizing');
+    const targetDesk = [...activeDesks].sort((a, b) => {
+      const staleA = Number(a.lastAiDiagnosticAt) || 0;
+      const staleB = Number(b.lastAiDiagnosticAt) || 0;
+      if (staleA !== staleB) return staleA - staleB;
+      return (Number(a.oosMetrics?.returnPct) || 0) - (Number(b.oosMetrics?.returnPct) || 0);
+    })[0];
+    if (targetDesk) {
+      const diag = await analyzeDeskWithFreeAi(targetDesk, store.state).catch((e) => ({ ok: false, error: e.message }));
+      targetDesk.lastAiDiagnosticAt = Date.now();
+      aiWarmPack.deskDiag = { deskId: targetDesk.id, ok: !!diag?.ok, provider: diag?.provider || null, model: diag?.model || null };
+    }
+    // 2) Local Intel Arc Ollama concise Risk & Regime Pulse (keeps qwen2.5:3b hot in GPU VRAM + zero-cost synergy)
+    if (ollamaConfigured(store.state)) {
+      const mainBook = store.state.portfolioHub?.books?.main_50k;
+      const eq = Math.round(Number(mainBook?.stats?.equity) || 50000);
+      const dd = Number(mainBook?.stats?.ddPct) || 0;
+      const openCnt = Object.keys(mainBook?.pf?.positions || {}).length;
+      const liveCnt = (store.state.desks || []).filter((d) => d.status === 'live').length;
+      const pulse = await chatDetailed({
+        system: 'אתה קצין סיכונים כמותי ב-Alta Capital. השב ב-2 משפטים תמציתיים בעברית בלבד על מצב התיק והסיכון.',
+        messages: [{ role: 'user', content: `תיק ראשי: $${eq}, DD: ${dd}%, פוזיציות פתוחות: ${openCnt}, שולחנות חיים: ${liveCnt}, החלטת CIO אחרונה: ${aiResult?.plan?.rationale || 'בדיקה שוטפת'}.` }],
+        maxTokens: 180,
+        preferLocal: true,
+        preferWeb: false,
+      }).catch((e) => ({ ok: false, error: e.message }));
+      if (pulse?.text) {
+        store.state.aiBriefing = {
+          at: Date.now(),
+          provider: pulse.provider,
+          model: pulse.model,
+          label: pulse.label,
+          text: String(pulse.text).slice(0, 500),
+        };
+        aiWarmPack.localPulse = { ok: true, provider: pulse.provider, model: pulse.model };
+      }
+    }
+  } catch (err) {
+    aiWarmPack.error = err.message;
+  }
+
   const summary = [];
   for (let i = 0; i < cycles; i++) {
     const desk = firm.nextDesk(store.state);

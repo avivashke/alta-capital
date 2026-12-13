@@ -596,13 +596,14 @@ function refreshHealthDbCache() {
         : null,
       stats: st.stats || { cycles: 0, backtests: 0, deployments: 0 },
       ai: {
-        localModels: pool.filter((e) => e.provider === 'ollama').map((e) => e.model).filter(Boolean),
-        localEndpoints: pool.filter((e) => e.provider === 'ollama').map((e) => e.baseUrl || '').filter(Boolean),
+        localModels: [...new Set(pool.filter((e) => e.provider === 'ollama').map((e) => e.model).filter(Boolean))],
+        localEndpoints: [...new Set(pool.filter((e) => e.provider === 'ollama').map((e) => e.baseUrl || '').filter(Boolean))],
         poolCount: pool.length,
         lastAnswerAt: dir?.at || null,
         lastAnswerModel: dir?.model || null,
         lastAnswerSource: dir?.source || null,
         servedByLocalModel: /^ollama\//i.test(String(dir?.model || '')),
+        telemetry: st.aiPoolTelemetry || null,
       },
       firm: {
         lastTickAt: st.lastTickAt || null,
@@ -666,14 +667,21 @@ async function runOllamaWatchdog() {
   ollamaWatchdog.consecutiveFails += 1;
   if (ollamaWatchdog.consecutiveFails >= 3 && process.platform === 'win32') {
     const bat = path.join(ROOT, 'scripts', 'start-ollama.bat');
-    if (fs.existsSync(bat) && (!ollamaWatchdog.lastRestartAt || Date.now() - ollamaWatchdog.lastRestartAt > 120_000)) {
+    if (!ollamaWatchdog.lastRestartAt || Date.now() - ollamaWatchdog.lastRestartAt > 120_000) {
       ollamaWatchdog.restarts += 1;
       ollamaWatchdog.lastRestartAt = Date.now();
       ollamaWatchdog.consecutiveFails = 0;
-      console.warn(`[Ollama Watchdog] 3 consecutive failures — restarting Intel Arc Ollama via ${bat}`);
+      console.warn('[Ollama Watchdog] 3 consecutive failures — triggering AltaOllamaServe task / Intel Arc launcher');
       try {
-        const child = spawn('cmd.exe', ['/c', bat], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
-        child.unref();
+        // Trigger Windows Scheduled Task first (clean session management); fallback to headless-safe start-ollama.bat
+        const tsChild = spawn('schtasks.exe', ['/run', '/tn', 'AltaOllamaServe'], { detached: true, stdio: 'ignore', windowsHide: true });
+        tsChild.unref();
+        tsChild.on('error', () => {
+          if (fs.existsSync(bat)) {
+            const child = spawn('cmd.exe', ['/c', bat], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true });
+            child.unref();
+          }
+        });
       } catch (err) {
         console.warn('[Ollama Watchdog] Failed to restart Ollama:', err.message);
       }

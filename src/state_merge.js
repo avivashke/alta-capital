@@ -513,6 +513,33 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
     const incTs = toTs(incoming.botProfitability?.builtAt);
     shell.botProfitability = clone(incTs >= baseTs ? (incoming.botProfitability || base.botProfitability) : base.botProfitability);
   }
+  // Preserve live daily AI Pool & Free-Token utilization telemetry across devices/cron
+  if (base.aiPoolTelemetry || incoming.aiPoolTelemetry) {
+    const a = base.aiPoolTelemetry;
+    const b = incoming.aiPoolTelemetry;
+    if (!a) shell.aiPoolTelemetry = clone(b);
+    else if (!b) shell.aiPoolTelemetry = clone(a);
+    else if (b.day > a.day) shell.aiPoolTelemetry = clone(b);
+    else if (a.day > b.day) shell.aiPoolTelemetry = clone(a);
+    else {
+      // Same day: keep the side with more recorded calls/tokens (union per-provider peaks)
+      const winner = (Number(b.totalCalls) || 0) >= (Number(a.totalCalls) || 0) ? clone(b) : clone(a);
+      const other = winner === b ? a : b;
+      winner.byProvider = winner.byProvider || {};
+      for (const [pk, rec] of Object.entries(other?.byProvider || {})) {
+        const cur = winner.byProvider[pk];
+        if (!cur || (Number(rec.calls) || 0) > (Number(cur.calls) || 0)) {
+          winner.byProvider[pk] = clone(rec);
+        }
+      }
+      shell.aiPoolTelemetry = winner;
+    }
+  }
+  if (base.aiBriefing || incoming.aiBriefing) {
+    const atA = Number(base.aiBriefing?.at) || 0;
+    const atB = Number(incoming.aiBriefing?.at) || 0;
+    shell.aiBriefing = clone(atB >= atA ? (incoming.aiBriefing || base.aiBriefing) : base.aiBriefing);
+  }
   const fund = pickFresherRicher(base.fundamentals, incoming.fundamentals, (f) => Object.keys(f.assets || {}).length);
   if (fund) shell.fundamentals = fund;
   const xRes = pickFresherRicher(base.xResearch, incoming.xResearch, (x) => (x.scannedAt || 0) / 1e9 + (x.posts?.length || 0));

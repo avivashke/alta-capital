@@ -105,18 +105,19 @@ export function entryStatus(entry, now = Date.now()) {
 }
 
 export const PROVIDER_PRIORITY = {
-  gemini: 100,
-  ollama: 98,                 // Local Intel Arc GPU (OLLAMA_VULKAN=1) — unlimited, zero-cost, ultra-fast
-  groq: 95,
+  gemini: 96,
+  groq: 96,
+  ollama: 95,                 // Local Intel Arc GPU (OLLAMA_VULKAN=1) — unlimited, zero-cost, ultra-fast
   cerebras: 94,
-  cloudflare_workers_ai: 92,  // Native Cloudflare Edge GPU Llama 3.3 70B — built-in, zero API key
-  openrouter: 90,
+  cloudflare_workers_ai: 94,  // Native Cloudflare Edge GPU Llama 3.3 70B — built-in, zero API key
+  'cloudflare-bridge': 93,    // Rotating Free Cloud Token Bridge (Groq/Gemini/OpenRouter/WorkersAI/Z.ai/NVIDIA)
+  openrouter: 92,
+  nvidia: 90,
   sambanova: 88,
+  zai: 86,
   anthropic: 85,
-  zai: 82,
   xai: 80,
   cloudflare: 78,
-  nvidia: 76,
   mistral: 70,
   huggingface: 68,
   deepseek: 65,
@@ -131,15 +132,24 @@ export function availableEntries(state, now = Date.now()) {
   return poolEntries(state)
     .filter((e) => entryStatus(e, now) === 'ready')
     .sort((a, b) => {
-      // Prioritize online models with generous free tokens & personal user keys
+      // Quota-balanced LRU within top tier so ALL free providers rotate evenly instead of
+      // burning one key to 429 while others stay at 0% daily utilization.
       const pa = PROVIDER_PRIORITY[a.provider] || 50;
       const pb = PROVIDER_PRIORITY[b.provider] || 50;
-      if (pa !== pb) return pb - pa;
+      const tierA = pa >= 82 ? 3 : pa >= 60 ? 2 : 1;
+      const tierB = pb >= 82 ? 3 : pb >= 60 ? 2 : 1;
+      if (tierA !== tierB) return tierB - tierA;
 
-      // least recently used first; ties broken by how much daily budget is left
+      const limA = limitsFor(a).rpd || 1000;
+      const limB = limitsFor(b).rpd || 1000;
+      const utilA = (a.dayCount || 0) / limA;
+      const utilB = (b.dayCount || 0) / limB;
+      if (Math.abs(utilA - utilB) > 0.08) return utilA - utilB;
+
       const la = a.lastUsedAt || 0;
       const lb = b.lastUsedAt || 0;
       if (la !== lb) return la - lb;
+      if (pa !== pb) return pb - pa;
       return (b.weight || 1) - (a.weight || 1);
     });
 }
@@ -158,7 +168,7 @@ export function markUsed(state, entry, now = Date.now()) {
 // A proxy without a key cannot be "invalid": 403 from a Worker means its Origin/model
 // allowlist rejected us, which is a policy reply, not a dead credential. Only a real
 // key that is rejected may be disabled, and only on 401.
-const keylessProvider = (entry) => ['gateway', 'ollama', 'pollinations', 'webllm', 'server-proxy', 'custom'].includes(entry?.provider) || !entry?.key;
+const keylessProvider = (entry) => ['gateway', 'ollama', 'pollinations', 'webllm', 'server-proxy', 'cloudflare-bridge', 'custom'].includes(entry?.provider) || !entry?.key;
 
 export function markFailure(state, entry, { status = 0, message = '' } = {}, now = Date.now()) {
   refreshCounter(entry, now);
@@ -298,15 +308,35 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
     }
     const routed = providerForKey(value, provider);
     const modelName = env[`${routed.toUpperCase()}_MODEL`] || '';
-    // NVIDIA's flagship is a reasoning model: it answers in message.reasoning and
-    // can spend a small max_tokens budget before content appears. Offer an instruct
-    // model too so the pool has a normal chat model on the same key.
-    if (routed === 'nvidia') {
-      const models = modelName ? [modelName] : PROVIDERS.nvidia.models;
-      for (const model of models) add({ provider: 'nvidia', key: value, model });
+    // Unlock independent per-model free daily quotas on Groq, Gemini, OpenRouter & NVIDIA!
+    if (['nvidia', 'groq', 'gemini', 'openrouter'].includes(routed)) {
+      const catalog = PROVIDERS[routed]?.models || [];
+      const models = modelName
+        ? [...new Set([modelName, ...catalog])]
+        : catalog;
+      for (const model of models) add({ provider: routed, key: value, model });
       continue;
     }
     add({ provider: routed, key: value, model: modelName });
+  }
+
+  // When running on the local Base Server (or any Node runner), bridge into our live
+  // Cloudflare Worker AI Pool so local cron/agents can rotate through ALL free cloud keys
+  // (Groq, Gemini, OpenRouter, Workers AI 70B, Z.ai, NVIDIA) alongside local Intel Arc Ollama!
+  const cfBridgeUrl = String(
+    env.CLOUDFLARE_AI_BRIDGE_URL
+    || (env.ALTA_BASE_SERVER === '1' ? 'https://alta-capital.avivashke95.workers.dev/api/llm' : '')
+  ).trim();
+  if (cfBridgeUrl && !env.AI) {
+    add({
+      provider: 'cloudflare-bridge',
+      baseUrl: cfBridgeUrl,
+      model: 'auto',
+      label: '☁️ Cloudflare Free AI Pool (Groq · Gemini · OpenRouter · 70B)',
+      weight: 4,
+      enabled: true,
+      key: '',
+    });
   }
 
   // Cloudflare: one free allowance per account, so several accounts are supported.
@@ -553,4 +583,91 @@ export function isFastOllamaEntry(entry) {
 
 export function poolProviderOrder() {
   return PROVIDER_ORDER;
+}
+
+/**
+ * Persistent daily AI Pool & Free-Token utilization telemetry (synced to state & /api/health).
+ * Estimates tokens conservatively (~3.5 chars/token for mixed Hebrew/JSON/English).
+ */
+export function recordAiPoolTelemetry(state, {
+  provider = 'unknown',
+  model = 'auto',
+  label = '',
+  isLocal = false,
+  ok = true,
+  promptChars = 0,
+  replyChars = 0,
+  latencyMs = 0,
+  error = '',
+} = {}, now = Date.now()) {
+  if (!state || typeof state !== 'object') return null;
+  const today = dayKey(now);
+  if (!state.aiPoolTelemetry || state.aiPoolTelemetry.day !== today) {
+    state.aiPoolTelemetry = {
+      day: today,
+      totalCalls: 0,
+      okCalls: 0,
+      failCalls: 0,
+      cloudCalls: 0,
+      ollamaCalls: 0,
+      estTokensTotal: 0,
+      estCloudTokens: 0,
+      estOllamaTokens: 0,
+      lastCallAt: 0,
+      lastProvider: null,
+      lastModel: null,
+      lastIsLocal: false,
+      byProvider: {},
+    };
+  }
+  const tel = state.aiPoolTelemetry;
+  const estTok = ok ? Math.max(12, Math.round(((Number(promptChars) || 0) + (Number(replyChars) || 0)) / 3.5)) : 0;
+  tel.totalCalls += 1;
+  if (ok) {
+    tel.okCalls += 1;
+    tel.estTokensTotal += estTok;
+    if (isLocal) {
+      tel.ollamaCalls += 1;
+      tel.estOllamaTokens += estTok;
+    } else {
+      tel.cloudCalls += 1;
+      tel.estCloudTokens += estTok;
+    }
+    tel.lastCallAt = now;
+    tel.lastProvider = provider;
+    tel.lastModel = model;
+    tel.lastIsLocal = !!isLocal;
+  } else {
+    tel.failCalls += 1;
+  }
+  const pk = String(provider || 'unknown');
+  if (!tel.byProvider[pk]) {
+    tel.byProvider[pk] = {
+      provider: pk,
+      label: label || pk,
+      isLocal: !!isLocal,
+      calls: 0,
+      fails: 0,
+      estTokens: 0,
+      lastModel: model,
+      lastUsedAt: 0,
+      lastLatencyMs: 0,
+      lastError: '',
+    };
+  }
+  const rec = tel.byProvider[pk];
+  if (label) rec.label = label;
+  rec.isLocal = !!isLocal;
+  if (ok) {
+    rec.calls += 1;
+    rec.estTokens += estTok;
+    rec.lastModel = model;
+    rec.lastUsedAt = now;
+    rec.lastLatencyMs = Math.round(Number(latencyMs) || 0);
+    rec.lastError = '';
+  } else {
+    rec.fails += 1;
+    rec.lastError = String(error || '').slice(0, 120);
+  }
+  return tel;
 }

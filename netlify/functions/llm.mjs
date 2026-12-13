@@ -5,6 +5,50 @@
 
 import { buildPoolFromEnv, isFastOllamaEntry } from '../../src/keypool.js';
 
+let localHybridSeq = 0;
+
+async function callCloudflareBridge(entry, payload) {
+  const started = Date.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 28_000);
+  try {
+    const res = await fetch(entry.baseUrl, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        action: 'env_chat',
+        system: payload.system,
+        messages: payload.messages,
+        maxTokens: payload.maxTokens || 900,
+        temperature: payload.temperature ?? 0.4,
+        ...(payload.provider ? { provider: payload.provider } : {}),
+      }),
+    });
+    const ms = Date.now() - started;
+    if (!res.ok) {
+      const t = await res.text().catch(() => '');
+      return { ok: false, status: res.status, ms, error: `Bridge HTTP ${res.status}: ${t.slice(0, 140)}` };
+    }
+    const data = await res.json();
+    if (!data?.ok || !data?.text) {
+      return { ok: false, status: 502, ms, error: data?.error || 'Bridge returned empty response' };
+    }
+    return {
+      ok: true,
+      ms,
+      text: data.text,
+      provider: data.provider || 'cloudflare-bridge',
+      label: data.label || '☁️ Cloudflare Free AI Pool',
+      model: data.model || 'auto',
+    };
+  } catch (err) {
+    return { ok: false, status: err?.name === 'AbortError' ? 408 : 502, ms: Date.now() - started, error: err?.message || 'Bridge fetch failed' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function handleLlmProxy(payload = {}) {
   const { targetUrl, method = 'POST', headers = {}, body } = payload;
   if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
@@ -176,19 +220,34 @@ export const handler = async (event) => {
 
     if (payload.action === 'env_chat') {
       let entries = buildPoolFromEnv(process.env);
+      const promptLen = String(payload.system || '').length + JSON.stringify(payload.messages || []).length;
       if (process.env.ALTA_BASE_SERVER === '1') {
         const fastLocal = entries.filter((e) => isFastOllamaEntry(e));
-        const rest = entries.filter((e) => !isFastOllamaEntry(e));
-        entries = [...fastLocal, ...rest];
+        const cloudBridge = entries.filter((e) => e.provider === 'cloudflare-bridge');
+        const cloudKeys = entries.filter((e) => !isFastOllamaEntry(e) && e.provider !== 'cloudflare-bridge' && e.provider !== 'pollinations' && !!e.key);
+        const rest = entries.filter((e) => !fastLocal.includes(e) && !cloudBridge.includes(e) && !cloudKeys.includes(e));
+
+        // Warm Hybrid Rotation: consistently combine ALL free cloud tokens (Groq, Gemini, OpenRouter,
+        // Workers AI, NVIDIA, Z.ai) with Local Intel Arc Ollama (~2 cloud turns <-> 1 local Ollama turn),
+        // while routing oversized prompts (>7500 chars) to high-context cloud first.
+        localHybridSeq += 1;
+        const preferLocalTurn = !payload.provider && promptLen <= 7500 && (payload.preferLocal === true || localHybridSeq % 3 === 0);
+        const cloudTier = [...cloudBridge, ...cloudKeys];
+        entries = preferLocalTurn
+          ? [...fastLocal, ...cloudTier, ...rest]
+          : [...cloudTier, ...fastLocal, ...rest];
       }
       for (const entry of entries) {
-        const res = await callEnvEntry(entry, payload);
+        if (entry.provider === 'pollinations' && promptLen > 4500) continue;
+        const res = entry.provider === 'cloudflare-bridge'
+          ? await callCloudflareBridge(entry, payload)
+          : await callEnvEntry(entry, payload);
         if (res.ok) return { statusCode: 200, headers: corsHeaders, body: JSON.stringify(res) };
       }
       return {
         statusCode: 502,
         headers: corsHeaders,
-        body: JSON.stringify({ ok: false, error: 'כל המודלים ב-Netlify Environment Variables נכשלו או לא הוגדרו' }),
+        body: JSON.stringify({ ok: false, error: 'כל המודלים בבריכת השרת (ענן + Ollama) נכשלו או נמצאים בקירור' }),
       };
     }
 

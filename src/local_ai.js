@@ -62,7 +62,8 @@ export async function discoverLocalAiModels({ baseServerUrl = '' } = {}) {
   const isHttpsBrowser = typeof window !== 'undefined' && window.location?.protocol === 'https:';
 
   const pushModel = (m) => {
-    const k = `${m.engine}|${m.baseUrl}|${m.model}`;
+    // Deduplicate per engine+model so the same local Ollama model isn't added 3x across localhost/127.0.0.1/proxy
+    const k = `${m.engine}|${m.model}`;
     if (seen.has(k) || !m.model) return;
     seen.add(k);
     found.push(m);
@@ -280,9 +281,27 @@ export function syncLocalModelsToPool(state, models = []) {
   }
 
   if (addedCount > 0 || updatedCount > 0) {
-    const p = poolEntries(state);
     if (state.settings?.pool) state.settings.pool.updatedAt = Date.now();
-    void p;
+  }
+
+  // Deduplicate legacy duplicate Ollama entries for the same model across localhost/127.0.0.1/proxy
+  if (state.settings?.pool && Array.isArray(state.settings.pool.entries)) {
+    const bestByModel = new Map();
+    const scoreUrl = (u) => (/\/api\/local-ai/i.test(u) ? 3 : /127\.0\.0\.1:11434/i.test(u) ? 2 : 1);
+    for (const e of state.settings.pool.entries) {
+      if (e.provider !== 'ollama') continue;
+      const k = String(e.model || '').toLowerCase();
+      const prev = bestByModel.get(k);
+      if (!prev || scoreUrl(e.baseUrl || '') > scoreUrl(prev.baseUrl || '') || (scoreUrl(e.baseUrl || '') === scoreUrl(prev.baseUrl || '') && (e.uses || 0) > (prev.uses || 0))) {
+        bestByModel.set(k, e);
+      }
+    }
+    const keepSet = new Set(bestByModel.values());
+    const beforeLen = state.settings.pool.entries.length;
+    state.settings.pool.entries = state.settings.pool.entries.filter((e) => e.provider !== 'ollama' || keepSet.has(e));
+    if (state.settings.pool.entries.length !== beforeLen) {
+      state.settings.pool.updatedAt = Date.now();
+    }
   }
 
   return { addedCount, updatedCount, totalLocal: models.length };
