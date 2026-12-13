@@ -1418,6 +1418,41 @@ export function createInteractiveGannProChart({
       if (nextIdeal !== undefined) state.idealSetup = nextIdeal;
       renderAll();
     },
+    getViewState() {
+      const n = state.candles.length;
+      const i0 = Math.max(0, Math.min(n - 1, Math.floor(state.xStart)));
+      const i1 = Math.max(0, Math.min(n - 1, Math.ceil(state.xEnd)));
+      const visibleDrawings = (state.drawings || []).filter((d) => d.visible !== false);
+      const kindCounts = { fan: 0, square2: 0, square1: 0, hline: 0 };
+      for (const d of visibleDrawings) {
+        if (d.kind in kindCounts) kindCounts[d.kind] += 1;
+      }
+      return {
+        symbol: state.symbol,
+        tf: state.tf,
+        totalBars: n,
+        visibleBars: Math.max(1, Math.round(state.xEnd - state.xStart)),
+        fromDate: n ? fmtDate(state.candles[i0]?.t) : '—',
+        toDate: n ? fmtDate(tsAtIndex(state.xEnd)) : '—',
+        yMin: state.yMin,
+        yMax: state.yMax,
+        yAuto: !!state.yAuto,
+        lock1x1: !!state.lock1x1,
+        tool: state.tool || 'pan',
+        squareSize: state.squareSize,
+        layers: { ...(state.layers || {}) },
+        drawingsCount: visibleDrawings.length,
+        drawingKinds: kindCounts,
+        drawings: visibleDrawings.slice(0, 6).map((d) => ({
+          kind: d.kind,
+          p1Price: d.p1?.price ?? d.price ?? null,
+          p1Date: d.p1?.t ? fmtDate(d.p1.t) : null,
+          p2Price: d.p2?.price ?? null,
+          p2Date: d.p2?.t ? fmtDate(d.p2.t) : null,
+          squareSize: d.squareSize || null,
+        })),
+      };
+    },
     centerOnIdealSetup,
     setRangeBars,
   };

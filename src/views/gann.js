@@ -2346,6 +2346,64 @@ export function renderGann(root, ui) {
 
   const a = gannViewState.analysis;
 
+  // Publish live Gann module view state for "הסבר AI על העמוד" (tracks active symbol, timeframe, sub-tab & live calculations).
+  if (typeof window !== 'undefined') {
+    const tabLabels = {
+      pro: '🔯 Gann Pro (Optuma+)',
+      chart: '🕯️ גרף ומניפות',
+      calc: '🧮 חישובים (Sq9/MSJ/ג׳נקינס)',
+      radar: '🔮 רדר ותחזיות',
+      tools: '📐 כלים והוכחות',
+      calendar: '📅 לוחות שנה',
+      pct: '🎼 PriceChartingTool',
+      proof: '⚡ הוכחות ואירועים',
+      ai: '🤖 AI והצעות',
+      library: '📚 ספרייה',
+    };
+    const subTabByMain = {
+      calc: gannViewState.calcTab,
+      radar: gannViewState.radarTab,
+      calendar: gannViewState.calendarTab,
+      pct: gannViewState.pctTab,
+      proof: gannViewState.integralHorizon,
+    };
+    window.__altaGannLive = {
+      updatedAt: Date.now(),
+      symbol: gannViewState.symbol,
+      tf: gannViewState.tf,
+      mainTab: gannViewState.mainTab,
+      mainTabLabel: tabLabels[gannViewState.mainTab] || gannViewState.mainTab,
+      subTab: subTabByMain[gannViewState.mainTab] || null,
+      loading: !!gannViewState.loading,
+      candlesCount: gannViewState.candles?.length || 0,
+      gate: gannViewState.gate
+        ? {
+            open: !!gannViewState.gate.gateOpen,
+            label: gannViewState.gate.label || '',
+            summary: gateSummaryLine(gannViewState.gate, gannViewState.symbol),
+          }
+        : null,
+      config: getGannzillaConfig(),
+      analysis: a?.ok
+        ? {
+            currentPrice: a.currentPrice,
+            anchorPivot: a.anchorPivot || null,
+            angle1x1: a.angle1x1 || null,
+            gannFanSupport: a.gannFan?.activeSupport || null,
+            gannFanResistance: a.gannFan?.activeResistance || null,
+            swingTrend: a.swingChart?.trend || null,
+            confluenceScore: a.confluence?.score ?? null,
+            ringNumber: a.jenkins?.ringNumber ?? null,
+            wheelAngle: a.msjSq9?.wheelAngle ?? null,
+            sq9Levels: (a.sq9Levels || []).slice(0, 6),
+            futurePivots: (a.futurePivots || []).slice(0, 4),
+            fundamentalProof: a.fundamentalProof || null,
+          }
+        : null,
+    };
+    window.dispatchEvent(new CustomEvent('alta:page-state-changed'));
+  }
+
   // Build categorized <optgroup> dropdown from ASSET_CATALOG + active custom symbol if typed by user
   const groups = new Map();
   for (const item of ASSET_CATALOG) {

@@ -5,7 +5,77 @@
 import { store } from './store.js';
 import { quotes, lastPrice, marketState } from './market.js';
 import { addPoolEntry } from './keypool.js';
+import { ROUTE_LABELS } from './config.js';
+import { MAIN_BOOK_ID, GANN_PRO_BOOK_ID, hubSummary } from './portfolio_hub.js';
 import { h, openModal, toast } from './ui.js';
+
+function fmtPx(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '—';
+  if (Math.abs(n) >= 1000) return `$${n.toLocaleString('en-US', { maximumFractionDigits: 1 })}`;
+  if (Math.abs(n) >= 10) return `$${n.toFixed(2)}`;
+  return `$${n.toFixed(4)}`;
+}
+
+function fmtMoney(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '$0';
+  return `${n < 0 ? '-' : ''}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+}
+
+function tfHebrew(tf) {
+  const map = { '1d': 'יומי (נר אחד = יום)', '4h': '4 שעות', '1h': 'שעתי', '1w': 'שבועי (נר אחד = שבוע)' };
+  return map[tf] || tf || 'יומי';
+}
+
+function toolHebrew(tool) {
+  const map = {
+    pan: 'הזזה וזום חופשי',
+    fan: 'ציור מניפת זוויות גאן',
+    square2: 'ציור ריבוע שפל↔שיא (2 נקודות)',
+    square1: 'פתיחת ריבוע מאסטר מנקודה אחת',
+    hline: 'קו מחיר אופקי',
+  };
+  return map[tool] || 'הזזה וזום';
+}
+
+function readLiveGannSnapshot() {
+  if (typeof window === 'undefined') return { gann: null, pro: null, chart: null };
+  const gann = window.__altaGannLive || null;
+  const pro = window.__altaGannProLive || null;
+  let chart = null;
+  try {
+    chart = typeof pro?.getChartState === 'function' ? pro.getChartState() : null;
+  } catch { /* ignore */ }
+  return { gann, pro, chart };
+}
+
+/**
+ * Returns live header metadata and a change-detection fingerprint for the floating Page AI Chat.
+ */
+export function getLivePageHeaderMeta(route = 'overview') {
+  const baseLabel = ROUTE_LABELS[route] || route || 'סקירה ותיק ראשי';
+  if (route === 'gann') {
+    const { gann, pro, chart } = readLiveGannSnapshot();
+    const sym = gann?.symbol || pro?.symbol || 'BTCUSDT';
+    const tf = gann?.tf || pro?.tf || '1d';
+    const mainTab = gann?.mainTab || 'pro';
+    const tabLbl = gann?.mainTabLabel || '🔯 Gann Pro (Optuma+)';
+    const sub = gann?.subTab ? ` · ${gann.subTab}` : '';
+    const idealRank = mainTab === 'pro' ? (pro?.idealRank || 1) : 0;
+    const drawings = chart?.drawingsCount || 0;
+    return {
+      title: `🤖 הסבר פשוט · ${baseLabel}`,
+      subtitle: `${sym} (${tf}) · ${tabLbl}${sub}`,
+      fingerprint: `gann|${mainTab}|${gann?.subTab || ''}|${sym}|${tf}|i${idealRank}|d${drawings}`,
+    };
+  }
+  return {
+    title: `🤖 הסבר פשוט · ${baseLabel}`,
+    subtitle: `עמוד נוכחי: ${baseLabel}`,
+    fingerprint: `route|${route}`,
+  };
+}
 
 /**
  * Captures an image (data URL) of the active chart canvas or visual element on the page.
@@ -16,7 +86,6 @@ export function captureActiveViewImage() {
     const view = document.getElementById('view');
     if (!view) return null;
 
-    // 1. Look for active TradingView Canvas
     const canvases = view.querySelectorAll('canvas');
     for (const canvas of canvases) {
       if (canvas.width > 150 && canvas.height > 120) {
@@ -29,7 +98,6 @@ export function captureActiveViewImage() {
       }
     }
 
-    // 2. Look for large chart SVG
     const svg = view.querySelector('svg');
     if (svg && (svg.clientWidth > 200 || svg.getAttribute('viewBox'))) {
       try {
@@ -46,87 +114,330 @@ export function captureActiveViewImage() {
 }
 
 /**
- * Builds rich, comprehensive structured context of the current screen for AI consumption.
+ * Builds rich, live, structured context of the current screen for AI consumption.
  */
 export function buildComprehensivePageContext(route = 'overview') {
   const s = store.state;
   const sections = [];
+  const pageTitle = ROUTE_LABELS[route] || route || 'סקירה ותיק ראשי';
 
-  // General header
-  sections.push(`📌 עמוד נוכחי: #${route}`);
-  sections.push(`מצב נתוני שוק: ${marketState.synthetic ? 'סינתטי (הדגמה)' : 'שוק חי (' + (marketState.provider || 'Live') + ')'}`);
+  sections.push(`📌 עמוד נוכחי: ${pageTitle} (#/${route})`);
+  sections.push(`מקור נתוני שוק: ${marketState.synthetic ? 'מצב הדגמה' : `נתוני שוק חיים (${marketState.provider || 'Live'})`}`);
 
-  // Route-Specific Deep Intelligence
   if (route === 'gann') {
-    const sym = s.gannViewState?.symbol || 'BTCUSDT';
-    const curQuote = quotes[sym]?.price || lastPrice(sym);
-    sections.push(`\n📐 נתוני מעבדת גאן (Gann & Jenkins Lab):`);
-    sections.push(`- נכס מנותח: ${sym} · מחיר חי: $${curQuote || '—'}`);
-    if (s.gannConfig) {
-      sections.push(`- תצורת גאן: מצב ריבוע=${s.gannConfig.boxRangeMode || 'swing'}, חלוקות=${s.gannConfig.boxDivisions || 'שמיניות'}, נרות סווינג=${s.gannConfig.swingBarMode || 2}`);
+    const { gann, pro, chart } = readLiveGannSnapshot();
+    const sym = gann?.symbol || pro?.symbol || 'BTCUSDT';
+    const tf = gann?.tf || pro?.tf || '1d';
+    const mainTab = gann?.mainTab || 'pro';
+    const tabLbl = gann?.mainTabLabel || '🔯 Gann Pro (Optuma+)';
+    const livePx = pro?.currentPrice || gann?.analysis?.currentPrice || quotes[sym]?.price || lastPrice(sym);
+
+    sections.push(`\n🔯 מצב מודול גאן כרגע על המסך:`);
+    sections.push(`- נכס נבחר: ${sym} | טווח זמן: ${tfHebrew(tf)} | מחיר חי: ${fmtPx(livePx)} | עומק היסטוריה טעונה: ${gann?.candlesCount || pro?.candlesCount || 0} נרות`);
+    sections.push(`- לשונית משנה פעילה בתוך גאן: ${tabLbl}${gann?.subTab ? ` (תת-לשונית: ${gann.subTab})` : ''}`);
+
+    if (gann?.gate) {
+      sections.push(`- שער ההוכחה (בקרת איכות): ${gann.gate.open ? 'פתוח (עבר אימות)' : 'זהירות / בבדיקה'} — ${gann.gate.summary || gann.gate.label}`);
     }
-    if (s.whatsappGann) {
-      sections.push(`- מודיעין קבוצת וואטסאפ: "${s.whatsappGann.groupName || 'קבוצת גאן'}" · ${s.whatsappGann.relevantInsightsCount || 0} תובנות · סנטימנט: ${s.whatsappGann.overallBias || 'שורי'} · סוחרים אמינים: יגאל ושמחה.`);
+
+    if (mainTab === 'pro' && pro && pro.symbol === sym) {
+      const verdictHe = pro.signal === 'LONG' ? 'LONG (נטייה לעלייה / קנייה)' : pro.signal === 'SHORT' ? 'SHORT (נטייה לירידה / מכירה)' : 'WAIT (המתנה לאישור — לא למהר להיכנס)';
+      sections.push(`\n🎯 נתוני Gann Pro בזמן אמת:`);
+      sections.push(`- החלטת מערכת: ${verdictHe} | ציון התכנסות (Confluence): ${pro.scoreNow}/100 | הטיה: ${pro.bias === 'bullish' ? 'שורית (עלייה)' : pro.bias === 'bearish' ? 'דובית (ירידה)' : 'נייטרלית'}`);
+      sections.push(`- מגמת סווינג (${pro.swingMode === 'bars' ? `${pro.swingBars}-Bar` : pro.swingMode}): ${pro.swingTrend === 'up' ? 'מגמת עלייה' : 'מגמת ירידה'} | מצב איזון (Overbalance): ${pro.overbalance?.dualOverbalance ? 'חריגה כפולה במחיר ובזמן (איתות אזהרה להיפוך)' : pro.overbalance?.priceOverbalance ? 'חריגת מחיר' : pro.overbalance?.timeOverbalance ? 'חריגת זמן' : 'איזון תקין'}`);
+      if (pro.overbalance?.summary) sections.push(`- הסבר איזון גלים: ${pro.overbalance.summary}`);
+      if (pro.nearestSupport) sections.push(`- תמיכה (רצפת מחיר קרובה): ${fmtPx(pro.nearestSupport.price)} (מרחק ${pro.nearestSupport.distPct}%, חוזק ${pro.nearestSupport.score})`);
+      if (pro.nearestResist) sections.push(`- התנגדות (תקרת מחיר קרובה): ${fmtPx(pro.nearestResist.price)} (מרחק +${pro.nearestResist.distPct}%, חוזק ${pro.nearestResist.score})`);
+      if (pro.nextTimeWindow) sections.push(`- חלון זמן קרוב לשינוי כיוון אפשרי: ${pro.nextTimeWindow.date} (בעוד ${pro.nextTimeWindow.daysAhead} ימים, ציון ${pro.nextTimeWindow.score}, סיבות: ${(pro.nextTimeWindow.reasons || []).slice(0, 2).join(', ')})`);
+      sections.push(`- בדיקת אמינות על העבר (Walk-Forward): ${pro.walkForward?.proven ? 'מוכח סטטיסטית' : 'טרם עבר רף הוכחה מלא'} (${pro.walkForward?.priceHoldRatePct ?? '—'}% החזקת רמות)`);
+
+      if (pro.activeIdeal) {
+        const id = pro.activeIdeal;
+        sections.push(`\n🟨 הסטאפ האידיאלי (ריבוע שפל↔שיא בזמן) שמוצג על הגרף (#${pro.idealRank} מתוך ${pro.idealCount}):`);
+        sections.push(`- כיוון הריבוע: ${id.direction === 'up' ? 'משפל לשיא (עלייה)' : 'משיא לשפל (ירידה)'} | ציון התאמה/תהודה: ${id.resonanceScore}/100`);
+        sections.push(`- עוגן 1 ← עוגן 2: ${fmtPx(id.p1?.price)} (${id.p1?.date}) ←→ ${fmtPx(id.p2?.price)} (${id.p2?.date}) | שינוי ${id.deltaPct > 0 ? '+' : ''}${id.deltaPct}% | משך ${id.deltaBars} נרות (${id.deltaDays} ימים)`);
+        sections.push(`- קצב קו 1×1 טבעי: ${fmtPx(id.scale1x1)} לנר | מחזור גאן קרוב: ${id.nearestGannCycle}`);
+        sections.push(`- דיוק היסטורי של הריבוע: רמות מחיר ${id.priceHitRatePct ?? '—'}% (${id.priceTouches} נגיעות), מועדי זמן ${id.timeHitRatePct ?? '—'}% (${id.timeHits}/${id.timeTested} פגיעות)`);
+        if (id.futureTimeDates?.length) {
+          sections.push(`- תאריכי ריבוע זמן קרובים מהסטאפ: ${id.futureTimeDates.slice(0, 3).map((ft) => `${ft.date} (${ft.label}, בעוד ${ft.barsAhead} נרות)`).join(' | ')}`);
+        }
+        if (id.reasonHebrew) sections.push(`- למה המערכת בחרה בריבוע הזה: ${id.reasonHebrew}`);
+      }
+
+      if (chart) {
+        const activeLayers = Object.entries(chart.layers || {}).filter(([, v]) => v).map(([k]) => ({
+          showIdealSetup: 'ריבוע אידיאלי',
+          showSwings: 'קווי סווינג',
+          showPriceZones: 'רצועות תמיכה/התנגדות',
+          showGpl: 'קווים פלנטריים',
+          showTimeWindows: 'חלונות זמן',
+          showForecast: 'תחזית מחזורית',
+          showOverbalance: 'התראות Overbalance',
+        }[k] || k));
+        sections.push(`\n🖼️ מצב הגרף האינטראקטיבי שהמשתמש רואה כרגע:`);
+        sections.push(`- טווח מוצג על המסך: ${chart.visibleBars} נרות מתוך ${chart.totalBars} (${chart.fromDate} עד ${chart.toDate}) | טווח מחיר בגרף: ${fmtPx(chart.yMin)}–${fmtPx(chart.yMax)}`);
+        sections.push(`- כלי עכבר פעיל: ${toolHebrew(chart.tool)} | נעילת זווית 1×1 גאומטרית: ${chart.lock1x1 ? 'מופעלת' : 'כבויה'} | שכבות מוצגות: ${activeLayers.join(', ') || 'נרות בלבד'}`);
+        sections.push(`- ציורים ידניים שפתח המשתמש על הגרף: ${chart.drawingsCount} (מניפות: ${chart.drawingKinds?.fan || 0}, ריבועי 2 נק׳: ${chart.drawingKinds?.square2 || 0}, ריבועי מאסטר: ${chart.drawingKinds?.square1 || 0}, קווים אופקיים: ${chart.drawingKinds?.hline || 0})`);
+      }
+
+      if (pro.gannBook) {
+        sections.push(`- תיק בוט Gann Pro אוטונומי ($10,000): שווי נוכחי ${fmtMoney(pro.gannBook.equity)} (${pro.gannBook.returnPct >= 0 ? '+' : ''}${pro.gannBook.returnPct}%), ${pro.gannBook.openCount} פוזיציות פתוחות, ${pro.gannBook.tradesCount} עסקאות על ${pro.gannDesksCount} שולחנות.`);
+      }
+    } else if (gann?.analysis) {
+      const a = gann.analysis;
+      sections.push(`\n📐 נתוני ניתוח גאן בלשונית ${tabLbl}:`);
+      sections.push(`- עוגן מרכזי: ${fmtPx(a.anchorPivot?.price)} (${a.anchorPivot?.type === 'low' ? 'שפל' : 'שיא'}, ${a.anchorPivot?.date || '—'}) | טבעת ריבוע ה-9: #${a.ringNumber ?? '—'} | זווית גלגל: ${a.wheelAngle ?? '—'}°`);
+      if (a.angle1x1) sections.push(`- קו 1×1: המחיר ${a.angle1x1.abovePrice ? 'מעל הקו (שורי)' : 'מתחת לקו (דובי)'} (מחיר הקו כיום: ${fmtPx(a.angle1x1.projectedNow)})`);
+      if (a.sq9Levels?.length) sections.push(`- רמות ריבוע ה-9 (Sq9) קרובות: ${a.sq9Levels.slice(0, 4).map((l) => `${l.degree}°=${fmtPx(l.price)}`).join(', ')}`);
+      if (a.futurePivots?.length) sections.push(`- מועדי מפנה קרובים: ${a.futurePivots.slice(0, 3).map((p) => `${p.date} (${p.confluenceLabel || ''})`).join(' | ')}`);
+      if (a.fundamentalProof) sections.push(`- הוכחת גאן מול אירועי חדשות בעבר: ${a.fundamentalProof.matchedCount}/${a.fundamentalProof.totalInSpan} אירועים (${a.fundamentalProof.matchRatePct}%)`);
     }
+
+    if (s.whatsappGann?.groupName) {
+      sections.push(`- מודיעין קבוצת וואטסאפ: "${s.whatsappGann.groupName}" (${s.whatsappGann.relevantInsightsCount || 0} תובנות · הטיה: ${s.whatsappGann.overallBias || '—'}).`);
+    }
+  } else if (route === 'overview' || route === 'portfolio') {
+    const hub = hubSummary(s);
+    const main = hub.books.find((b) => b.id === MAIN_BOOK_ID);
+    const gannBook = hub.books.find((b) => b.id === GANN_PRO_BOOK_ID);
+    const stratBooks = hub.books.filter((b) => b.kind === 'strategy');
+    const mirrorBooks = hub.books.filter((b) => b.kind === 'mirror');
+    sections.push(`\n💼 מצב התיקים החי כרגע:`);
+    if (main) {
+      sections.push(`- תיק ראשי ($50,000): שווי ${fmtMoney(main.equity)} (${main.returnPct >= 0 ? '+' : ''}${main.returnPct}%), מזומן ${fmtMoney(main.cash)}, ${main.openCount} עסקאות פתוחות, ${main.tradesCount} עסקאות סה״כ.`);
+    }
+    if (gannBook) {
+      sections.push(`- תיק בוט Gann Pro ($10,000): שווי ${fmtMoney(gannBook.equity)} (${gannBook.returnPct >= 0 ? '+' : ''}${gannBook.returnPct}%), ${gannBook.openCount} פתוחות.`);
+    }
+    sections.push(`- תיקי אסטרטגיות נפרדים: ${stratBooks.length} תיקים | תיקי חיקוי סוחרים (Copy): ${mirrorBooks.length} תיקים | סה״כ הון מנוהל בהדמיה: ${fmtMoney(hub.totalEquity)}.`);
+  } else if (route === 'nostro') {
+    const bots = s.nostro?.bots || [];
+    const accounts = s.nostro?.tradingRoom?.accounts || [];
+    const funded = accounts.filter((a) => a.stage === 'FUNDED' || a.status === 'FUNDED');
+    const vault = s.vault || { balance: 0, totalWithdrawn: 0 };
+    sections.push(`\n🏆 מצב מודול נוסטרו (Prop Firm):`);
+    sections.push(`- בוטים במבחן: ${bots.length} | חשבונות חדר מסחר: ${accounts.length} | חשבונות שעברו למימון (Funded): ${funded.length}`);
+    sections.push(`- כספת רווחים (Vault): יתרה ${fmtMoney(vault.balance)}, סך משיכות ${fmtMoney(vault.totalWithdrawn)}`);
+  } else if (route === 'agents' || route === 'advisor' || route === 'academy') {
+    const tel = s.aiPoolTelemetry || {};
+    sections.push(`\n🤖 מצב צוות הסוכנים ובריכת ה-AI:`);
+    sections.push(`- קריאות AI היום: ${tel.okCalls || 0} (ענן חינמי: ${tel.cloudCalls || 0}, Ollama מקומי: ${tel.ollamaCalls || 0}) | טוקנים חינמיים היום: ${(tel.estTokensTotal || 0).toLocaleString('en-US')}`);
+    sections.push(`- מודל אחרון שענה: ${tel.lastProvider ? `${tel.lastProvider}/${tel.lastModel}` : (s.aiDirector?.model || '—')} | סך מחזורי מערכת: ${s.stats?.cycles || 0}`);
   } else if (route === 'charts') {
-    sections.push(`\n📈 נתוני תחנת המסחר TradingView:`);
     const desk = s.desks?.[0];
     const sym = desk?.symbol || 'BTCUSDT';
     const p = quotes[sym]?.price || lastPrice(sym);
-    sections.push(`- נכס מוצג: ${sym} (${desk?.tf || '1h'}) · מחיר: $${p || '—'}`);
-    sections.push(`- אינדיקטורים פעילים: ממוצעים נעים (EMA 20/50/200), נפח מסחר (Volume), שמיניות גאן, איתותי סווינג ST/SB, רצועות בולינגר, RSI(14).`);
-  } else if (route === 'nostro') {
-    const bots = s.nostro?.bots || [];
-    const funded = bots.filter((b) => (b.passedRules || []).length >= 4);
-    const vault = s.vault || { balance: 0, totalWithdrawn: 0 };
-    sections.push(`\n🏆 נתוני מודול נוסטרו (Prop Firm Challenges & Vault):`);
-    sections.push(`- צי בוטים: ${bots.length} בוטים נבדקו · ${funded.length} עברו את מבחני השלבים (Funded)`);
-    sections.push(`- כספת רווחים צדדית מובטחת (Vault Side Fund): יתרה נעולה=$${vault.balance?.toLocaleString('en-US') || 0}, סך שנמשך=$${vault.totalWithdrawn?.toLocaleString('en-US') || 0}`);
-    sections.push(`- חוקי חברות: FTMO, The5ers, FundedNext, Invo, Topstep (מגבלת DD יומית 5%, כוללת 10%, יעד רווח 10%).`);
+    sections.push(`\n📈 מצב תחנת הגרפים: נכס ${sym} (${desk?.tf || '1d'}) · מחיר ${fmtPx(p)}.`);
   } else if (route === 'invo') {
     const invo = s.invoState || {};
     const subs = invo.activeSubscriptions || [];
-    const mirrors = Object.keys(invo.mirrors || {}).length;
-    const trades = (invo.replicatedTrades || []).filter((t) => t.action === 'CLOSE');
-    const pnl = trades.reduce((sum, t) => sum + (Number(t.pnlUsd) || 0), 0);
-    sections.push(`\n👥 נתוני מודול חיקוי סוחרים (Copy-Trading):`);
-    sections.push(`- מקור נתונים חי: OKX Copy Trading (API ציבורי) · חשבון Invo עצמו לא מחובר`);
-    sections.push(`- סוחרים בחיקוי פעיל (${subs.length}): ${subs.length ? subs.join(', ') : 'לא נבחרו'}`);
-    sections.push(`- פוזיציות ממועות פתוחות: ${mirrors} · רווח ממומש מחיקוי: $${Math.round(pnl)}`);
-    sections.push(`- סנכרון אחרון: ${invo.lastMirrorAt ? new Date(invo.lastMirrorAt).toLocaleString('he-IL') : 'טרם רץ'}`);
-  } else if (route === 'portfolio') {
-    const pf = s.paperPortfolio || {};
-    sections.push(`\n💼 נתוני תיק מסחר:`);
-    sections.push(`- הון כולל: $${Math.round(pf.equity || pf.cash || 100000).toLocaleString('en-US')}, מזומן פנוי: $${Math.round(pf.cash || 0).toLocaleString('en-US')}`);
-    sections.push(`- עסקאות פתוחות: ${(pf.openTrades || []).length}, עסקאות שנסגרו: ${pf.totalTradesCount || 0}, רווח מצטבר: $${Math.round(pf.realizedPnl || 0)}`);
-  } else if (route === 'desks' || route === 'lab') {
-    sections.push(`\n▤ נתוני שולחנות מסחר ומעבדה:`);
+    sections.push(`\n👥 מודול חיקוי סוחרים (Copy-Trading): ${subs.length} סוחרים בחיקוי פעיל (${subs.join(', ') || 'טרם נבחרו'}) ממקור OKX ציבורי.`);
+  } else if (route === 'desks' || route === 'lab' || route === 'research') {
     const desks = s.desks || [];
-    for (const d of desks.slice(0, 5)) {
-      sections.push(`- שולחן ${d.label || d.id}: ${d.status || 'research'} · אסטרטגיה: ${d.strategyId || 'EMA'} · תשואה OOS: ${d.oosMetrics?.returnPct ?? d.bestReturn ?? '—'}% · PF: ${d.metrics?.profitFactor ?? '—'}`);
-    }
+    const live = desks.filter((d) => d.status === 'live').length;
+    sections.push(`\n⚗️ מחקר, מעבדה ושולחנות: ${desks.length} שולחנות (${live} פעילים). מובילים: ${desks.slice(0, 4).map((d) => `${d.symbol} ${d.tf} (${d.strategyId}, OOS ${d.oosMetrics?.returnPct ?? '—'}%)`).join(' | ')}`);
+  } else if (route === 'bots' || route === 'proven') {
+    const desks = (s.desks || []).filter((d) => d.status === 'live');
+    sections.push(`\n🚦 בוטים וכשירות: ${desks.length} שולחנות כשירים/פעילים · מעבר לבדיקת הוכחה וחיבור לברוקרים.`);
+  } else if (route === 'docs' || route === 'settings') {
+    sections.push(`\n⚙ הגדרות ומדריכי חיבור לחשבון אמת ונוסטרו: ניהול מפתחות AI, סנכרון ענן/שרת בסיס, ומדריכי חיבור שלב-אחר-שלב לברוקרים ולחברות נוסטרו.`);
   }
 
-  // Extract Visible DOM Metrics and Headings
+  // Visible DOM highlights (headings + KPIs)
   if (typeof document !== 'undefined') {
     const view = document.getElementById('view');
     if (view) {
       const h1 = view.querySelector('h1')?.textContent?.trim();
-      const h2s = [...view.querySelectorAll('h2')].slice(0, 5).map((el) => el.textContent.trim()).filter(Boolean);
-      const metrics = [...view.querySelectorAll('.metric, .kpi')].slice(0, 8)
+      const h2s = [...view.querySelectorAll('h2')].slice(0, 4).map((el) => el.textContent.trim()).filter(Boolean);
+      const metrics = [...view.querySelectorAll('.metric, .kpi')].slice(0, 6)
         .map((el) => el.innerText.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
-
-      if (h1 || h2s.length) {
-        sections.push(`\n🖥️ תוכן חזותי בעמוד: ${h1 ? `"${h1}"` : ''} ${h2s.length ? `[${h2s.join(', ')}]` : ''}`);
-      }
-      if (metrics.length) {
-        sections.push(`מדדים בולטים על המסך: ${metrics.join(' | ')}`);
-      }
+      if (h1 || h2s.length) sections.push(`\n🖥️ כותרות נראות על המסך: ${h1 || ''}${h2s.length ? ` [${h2s.join(' · ')}]` : ''}`);
+      if (metrics.length) sections.push(`מספרים בולטים על המסך: ${metrics.join(' | ').slice(0, 450)}`);
     }
   }
 
-  return sections.join('\n');
+  return sections.join('\n').slice(0, 2600);
+}
+
+/**
+ * Generates an instant, complete-beginner-friendly Hebrew walkthrough of what is currently visible on screen.
+ * Uses ZERO unexplained jargon and reflects live on-screen numbers, especially in the Gann module.
+ */
+export function buildBeginnerLiveBrief(route = 'overview') {
+  const s = store.state;
+
+  if (route === 'gann') {
+    const { gann, pro, chart } = readLiveGannSnapshot();
+    const sym = gann?.symbol || pro?.symbol || 'BTCUSDT';
+    const tf = gann?.tf || pro?.tf || '1d';
+    const mainTab = gann?.mainTab || 'pro';
+    const tabLbl = gann?.mainTabLabel || '🔯 Gann Pro (Optuma+)';
+    const livePx = pro?.currentPrice || gann?.analysis?.currentPrice || quotes[sym]?.price || lastPrice(sym);
+
+    if (mainTab === 'pro' && pro && pro.symbol === sym) {
+      const verdictSimple = pro.signal === 'LONG'
+        ? `🟢 **איתות חיובי (LONG · ציון ${pro.scoreNow}/100):** כמה כלים שונים של גאן מסכימים יחד שיש סיכוי טוב לעלייה — אבל תמיד פועלים עם הגנת הפסד (סטופ).`
+        : pro.signal === 'SHORT'
+          ? `🔴 **איתות ירידה (SHORT · ציון ${pro.scoreNow}/100):** רוב כלי גאן מצביעים על לחץ כלפי מטה, ולכן זהירות מקנייה כרגע.`
+          : `🟡 **המתנה בסבלנות (WAIT · ציון ${pro.scoreNow}/100):** כרגע עדיין אין אישור מספיק חזק לכניסה. למתחיל זה סימן מצוין פשוט לצפות ולחכות שהמחיר יגיע לרמת מפתח.`;
+
+      const trendSimple = pro.swingTrend === 'up'
+        ? 'כיוון הגלים האחרון הוא **כלפי מעלה** (קונים דוחפים).'
+        : 'כיוון הגלים האחרון הוא **כלפי מטה** (מוכרים לוחצים).';
+
+      const obSimple = pro.overbalance?.dualOverbalance
+        ? '⚠️ **אזהרת שינוי קצב (Overbalance כפול):** התיקון האחרון גם ארוך יותר בזמן וגם גדול יותר במחיר מהתיקונים הרגילים — בשיטת גאן זה רמז ראשון שאולי המגמה מתהפכת.'
+        : pro.overbalance?.priceOverbalance
+          ? '⚡ **חריגה בגודל התנועה (Overbalance מחיר):** התנועה האחרונה גדולה מהממוצע הרגיל — שווה לשים לב.'
+          : '✅ **הקצב רגיל ויציב:** התנועות במחיר ובזמן נמצאות בגבולות הרגילים של הנכס.';
+
+      const lines = [
+        `🔰 **הסבר פשוט למה שאתה רואה עכשיו בגאן (${sym} · ${tfHebrew(tf)})**`,
+        `אתה נמצא בלשונית **${tabLbl}** וצופה ב-**${sym}** במחיר חי **${fmtPx(livePx)}**.`,
+        '',
+        `**1. השורה התחתונה כרגע:**`,
+        verdictSimple,
+        `• ${trendSimple}`,
+        `• ${obSimple}`,
+      ];
+
+      if (pro.activeIdeal) {
+        const id = pro.activeIdeal;
+        const nextDt = id.futureTimeDates?.[0];
+        lines.push(
+          '',
+          `**2. מה זה הריבוע הזהוב על הגרף ("סטאפ אידיאלי #${pro.idealRank}")?**`,
+          `דמיין שהמערכת סרקה שנים אחורה ומצאה את גל המחיר הכי משמעותי: מ-**${fmtPx(id.p1?.price)}** (${id.p1?.date}) עד **${fmtPx(id.p2?.price)}** (${id.p2?.date}) — מהלך של **${id.deltaBars} נרות** (${id.deltaPct > 0 ? '+' : ''}${id.deltaPct}%).`,
+          `• **קו האלכסון 1×1** בתוך הריבוע הוא כמו "קו האיזון" בין קונים למוכרים: מחיר מעליו = מומנטום חזק; מחיר מתחתיו = חולשה.`,
+          `• הקווים האופקיים בתוך הריבוע (25%, 50%, 75%) הם כמו "מדרגות" שהמחיר אוהב להיעצר עליהן (בעבר רמות הריבוע הזה תפסו ב-**${id.priceHitRatePct ?? '—'}%** מהמקרים!).`,
+          nextDt
+            ? `• **תאריך מפנה קרוב מהריבוע:** סביב **${nextDt.date}** (${nextDt.label}, בעוד ${nextDt.barsAhead} נרות) — תאריך שבו שווה לעקוב אם המחיר משנה כיוון.`
+            : `• הריבוע השלים את מחזור הזמן הראשי שלו — אפשר לעבור לסטאפ #2 או לפתוח ריבוע חדש מנקודת שפל/שיא אחרת.`,
+        );
+      }
+
+      lines.push('', '**3. המספרים שהכי חשוב להכיר כרגע:**');
+      if (pro.nearestSupport) {
+        lines.push(`• 🟢 **רצפה קרובה (תמיכה): ${fmtPx(pro.nearestSupport.price)}** (${pro.nearestSupport.distPct}%) — אזור שבו בעבר נכנסו קונים ועצרו ירידות.`);
+      }
+      if (pro.nearestResist) {
+        lines.push(`• 🔴 **תקרה קרובה (התנגדות): ${fmtPx(pro.nearestResist.price)}** (+${pro.nearestResist.distPct}%) — אזור שבו בעבר נכנסו מוכרים ועצרו עליות.`);
+      }
+      if (pro.nextTimeWindow) {
+        lines.push(`• ⏳ **חלון זמן קרוב:** **${pro.nextTimeWindow.date}** (בעוד ${pro.nextTimeWindow.daysAhead} ימים) — נקודת זמן שבה כמה מחזורים נפגשים וייתכן שינוי כיוון.`);
+      }
+      lines.push(`• 🔬 **בדיקה על העבר (Walk-Forward):** ${pro.walkForward?.proven ? `✅ מוכח — הרמות עבדו ב-${pro.walkForward.priceHoldRatePct}% מהמבחנים על נתונים שהמערכת לא הכירה מראש.` : `⚠️ עדיין בבדיקה (${pro.walkForward?.priceHoldRatePct ?? '—'}% החזקת רמות) — לכן לא מסתמכים עליו בעיניים עצומות.`}`);
+
+      if (chart) {
+        lines.push(
+          '',
+          `**4. איך לשחק בגרף האינטראקטיבי שלך כרגע:**`,
+          `• כרגע מוצגים **${chart.visibleBars} נרות** (${chart.fromDate} ← ${chart.toDate}) מתוך ${chart.totalBars} נרות היסטוריה${chart.drawingsCount ? `, ויש לך **${chart.drawingsCount} ציורים ידניים** פעילים` : ''}.`,
+          `• **זום והזזה:** גלגל עכבר = הגדלה/הקטנה, גרירה על הגרף = הזזה, גרירה על סרגל המחיר בצד = מתיחה לגובה, ופס המיני-מפה למטה קופץ שנים אחורה.`,
+          `• **לצייר בעצמך:** בחר למעלה "📐 מניפת גאן" או "⬜ ריבוע 2 נקודות" ולחץ על כל שפל ושיא שתרצה!`,
+        );
+      }
+
+      lines.push('', '👇 לחץ על אחד הכפתורים למטה או שאל אותי כל שאלה במילים שלך!');
+      return lines.join('\n');
+    }
+
+    // Other Gann sub-tabs (chart, calc, radar, tools, calendar, pct, proof, ai, library)
+    const tabBeginnerHelp = {
+      chart: 'כאן רואים את הגרף הקלאסי של הנכס עם מניפת הזוויות של גאן וקווי תמיכה/התנגדות. כל קו אלכסוני מייצג "מהירות" עלייה או ירידה של המחיר.',
+      calc: 'כאן נמצאים המחשבונים של גאן וג׳נקינס — במיוחד **ריבוע ה-9 (Square of 9)**: תחשוב עליו כמו לוח מטרה ספירלי שממיר את המחיר למעלות על מעגל (90°, 180°, 360°) וכך מסמן היכן המחיר נוטה להיעצר או להסתובב.',
+      radar: 'כאן מוצג "סולם המחירים" (רמות צפויות למעלה ולמטה) ותאריכי מפנה עתידיים. זה מרכז לך במקום אחד איפה הרצפה, איפה התקרה ומתי צפויה תנועה חשובה.',
+      tools: 'כאן מופיעה מפת הכלי ובדיקת ההוכחה (שער הבקרה) — המערכת בודקת האם שיטת גאן באמת עבדה בעבר על הנכס הזה לפני שהיא נותנת תחזית.',
+      calendar: 'כאן בודקים **מחזורי זמן ועונתיות**: גאן האמין שלשוק יש "שעון פנימי" ותאריכים חוזרים בשנה שבהם שינויי כיוון נוטים לקרות.',
+      pct: 'כאן רואים יחסים הרמוניים ומעגלי מחיר (כמו תווים במוזיקה) שעוזרים לזהות נקודות איזון טבעיות של המחיר.',
+      proof: 'כאן המערכת מציגה הוכחה היסטורית: היא משווה את תאריכי גאן מול אירועי חדשות אמיתיים מהעבר כדי שתראה בעיניים האם המחזורים הקדימו את הכותרות.',
+      ai: 'כאן הבינה המלאכותית מסכמת את כל נתוני גאן של הנכס להצעת עבודה מסודרת עם כיוון, יעדים וניהול סיכון.',
+      library: 'כאן שמורה ספריית המחקר והמושגים של גאן — אפשר לחפש כל מושג ולקרוא הסבר מסודר.',
+    };
+    const a = gann?.analysis;
+    const lines = [
+      `🔰 **הסבר פשוט לעמוד גאן כרגע (${sym} · ${tfHebrew(tf)})**`,
+      `אתה צופה ב-**${sym}** במחיר **${fmtPx(livePx)}**, בלשונית **${tabLbl}**.`,
+      '',
+      `**מה עושים בלשונית הזו?**`,
+      tabBeginnerHelp[mainTab] || 'כאן חוקרים את הקשר בין המחיר לזמן לפי שיטת W.D. Gann.',
+    ];
+    if (a) {
+      lines.push(
+        '',
+        '**נתונים חיים כרגע על המסך:**',
+        `• **נקודת העוגן (השפל/שיא שממנו מודדים):** ${fmtPx(a.anchorPivot?.price)} (${a.anchorPivot?.date || '—'})`,
+        a.angle1x1 ? `• **מצב מול קו האיזון 1×1:** המחיר כרגע **${a.angle1x1.abovePrice ? 'מעל הקו (סימן חיובי)' : 'מתחת לקו (סימן חולשה)'}** (קו 1×1 ב-${fmtPx(a.angle1x1.projectedNow)}).` : '',
+        a.futurePivots?.[0] ? `• **תאריך מפנה קרוב:** **${a.futurePivots[0].date}** (${a.futurePivots[0].confluenceLabel || 'חלון זמן גאן'}).` : '',
+        a.fundamentalProof ? `• **הוכחה מול אירועי עבר:** ${a.fundamentalProof.matchedCount} מתוך ${a.fundamentalProof.totalInSpan} אירועים (${a.fundamentalProof.matchRatePct}%) נפלו בתוך חלונות גאן.` : '',
+      );
+    }
+    lines.push('', '💡 טיפ למתחיל: תוכל תמיד לחזור ללשונית **🔯 Gann Pro (Optuma+)** כדי לראות את הגרף האינטראקטיבי ואת הריבוע האידיאלי האוטומטי!');
+    return lines.filter((l) => l !== '').join('\n');
+  }
+
+  if (route === 'overview') {
+    const hub = hubSummary(s);
+    const main = hub.books.find((b) => b.id === MAIN_BOOK_ID);
+    const gannBook = hub.books.find((b) => b.id === GANN_PRO_BOOK_ID);
+    return [
+      '🔰 **הסבר פשוט למסך הסקירה הראשית**',
+      'זה "חדר הבקרה" שלך — כאן רואים במבט אחד איך הכסף המדומה (הדמיה, לא כסף אמיתי) מתפקד:',
+      '',
+      main ? `• 💼 **התיק הראשי ($50,000):** שווי נוכחי **${fmtMoney(main.equity)}** (${main.returnPct >= 0 ? '+' : ''}${main.returnPct}%), ${main.openCount} עסקאות פתוחות כרגע. התיק הזה לוקח רק אסטרטגיות שעברו בדיקות קפדניות.` : '• 💼 **התיק הראשי ($50,000):** מרכז את האסטרטגיות המוכחות בלבד.',
+      gannBook ? `• 🔯 **תיק בוט גאן Pro ($10,000):** שווי נוכחי **${fmtMoney(gannBook.equity)}** (${gannBook.returnPct >= 0 ? '+' : ''}${gannBook.returnPct}%) — בוט נפרד שסוחר רק לפי שיטת גאן.` : '',
+      `• 🤖 **כמה תיקים פועלים במקביל:** ${hub.books.length} תיקים נפרדים (כדי שתראה איזה רובוט באמת מרוויח ואיזה לא).`,
+      '',
+      'שאל אותי כל שאלה למטה ואסביר בפשטות!',
+    ].filter(Boolean).join('\n');
+  }
+
+  if (route === 'portfolio' || route === 'invo') {
+    const hub = hubSummary(s);
+    const main = hub.books.find((b) => b.id === MAIN_BOOK_ID);
+    const mirrors = hub.books.filter((b) => b.kind === 'mirror');
+    return [
+      '🔰 **הסבר פשוט למסך התיקים וחיקוי הסוחרים**',
+      'במקום לערבב הכול בסל אחד, המערכת פתחה "ארנק הדמיה" נפרד לכל רובוט ולכל סוחר מוביל כדי שתוכל להשוות תוצאות אמיתיות:',
+      '',
+      main ? `• 💼 **תיק ראשי:** ${fmtMoney(main.equity)} (${main.returnPct >= 0 ? '+' : ''}${main.returnPct}%)` : '',
+      `• 👥 **תיקי חיקוי סוחרים (Copy):** ${mirrors.length} תיקים שעוקבים אחרי פעולות של סוחרים מובילים מ-OKX.`,
+      '• ⚠️ **חשוב לדעת:** כל המסחר כאן הוא על כסף מדומה (Paper Trading) — שום פקודה לא יוצאת לחשבון בנק אמיתי בלי חיבור מפורש שלך.',
+    ].filter(Boolean).join('\n');
+  }
+
+  if (route === 'nostro') {
+    const accounts = s.nostro?.tradingRoom?.accounts || [];
+    const funded = accounts.filter((a) => a.stage === 'FUNDED' || a.status === 'FUNDED').length;
+    return [
+      '🔰 **הסבר פשוט למודול נוסטרו (Prop Firm)**',
+      '**מה זה נוסטרו?** חברות מסחר (כמו FTMO או The5ers) נותנות לך לסחור בכסף שלהן (למשל $100,000) אם עוברים קודם מבחן משמעת: להרוויח יעד מוגדר בלי להפסיד יותר מדי ביום אחד (Drawdown).',
+      '',
+      `• 🧪 **מה קורה כאן עכשיו:** המערכת "מבשלת" ובודקת **${accounts.length} חשבונות מבחן** על נתונים אמיתיים (${funded} הגיעו לשלב ממומן).`,
+      '• 🔌 **רוצה לחבר לחשבון אמת?** למטה יש מדריך חיבור מסודר שלב-אחר-שלב — בלי לנחש.',
+    ].join('\n');
+  }
+
+  if (route === 'agents' || route === 'advisor' || route === 'academy') {
+    const tel = s.aiPoolTelemetry || {};
+    return [
+      '🔰 **הסבר פשוט לצוות ה-AI ובריכת המודלים**',
+      'כאן רואים את "מוח הבינה המלאכותית" שמפעיל את המערכת:',
+      '',
+      `• ⚡ **בריכת AI חמה היום:** **${tel.okCalls || 0} קריאות** (ענן חינמי: ${tel.cloudCalls || 0} · Intel Arc Ollama במחשב שלך: ${tel.ollamaCalls || 0}) וניצול של **${(tel.estTokensTotal || 0).toLocaleString('en-US')} טוקנים חינמיים**.`,
+      '• 🟢 **כפתור החימום הירוק למעלה** בודק בלחיצה אחת שגם הענן החינמי וגם המחשב המקומי עונים.',
+      '• תוכל גם לשאול את הצוות שאלות בעברית פשוטה או להריץ מחקר אוטומטי.',
+    ].join('\n');
+  }
+
+  const label = ROUTE_LABELS[route] || route || 'העמוד הנוכחי';
+  return [
+    `🔰 **הסבר פשוט לעמוד "${label}"**`,
+    'אני רואה את כל הנתונים שמוצגים כרגע על המסך שלך ויכול לתרגם אותם לעברית יומיומית פשוטה — בלי מילים מקצועיות מסובכות.',
+    '',
+    '👇 לחץ על אחד הכפתורים למטה או כתוב לי מה תרצה להבין!',
+  ].join('\n');
 }
 
 /**

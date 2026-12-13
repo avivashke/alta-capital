@@ -279,6 +279,61 @@ export function renderGannProWorkstation({ candles, symbol, tf, ui, onSelectSymb
   const sigBadgeCls = conf.signal === 'LONG' ? 'live' : conf.signal === 'SHORT' ? 'paused' : 'opt';
   const sigText = conf.signal === 'LONG' ? '▲ LONG (התכנסות)' : conf.signal === 'SHORT' ? '▼ SHORT (התכנסות)' : '◆ WAIT (המתן לאישור)';
 
+  // Publish live Gann Pro state for "הסבר AI על העמוד" so beginner explanations reflect exact on-screen state.
+  if (typeof window !== 'undefined') {
+    window.__altaGannProLive = {
+      updatedAt: Date.now(),
+      symbol,
+      tf,
+      candlesCount: candles.length,
+      currentPrice: conf.currentPrice,
+      scoreNow: conf.scoreNow,
+      signal: conf.signal,
+      bias: conf.bias,
+      swingMode: proUi.swingMode,
+      swingBars: proUi.swingBars,
+      helio: proUi.helio,
+      squareSize: proUi.squareSize,
+      swingTrend: swings.currentTrend > 0 ? 'up' : 'down',
+      medianUpPrice: swings.medianUpPrice,
+      medianUpBars: swings.medianUpBars,
+      medianDownPrice: swings.medianDownPrice,
+      medianDownBars: swings.medianDownBars,
+      overbalance: {
+        priceOverbalance: !!ob.priceOverbalance,
+        timeOverbalance: !!ob.timeOverbalance,
+        dualOverbalance: !!ob.dualOverbalance,
+        summary: ob.summary || '',
+      },
+      nearestSupport: conf.nearestSupport || null,
+      nearestResist: conf.nearestResist || null,
+      priceZones: (conf.priceZones || []).slice(0, 5),
+      nextTimeWindow: conf.nextTimeWindow || null,
+      timeWindows: (conf.timeWindows || []).slice(0, 3),
+      walkForward: {
+        proven: !!wf.proven,
+        priceHoldRatePct: wf.priceHoldRatePct ?? null,
+        label: wf.label || '',
+      },
+      forecastSummary: fp?.summary || '',
+      idealRank: proUi.selectedIdealIdx + 1,
+      idealCount: idealList.length,
+      activeIdeal: activeIdeal || null,
+      layers: { ...currentLayers },
+      gannBook: gannBookRow
+        ? {
+            equity: gannBookRow.equity,
+            returnPct: gannBookRow.returnPct,
+            openCount: gannBookRow.openCount,
+            tradesCount: gannBookRow.tradesCount,
+          }
+        : null,
+      gannDesksCount: gannDesks.length,
+      getChartState: () => activeChartApi?.getViewState?.() || null,
+    };
+    window.dispatchEvent(new CustomEvent('alta:page-state-changed'));
+  }
+
   return h('div', { style: { marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '14px' } },
 
     // 1. Executive Header KPI Strip
