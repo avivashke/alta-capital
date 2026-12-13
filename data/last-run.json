@@ -1,31 +1,22 @@
 {
- "at": "2026-12-12T19:45:20.412Z",
+ "at": "2026-12-13T08:15:50.121Z",
  "summary": [
   {
-   "desk": "desk_1w",
-   "timeframe": "1w",
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -1.05,
+   "oos": -2.66,
    "robustness": 57
   },
   {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -11.64,
-   "robustness": 27
-  },
-  {
    "desk": "desk_1w",
    "timeframe": "1w",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -0.26,
+   "oos": 0.06,
    "robustness": 60
   },
   {
@@ -34,44 +25,53 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -13.58,
-   "robustness": 26
+   "oos": -15.31,
+   "robustness": 24
   },
   {
-   "desk": "desk_1w",
-   "timeframe": "1w",
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 0.54,
-   "robustness": 63
+   "oos": -11.28,
+   "robustness": 24
+  },
+  {
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 27
   },
   {
    "lifecycle": true,
    "champions": 0,
-   "retuning": 25,
-   "retired": 1,
+   "retuning": 24,
+   "retired": 2,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 581,
-  "backtests": 214651,
+  "cycles": 615,
+  "backtests": 232631,
   "deployments": 93,
-  "scans": 572,
+  "scans": 580,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 51589,
+  "durationMs": 78757,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
-  "strategyId": "ema_trend",
-  "rationale": "השולחן מציג חוסן נמוך יחסית (28), ולכן דורש מיקוד מחקרי עם משפחת אסטרטגיה ממוקדת מגמה ותיקון פרמטרים שמרני.",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "rsi_reversion",
+  "rationale": "השולחן מציג OOS שלילי (-4.3%) עם תוצאות מעורבות, נדרש כוונון של משפחת ה-rsi_reversion לשיפור הביצועים",
   "provider": "gemini",
   "model": "gemini-3.5-flash-lite",
   "accountId": null,
