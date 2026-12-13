@@ -248,10 +248,28 @@ export function createChartWorkspace({
 
     h('button', {
       class: 'btn btn-sm btn-ghost',
+      style: { fontSize: '12px' },
+      onclick: () => drawingManager?.undo(),
+      title: 'בטל פעולה אחרונה על הגרף (Ctrl+Z)',
+    }, '↩ אחורה'),
+
+    h('button', {
+      class: 'btn btn-sm btn-ghost',
+      style: { fontSize: '12px' },
+      onclick: () => drawingManager?.redo(),
+      title: 'שחזר פעולה קדימה על הגרף (Ctrl+Y)',
+    }, '↪ קדימה'),
+
+    h('button', {
+      class: 'btn btn-sm btn-ghost',
       style: { fontSize: '12px', color: '#f87171' },
       onclick: () => {
-        if (drawingManager) drawingManager.clearAll();
-        toast('הציורים נמחקו מהגרף', 'ok');
+        if (drawingManager?.selectedDrawing) {
+          drawingManager.deleteDrawing(drawingManager.selectedDrawing.id);
+        } else if (drawingManager) {
+          drawingManager.clearAll();
+          toast('הציורים נמחקו מהגרף (ניתן להחזיר ב-"↩ אחורה")', 'ok');
+        }
       },
     }, '🗑 מחק ציורים'),
 
@@ -315,6 +333,7 @@ export function createChartWorkspace({
     { id: 'vertical', icon: '│', label: 'קו אנכי / זמן (Vertical Line)' },
     { id: 'fibonacci', icon: '≡', label: 'רמות פיבונאצ׳י (Fibonacci Retracement)' },
     { id: 'gann_fan', icon: '🪭', label: 'מניפת גאן (Gann Fan 1x1..8x1)' },
+    { id: 'gann_square', icon: '⬜', label: 'ריבוע גאן מחיר-זמן (Gann Square)' },
     { id: 'rectangle', icon: '▭', label: 'מלבן / אזור (Rectangle)' },
     { id: 'measure', icon: '📐', label: 'סרגל מדידה (Measure Tool)' },
     { id: 'text', icon: 'T', label: 'הערת טקסט (Text Note)' },
@@ -350,10 +369,18 @@ export function createChartWorkspace({
   const undoBtn = h('button', {
     class: 'btn btn-ghost btn-sm',
     style: { width: '32px', height: '32px', padding: '0', marginTop: 'auto', fontSize: '13px' },
-    title: 'בטל פעולה אחרונה (Ctrl+Z)',
+    title: 'אחורה: בטל פעולה אחרונה (Ctrl+Z)',
     onclick: () => drawingManager?.undo(),
   }, '↩');
   leftRail.appendChild(undoBtn);
+
+  const redoBtn = h('button', {
+    class: 'btn btn-ghost btn-sm',
+    style: { width: '32px', height: '32px', padding: '0', fontSize: '13px' },
+    title: 'קדימה: שחזר פעולה שבוטלה (Ctrl+Y)',
+    onclick: () => drawingManager?.redo(),
+  }, '↪');
+  leftRail.appendChild(redoBtn);
 
   // Magnet Mode Toggle Button
   const magnetBtn = h('button', {

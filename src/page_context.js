@@ -37,13 +37,14 @@ function tfHebrew(tf) {
 
 function toolHebrew(tool) {
   const map = {
-    pan: 'הזזה וזום חופשי',
+    pan: 'הזזה ובחירת אלמנטים',
     fan: 'ציור מניפת זוויות גאן',
     square2: 'ציור ריבוע שפל↔שיא (2 נקודות)',
     square1: 'פתיחת ריבוע מאסטר מנקודה אחת',
     hline: 'קו מחיר אופקי',
+    erase: 'מחיקת אלמנט בלחיצה',
   };
-  return map[tool] || 'הזזה וזום';
+  return map[tool] || 'הזזה ובחירה';
 }
 
 function readLiveGannSnapshot() {

@@ -12,6 +12,7 @@ export const DRAWING_NAMES = {
   vertical: 'קו אנכי (Vertical Line)',
   fibonacci: 'רמות פיבונאצ׳י (Fibonacci Retracement)',
   gann_fan: 'מניפת גאן (Gann Fan)',
+  gann_square: 'ריבוע גאן (Gann Square)',
   rectangle: 'מלבן / אזור (Rectangle)',
   measure: 'סרגל מדידה (Measure Tool)',
   text: 'הערת טקסט (Text Note)',
@@ -79,8 +80,9 @@ export class DrawingManager {
     window.addEventListener('mousemove', (e) => this.onMouseMove(e));
     window.addEventListener('mouseup', (e) => this.onMouseUp(e));
 
-    // Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Escape, Delete, Backspace)
+    // Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Escape, Delete, Backspace) — scoped so detached SVG never intercepts
     window.addEventListener('keydown', (e) => {
+      if (!this.svg || !this.svg.isConnected) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) this.redo();
@@ -178,6 +180,7 @@ export class DrawingManager {
       return;
     }
 
+    this._preDrawSnapshot = JSON.parse(JSON.stringify(this.drawings));
     this.isDrawing = true;
     this.currentDrawing = {
       id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -205,7 +208,14 @@ export class DrawingManager {
     if (!this.isDrawing || !this.currentDrawing) return;
     this.isDrawing = false;
     this.anchorToCoordinates(this.currentDrawing);
-    this.pushHistory();
+    if (this._preDrawSnapshot) {
+      this.undoStack.push(this._preDrawSnapshot);
+      if (this.undoStack.length > 30) this.undoStack.shift();
+      this.redoStack = [];
+      this._preDrawSnapshot = null;
+    } else {
+      this.pushHistory();
+    }
     const created = this.currentDrawing;
     this.currentDrawing = null;
     this.setTool(null);
@@ -545,6 +555,49 @@ export class DrawingManager {
           tagEl.textContent = s.name;
           g.appendChild(tagEl);
         });
+      } else if (d.type === 'gann_square') {
+        const rx = Math.min(x1, x2 != null ? x2 : x1);
+        const ry = Math.min(y1, y2 != null ? y2 : y1);
+        const rw = Math.max(6, Math.abs((x2 != null ? x2 : x1) - x1));
+        const rh = Math.max(6, Math.abs((y2 != null ? y2 : y1) - y1));
+        const col = isSelected ? '#38bdf8' : '#f59e0b';
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', String(rx));
+        rect.setAttribute('y', String(ry));
+        rect.setAttribute('width', String(rw));
+        rect.setAttribute('height', String(rh));
+        rect.setAttribute('fill', isSelected ? 'rgba(56, 189, 248, 0.14)' : 'rgba(245, 158, 11, 0.08)');
+        rect.setAttribute('stroke', col);
+        rect.setAttribute('stroke-width', String(isSelected ? 2.4 : 1.7));
+        g.appendChild(rect);
+
+        const ell = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        ell.setAttribute('cx', String(rx + rw / 2));
+        ell.setAttribute('cy', String(ry + rh / 2));
+        ell.setAttribute('rx', String(rw / 2));
+        ell.setAttribute('ry', String(rh / 2));
+        ell.setAttribute('fill', 'none');
+        ell.setAttribute('stroke', col);
+        ell.setAttribute('stroke-opacity', '0.45');
+        ell.setAttribute('stroke-dasharray', '4,3');
+        g.appendChild(ell);
+
+        for (const [lx1, ly1, lx2, ly2, dash] of [
+          [rx, ry + rh, rx + rw, ry, 'none'],
+          [rx, ry, rx + rw, ry + rh, 'none'],
+          [rx, ry + rh / 2, rx + rw, ry + rh / 2, '4,3'],
+          [rx + rw / 2, ry, rx + rw / 2, ry + rh, '3,3'],
+        ]) {
+          const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          ln.setAttribute('x1', String(lx1));
+          ln.setAttribute('y1', String(ly1));
+          ln.setAttribute('x2', String(lx2));
+          ln.setAttribute('y2', String(ly2));
+          ln.setAttribute('stroke', col);
+          ln.setAttribute('stroke-opacity', '0.72');
+          if (dash !== 'none') ln.setAttribute('stroke-dasharray', dash);
+          g.appendChild(ln);
+        }
       } else if (d.type === 'rectangle') {
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         const rx = Math.min(x1, x2 != null ? x2 : x1);

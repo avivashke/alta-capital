@@ -9,7 +9,7 @@
 //  - Automatic Empirical Ideal Price-Time Square Setup rendered & inspectable on the chart
 //  - Zero-animation static redraw-on-interaction architecture (60fps crisp HiDPI Canvas)
 
-import { h, tag } from './ui.js';
+import { h, toast } from './ui.js';
 
 const STORAGE_PREFIX = 'alta_gann_pro_drawings_v1:';
 const DRAWING_PALETTE = ['#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#f97316', '#22d3ee'];
@@ -103,13 +103,18 @@ export function createInteractiveGannProChart({
     yAuto: true,
     lock1x1: false,
     // Interactive tools
-    tool: 'pan', // 'pan' | 'fan' | 'square2' | 'square1'
+    tool: 'pan', // 'pan' | 'fan' | 'square2' | 'square1' | 'hline' | 'erase'
     magnet: true,
     pendingPoint: null, // for 2-click square2
     drawings: loadSavedDrawings(storageKey),
+    selectedId: null,
+    hoveredDrawingId: null,
+    deletePillRect: null, // { id, x, y, w, h } on-canvas clickable delete button for selected drawing
+    undoStack: [], // [{ drawings, showIdealSetup, selectedId, label }]
+    redoStack: [],
     // Pointer interaction
     hover: null, // { x, y, idx, price, snapType }
-    drag: null,  // { mode: 'pan'|'yaxis'|'xaxis'|'minimap', startX, startY, xStart0, xEnd0, yMin0, yMax0 }
+    drag: null,  // { mode: 'pan'|'yaxis'|'xaxis'|'minimap', startX, startY, moved, xStart0, xEnd0, yMin0, yMax0 }
   };
 
   // Layout geometry (updated on resize/render)
@@ -319,10 +324,179 @@ export function createInteractiveGannProChart({
     renderAll();
   }
 
+  function cloneDrawings(list) {
+    return JSON.parse(JSON.stringify(list || []));
+  }
+
+  function drawingKindLabel(d) {
+    if (!d) return 'אלמנט';
+    if (d.kind === 'fan') return 'מניפת זוויות גאן';
+    if (d.kind === 'square1') return `ריבוע מאסטר Sq${d.sqSize || 144}`;
+    if (d.kind === 'hline') return 'קו מחיר אופקי';
+    return 'ריבוע גאן';
+  }
+
+  function captureActionSnapshot(label = '') {
+    return {
+      drawings: cloneDrawings(state.drawings),
+      showIdealSetup: !!state.layers.showIdealSetup,
+      selectedId: state.selectedId || null,
+      label,
+    };
+  }
+
+  function pushActionHistory(label = '') {
+    state.undoStack.push(captureActionSnapshot(label));
+    if (state.undoStack.length > 40) state.undoStack.shift();
+    state.redoStack = [];
+  }
+
+  function notifyLiveStateChanged() {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('alta:page-state-changed'));
+    }
+  }
+
   function persistDrawings() {
+    if (state.selectedId && !state.drawings.some((d) => d.id === state.selectedId && d.visible !== false)) {
+      if (!state.drawings.some((d) => d.id === state.selectedId)) state.selectedId = null;
+    }
     saveDrawings(storageKey, state.drawings);
+    renderToolbar();
     renderDrawingsBar();
     onDrawingsChange?.(state.drawings);
+    notifyLiveStateChanged();
+  }
+
+  function undo() {
+    if (!state.undoStack.length) return false;
+    const prev = state.undoStack.pop();
+    state.redoStack.push(captureActionSnapshot(prev.label));
+    state.drawings = cloneDrawings(prev.drawings);
+    state.layers.showIdealSetup = prev.showIdealSetup;
+    state.selectedId = prev.selectedId && state.drawings.some((d) => d.id === prev.selectedId) ? prev.selectedId : null;
+    state.pendingPoint = null;
+    persistDrawings();
+    renderAll();
+    toast(`↩ בוטלה פעולה: ${prev.label || 'פעולה אחרונה'}`, 'info');
+    return true;
+  }
+
+  function redo() {
+    if (!state.redoStack.length) return false;
+    const next = state.redoStack.pop();
+    state.undoStack.push(captureActionSnapshot(next.label));
+    state.drawings = cloneDrawings(next.drawings);
+    state.layers.showIdealSetup = next.showIdealSetup;
+    state.selectedId = next.selectedId && state.drawings.some((d) => d.id === next.selectedId) ? next.selectedId : null;
+    state.pendingPoint = null;
+    persistDrawings();
+    renderAll();
+    toast(`↪ שוחזרה פעולה: ${next.label || 'פעולה קדימה'}`, 'info');
+    return true;
+  }
+
+  function deleteDrawingById(id, { silent = false } = {}) {
+    const idx = state.drawings.findIndex((d) => d.id === id);
+    if (idx < 0) return false;
+    const target = state.drawings[idx];
+    const lbl = drawingKindLabel(target);
+    pushActionHistory(`מחיקת ${lbl}`);
+    state.drawings.splice(idx, 1);
+    if (state.selectedId === id) state.selectedId = null;
+    if (state.hoveredDrawingId === id) state.hoveredDrawingId = null;
+    persistDrawings();
+    renderAll();
+    if (!silent) toast(`🗑️ ${lbl} נמחק מהגרף (ניתן להחזיר ב-"↩ אחורה")`, 'info');
+    return true;
+  }
+
+  function clearAllDrawings() {
+    if (!state.drawings.length) return false;
+    pushActionHistory(`ניקוי ${state.drawings.length} ציורים`);
+    state.drawings = [];
+    state.selectedId = null;
+    state.hoveredDrawingId = null;
+    state.pendingPoint = null;
+    persistDrawings();
+    renderAll();
+    toast('🗑️ כל הציורים הידניים נוקו (ניתן לשחזר ב-"↩ אחורה")', 'info');
+    return true;
+  }
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function hitTestDrawing(px, py) {
+    const pr = plotRect();
+    if (px < pr.x - 10 || px > pr.x + pr.w + 10 || py < pr.y - 10 || py > pr.y + pr.h + 10) return null;
+    const maxEndIdx = Math.max(state.xEnd + 20, state.candles.length + 120);
+    // Test from topmost (last drawn) to bottommost
+    let interiorSquareMatch = null;
+    for (let i = state.drawings.length - 1; i >= 0; i--) {
+      const d = state.drawings[i];
+      if (d.visible === false) continue;
+      if (d.kind === 'hline') {
+        const ly = yOf(d.price);
+        if (Math.abs(py - ly) <= 8) return d;
+        continue;
+      }
+      if (d.kind === 'fan' && d.p1) {
+        const ax = xOf(d.p1.idx);
+        const ay = yOf(d.p1.price);
+        if (Math.hypot(px - ax, py - ay) <= 12) return d;
+        const dirs = d.direction === 'both' ? [1, -1] : [d.direction === 'down' ? -1 : 1];
+        const scale = d.scale1x1 || defaultScale1x1();
+        const dt = maxEndIdx - d.p1.idx;
+        if (dt > 0) {
+          const ex = xOf(maxEndIdx);
+          for (const dir of dirs) {
+            for (const spec of FAN_SPECS) {
+              const ey = yOf(d.p1.price + dir * scale * spec.mult * dt);
+              if (distToSegment(px, py, ax, ay, ex, ey) <= 8) return d;
+            }
+          }
+        }
+        continue;
+      }
+      if ((d.kind === 'square2' || d.kind === 'square1') && d.p1 && d.p2) {
+        const x1 = xOf(d.p1.idx);
+        const x2 = xOf(d.p2.idx);
+        const loP = Math.min(d.p1.price, d.p2.price);
+        const hiP = Math.max(d.p1.price, d.p2.price);
+        const yTop = yOf(hiP);
+        const yBot = yOf(loP);
+        const boxL = Math.min(x1, x2);
+        const boxR = Math.max(x1, x2);
+        const yMid = yOf((loP + hiP) / 2);
+        // Anchors & anchor badges
+        if (Math.hypot(px - x1, py - yOf(d.p1.price)) <= 13) return d;
+        if (Math.hypot(px - x2, py - yOf(d.p2.price)) <= 13) return d;
+        // 4 outer edges + 2 main diagonals + 50% level
+        if (
+          distToSegment(px, py, boxL, yTop, boxR, yTop) <= 9 ||
+          distToSegment(px, py, boxL, yBot, boxR, yBot) <= 9 ||
+          distToSegment(px, py, boxL, yTop, boxL, yBot) <= 9 ||
+          distToSegment(px, py, boxR, yTop, boxR, yBot) <= 9 ||
+          distToSegment(px, py, boxL, yBot, boxR, yTop) <= 8 ||
+          distToSegment(px, py, boxL, yTop, boxR, yBot) <= 8 ||
+          distToSegment(px, py, boxL, yMid, boxR, yMid) <= 7
+        ) {
+          return d;
+        }
+        // Fallback: clicking inside the square box itself selects it if no closer edge/ray matched
+        if (!interiorSquareMatch && px >= boxL && px <= boxR && py >= yTop && py <= yBot) {
+          interiorSquareMatch = d;
+        }
+      }
+    }
+    return interiorSquareMatch;
   }
 
   // ---------- Canvas Drawing Primitives ----------
@@ -706,20 +880,107 @@ export function createInteractiveGannProChart({
       }, { isIdeal: true });
     }
 
-    // Layer 5: User-Drawn Multi-Anchor Gann Squares & Gann Fans
+    // Layer 5: User-Drawn Multi-Anchor Gann Squares, Gann Fans & Horizontal Lines
+    state.deletePillRect = null;
     for (const d of state.drawings) {
       if (d.visible === false) continue;
-      if (d.kind === 'fan') {
+      const isSelected = state.selectedId === d.id;
+      const isEraseHover = state.tool === 'erase' && state.hoveredDrawingId === d.id;
+      const drawColor = isEraseHover ? '#ef4444' : (d.color || '#38bdf8');
+      if (d.kind === 'hline') {
+        const ly = yOf(d.price);
+        if (ly >= pr.y - 4 && ly <= pr.y + pr.h + 4) {
+          ctx.save();
+          ctx.strokeStyle = drawColor;
+          ctx.lineWidth = isSelected || isEraseHover ? 2.4 : 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pr.x, ly);
+          ctx.lineTo(pr.x + pr.w, ly);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const hBadge = `― ${fmtPx(d.price)}`;
+          ctx.font = 'bold 10px monospace';
+          const tw = ctx.measureText(hBadge).width + 10;
+          ctx.fillStyle = 'rgba(8, 14, 26, 0.92)';
+          ctx.fillRect(pr.x + 8, ly - 17, tw, 15);
+          ctx.strokeStyle = drawColor;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(pr.x + 8, ly - 17, tw, 15);
+          ctx.fillStyle = drawColor;
+          ctx.fillText(hBadge, pr.x + 13, ly - 6);
+          ctx.restore();
+        }
+      } else if (d.kind === 'fan') {
         drawGannFanOverlay(ctx, pr, {
           anchorIdx: d.p1.idx,
           anchorPrice: d.p1.price,
           direction: d.direction || 'up',
           scale1x1: d.scale1x1 || defaultScale1x1(),
-          color: d.color || '#38bdf8',
+          color: drawColor,
           labelPrefix: '📐',
         });
       } else if (d.kind === 'square2' || d.kind === 'square1') {
-        drawGannSquareOverlay(ctx, pr, d, { isIdeal: false });
+        drawGannSquareOverlay(ctx, pr, { ...d, color: drawColor }, { isIdeal: false });
+      }
+
+      // Highlight selected (or eraser-hovered) element + render on-canvas clickable "× מחק" pill!
+      if (isSelected || isEraseHover) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = isEraseHover ? '#ef4444' : '#38bdf8';
+        ctx.lineWidth = 2.2;
+        let pillAnchorX = pr.x + 70;
+        let pillAnchorY = pr.y + 20;
+
+        if ((d.kind === 'square2' || d.kind === 'square1') && d.p1 && d.p2) {
+          const x1 = xOf(d.p1.idx);
+          const x2 = xOf(d.p2.idx);
+          const yTop = yOf(Math.max(d.p1.price, d.p2.price));
+          const yBot = yOf(Math.min(d.p1.price, d.p2.price));
+          const bL = Math.min(x1, x2);
+          const bR = Math.max(x1, x2);
+          ctx.strokeRect(bL - 2, yTop - 2, Math.max(4, bR - bL + 4), Math.max(4, yBot - yTop + 4));
+          for (const pt of [d.p1, d.p2]) {
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(xOf(pt.idx), yOf(pt.price), 7.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          pillAnchorX = bR;
+          pillAnchorY = yTop;
+        } else if (d.kind === 'fan' && d.p1) {
+          const ax = xOf(d.p1.idx);
+          const ay = yOf(d.p1.price);
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(ax, ay, 8.5, 0, Math.PI * 2);
+          ctx.stroke();
+          pillAnchorX = ax + 56;
+          pillAnchorY = ay - 8;
+        } else if (d.kind === 'hline') {
+          pillAnchorX = pr.x + 128;
+          pillAnchorY = yOf(d.price);
+        }
+
+        if (isSelected) {
+          const pillTxt = '× מחק אלמנט';
+          ctx.font = 'bold 11px sans-serif';
+          const pw = Math.ceil(ctx.measureText(pillTxt).width) + 16;
+          const ph = 21;
+          const px = Math.max(pr.x + 6, Math.min(pr.x + pr.w - pw - 6, pillAnchorX - pw));
+          const py = Math.max(pr.y + 4, Math.min(pr.y + pr.h - ph - 4, pillAnchorY - ph - 4));
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px, py, pw, ph);
+          ctx.strokeStyle = '#fecaca';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, py, pw, ph);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(pillTxt, px + 8, py + 14.5);
+          state.deletePillRect = { id: d.id, x: px, y: py, w: pw, h: ph };
+        }
+        ctx.restore();
       }
     }
 
@@ -823,7 +1084,7 @@ export function createInteractiveGannProChart({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      if (state.tool !== 'pan') {
+      if (state.tool !== 'pan' && state.tool !== 'erase') {
         const sp = snapPoint(state.hover.idx, state.hover.price);
         ctx.beginPath();
         ctx.arc(xOf(sp.idx), yOf(sp.price), 5, 0, Math.PI * 2);
@@ -957,10 +1218,16 @@ export function createInteractiveGannProChart({
     const toolHint = state.tool === 'fan'
       ? '📐 לחץ על נקודה בגרף לפתיחת מניפת זוויות גאן'
       : state.tool === 'square2'
-        ? (state.pendingPoint ? `⬜ נבחרה נקודה 1 (${fmtDate(state.pendingPoint.t)} @ ${fmtPx(state.pendingPoint.price)}) — לחץ על נקודה 2 להשלמת הריבוע` : '⬜ לחץ על נקודה 1 (שפל/שיא) לפתיחת ריבוע מחיר-זמן')
+        ? (state.pendingPoint ? `⬜ נבחרה נקודה 1 (${fmtDate(state.pendingPoint.t)} @ ${fmtPx(state.pendingPoint.price)}) — לחץ על נקודה 2 להשלמת הריבוע (Esc לביטול)` : '⬜ לחץ על נקודה 1 (שפל/שיא) לפתיחת ריבוע מחיר-זמן')
         : state.tool === 'square1'
           ? `🔯 לחץ על נקודה בגרף לפתיחת ריבוע מאסטר Sq${state.squareSize}`
-          : '✋ גרור להזזה 2D · גלגלת לזום זמן · Shift+גלגלת או גרירת ציר מחיר לזום אנכי';
+          : state.tool === 'hline'
+            ? '― לחץ על הגרף להוספת קו מחיר אופקי'
+            : state.tool === 'erase'
+              ? '🧹 מצב מחיקה: לחץ על כל ריבוע, מניפה או קו בגרף כדי למחוק אותו מיד'
+              : (state.selectedId
+                  ? '✓ אלמנט נבחר — לחץ "🗑️ מחק נבחר" או מקש Delete למחיקה · "↩ אחורה" לביטול'
+                  : '✋ גרור להזזה · לחץ על ריבוע/מניפה לבחירה ומחיקה · גלגלת לזום');
 
     statusHud.textContent = bar
       ? `${fmtDate(bar.t)} | O:${fmtPx(bar.o)} H:${fmtPx(bar.h)} L:${fmtPx(bar.l)} C:${fmtPx(bar.c)} | Sq9:${sq9Deg.toFixed(0)}° | תצוגה:${visBars} נרות${state.lock1x1 ? ' | 🔒 1×1' : ''}${!state.yAuto ? ' | Y חופשי' : ''}  ·  ${toolHint}`
@@ -970,23 +1237,64 @@ export function createInteractiveGannProChart({
   function renderToolbar() {
     toolBar.innerHTML = '';
     const tools = [
-      ['pan', '✋ הזזה / זום 2D'],
-      ['fan', '📐 מניפת זוויות גאן'],
-      ['square2', '⬜ ריבוע גאן (2 נקודות)'],
-      ['square1', `🔯 ריבוע Sq${state.squareSize} (קליק)`],
+      ['pan', '✋ הזזה / בחירה'],
+      ['fan', '📐 מניפת זוויות'],
+      ['square2', '⬜ ריבוע (2 נקודות)'],
+      ['square1', `🔯 ריבוע Sq${state.squareSize}`],
+      ['hline', '― קו אופקי'],
+      ['erase', '🧹 מחק אלמנט'],
     ];
     for (const [id, lbl] of tools) {
+      const isErase = id === 'erase';
       toolBar.appendChild(h('button', {
         type: 'button',
+        'data-gp-tool': id,
         class: `btn btn-xs ${state.tool === id ? 'btn-primary' : ''}`,
+        style: isErase && state.tool === 'erase'
+          ? { background: '#dc2626', borderColor: '#f87171', color: '#fff' }
+          : undefined,
         onclick: () => {
           state.tool = id;
           state.pendingPoint = null;
-          mainCanvas.style.cursor = id === 'pan' ? 'grab' : 'crosshair';
+          state.hoveredDrawingId = null;
+          mainCanvas.style.cursor = id === 'pan' ? 'grab' : id === 'erase' ? 'pointer' : 'crosshair';
           renderToolbar();
           renderMainCanvas();
+          notifyLiveStateChanged();
         },
       }, lbl));
+    }
+
+    // Undo / Redo (Backward / Forward) Action History Buttons + Delete Selected
+    const lastUndo = state.undoStack[state.undoStack.length - 1];
+    const lastRedo = state.redoStack[state.redoStack.length - 1];
+    toolBar.appendChild(h('button', {
+      type: 'button',
+      'data-gp-act': 'undo',
+      class: 'btn btn-xs',
+      disabled: !state.undoStack.length,
+      title: lastUndo ? `אחורה: בטל "${lastUndo.label || 'פעולה אחרונה'}" (Ctrl+Z)` : 'אין פעולות לביטול אחורה (Ctrl+Z)',
+      onclick: () => undo(),
+    }, state.undoStack.length ? `↩ אחורה (${state.undoStack.length})` : '↩ אחורה'));
+
+    toolBar.appendChild(h('button', {
+      type: 'button',
+      'data-gp-act': 'redo',
+      class: 'btn btn-xs',
+      disabled: !state.redoStack.length,
+      title: lastRedo ? `קדימה: שחזר "${lastRedo.label || 'פעולה שבוטלה'}" (Ctrl+Y)` : 'אין פעולות לשחזור קדימה (Ctrl+Y)',
+      onclick: () => redo(),
+    }, state.redoStack.length ? `↪ קדימה (${state.redoStack.length})` : '↪ קדימה'));
+
+    if (state.selectedId && state.drawings.some((d) => d.id === state.selectedId)) {
+      toolBar.appendChild(h('button', {
+        type: 'button',
+        'data-gp-act': 'delete-selected',
+        class: 'btn btn-xs',
+        style: { background: 'rgba(220, 38, 38, 0.22)', borderColor: '#ef4444', color: '#fca5a5', fontWeight: '700' },
+        title: 'מחק את האלמנט הנבחר מהגרף (Delete / Backspace)',
+        onclick: () => deleteDrawingById(state.selectedId),
+      }, '🗑️ מחק נבחר'));
     }
 
     toolBar.appendChild(h('button', {
@@ -999,7 +1307,12 @@ export function createInteractiveGannProChart({
     toolBar.appendChild(h('button', {
       type: 'button',
       class: `btn btn-xs ${state.layers.showIdealSetup ? 'btn-primary' : 'btn-ghost'}`,
-      onclick: () => { state.layers.showIdealSetup = !state.layers.showIdealSetup; renderToolbar(); renderAll(); },
+      onclick: () => {
+        pushActionHistory(state.layers.showIdealSetup ? 'הסתרת סטאפ אידיאלי' : 'הצגת סטאפ אידיאלי');
+        state.layers.showIdealSetup = !state.layers.showIdealSetup;
+        renderToolbar();
+        renderAll();
+      },
     }, `🎯 סטאפ אידיאלי ${state.layers.showIdealSetup ? 'מוצג' : 'מוסתר'}`));
 
     toolBar.appendChild(h('button', {
@@ -1070,28 +1383,53 @@ export function createInteractiveGannProChart({
       ));
     }
 
-    state.drawings.forEach((d, idx) => {
+    state.drawings.forEach((d) => {
+      const isSelected = state.selectedId === d.id;
       const lbl = d.kind === 'fan'
         ? `📐 מניפה ${d.direction === 'down' ? '▼' : d.direction === 'both' ? '⇅' : '▲'} · ${fmtDate(d.p1.t)} @ ${fmtPx(d.p1.price)}`
         : d.kind === 'square1'
           ? `🔯 ריבוע Sq${d.sqSize || 144} · ${fmtDate(d.p1.t)} @ ${fmtPx(d.p1.price)}`
-          : `⬜ ריבוע · ${fmtDate(d.p1.t)} (${fmtPx(d.p1.price)}) → ${fmtDate(d.p2.t)} (${fmtPx(d.p2.price)})`;
+          : d.kind === 'hline'
+            ? `― קו אופקי · ${fmtPx(d.price)}`
+            : `⬜ ריבוע · ${fmtDate(d.p1.t)} (${fmtPx(d.p1.price)}) → ${fmtDate(d.p2.t)} (${fmtPx(d.p2.price)})`;
 
       items.push(h('span', {
         class: 'gp-draw-chip',
-        style: { borderColor: d.color || '#38bdf8', opacity: d.visible === false ? 0.45 : 1 },
+        style: {
+          borderColor: isSelected ? '#f8fafc' : (d.color || '#38bdf8'),
+          boxShadow: isSelected ? '0 0 0 1px rgba(56,189,248,0.65)' : 'none',
+          opacity: d.visible === false ? 0.45 : 1,
+        },
       },
         h('span', {
           style: { cursor: 'pointer' },
-          onclick: () => { d.visible = d.visible === false; persistDrawings(); renderAll(); },
+          title: 'לחץ לבחירה והדגשה על הגרף',
+          onclick: () => {
+            state.selectedId = state.selectedId === d.id ? null : d.id;
+            renderToolbar();
+            renderDrawingsBar();
+            renderAll();
+          },
           text: lbl,
         }),
+        h('button', {
+          type: 'button',
+          class: 'gp-chip-act',
+          title: d.visible === false ? 'הצג אלמנט על הגרף' : 'הסתר אלמנט זמנית',
+          onclick: () => {
+            pushActionHistory(d.visible === false ? 'הצגת אלמנט' : 'הסתרת אלמנט');
+            d.visible = d.visible === false;
+            persistDrawings();
+            renderAll();
+          },
+        }, d.visible === false ? '👁‍🗨' : '👁'),
         d.kind === 'fan'
           ? h('button', {
               type: 'button',
               class: 'gp-chip-act',
               title: 'הפוך כיוון מניפה (מעלה / מטה / דו-כיווני)',
               onclick: () => {
+                pushActionHistory('שינוי כיוון מניפה');
                 d.direction = d.direction === 'up' ? 'down' : d.direction === 'down' ? 'both' : 'up';
                 persistDrawings();
                 renderAll();
@@ -1101,12 +1439,9 @@ export function createInteractiveGannProChart({
         h('button', {
           type: 'button',
           class: 'gp-chip-act',
-          title: 'מחק',
-          onclick: () => {
-            state.drawings.splice(idx, 1);
-            persistDrawings();
-            renderAll();
-          },
+          style: { color: '#fca5a5' },
+          title: 'מחק אלמנט מהגרף',
+          onclick: () => deleteDrawingById(d.id),
         }, '×'),
       ));
     });
@@ -1114,11 +1449,13 @@ export function createInteractiveGannProChart({
     if (state.drawings.length) {
       items.push(h('button', {
         type: 'button',
+        'data-gp-act': 'clear-all',
         class: 'btn btn-xs btn-ghost',
-        onclick: () => { state.drawings = []; state.pendingPoint = null; persistDrawings(); renderAll(); },
+        style: { color: '#fca5a5' },
+        onclick: () => clearAllDrawings(),
       }, '🗑️ נקה ציורים ידניים'));
     } else {
-      items.push(h('span', { class: 'tiny muted', text: 'בחר כלי (📐 מניפה / ⬜ ריבוע 2 נקודות / 🔯 ריבוע Sq) ולחץ על כל שיא או שפל בגרף כדי לפתוח ריבועים וזוויות נוספים.' }));
+      items.push(h('span', { class: 'tiny muted', text: 'בחר כלי (📐 מניפה / ⬜ ריבוע / 🔯 Sq / ― קו) להוספה · לחץ על כל אלמנט בגרף או על "🧹 מחק אלמנט" למחיקה · "↩ אחורה / ↪ קדימה" לביטול ושחזור.' }));
     }
 
     for (const el of items) drawingsBar.appendChild(el);
@@ -1156,24 +1493,44 @@ export function createInteractiveGannProChart({
   mainCanvas.addEventListener('pointerdown', (ev) => {
     const { x, y } = relCoords(mainCanvas, ev);
     const pr = plotRect();
+
+    // 1. Direct click on the floating on-canvas "× מחק אלמנט" pill!
+    const pill = state.deletePillRect;
+    if (pill && x >= pill.x && x <= pill.x + pill.w && y >= pill.y && y <= pill.y + pill.h) {
+      ev.preventDefault();
+      deleteDrawingById(pill.id);
+      return;
+    }
+
     mainCanvas.setPointerCapture?.(ev.pointerId);
 
     // Dragging Right Y-Axis Ruler -> vertical price scale zoom!
     if (x > pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
-      state.drag = { mode: 'yaxis', startX: x, startY: y, yMin0: state.yMin, yMax0: state.yMax };
+      state.drag = { mode: 'yaxis', startX: x, startY: y, moved: false, yMin0: state.yMin, yMax0: state.yMax };
       return;
     }
     // Dragging Bottom X-Axis Ruler -> horizontal time scale zoom!
     if (y > pr.y + pr.h && x >= pr.x && x <= pr.x + pr.w) {
-      state.drag = { mode: 'xaxis', startX: x, startY: y, xStart0: state.xStart, xEnd0: state.xEnd };
+      state.drag = { mode: 'xaxis', startX: x, startY: y, moved: false, xStart0: state.xStart, xEnd0: state.xEnd };
       return;
     }
+
+    // Eraser Tool: 1-click delete on any hit drawing!
+    if (state.tool === 'erase' && x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
+      const hit = hitTestDrawing(x, y);
+      if (hit) {
+        deleteDrawingById(hit.id);
+      }
+      return;
+    }
+
     // Pan mode (or middle button / Alt+drag)
     if (state.tool === 'pan' || ev.button === 1 || ev.altKey) {
       state.drag = {
         mode: 'pan',
         startX: x,
         startY: y,
+        moved: false,
         xStart0: state.xStart,
         xEnd0: state.xEnd,
         yMin0: state.yMin,
@@ -1190,8 +1547,10 @@ export function createInteractiveGannProChart({
 
       if (state.tool === 'fan') {
         const dir = pt.snapType === 'high' ? 'down' : 'up';
+        const id = `fan_${Date.now()}`;
+        pushActionHistory('הוספת מניפת זוויות גאן');
         state.drawings.push({
-          id: `fan_${Date.now()}`,
+          id,
           kind: 'fan',
           p1: pt,
           direction: dir,
@@ -1199,6 +1558,20 @@ export function createInteractiveGannProChart({
           color,
           visible: true,
         });
+        state.selectedId = id;
+        persistDrawings();
+        renderAll();
+      } else if (state.tool === 'hline') {
+        const id = `hl_${Date.now()}`;
+        pushActionHistory('הוספת קו מחיר אופקי');
+        state.drawings.push({
+          id,
+          kind: 'hline',
+          price: pt.price,
+          color,
+          visible: true,
+        });
+        state.selectedId = id;
         persistDrawings();
         renderAll();
       } else if (state.tool === 'square1') {
@@ -1207,8 +1580,10 @@ export function createInteractiveGannProChart({
         const dirSign = pt.snapType === 'high' ? -1 : 1;
         const p2Idx = pt.idx + sz;
         const p2Price = Math.max(1e-6, pt.price + dirSign * unit * sz);
+        const id = `sq1_${Date.now()}`;
+        pushActionHistory(`הוספת ריבוע מאסטר Sq${sz}`);
         state.drawings.push({
-          id: `sq1_${Date.now()}`,
+          id,
           kind: 'square1',
           sqSize: sz,
           p1: pt,
@@ -1217,6 +1592,7 @@ export function createInteractiveGannProChart({
           showFan: true,
           visible: true,
         });
+        state.selectedId = id;
         persistDrawings();
         renderAll();
       } else if (state.tool === 'square2') {
@@ -1228,8 +1604,10 @@ export function createInteractiveGannProChart({
           const pB = pt;
           if (Math.abs(pB.idx - pA.idx) >= 2 && Math.abs(pB.price - pA.price) > 0) {
             const ordered = pA.idx <= pB.idx ? [pA, pB] : [pB, pA];
+            const id = `sq2_${Date.now()}`;
+            pushActionHistory('הוספת ריבוע גאן (2 נקודות)');
             state.drawings.push({
-              id: `sq2_${Date.now()}`,
+              id,
               kind: 'square2',
               p1: ordered[0],
               p2: ordered[1],
@@ -1237,6 +1615,7 @@ export function createInteractiveGannProChart({
               showFan: true,
               visible: true,
             });
+            state.selectedId = id;
             persistDrawings();
           }
           state.pendingPoint = null;
@@ -1253,6 +1632,7 @@ export function createInteractiveGannProChart({
     if (state.drag) {
       const dx = x - state.drag.startX;
       const dy = y - state.drag.startY;
+      if (Math.hypot(dx, dy) > 5) state.drag.moved = true;
       if (state.drag.mode === 'pan') {
         const xSpan0 = state.drag.xEnd0 - state.drag.xStart0;
         const shiftBars = -(dx / Math.max(1, pr.w)) * xSpan0;
@@ -1298,10 +1678,18 @@ export function createInteractiveGannProChart({
       }
     }
 
-    // Cursor hints over rulers vs plot
-    if (x > pr.x + pr.w) mainCanvas.style.cursor = 'ns-resize';
+    // Cursor hints over delete pill, hovered drawing, rulers, or plot
+    const pill = state.deletePillRect;
+    const overPill = pill && x >= pill.x && x <= pill.x + pill.w && y >= pill.y && y <= pill.y + pill.h;
+    const hitHover = (state.tool === 'erase' || state.tool === 'pan') ? hitTestDrawing(x, y) : null;
+    state.hoveredDrawingId = hitHover?.id || null;
+
+    if (overPill) mainCanvas.style.cursor = 'pointer';
+    else if (x > pr.x + pr.w) mainCanvas.style.cursor = 'ns-resize';
     else if (y > pr.y + pr.h) mainCanvas.style.cursor = 'ew-resize';
-    else mainCanvas.style.cursor = state.tool === 'pan' ? 'grab' : 'crosshair';
+    else if (state.tool === 'erase') mainCanvas.style.cursor = hitHover ? 'pointer' : 'not-allowed';
+    else if (state.tool === 'pan') mainCanvas.style.cursor = hitHover ? 'pointer' : 'grab';
+    else mainCanvas.style.cursor = 'crosshair';
 
     if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
       state.hover = { x, y, idx: idxAtX(x), price: priceAtY(y) };
@@ -1311,17 +1699,74 @@ export function createInteractiveGannProChart({
     renderMainCanvas();
   });
 
-  const endDrag = () => {
+  const endDrag = (ev) => {
     if (!state.drag) return;
+    const wasTapInPan = state.drag.mode === 'pan' && !state.drag.moved && ev && ev.type === 'pointerup';
     state.drag = null;
-    mainCanvas.style.cursor = state.tool === 'pan' ? 'grab' : 'crosshair';
+    if (wasTapInPan) {
+      const { x, y } = relCoords(mainCanvas, ev);
+      const hit = hitTestDrawing(x, y);
+      const nextSel = hit ? hit.id : null;
+      if (state.selectedId !== nextSel) {
+        state.selectedId = nextSel;
+        renderDrawingsBar();
+      }
+    }
+    mainCanvas.style.cursor = state.tool === 'pan' ? 'grab' : state.tool === 'erase' ? 'pointer' : 'crosshair';
     renderToolbar();
+    renderMainCanvas();
   };
   mainCanvas.addEventListener('pointerup', endDrag);
   mainCanvas.addEventListener('pointercancel', endDrag);
   mainCanvas.addEventListener('pointerleave', () => {
-    if (!state.drag) { state.hover = null; renderMainCanvas(); }
+    if (!state.drag) { state.hover = null; state.hoveredDrawingId = null; renderMainCanvas(); }
   });
+  mainCanvas.addEventListener('contextmenu', (ev) => {
+    const { x, y } = relCoords(mainCanvas, ev);
+    const hit = hitTestDrawing(x, y);
+    if (hit) {
+      ev.preventDefault();
+      state.selectedId = hit.id;
+      renderToolbar();
+      renderDrawingsBar();
+      renderMainCanvas();
+    }
+  });
+
+  // Keyboard shortcuts for Undo (Ctrl+Z), Redo (Ctrl+Y / Ctrl+Shift+Z), Delete/Backspace, and Escape
+  if (typeof window !== 'undefined') {
+    const onKeyDown = (ev) => {
+      if (!root.isConnected) return;
+      const tagEl = document.activeElement?.tagName;
+      if (tagEl === 'INPUT' || tagEl === 'TEXTAREA' || tagEl === 'SELECT' || document.activeElement?.isContentEditable) return;
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'z') {
+        ev.preventDefault();
+        if (ev.shiftKey) redo();
+        else undo();
+      } else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'y') {
+        ev.preventDefault();
+        redo();
+      } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedId) {
+        ev.preventDefault();
+        deleteDrawingById(state.selectedId);
+      } else if (ev.key === 'Escape') {
+        if (state.pendingPoint) {
+          state.pendingPoint = null;
+          renderAll();
+        } else if (state.selectedId) {
+          state.selectedId = null;
+          renderToolbar();
+          renderDrawingsBar();
+          renderAll();
+        } else if (state.tool !== 'pan') {
+          state.tool = 'pan';
+          renderToolbar();
+          renderAll();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+  }
   mainCanvas.addEventListener('dblclick', () => {
     state.yAuto = true;
     state.lock1x1 = false;
@@ -1397,8 +1842,10 @@ export function createInteractiveGannProChart({
     cloneIdealToDrawing() {
       const s = state.idealSetup;
       if (!s) return;
+      const id = `ideal_copy_${Date.now()}`;
+      pushActionHistory('העתקת סטאפ אידיאלי כציור');
       state.drawings.push({
-        id: `ideal_copy_${Date.now()}`,
+        id,
         kind: 'square2',
         p1: { ...s.p1 },
         p2: { ...s.p2 },
@@ -1406,9 +1853,14 @@ export function createInteractiveGannProChart({
         showFan: true,
         visible: true,
       });
+      state.selectedId = id;
       persistDrawings();
       renderAll();
     },
+    undo,
+    redo,
+    deleteDrawingById,
+    clearAllDrawings,
     updateData({ candles: nextC, snap: nextSnap, idealSetup: nextIdeal }) {
       if (Array.isArray(nextC) && nextC.length) {
         state.candles = nextC;
@@ -1442,6 +1894,9 @@ export function createInteractiveGannProChart({
         squareSize: state.squareSize,
         layers: { ...(state.layers || {}) },
         drawingsCount: visibleDrawings.length,
+        selectedDrawingId: state.selectedId || null,
+        undoCount: state.undoStack.length,
+        redoCount: state.redoStack.length,
         drawingKinds: kindCounts,
         drawings: visibleDrawings.slice(0, 6).map((d) => ({
           kind: d.kind,
