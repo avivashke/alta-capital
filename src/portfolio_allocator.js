@@ -525,7 +525,7 @@ export function buildPortfolioEquitySvg(portfolio) {
   const accent = portfolio.track === 'nostro' ? '#fbbf24' : '#34d399';
   const y0 = yAt(portfolio.capital || pts[0].v);
 
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block;border-radius:8px;background:rgba(6,10,20,0.85);border:1px solid rgba(255,255,255,0.07)">
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="height:auto;display:block;border-radius:8px;background:rgba(6,10,20,0.85);border:1px solid rgba(255,255,255,0.07)">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="${accent}" stop-opacity="0.32"/>
@@ -578,5 +578,5 @@ export function buildCorrelationHeatmapSvg(corrObj) {
     }
   }
 
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="max-width:340px;display:block;border-radius:8px;background:rgba(6,10,20,0.85);border:1px solid rgba(255,255,255,0.07)">${cells}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="height:auto;max-width:340px;display:block;border-radius:8px;background:rgba(6,10,20,0.85);border:1px solid rgba(255,255,255,0.07)">${cells}</svg>`;
 }

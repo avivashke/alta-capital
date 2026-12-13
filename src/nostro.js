@@ -987,10 +987,10 @@ export async function runNostroFleetSimulation(customRules = {}, { doOptimize = 
   for (const tpl of allTemplates) {
     const prev = existingBots.find((b) => b.id === tpl.id);
     const policy = livePolicyFor(store.state, tpl.id);
-    // A bot with no measurement at all must still be measured. Blocking it before
-    // its first strict run left it unmeasured forever: blocked → never measured →
-    // blocked. It is measured here and stays blocked until the numbers pass.
-    const mustMeasure = policy.liveStatus === 'unmeasured';
+    // A bot with no measurement at all — or during an explicit cooking/optimization run —
+    // must be re-measured so updated engines & risk rules can prove themselves instead of
+    // staying permanently locked by a stale prior report.
+    const mustMeasure = doOptimize || policy.liveStatus === 'unmeasured';
     if (!policy.trading && !mustMeasure) {
       results.push(disabledNostroBot(tpl, prev, policy));
       continue;
@@ -1017,8 +1017,27 @@ export async function runNostroFleetSimulation(customRules = {}, { doOptimize = 
     try {
       const res = await runNostroBot(botInput, rules, { doOptimize, forceLive, maxBars });
       res.gate = { label: gateVerdict.label, closed: false, tf: tpl.tf || null };
-      res.liveStatus = policy.liveStatus;
-      res.policyReason = policy.reason;
+      // If a freshly cooked bot passed strict firm proof or positive-EV proof, promote its liveStatus
+      // and clear any stale disabled mirror entry so auto-enrollment can activate it immediately.
+      const cookedPassed = !res.isSynthetic && (
+        ((res.readyFirms || []).length > 0 && Number(res.challengeTestPassRate) >= 40 && Number(res.challengeTestBreachRate ?? 100) <= 20)
+        || res.strictProof?.verdict === 'PROVEN_EV_POSITIVE'
+      );
+      if (cookedPassed) {
+        res.liveStatus = 'active-tuned';
+        res.policyReason = `מאומת נוסטרו חי (${(res.readyFirms || []).join('/') || res.strictProof?.verdict} · +${res.totalReturnPct}% · PF ${res.metrics?.profitFactor})`;
+        if (store.state.botProfitability?.bots?.[tpl.id]) {
+          store.state.botProfitability.bots[tpl.id] = {
+            ...store.state.botProfitability.bots[tpl.id],
+            liveStatus: 'active-tuned',
+            profitable: true,
+            reason: res.policyReason,
+          };
+        }
+      } else {
+        res.liveStatus = policy.liveStatus;
+        res.policyReason = policy.reason;
+      }
       results.push(res);
     } catch (err) {
       results.push({

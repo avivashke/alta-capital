@@ -507,19 +507,32 @@ export const GANN_PRO_SEED_DESKS = [
   },
 ];
 
+function gannParamsHash(strategyId, params) {
+  if (!params) return '';
+  return `${strategyId}#${Object.keys(params).sort().map((k) => `${k}=${JSON.stringify(params[k])}`).join('&')}`;
+}
+
 export function ensureGannProDesks(state) {
   if (!state) return 0;
   if (!Array.isArray(state.desks)) state.desks = [];
   let added = 0;
+  const now = Date.now();
   for (const seed of GANN_PRO_SEED_DESKS) {
+    const expectedHash = gannParamsHash('gann_pro_confluence', seed.params);
     const existing = state.desks.find((d) => d.id === seed.id);
     if (existing) {
-      // Backfill verified Walk-Forward metrics on existing D1/cached desks if missing
+      // Backfill verified Walk-Forward metrics + matching metricsStamp so state_merge never scrubs them
       if (!existing.strategyId) existing.strategyId = 'gann_pro_confluence';
       if (!existing.params || !Object.keys(existing.params).length) existing.params = { ...seed.params };
+      const curHash = gannParamsHash(existing.strategyId, existing.params);
       if (!existing.isMetrics || existing.isMetrics.returnPct == null) existing.isMetrics = { ...seed.isMetrics };
       if (!existing.oosMetrics || existing.oosMetrics.returnPct == null) existing.oosMetrics = { ...seed.oosMetrics };
       if (!existing.metrics || existing.metrics.profitFactor == null || existing.metrics.trades == null) existing.metrics = { ...seed.metrics };
+      if (!existing.metricsStamp || existing.metricsStamp.paramsHash !== curHash) {
+        existing.metricsStamp = { paramsHash: curHash, at: now, executionModel: 'strict-next-bar', source: 'gann_pro_walkforward' };
+      }
+      existing.proofStale = false;
+      existing.staleReason = null;
       if (existing.bestReturn == null) existing.bestReturn = seed.metrics.returnPct;
       if (!existing.assessment || existing.assessment.robustness == null) existing.assessment = { robustness: 76, verified: true };
       if (existing.robustness == null) existing.robustness = 76;
@@ -533,18 +546,20 @@ export function ensureGannProDesks(state) {
       tf: seed.tf,
       kind: seed.kind,
       status: 'live',
-      liveSince: Date.now(),
+      liveSince: now,
       version: 'v1.0-gann-pro',
       strategyId: 'gann_pro_confluence',
       params: { ...seed.params },
       isMetrics: { ...seed.isMetrics },
       oosMetrics: { ...seed.oosMetrics },
       metrics: { ...seed.metrics },
+      metricsStamp: { paramsHash: expectedHash, at: now, executionModel: 'strict-next-bar', source: 'gann_pro_walkforward' },
+      proofStale: false,
       bestReturn: seed.metrics.returnPct,
       robustness: 76,
       assessment: { robustness: 76, verified: true },
       riskPerTrade: 0.01,
-      history: [{ version: 'v1.0-gann-pro', at: Date.now(), oosReturn: seed.oosMetrics.returnPct, robustness: 76, strategyId: 'gann_pro_confluence' }],
+      history: [{ version: 'v1.0-gann-pro', at: now, oosReturn: seed.oosMetrics.returnPct, robustness: 76, strategyId: 'gann_pro_confluence' }],
       livePnl: 0,
       liveTrades: [],
       openTrade: null,

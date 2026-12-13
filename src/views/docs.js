@@ -92,6 +92,12 @@ export function renderDocs(root, ui) {
 
     // Live Infrastructure Readiness Banner
     h('div', { class: 'card', style: { marginBottom: '14px', borderColor: 'rgba(56, 189, 248, 0.45)', background: 'rgba(14, 24, 38, 0.94)' } },
+      h('div', { class: 'card-head', style: { marginBottom: '10px' } },
+        h('div', {},
+          h('h2', { text: '🔌 סטטוס תשתית גשרים חיים' }),
+          h('div', { class: 'card-sub', text: 'בדיקת זמינות בזמן אמת של /api/broker-bridge ו-/api/prop-bridge מול השרת הפעיל' }),
+        ),
+      ),
       h('div', { class: 'grid cols-4', style: { gap: '10px' } },
         h('div', { class: 'metric' },
           h('span', { text: 'גשר ברוקרים רגיל (/api/broker-bridge)' }),
