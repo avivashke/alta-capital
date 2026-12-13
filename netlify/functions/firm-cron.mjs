@@ -47,15 +47,30 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
   firm.ensureDeskFields();
   firm.rehydratePaperPortfolio();
 
+  // Register the local models this host really serves (Ollama / LM Studio), so the pool
+  // is evidence from the machine and not a guess.
+  try {
+    const { discoverLocalAiModels, syncLocalModelsToPool } = await import('../../src/local_ai.js');
+    const localFound = await discoverLocalAiModels();
+    if (localFound.ok && localFound.models.length) syncLocalModelsToPool(store.state, localFound.models);
+  } catch { /* no local AI engine on this host */ }
+
   // Merge environment model pool if configured on Netlify
   const envPool = buildPoolFromEnv(process.env);
   if (envPool.length) {
     mergePoolUsage(store.state, envPool);
     const existingGateways = (store.state.settings.pool?.entries || []).filter((e) => e.provider === 'gateway');
-    store.state.settings.pool = {
-      entries: [...existingGateways, ...envPool],
-      updatedAt: Date.now(),
-    };
+    // Keep the discovered local models: replacing the pool with the env list deleted the
+    // GPU host's own entry on every cycle.
+    const existingLocal = (store.state.settings.pool?.entries || []).filter((e) => e.provider === 'ollama');
+    const seenEntry = new Set();
+    const entries = [...existingGateways, ...existingLocal, ...envPool].filter((e) => {
+      const key = `${e.provider}|${e.baseUrl || ''}|${e.model || ''}`;
+      if (seenEntry.has(key)) return false;
+      seenEntry.add(key);
+      return true;
+    });
+    store.state.settings.pool = { entries, updatedAt: Date.now() };
   }
 
   let aiResult = null;

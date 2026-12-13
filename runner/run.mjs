@@ -142,6 +142,13 @@ for (let i = 0; i < cycles; i++) {
   }
 }
 
+// The risk governor runs before any new position in this path too: a live desk
+// without a current strict measurement is demoted here, not only in the base server.
+try {
+  firm.enforceLiveRiskControls();
+} catch (err) {
+  console.warn('[runner] risk governor:', err.message);
+}
 try {
   await firm.tickLive();
 } catch (err) {

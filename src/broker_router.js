@@ -19,6 +19,16 @@
 
 import { store } from './store.js';
 import { scheduleDatabasePush } from './db.js';
+import {
+  ORDER_STATE,
+  newOrderIntent,
+  applyBrokerEvent,
+  upsertOrder,
+  killSwitchCloseOrders,
+  orderBookSummary,
+  isTerminalOrder,
+  reconcileAgainstBrokerPosition,
+} from './order_engine.js';
 
 export const BROKER_TYPES = {
   // --- Regular Live Brokers ---
@@ -302,9 +312,12 @@ export function ensureBrokerRouterState(state = store.state) {
       },
       bindings: {}, // botId -> { botId, botName, symbol, tf, strategyId, brokerId, mode, maxRiskPct, maxDailyLossPct, maxOpenPositions, boundAt, qualificationSnapshot }
       killSwitch: { active: false, reason: null, triggeredAt: null },
+      orderBook: [], // intent → submitted → acknowledged → partial → filled / rejected
       updatedAt: Date.now(),
     };
   }
+  if (!Array.isArray(state.orderBook)) state.orderBook = state.brokerRouter.orderBook || [];
+  if (!Array.isArray(state.brokerRouter.orderBook)) state.brokerRouter.orderBook = state.orderBook;
   if (!state.brokerRouter.connections || typeof state.brokerRouter.connections !== 'object') {
     state.brokerRouter.connections = {};
   }
@@ -409,7 +422,9 @@ export function bindBotToBroker({
   if (!profile) return { ok: false, error: `ברוקר לא מוכר: ${brokerId}` };
 
   const isRegularOk = qualification?.regular?.verdict === 'QUALIFIED_LIVE';
-  const isNostroOk = qualification?.nostro?.verdict === 'QUALIFIED_NOSTRO' || qualification?.nostro?.verdict === 'BOOK_COMPONENT_ONLY';
+  // A leg of a combined book is not a nostro account. Only a verdict that says the
+  // bot itself passed a challenge may arm real nostro capital.
+  const isNostroOk = qualification?.nostro?.verdict === 'QUALIFIED_NOSTRO';
   const trackOk = profile.track === 'paper'
     ? true
     : profile.track === 'nostro'
@@ -467,20 +482,103 @@ export function getBotBindings(state = store.state) {
   return Object.values(router.bindings || {}).sort((a, b) => (b.boundAt || 0) - (a.boundAt || 0));
 }
 
-/** Global Emergency Kill-Switch: immediately disarms ALL brokers and blocks ALL live order dispatch. */
+/** Open positions that a kill switch must actually close. */
+function openPositionsForKill(state, router) {
+  const out = [];
+  const positions = state.paperPortfolio?.positions;
+  if (positions && typeof positions === 'object') {
+    for (const [symbol, p] of Object.entries(positions)) {
+      const qty = Math.abs(Number(p?.quantity ?? p?.qty) || 0);
+      if (!(qty > 0)) continue;
+      out.push({
+        symbol,
+        quantity: qty,
+        entryPrice: Number(p.entry ?? p.entryPrice) || null,
+        botId: p.deskId || p.botId || null,
+        brokerId: null,
+      });
+    }
+  }
+  for (const binding of Object.values(router.bindings || {})) {
+    const qty = Math.abs(Number(binding?.position?.quantity ?? binding?.position?.units) || 0);
+    if (!(qty > 0)) continue;
+    out.push({
+      symbol: binding.symbol,
+      quantity: qty,
+      entryPrice: Number(binding.position.entryPrice) || null,
+      botId: binding.botId || null,
+      brokerId: binding.brokerId || null,
+    });
+  }
+  return out;
+}
+
+/** Remove the internal paper position a close order was raised for. */
+function applyKillClosesToPaperBook(state, closes) {
+  const positions = state.paperPortfolio?.positions;
+  if (!positions || typeof positions !== 'object') return 0;
+  let closed = 0;
+  for (const order of closes) {
+    const pos = positions[order.symbol];
+    if (!pos) continue;
+    const qty = Math.abs(Number(pos.quantity ?? pos.qty) || 0);
+    if (!(qty > 0)) continue;
+    if ((Number(order.quantity) || 0) + 1e-9 >= qty) {
+      delete positions[order.symbol];
+    } else {
+      pos.quantity = qty - Number(order.quantity);
+    }
+    closed += 1;
+  }
+  return closed;
+}
+
+/**
+ * Global Emergency Kill-Switch: closes every open position, then disarms ALL
+ * brokers and blocks ALL live order dispatch. Blocking new orders alone left the
+ * book exposed to the positions already open.
+ */
 export function setGlobalKillSwitch(active, reason = 'הופעל ידנית ע״י המשתמש', state = store.state) {
   const router = ensureBrokerRouterState(state);
+  let closedPositions = 0;
+  let closeOrders = [];
+
+  if (active) {
+    closeOrders = killSwitchCloseOrders({
+      positions: openPositionsForKill(state, router),
+      orders: state.orderBook || [],
+      mode: 'shadow',
+    });
+    for (const intent of closeOrders) {
+      let rec = applyBrokerEvent(intent, { type: 'submit', mode: 'shadow' });
+      rec = applyBrokerEvent(rec, { type: 'ack', brokerOrderId: `kill_${intent.clientOrderId}`, message: 'Kill-Switch: סגירה מיידית' });
+      rec = applyBrokerEvent(rec, {
+        type: 'fill',
+        quantity: rec.quantity,
+        price: rec.price || 0,
+        message: 'Kill-Switch: פוזיציה נסגרה בספר הנייר/צל',
+      });
+      state.orderBook = upsertOrder(state.orderBook, rec);
+    }
+    closedPositions = applyKillClosesToPaperBook(state, closeOrders);
+  }
+
   router.killSwitch = {
     active: !!active,
     reason: active ? reason : null,
     triggeredAt: active ? Date.now() : null,
+    closeOrders: closeOrders.map((o) => ({ symbol: o.symbol, side: o.side, quantity: o.quantity, clientOrderId: o.clientOrderId })),
+    closedPositions,
   };
+  router.orderBook = state.orderBook;
+
   if (active) {
     for (const conn of Object.values(router.connections)) {
       conn.armed = false;
       conn.dryRun = true;
     }
-    store.log('warn', '🛑 KILL-SWITCH', `הופעל מתג חירום גלובלי: כל הברוקרים פורקו מנשק (Dry-Run) — ${reason}`);
+    store.log('warn', '🛑 KILL-SWITCH',
+      `הופעל מתג חירום גלובלי: נסגרו ${closedPositions} פוזיציות, כל הברוקרים פורקו מנשק (Dry-Run) — ${reason}`);
   } else {
     store.log('info', '🟢 KILL-SWITCH', 'מתג החירום אופס — הברוקרים עדיין ב-Dry-Run עד חימוש ידני.');
   }
@@ -488,6 +586,59 @@ export function setGlobalKillSwitch(active, reason = 'הופעל ידנית ע״
   store.save(true);
   scheduleDatabasePush(1000);
   return router.killSwitch;
+}
+
+/**
+ * Reconcile the order book against the position the book actually holds.
+ * Orders with no acknowledgement are marked UNKNOWN instead of sitting forever
+ * as "submitted", and a filled order with no matching position is reported.
+ */
+export function reconcileOrderBook(state = store.state) {
+  ensureBrokerRouterState(state);
+  const positions = state.paperPortfolio?.positions || {};
+  const now = Date.now();
+  const results = [];
+
+  // Net filled units per symbol from the order record itself.
+  const netFilled = {};
+  for (const order of state.orderBook || []) {
+    if (order.state !== ORDER_STATE.FILLED && order.state !== ORDER_STATE.PARTIAL) continue;
+    const sign = order.side === 'SELL' ? -1 : 1;
+    netFilled[order.symbol] = +(((netFilled[order.symbol] || 0) + sign * (Number(order.filledQuantity) || 0)).toFixed(8));
+  }
+
+  state.orderBook = (state.orderBook || []).map((order) => {
+    if (!isTerminalOrder(order) && order.state === ORDER_STATE.SUBMITTED && now - (order.updatedAt || order.createdAt || 0) > 10 * 60 * 1000) {
+      const rec = applyBrokerEvent(order, { type: 'unknown', reason: 'אין אישור ברוקר אחרי 10 דקות' });
+      results.push({ clientOrderId: rec.clientOrderId, ok: false, reason: rec.reason });
+      return rec;
+    }
+    if (order.state === ORDER_STATE.FILLED) {
+      const pos = positions[order.symbol];
+      const brokerPos = pos ? { quantity: Number(pos.quantity ?? pos.qty) || 0, entryPrice: pos.entry ?? null } : null;
+      const view = reconcileAgainstBrokerPosition({ ...order, filledQuantity: netFilled[order.symbol] }, brokerPos);
+      const rec = { ...order, reconciliation: { at: now, ...view } };
+      results.push({ clientOrderId: order.clientOrderId, ok: view.ok, reason: view.reason });
+      return rec;
+    }
+    return order;
+  });
+  state.brokerRouter.orderBook = state.orderBook;
+  const summary = orderBookSummary(state.orderBook);
+  if (results.some((r) => !r.ok)) {
+    store.log('warn', 'התאמת פקודות',
+      `${results.filter((r) => !r.ok).length} פקודות ללא התאמה לפוזיציה האמיתית — נדרשת בדיקה לפני מסחר חי`);
+  }
+  return { summary, results };
+}
+
+/** Order book health for the UI and the pre-flight checklist. */
+export function getOrderBook(state = store.state) {
+  ensureBrokerRouterState(state);
+  return {
+    orders: state.orderBook || [],
+    summary: orderBookSummary(state.orderBook || []),
+  };
 }
 
 /** Pre-Trade Risk Guard evaluated before ANY order leaves Alta Capital. */
@@ -742,25 +893,65 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
     dryRun: isDryRun,
   };
 
+  // The order record is the append-only truth of what was intended, sent, filled
+  // and rejected. It lives in state and syncs to D1 with everything else.
+  let orderRecord = newOrderIntent({
+    botId: order.botId,
+    brokerId,
+    symbol: order.symbol,
+    side: order.side,
+    quantity: order.quantity ?? order.volume,
+    price: order.price,
+    stopLoss: order.stopLoss,
+    takeProfit: order.takeProfit,
+    riskPct: order.riskPct,
+    barTime: order.barTime || null,
+    idempotencyKey: order.idempotencyKey || null,
+    reduceOnly: !!order.reduceOnly,
+    mode: isDryRun ? 'shadow' : 'live',
+  });
+  const commitOrder = (record) => {
+    orderRecord = record;
+    if (!Array.isArray(state.orderBook)) state.orderBook = [];
+    state.orderBook = upsertOrder(state.orderBook, record);
+    router.orderBook = state.orderBook;
+    return record;
+  };
+  commitOrder(orderRecord);
+  entry.clientOrderId = orderRecord.clientOrderId;
+
   if (!guard.allowed && !isDryRun) {
     entry.ok = false;
     entry.message = `נחסם ע״י מגן סיכונים: ${guard.blockers.join(' · ')}`;
+    commitOrder(applyBrokerEvent(orderRecord, { type: 'block', reason: entry.message }));
     conn.orderLog.unshift(entry);
     if (conn.orderLog.length > 50) conn.orderLog.length = 50;
     store.save(true);
-    return { ok: false, error: entry.message, logEntry: entry };
+    return { ok: false, error: entry.message, logEntry: entry, order: orderRecord };
   }
 
   if (isDryRun) {
     entry.ok = true;
     entry.message = `Shadow/Dry-Run: ${order.side} ${order.symbol} (SL: ${order.stopLoss ?? '—'} · TP: ${order.takeProfit ?? '—'}) — לא נשלח לכסף אמיתי`;
+    let rec = applyBrokerEvent(orderRecord, { type: 'submit', mode: 'shadow' });
+    rec = applyBrokerEvent(rec, { type: 'ack', brokerOrderId: `shadow_${orderRecord.clientOrderId}`, message: 'Shadow book acknowledged' });
+    rec = applyBrokerEvent(rec, {
+      type: 'fill',
+      quantity: rec.quantity,
+      price: rec.price || order.price || 0,
+      message: 'Shadow fill at signal price',
+    });
+    commitOrder(rec);
     conn.orderLog.unshift(entry);
     if (conn.orderLog.length > 50) conn.orderLog.length = 50;
     store.save(true);
-    return { ok: true, dryRun: true, message: entry.message, logEntry: entry };
+    return { ok: true, dryRun: true, message: entry.message, logEntry: entry, order: rec };
   }
 
+  commitOrder(applyBrokerEvent(orderRecord, { type: 'submit', mode: 'live' }));
+
   const creds = conn.credentials || {};
+  let lastBrokerResponse = null;
   try {
     if (profile.connector === 'metaapi' || profile.connector === 'webhook' || profile.connector === 'tradovate') {
       const res = await fetch('/api/prop-bridge', {
@@ -792,6 +983,7 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
         }),
       }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
 
+      lastBrokerResponse = res;
       entry.ok = !!res.ok;
       entry.message = res.message || res.error || (res.ok ? 'נשלח לביצוע חי' : 'נכשל');
     } else if (profile.connector === 'alpaca-rest' || profile.connector === 'bybit-api' || profile.connector === 'binance-api') {
@@ -808,6 +1000,7 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
         }),
       }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
 
+      lastBrokerResponse = res;
       entry.ok = !!res.ok;
       entry.message = res.message || res.error || (res.ok ? 'פקודה נשלחה' : 'נכשל');
     } else if (profile.connector === 'tws-api') {
@@ -824,6 +1017,7 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
           order,
         }),
       }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
+      lastBrokerResponse = res;
       entry.ok = !!res?.ok;
       entry.message = res?.message || (res?.ok ? 'פקודה נשלחה ל-IBKR US' : (res?.error || 'נכשל'));
     } else {
@@ -831,17 +1025,40 @@ export async function dispatchOrderToBroker(brokerId, order, state = store.state
       entry.message = `בוצע בתיק הנייר הפנימי (${order.side} ${order.symbol})`;
     }
 
+    // Broker acknowledgement, then the fill it reports. A rejection is recorded
+    // as a rejection: it is not silently retried as a new signal.
+    const brokerOrderId = lastBrokerResponse?.orderId || lastBrokerResponse?.id || lastBrokerResponse?.order_id || null;
+    if (entry.ok) {
+      let rec = applyBrokerEvent(orderRecord, { type: 'ack', brokerOrderId, message: entry.message });
+      const filledQty = Number(lastBrokerResponse?.filledQuantity ?? lastBrokerResponse?.filled ?? NaN);
+      const fillPrice = Number(lastBrokerResponse?.avgFillPrice ?? lastBrokerResponse?.price ?? order.price);
+      if (Number.isFinite(filledQty) && filledQty > 0 && filledQty < Number(rec.quantity)) {
+        rec = applyBrokerEvent(rec, { type: 'partial', quantity: filledQty, price: fillPrice, brokerOrderId });
+      } else {
+        rec = applyBrokerEvent(rec, {
+          type: 'fill',
+          quantity: Number.isFinite(filledQty) && filledQty > 0 ? filledQty : rec.quantity,
+          price: fillPrice,
+          brokerOrderId,
+        });
+      }
+      commitOrder(rec);
+    } else {
+      commitOrder(applyBrokerEvent(orderRecord, { type: 'reject', reason: entry.message, brokerOrderId }));
+    }
+    entry.brokerOrderId = brokerOrderId;
     conn.orderLog.unshift(entry);
     if (conn.orderLog.length > 50) conn.orderLog.length = 50;
     store.save(true);
     scheduleDatabasePush(1000);
-    return { ok: entry.ok, message: entry.message, logEntry: entry };
+    return { ok: entry.ok, message: entry.message, logEntry: entry, order: orderRecord };
   } catch (err) {
     entry.ok = false;
     entry.message = err.message;
+    commitOrder(applyBrokerEvent(orderRecord, { type: 'reject', reason: err.message }));
     conn.orderLog.unshift(entry);
     store.save(true);
-    return { ok: false, error: err.message, logEntry: entry };
+    return { ok: false, error: err.message, logEntry: entry, order: orderRecord };
   }
 }
 

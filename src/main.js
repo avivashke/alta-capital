@@ -18,6 +18,7 @@ import { patchView } from './dom_patch.js';
 import { alignResearchDesks } from './research_book.js';
 
 import { renderOverview } from './views/overview.js';
+import { renderProven } from './views/proven.js';
 import { renderDesks } from './views/desks.js';
 import { renderAgents } from './views/agents.js';
 import { renderLab } from './views/lab.js';
@@ -38,6 +39,7 @@ import { renderTraderSkill } from './views/trader_skill.js';
 
 const VIEWS = {
   overview: renderOverview,
+  proven: renderProven,
   desks: renderDesks,
   agents: renderAgents,
   lab: renderLab,
@@ -58,7 +60,7 @@ const VIEWS = {
 };
 
 const STATIC_ROUTES = new Set([
-  'gann', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'advisor',
+  'proven', 'gann', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'advisor',
 ]);
 const BG_RENDER_MIN_MS = 4000;
 const BG_RENDER_AGENTS_MS = 10000;

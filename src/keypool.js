@@ -341,8 +341,15 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
 
   // A local model has no key and no quota, which is the only way to get a truly
   // unlimited 24/7 loop: point the runner at Ollama (or any local server).
-  const rawOllamaUrl = String(env.OLLAMA_BASE_URL || env.OLLAMA_HOST || '').trim();
-  const hasOllamaEnv = !!(rawOllamaUrl || String(env.ALTA_BASE_SERVER || '') === '1' || String(env.OLLAMA_VULKAN || '') === '1');
+  // OLLAMA_URL is the variable the Base Server probe already reads, so a GPU host on
+  // another machine (the ASUS) needs one variable, not two different names.
+  const rawOllamaUrl = String(env.OLLAMA_BASE_URL || env.OLLAMA_HOST || env.OLLAMA_URL || '').trim();
+  // Being the base server is not proof that a model is installed. Discovery registers the
+  // real list, so only an explicit address or model may create an entry here; otherwise a
+  // machine without Ollama advertises two models that cannot answer.
+  const hasOllamaEnv = !!(rawOllamaUrl
+    || String(env.OLLAMA_MODELS || env.OLLAMA_MODEL || '').trim()
+    || String(env.OLLAMA_VULKAN || '') === '1');
   if (hasOllamaEnv) {
     const resolvedBase = rawOllamaUrl
       ? (/^https?:\/\//i.test(rawOllamaUrl) ? rawOllamaUrl : `http://${rawOllamaUrl}`)

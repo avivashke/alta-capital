@@ -570,6 +570,8 @@ let healthDbCache = {
   updatedAt: null,
   portfolio: null,
   stats: { cycles: 0, backtests: 0, deployments: 0 },
+  ai: null,
+  firm: null,
 };
 
 function refreshHealthDbCache() {
@@ -577,6 +579,8 @@ function refreshHealthDbCache() {
     const db = readDbFile();
     const st = db.state || {};
     const pf = st.paperPortfolio || null;
+    const pool = st.settings?.pool?.entries || [];
+    const dir = st.aiDirector || null;
     healthDbCache = {
       at: Date.now(),
       revision: st.stateRevision || 0,
@@ -591,6 +595,26 @@ function refreshHealthDbCache() {
         }
         : null,
       stats: st.stats || { cycles: 0, backtests: 0, deployments: 0 },
+      ai: {
+        localModels: pool.filter((e) => e.provider === 'ollama').map((e) => e.model).filter(Boolean),
+        localEndpoints: pool.filter((e) => e.provider === 'ollama').map((e) => e.baseUrl || '').filter(Boolean),
+        poolCount: pool.length,
+        lastAnswerAt: dir?.at || null,
+        lastAnswerModel: dir?.model || null,
+        lastAnswerSource: dir?.source || null,
+        servedByLocalModel: /^ollama\//i.test(String(dir?.model || '')),
+      },
+      firm: {
+        lastTickAt: st.lastTickAt || null,
+        cycles: st.stats?.cycles || 0,
+        liveDesks: (st.desks || []).filter((d) => d.status === 'live').length,
+        desks: (st.desks || []).length,
+        nostroBots: (st.nostro?.bots || []).length,
+        nostroReady: (st.nostro?.bots || []).filter((b) => (b.readyFirms || []).length > 0).length,
+        nostroAccounts: (st.nostro?.tradingRoom?.accounts || []).length,
+        orderBook: (st.orderBook || []).length,
+        promotionBlocked: (st.desks || []).filter((d) => d.promotion && !d.promotion.ok).length,
+      },
     };
   } catch { /* keep last cached health metadata */ }
 }
@@ -680,6 +704,11 @@ function buildHealthPayload() {
       lastWarmAt: ollamaWatchdog.lastWarmAt,
       restarts: ollamaWatchdog.restarts,
     },
+    ai: {
+      ...(healthDbCache.ai || { localModels: [], localEndpoints: [], poolCount: 0, lastAnswerAt: null, lastAnswerModel: null, lastAnswerSource: null, servedByLocalModel: false }),
+      hostLocalModels: (localAiCache.data?.models || []).map((m) => m.model),
+      localAiOk: !!(localAiCache.data?.ok),
+    },
     revision: healthDbCache.revision,
     updatedAt: healthDbCache.updatedAt,
     sync: {
@@ -691,6 +720,7 @@ function buildHealthPayload() {
       lastCloudSyncProvider: syncStatus.lastCloudSyncProvider,
       lastCloudSyncError: syncStatus.lastCloudSyncError,
       localCronEnabled: ENABLE_LOCAL_CRON,
+      cronRunning: !!syncStatus.cronRunning,
       cronIntervalMin: Math.round(CRON_INTERVAL_MS / 60000),
       lastCronAt: syncStatus.lastCronAt,
       lastCronError: syncStatus.lastCronError,
@@ -698,6 +728,12 @@ function buildHealthPayload() {
     },
     portfolio: healthDbCache.portfolio,
     stats: healthDbCache.stats,
+    firm: healthDbCache.firm
+      ? {
+        ...healthDbCache.firm,
+        lastTickAgeMin: healthDbCache.firm.lastTickAt ? Math.round((Date.now() - healthDbCache.firm.lastTickAt) / 60000) : null,
+      }
+      : null,
   };
 }
 
@@ -763,6 +799,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (pathname === '/api/health') {
+    // Refresh the local engine probe (cached 15s) so "localAiOk" is current, not empty.
+    await probeLocalAiEngines().catch(() => {});
     res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(buildHealthPayload()));
     return;
@@ -844,6 +882,51 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  // Run the real AI director once and report which model in the pool answered. This is the
+  // same call the 24/7 cycle makes, so a phone can prove the ASUS model without waiting
+  // for a full cron round.
+  if ((pathname === '/api/ai-director' || pathname === '/.netlify/functions/ai-director') && req.method === 'POST') {
+    if (!isAuthorized(req)) {
+      res.writeHead(401, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    if (!allowServerRate(req, 'ai_director', 6, 60_000)) {
+      res.writeHead(429, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: 'Rate limit exceeded' }));
+      return;
+    }
+    const started = Date.now();
+    try {
+      const { store } = await import('./src/store.js');
+      const pulled = await handleDbRequest('GET', { action: 'pull' }).catch(() => null);
+      if (pulled?.state) store.state = pulled.state;
+      const ai = await import('./src/ai.js');
+      const out = await ai.runAiDirector({ useFallback: false });
+      let pushed = false;
+      try {
+        pushed = !!(await handleDbRequest('POST', { action: 'push_state', state: store.state }))?.ok;
+      } catch { /* the answer still counts; the cycle pushes later */ }
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: !!out.ok,
+        provider: out.provider || null,
+        model: out.model || null,
+        source: out.source || null,
+        focusDesk: out.plan?.focusDesk || null,
+        strategyId: out.plan?.strategyId || null,
+        attempts: (out.attempts || []).map((a) => ({ provider: a.provider, model: a.model, error: a.error })),
+        durationMs: Date.now() - started,
+        pushedToState: pushed,
+        localServed: /^ollama$/i.test(String(out.provider || '')),
+      }));
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message, durationMs: Date.now() - started }));
     }
     return;
   }

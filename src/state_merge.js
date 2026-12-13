@@ -434,6 +434,27 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
     shell.prunedDeskIds = [...deadDeskIds].slice(-6000);
   }
   shell.paperPortfolio = mergePaperPortfolios(base.paperPortfolio, incoming.paperPortfolio);
+  // The order book is the durable intent → acknowledgement → fill record of the
+  // execution engine. A sync must never drop an order that only one side saw.
+  const mergeOrderBooks = (a, b) => {
+    const map = new Map();
+    for (const list of [a, b]) {
+      for (const order of Array.isArray(list) ? list : []) {
+        if (!order?.clientOrderId) continue;
+        const prev = map.get(order.clientOrderId);
+        if (!prev || (Number(order.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
+          map.set(order.clientOrderId, order);
+        }
+      }
+    }
+    return [...map.values()]
+      .sort((x, y) => (Number(y.updatedAt) || 0) - (Number(x.updatedAt) || 0))
+      .slice(0, 200);
+  };
+  shell.orderBook = mergeOrderBooks(base.orderBook, incoming.orderBook);
+  if (shell.brokerRouter && typeof shell.brokerRouter === 'object') {
+    shell.brokerRouter.orderBook = shell.orderBook;
+  }
   if (base.portfolioHub || incoming.portfolioHub) {
     shell.portfolioHub = mergePortfolioHubs(base.portfolioHub, incoming.portfolioHub);
   }

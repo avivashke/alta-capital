@@ -8,10 +8,13 @@
 // showing old numbers next to new parameters.
 
 import { getCandles } from './market.js';
-import { evaluate } from './backtest.js';
+import { evaluate, runBacktest, executionModelOf } from './backtest.js';
 import { deepProof, foldsForHistory } from './stats.js';
 import { BACKTEST_HISTORY, BARS_PER_YEAR } from './config.js';
 import { STRATEGIES } from './strategies.js';
+import { buyHoldReturn } from './promotion_gate.js';
+import { splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
+import { resolveCostModel, venueForSymbol } from './fee_schedule.js';
 
 export const DEFAULT_WEIGHT = 0.1;
 
@@ -22,6 +25,9 @@ export function allocationFor(desk, capital = 100000) {
 /** The exact cfg the trading cycle uses, so a proof and a live cycle agree. */
 export function cfgForDesk(desk, settings = {}) {
   const factor = desk.tf === '1w' ? 0.4 : desk.tf === '1d' ? 0.6 : 1;
+  const venue = desk.venueId || (desk.riskProfile === 'prop-firm'
+    ? 'mt5'
+    : venueForSymbol(desk.symbol));
   return {
     capital: allocationFor(desk, settings.capital ?? 100000),
     riskPerTrade: settings.riskPerTrade ?? 0.015,
@@ -33,6 +39,16 @@ export function cfgForDesk(desk, settings = {}) {
     exchangeFee: settings.exchangeFee ?? 0,
     minTrades: Math.max(4, Math.round((settings.minTrades ?? 10) * factor)),
     barsPerYear: BARS_PER_YEAR[desk.tf] || 8760,
+    symbol: desk.symbol || null,
+    venue,
+    // One execution model for every measurement: signal on bar close, fill at the
+    // next bar's open, gap-through stops, per-venue commission/funding. The naive
+    // engine is not allowed to produce a promotion.
+    realisticMode: true,
+    nextBarOpen: true,
+    gapStopFill: true,
+    entrySlippageBps: 4,
+    stopSlippageBps: 10,
   };
 }
 
@@ -58,6 +74,8 @@ export function measurementIsCurrent(desk) {
   // The published numbers and the proof must be the SAME computation: a trade count
   // that disagrees with its own deep proof is a drifted pair, not evidence.
   if (desk.metrics && desk.deepProof?.full && desk.metrics.trades !== desk.deepProof.full.trades) return false;
+  // Evidence from the naive engine (same-bar fill) cannot back a live bot.
+  if (desk.metricsStamp && desk.metricsStamp.executionModel !== 'strict-next-bar') return false;
   // Legacy desks stored the same key inside deepProof before metricsStamp existed.
   const legacyKey = `${strategyId}|${JSON.stringify(desk.params)}|`;
   if (desk.metricsStamp?.paramsHash) return desk.metricsStamp.paramsHash === paramsHash(strategyId, desk.params);
@@ -148,6 +166,29 @@ export async function measureDesk(desk, { settings = {}, force = true, mcIterati
     mcIterations,
   });
 
+  // Benchmark: holding the same asset over the same window, after one entry
+  // commission. A bot that does not beat this adds risk without adding return.
+  const benchmarkStart = Math.min(Math.max(60, 30), Math.max(0, candles.length - 2));
+  const benchmark = buyHoldReturn(candles, {
+    startIdx: benchmarkStart,
+    commissionRate: resolveCostModel(cfg).takerFee ?? 0.0005,
+  });
+
+  // Frozen holdout: bars no search may touch. Read once, recorded here.
+  const split = splitFrozenHoldout(candles);
+  let frozenHoldout = { ok: false, reasons: [split.ok ? 'טרם נמדד' : 'היסטוריה קצרה מדי'] };
+  if (split.ok) {
+    const holdoutRun = runBacktest(candles, strategyId, params, { ...cfg, startIdx: split.holdoutStart });
+    frozenHoldout = {
+      ...frozenHoldoutVerdict(holdoutRun.metrics),
+      from: candles[split.holdoutStart]?.t || null,
+      to: candles[candles.length - 1]?.t || null,
+      bars: split.holdoutBars,
+      gapBars: split.gapBars,
+      metrics: holdoutRun.metrics,
+    };
+  }
+
   const from = candles[0].t;
   const to = candles[candles.length - 1].t;
   const years = yearsBetween(from, to);
@@ -159,6 +200,9 @@ export async function measureDesk(desk, { settings = {}, force = true, mcIterati
     isMetrics: ev.is,
     equity: downsample(ev.curve.map((p) => p.v)),
     deepProof: { ...proof, key: `${strategyId}|${JSON.stringify(params)}|${candles.length}|${to}` },
+    benchmark,
+    frozenHoldout,
+    executionModel: executionModelOf(cfg),
     dataWindow: {
       bars: candles.length,
       from,
@@ -183,6 +227,10 @@ export async function measureDesk(desk, { settings = {}, force = true, mcIterati
       trades: proof.full.trades,
       proofPass: proof.pass,
       source: 'deepProof',
+      executionModel: executionModelOf(cfg),
+      venue: cfg.venue || null,
+      benchmarkReturnPct: benchmark?.returnPct ?? null,
+      frozenHoldoutReturnPct: frozenHoldout?.returnPct ?? null,
     },
     asset: { symbol, tf },
   };
@@ -214,6 +262,9 @@ export function commitDeskMeasurement(desk, measurement) {
   desk.deepProof = measurement.deepProof;
   desk.dataWindow = measurement.dataWindow;
   desk.metricsStamp = measurement.metricsStamp;
+  desk.benchmark = measurement.benchmark || desk.benchmark || null;
+  desk.frozenHoldout = measurement.frozenHoldout || desk.frozenHoldout || null;
+  desk.executionModel = measurement.executionModel || null;
   desk.measuredOn = measurement.asset;
   desk.lastMeasuredAt = measurement.metricsStamp.at;
   desk.lastCandles = measurement.dataWindow.bars;

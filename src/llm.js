@@ -595,6 +595,63 @@ function rankLocalArcEntry(e) {
   return score;
 }
 
+// A local model entry points at the machine that runs Ollama. On another device (phone,
+// published site) "localhost" is the visitor's own computer, so the same model must be
+// reached through the Base Server that owns the GPU and holds it in the AI pool.
+const LOOPBACK_BASE_RE = /^(?:https?:\/\/)?(?:127\.0\.0\.1|localhost)(?::\d+)?(?:\/|$)/i;
+
+function localModelProxyOrigin() {
+  if (typeof window === 'undefined') return '';
+  const cfg = String(store.state?.settings?.db?.baseServerUrl || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(cfg)) return cfg;
+  const origin = String(window.location?.origin || '');
+  // The published site is https and is not the Base Server: do not guess an address.
+  return /^http:\/\//i.test(origin) ? origin.replace(/\/+$/, '') : '';
+}
+
+// A dead or slow local host must not hold the director: a short probe decides in a few
+// seconds whether the local model can answer, and the pool falls through to the web model.
+const LOCAL_PROBE_TTL_MS = 20_000;
+const LOCAL_PROBE_TIMEOUT_MS = 4_000;
+const localProbeCache = new Map();
+
+function localProbeUrl(baseUrl) {
+  const url = String(baseUrl || '');
+  const viaProxy = url.match(/^(.*)\/api\/local-ai\/v1\/?$/i);
+  if (viaProxy) return `${viaProxy[1]}/api/local-ai/status`;
+  const direct = url.match(/^(.*?)\/v1\/?$/i);
+  if (direct) return `${direct[1]}/api/tags`;
+  return '';
+}
+
+export async function probeLocalEntry(entry, { timeoutMs = LOCAL_PROBE_TIMEOUT_MS } = {}) {
+  const probe = localProbeUrl(entry?.baseUrl);
+  if (!probe) return true;
+  const now = Date.now();
+  const hit = localProbeCache.get(probe);
+  if (hit && now - hit.at < LOCAL_PROBE_TTL_MS) return hit.ok;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let ok = false;
+  try {
+    const res = await fetch(probe, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    ok = res.ok;
+  } catch {
+    ok = false;
+  } finally {
+    clearTimeout(timer);
+  }
+  localProbeCache.set(probe, { at: now, ok });
+  return ok;
+}
+
+function routeLocalEntryToBaseServer(entry) {
+  if (!entry || !LOOPBACK_BASE_RE.test(String(entry.baseUrl || ''))) return entry;
+  const origin = localModelProxyOrigin();
+  if (!origin) return entry;
+  return { ...entry, baseUrl: `${origin}/api/local-ai/v1`, viaBaseServerProxy: true };
+}
+
 export async function chatDetailed({
   system,
   messages,
@@ -617,7 +674,8 @@ export async function chatDetailed({
   // Keep at most 1 primary fast GPU model per call so Ollama never thrashes VRAM swapping models mid-fallback
   const localArcAll = list
     .filter((e) => !isColibriEntry(e) && isFastOllamaEntry(e))
-    .sort((a, b) => rankLocalArcEntry(b) - rankLocalArcEntry(a));
+    .sort((a, b) => rankLocalArcEntry(b) - rankLocalArcEntry(a))
+    .map(routeLocalEntryToBaseServer);
   const localArcFast = localArcAll.slice(0, 1);
   const colibriEntry = list.find((e) => isColibriEntry(e));
   const cloudBuiltin = list.filter((e) => !isColibriEntry(e) && !isFastOllamaEntry(e)
@@ -681,6 +739,17 @@ export async function chatDetailed({
   const attempts = [];
   for (const entry of dedupedQueue) {
     try {
+      // Local models are free but not always up. Skip a host that does not answer its
+      // health probe so the answer comes from the next model in seconds, not after 90s.
+      if (isFastOllamaEntry(entry) && !(await probeLocalEntry(entry))) {
+        attempts.push({
+          provider: entry.label || entry.provider,
+          model: entry.model,
+          error: 'local model host did not answer the probe',
+          status: 0,
+        });
+        continue;
+      }
       let text = null;
       try {
         text = await callEntry(entry, { system, messages, maxTokens, temperature, image });

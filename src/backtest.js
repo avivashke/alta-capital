@@ -4,6 +4,15 @@ import { atr } from './indicators.js';
 import { STRATEGIES } from './strategies.js';
 import { buildSignals, resolveFilters } from './signals.js';
 import { levelConfirmsEntry, levelTargetFromLevels, normalizeLevels } from './gate_target.js';
+import {
+  resolveCostModel,
+  commissionFor,
+  spreadCostFor,
+  impactCostFor,
+  fundingCostFor,
+  roundUnitsToLot,
+} from './fee_schedule.js';
+import { EXECUTION_MODEL_STRICT, EXECUTION_MODEL_NAIVE } from './execution_model.js';
 
 const DEFAULT_CFG = {
   capital: 25000,
@@ -16,7 +25,8 @@ const DEFAULT_CFG = {
   exchangeFee: 0,
   minTrades: 10,
   barsPerYear: 8760,
-  // Realistic execution flags (opt-in so legacy callers stay 100% deterministic; enabled by Strict Reality Proof)
+  // Realistic execution flags. The measurement path (src/measure.js) turns all of
+  // these on; a caller that wants the naive engine must say so explicitly.
   realisticMode: false,
   nextBarOpen: false,
   gapStopFill: false,
@@ -26,29 +36,44 @@ const DEFAULT_CFG = {
   costMultiplier: 1.0,
 };
 
-function closingSideFee(price, units, fee) {
-  return price * units * fee;
+// Rolling dollar volume (price × units) so market impact is charged against the
+// real book of the asset instead of a hard-coded 1,000,000.
+function dollarVolumeSeries(candles, lookback = 60) {
+  const out = new Array(candles.length).fill(0);
+  const win = [];
+  let sum = 0;
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const dv = Number(c?.v) > 0 && Number(c?.c) > 0 ? Number(c.v) * Number(c.c) : 0;
+    win.push(dv);
+    sum += dv;
+    if (win.length > lookback) sum -= win.shift();
+    out[i] = win.length ? sum / win.length : 0;
+  }
+  return out;
 }
 
-function impactCost(units, avgDailyVolume, dailyVolatility, impactFactor) {
-  if (avgDailyVolume <= 0 || dailyVolatility <= 0) return 0;
-  const orderRatio = Math.abs(units) / avgDailyVolume;
-  return impactFactor * dailyVolatility * Math.sqrt(Math.max(0, orderRatio / 20));
-}
-
-function tradeFee(isTaker, price, units, cfg) {
+/** One side of a trade, priced by the venue schedule (commission + half spread + impact). */
+function tradeFee(isTaker, price, units, cfg, ctx = {}) {
   const mult = Number(cfg.costMultiplier) > 0 ? Number(cfg.costMultiplier) : 1.0;
-  const baseFee = isTaker ? cfg.takerFee : cfg.makerFee;
-  // Half-spread per side (entry + exit = 1 full spread round-trip)
-  const halfSpreadCost = price * (cfg.spread * 0.5) * Math.abs(units);
-  const impact = impactCost(
-    units,
-    1000000,
-    0.02,
-    cfg.impactFactor
-  );
-  const exchange = cfg.exchangeFee * price * Math.abs(units);
-  return (baseFee * price * Math.abs(units) + halfSpreadCost + impact + exchange) * mult;
+  const model = cfg.__costModel || resolveCostModel(cfg);
+  const qty = Math.abs(units);
+  if (!(qty > 0) || !(price > 0)) return 0;
+  const commission = commissionFor(model, { price, units: qty, isTaker });
+  // Half-spread per side (entry + exit = one full spread round trip).
+  const halfSpreadCost = spreadCostFor(model, { price, units: qty });
+  const impact = impactCostFor(model, {
+    units: qty,
+    price,
+    avgDailyNotional: ctx.avgDailyNotional ?? cfg.avgDailyNotional,
+    dailyVolatility: ctx.dailyVolatility ?? cfg.dailyVolatility,
+  });
+  const exchange = (Number(cfg.exchangeFee) || 0) * price * qty;
+  return (commission + halfSpreadCost + impact + exchange) * mult;
+}
+
+export function executionModelOf(cfg = {}) {
+  return cfg.realisticMode && cfg.nextBarOpen ? EXECUTION_MODEL_STRICT : EXECUTION_MODEL_NAIVE;
 }
 
 export function runBacktest(candles, strategyId, params, cfg = {}) {
@@ -63,7 +88,15 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   const costMult = Number(conf.costMultiplier) > 0 ? Number(conf.costMultiplier) : 1.0;
   const entrySlipFrac = ((Number(conf.entrySlippageBps) || 0) / 10000) * costMult;
   const stopSlipFrac = ((Number(conf.stopSlippageBps) || 0) / 10000) * costMult;
+  // Funding / swap comes from the venue schedule unless the caller overrides it.
+  const costModel = resolveCostModel(conf);
+  conf.__costModel = costModel;
+  const modelFunding = costModel.fundingPer8hPct != null
+    || costModel.swapLongPerDayPct != null
+    || costModel.dailyFundingRateOverride != null;
   const dailyFundingRate = (Number(conf.fundingRatePerDay) || 0) * costMult;
+  const chargeFunding = costMult > 0 && (dailyFundingRate > 0 || modelFunding);
+  const dollarVolume = dollarVolumeSeries(candles);
 
   const strat = STRATEGIES[strategyId];
   if (!strat || !candles || candles.length < 80) {
@@ -134,7 +167,11 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
     const grossNoSlip = pos.dir * (rawPrice - pos.entryRaw) * pos.units;
     totalGrossPnl += grossNoSlip;
     const gross = pos.dir * (execPrice - pos.entry) * pos.units;
-    const exitFee = tradeFee(isTaker, execPrice, pos.units, conf);
+    const exitCtx = {
+      avgDailyNotional: dollarVolume[i] || dollarVolume[dollarVolume.length - 1],
+      dailyVolatility: candles[i]?.c > 0 ? (atrArr[i] || 0) / candles[i].c : conf.dailyVolatility,
+    };
+    const exitFee = tradeFee(isTaker, execPrice, pos.units, conf, exitCtx);
     const roundTripFee = (pos.entryFee || 0) + exitFee;
     const fundingPaid = pos.fundingPaid || 0;
     const pnl = gross - exitFee; // entryFee & fundingPaid already deducted from cash
@@ -172,13 +209,19 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
 
     if (pos) {
       barsInMarket++;
-      // Realistic overnight carry / funding / swap fee on open notional
-      if (dailyFundingRate > 0 && prevC?.t && c.t > prevC.t) {
+      // Realistic carry / funding / swap on open notional: three funding charges a
+      // day on crypto perps, daily swap on MT5 with a triple charge on Wednesday.
+      if (chargeFunding && prevC?.t && c.t > prevC.t) {
         const dtDays = Math.min(7, Math.max(0, (c.t - prevC.t) / 86400000));
-        const funding = Math.abs(pos.units * c.o) * dailyFundingRate * dtDays;
-        cash -= funding;
-        pos.fundingPaid = (pos.fundingPaid || 0) + funding;
-        totalFunding += funding;
+        const weekday = new Date(c.t - 1).getUTCDay();
+        const funding = dailyFundingRate > 0
+          ? Math.abs(pos.units * c.o) * dailyFundingRate * dtDays
+          : fundingCostFor(costModel, { price: c.o, units: pos.units, days: dtDays, side: pos.dir, weekday }) * costMult;
+        if (funding > 0) {
+          cash -= funding;
+          pos.fundingPaid = (pos.fundingPaid || 0) + funding;
+          totalFunding += funding;
+        }
       }
 
       // Track intrabar worst-case mark-to-market equity BEFORE close (crucial for Prop-Firm daily/trailing DD!)
@@ -256,7 +299,8 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
         const riskAmount = conf.riskPerTrade * cash * riskScale;
         const byRisk = riskAmount / stopDist;
         const byCash = (cash * 0.99) / rawEntryPx;
-        const units = Math.min(byRisk, byCash);
+        // Size must be a tradable lot: a prop-firm account cannot buy 0.003 lots.
+        const units = roundUnitsToLot(costModel, Math.min(byRisk, byCash));
         if (units > 0 && Number.isFinite(units)) {
           const dir = sigDir;
           const entryExec = entrySlipFrac > 0
@@ -265,7 +309,11 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
           const entrySlip = Math.abs(entryExec - rawEntryPx) * units;
           totalSlippage += entrySlip;
           const target = targetFromLevels(entryExec, dir, stopDist);
-          const entryFee = tradeFee(true, entryExec, units, conf);
+          const entryCtx = {
+            avgDailyNotional: dollarVolume[i] || 0,
+            dailyVolatility: c.c > 0 ? (atrArr[i] || 0) / c.c : conf.dailyVolatility,
+          };
+          const entryFee = tradeFee(true, entryExec, units, conf, entryCtx);
           cash -= entryFee;
           totalFees += entryFee;
           pos = {
@@ -303,6 +351,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   if (pos) closePosition(endIdx - 1, candles[endIdx - 1].c, 'eod', true, entrySlipFrac);
 
   const metrics = summarize(trades, curve, conf, totalFees, totalFunding, totalSlippage, totalGrossPnl);
+  metrics.executionModel = executionModelOf(conf);
   const evalBars = Math.max(1, candles.length - startIdx);
   metrics.barsInMarket = barsInMarket;
   metrics.exposurePct = +(100 * barsInMarket / evalBars).toFixed(1);

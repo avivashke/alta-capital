@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 פריצת ערוץ (Donchian) · NVDA 1d (NVDA 1d) · NVDA · 1d
 # Version: v1.0 · Strategy family: breakout
-# Backtest: return 92.22% · PF 1.84 · DD 7.28% · trades 180
-# OOS: 20.32% · Sharpe 0.77
+# Backtest: return —% · PF — · DD —% · trades —
+# OOS: —% · Sharpe —
 # Params: {"period":15,"atrStop":2,"rr":2.1,"filter":false}
 # Target platform: Freqtrade
-# Generated: 2026-12-07T15:32:34.527Z
+# Generated: 2026-12-13T08:15:50.111Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

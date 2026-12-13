@@ -246,6 +246,7 @@ export const RESEARCH_SOURCES = {
 
 export const NAV = [
   { id: 'overview', label: 'סקירה', icon: '◧' },
+  { id: 'proven', label: 'בוטים מוכחים לחיבור חי', icon: '✅' },
   { id: 'desks', label: 'שולחנות מסחר', icon: '▤' },
   { id: 'agents', label: 'הצוות', icon: '☻' },
   { id: 'lab', label: 'מעבדת אסטרטגיות', icon: '⚗' },

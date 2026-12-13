@@ -16,6 +16,9 @@ import { runBacktest } from './backtest.js';
 import { walkForwardWindows } from './bot_profitability.js';
 import { regimeFeatures } from './regime.js';
 import { BARS_PER_YEAR } from './config.js';
+import { buyHoldReturn } from './promotion_gate.js';
+import { splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
+import { buildChallengeBook } from './nostro_book.js';
 import { STRATEGIES, defaultsFor } from './strategies.js';
 
 const DAY_MS = 86400000;
@@ -544,7 +547,31 @@ export function runStrictRealityProof({
     ...regProfile,
     ...filters,
     barsPerYear,
+    symbol,
+    // Venue schedule: crypto funding every 8h, equity per-share commission, MT5
+    // swap with a triple Wednesday charge.
+    venue: isCryptoSymbol(symbol) ? 'crypto' : 'equity',
   };
+
+  // Benchmark: holding the same asset over the same window, net of one entry fee.
+  const benchmark = buyHoldReturn(candles, {
+    startIdx: Math.min(220, Math.max(60, Math.floor(candles.length * 0.2))),
+    commissionRate: baseCfg.takerFee || 0.0005,
+  });
+
+  // Frozen holdout: the last 15% of bars, with a gap, that no tuning touched.
+  const holdoutSplit = splitFrozenHoldout(candles);
+  let frozenHoldout = { ok: false, reasons: [holdoutSplit.ok ? 'טרם נמדד' : 'היסטוריה קצרה מדי'] };
+  if (holdoutSplit.ok) {
+    const run = runBacktest(candles, strategyId, useParams, { ...baseCfg, startIdx: holdoutSplit.holdoutStart });
+    frozenHoldout = {
+      ...frozenHoldoutVerdict(run.metrics),
+      bars: holdoutSplit.holdoutBars,
+      gapBars: holdoutSplit.gapBars,
+      returnPct: run.metrics?.returnPct ?? 0,
+      trades: run.metrics?.trades ?? 0,
+    };
+  }
 
   // 1. Expanding 3-Fold Walk-Forward OOS under strict realistic execution
   const windows = walkForwardWindows(candles, { folds: 3, warmup: Math.max(strat.warmup || 60, 80), minTestBars: 60 });
@@ -655,6 +682,24 @@ export function runStrictRealityProof({
     ? +((candles[candles.length - 1].t - candles[0].t) / (365.25 * DAY_MS)).toFixed(1)
     : 0;
 
+  // Nostro is a challenge book, not an investment account. Score the target, the
+  // trades available in the window, the best-trade share and the time to target.
+  const tradesPerYear = spanYears > 0 ? Math.max(1, Math.round((oos.trades || 0) / spanYears)) : 15;
+  const w = Math.max(0.05, Math.min(0.95, (Number(oos.winRate) || 45) / 100));
+  const pf = Math.max(0.1, Number(oos.profitFactor) || 1);
+  const payoffRatio = Math.max(0.2, (pf * (1 - w)) / w);
+  const bestR = (pooledOosTrades || []).reduce((mx, t) => Math.max(mx, Number(t.rMultiple) || 0), 0);
+  const challengeBook = buildChallengeBook({
+    targetPct: 10,
+    windowDays: 90,
+    riskPerTradePct: 0.6,
+    tradesPerYear,
+    expectancyR: oos.expectancyR,
+    winRate: w,
+    payoffRatio,
+    largestTradeR: bestR || 3,
+  });
+
   return {
     ok: true,
     botId,
@@ -714,6 +759,10 @@ export function runStrictRealityProof({
       regimes,
     },
     nostro,
+    benchmark,
+    frozenHoldout,
+    challengeBook,
+    executionModel: 'strict-next-bar',
     readinessScore: score,
     recommendedTrack,
     recommendedBroker,
