@@ -1,276 +1,280 @@
-import { mount } from '../ui.js';
-import { h, commandBlock, notice, tag, openModal, copyText } from '../ui.js';
-import { DESKS, PLATFORMS, LLM_PROVIDERS } from '../config.js';
+import { mount, h, commandBlock, notice, tag, toast } from '../ui.js';
+import { store } from '../store.js';
+import { BROKER_TYPES, getAllBrokerStatuses } from '../broker_router.js';
+import { PROP_FIRM_ONBOARDING, NOSTRO_NO_BS_RULES, ensurePropBridgeState } from '../prop_bridge.js';
+import { LLM_PROVIDERS } from '../config.js';
+import { dbState } from '../db.js';
 
-export function renderDocs(root) {
-  mount(root, 
-    h('div', { class: 'page-head' },
+let bridgeStatus = null;
+let testingBridges = false;
+
+function card(title, subtitle, body, extraStyle = {}) {
+  return h('div', { class: 'card', style: { marginBottom: '14px', ...extraStyle } },
+    h('div', { class: 'card-head' },
       h('div', {},
-        h('div', { class: 'eyebrow', text: 'Setup guide' }),
-        h('h1', { text: 'מדריך הקמה והפעלה' }),
-        h('p', { text: 'הכל רץ מדפדפן, בלי שרת ובלי התקנות. שני מסלולים: העלאה דרך ממשק GitHub בלי טרמינל, או טרמינל במקבוק.' }),
+        h('h2', { text: title }),
+        subtitle ? h('div', { class: 'card-sub', text: subtitle }) : null,
       ),
     ),
-    notice('המערכת היא מחקר ובקטסטים בלבד. היא לא שולחת פקודות לבורסה ולא מחזיקה כסף. כל הרצה "חיה" היא על נייר.', 'bad'),
-  );
-
-  mount(root, card('מה בדיוק בנינו', h('div', {},
-    h('ul', { class: 'list-clean' },
-      li('חמישה שולחנות מסחר לפי טווח זמן: 5 דקות, 15 דקות, שעה, יומי (סווינג חודשי) ושבועי (סווינג שנתי).'),
-      li('צוות של 8 סוכנים עם תפקידים: מחקר, בקטסט, אופטימיזציה, סיכונים, פיתוח, ביצוע, מודיעין וניהול.'),
-      li('מנוע בקטסט אמיתי על נרות מ-Binance/Kraken/Coinbase (עם נפילה לנתוני הדגמה אם ה-CORS נחסם), כולל עמלות, סטופ ATR וסיזינג לפי סיכון.'),
-      li('אופטימיזציה: דגימה אקראית + טיפוס מקומי, עם חלוקת 70/30 ל-in-sample / out-of-sample.'),
-      li('ניהול גרסאות אוטומטי: כל שיפור של אחוז אחד ב-OOS שמייצר גרסה חדשה, קוד לבוט ורישום ביומן.'),
-      li('מעבר מ-dry-run להרצת נייר חיה אחרי 3 מחזורים נקיים ושערי סיכון.'),
-      li('סורק מחקר: GitHub Search, Fear & Greed, CoinGecko Trending, Reddit ו-endpoint חדשות.'),
-      li('יועץ AI על המודל שלך (OpenAI-compatible / Anthropic / Gemini), עם מצב כללים מקומי בלי מפתח.'),
-    ),
-  )));
-
-  mount(root, card('דרישות מקדימות (macOS)', h('div', {},
-    h('p', { class: 'small muted', text: 'אין צורך ב-Node, ב-npm או ב-build. צריך דפדפן, ו-git רק אם בוחרים במסלול הטרמינל.' }),
-    h('div', { class: 'row wrap', style: { gap: '6px' } }, tag('Safari / Chrome'), tag('git (אופציונלי)'), tag('Ruby — שרת מקומי') ),
-    h('p', { class: 'small muted', style: { marginTop: '10px' }, text: 'בדיקת git:' }),
-    commandBlock('git --version'),
-    h('p', { class: 'small muted', text: 'אם git לא מותקן, מקבוק יציע להתקין את כלי הפיתוח של Xcode — או:' }),
-    commandBlock('xcode-select --install'),
-  )));
-
-  mount(root, card('הרצה מקומית', h('div', { class: 'steps' },
-    step('פתח טרמינל בתיקיית הפרויקט', h('div', {}, commandBlock('cd ~/path/to/alta-capital'))),
-    step('הרץ שרת סטטי מקומי', h('div', {},
-      commandBlock('ruby -run -e httpd . -p 8080'),
-      h('p', { class: 'small muted', text: 'Ruby מותקן בכל מקבוק, ולכן זו הפקודה הבטוחה. אלטרנטיבה: python3 -m http.server 8080 (דורש כלי פיתוח של Xcode).' }),
-      h('p', { class: 'small muted', text: 'חשוב: אסור לפתוח את index.html ישירות (file://) — מודולי ES נחסמים. צריך שרת.' }),
-    )),
-    step('פתח בדפדפן', h('div', {}, commandBlock('open http://localhost:8080'))),
-    step('הפעל את הסוכנים', h('p', { class: 'small muted', text: 'האוטופיילוט דלוק כברירת מחדל. אפשר להריץ מחזור ידני בכפתור "הרץ מחזור" בסרגל העליון.' })),
-  )));
-
-  mount(root, card('העלאה ל-GitHub Pages', h('div', {},
-    h('h3', { text: 'מסלול A — בלי טרמינל (הכי פשוט)' }),
-    h('div', { class: 'steps' },
-      step('צור ריפו ציבורי', h('p', { class: 'small muted', text: 'GitHub → New repository → שם כמו alta-capital → Public → Create.' })),
-      step('העלה את הקבצים', h('p', { class: 'small muted', text: 'בדף הריפו: Add file → Upload files → גרור את כל תוכן התיקייה (כולל assets, src ו-index.html) → Commit changes.' })),
-      step('הפעל Pages', h('p', { class: 'small muted', text: 'Settings → Pages → Source: Deploy from a branch → Branch: main, folder: / (root) → Save.' })),
-      step('פתח את האתר', h('p', { class: 'small muted', text: 'כעבור דקה: https://<USERNAME>.github.io/<REPO>/' })),
-    ),
-    h('h3', { style: { marginTop: '18px' }, text: 'מסלול B — טרמינל' }),
-    h('p', { class: 'small muted', text: 'בתיקיית הפרויקט:' }),
-    commandBlock('git init -b main'),
-    commandBlock('git add .'),
-    commandBlock('git commit -m "Alta Capital: agent-run trading research desk"'),
-    commandBlock('git remote add origin https://github.com/<USERNAME>/<REPO>.git'),
-    commandBlock('git push -u origin main'),
-    h('p', { class: 'small muted', text: 'או עם GitHub CLI:' }),
-    commandBlock('brew install gh'),
-    commandBlock('gh auth login'),
-    commandBlock('gh repo create alta-capital --public --source=. --push'),
-    h('h3', { style: { marginTop: '18px' }, text: 'עדכון אוטומטי דרך Actions' }),
-    h('p', { class: 'small muted', text: 'הפרויקט כולל .github/workflows/pages.yml שמפרסם בכל push ל-main. אחרי ה-push: Settings → Pages → Source: GitHub Actions.' }),
-    notice('הריפו ציבורי = הקוד גלוי. זה בסדר: אין בו מפתחות. המפתחות שאתה מזין בדשבורד נשמרים ב-localStorage של הדפדפן שלך בלבד.', 'blue'),
-  )));
-
-  mount(root, card('חיבור מודל AI', h('div', {},
-    h('ol', { class: 'list-clean' },
-      li('צור מפתח אצל ספק: OpenAI, OpenRouter, Groq, DeepSeek, Anthropic או Gemini.'),
-      li('בדשבורד: הגדרות ומפתחות → מודל AI → בחר ספק, הזן מפתח ובחר מודל.'),
-      li('לחץ "שמור ובדוק מודל" — אם הספק חוסם CORS תקבל שגיאה, ואז אפשר להשתמש ב-OpenRouter/Groq/Gemini.'),
-    ),
-    h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '8px' } },
-      Object.entries(LLM_PROVIDERS).map(([k, p]) => tag(p.label)),
-    ),
-    notice('מפתחות לא נכתבים לשום קובץ בריפו ולא נשלחים לשרת שלנו (אין כזה). הם נשלחים ישירות לספק המודל.', 'blue'),
-  )));
-
-  mount(root, card('בריכת מודלים חינמיים', h('div', {},
-    h('p', { class: 'small muted' },
-      'במקום מפתח אחד, המערכת מנהלת תור של מפתחות מכמה ספקים. בכל בקשה היא בוחרת את המפתח שהכי מזמן לא נוצל, מכבדת את מגבלות ה-RPM/RPD של הספק, וממשיכה לספק הבא כשמתקבל 429 — כך שהסוכנים ממשיכים לעבוד גם כשמודל חינמי נגמר.',
-    ),
-    h('h3', { style: { marginTop: '12px' }, text: 'איפה משיגים מפתחות' }),
-    h('ul', { class: 'list-clean' },
-      li('Groq — console.groq.com/keys · 30 בקשות/דקה, 1,000 ביום'),
-      li('Google Gemini — aistudio.google.com/apikey · הכי נדיב בטוקנים, עובד מהדפדפן'),
-      li('Z.ai (GLM) — z.ai/manage-apikey · דגמי Flash חינמיים'),
-      li('OpenRouter — openrouter.ai/keys · עשרות מודלים עם סיומת :free'),
-      li('Cloudflare Workers AI — 10,000 Neurons ביום · דורש גם Account ID'),
-    ),
-    h('h3', { style: { marginTop: '12px' }, text: 'מה קורה לכישלון' }),
-    h('ul', { class: 'list-clean' },
-      li('429 / 402 — המפתח נכנס לקירור מעריכי (דקה, ואז כפול בכל כישלון, עד שעה).'),
-      li('401 / 403 — המפתח מושבת אוטומטית ומסומן כפסול.'),
-      li('5xx / timeout — קירור קצר של 15 שניות ומעבר לספק הבא.'),
-      li('מגבלה יומית (RPD) — המפתח מדולג עד חצות UTC, בלי לשרוף בקשות לחינם.'),
-    ),
-    h('h3', { style: { marginTop: '12px' }, text: 'חיבור לענן' }),
-    h('p', { class: 'small muted', text: 'כל מפתח שמופיע כ-secret בריפו נכנס לבריכה אוטומטית לפני כל מחזור:' }),
-    commandBlock('gh secret set GROQ_API_KEY'),
-    commandBlock('gh secret set GEMINI_API_KEY'),
-    commandBlock('gh secret set ZAI_API_KEY'),
-    h('p', { class: 'small muted', text: 'כמה חשבונות Cloudflare (כל חשבון = 10,000 Neurons ליום):' }),
-    commandBlock("gh secret set CLOUDFLARE_KEYS --body '[{\"accountId\":\"abc123\",\"token\":\"cf_...\"},{\"accountId\":\"def456\",\"token\":\"cf_...\"}]'"),
-    h('p', { class: 'small muted', text: 'או רשימה מפורשת עם מודלים ובסיסי-URL משלך:' }),
-    commandBlock("gh secret set LLM_KEYS --body '[{\"provider\":\"groq\",\"key\":\"gsk_...\",\"model\":\"llama-3.1-8b-instant\"}]'"),
-    h('p', { class: 'small muted', style: { marginTop: '10px' } },
-      'רוצה שער אחד שמרכז הכל? הרם את DeepakSilaych/free-api-gateway או piyush-tyagi-13/llm-keypool, ואז הגדר LLM_GATEWAY_URL ו-LLM_GATEWAY_KEY — הבריכה תשתמש בו כספק אחד עם מפתח מאוחד.',
-    ),
-    notice('המפתחות לא נכתבים לריפו: ה-runner מנקה אותם מ-data/state.json לפני כל commit. בדפדפן הם נשמרים ב-localStorage של המחשב הזה בלבד.', 'blue'),
-  )));
-
-  mount(root, card('אפס מגבלות: מודל בדפדפן ומודל על השרת שלך', h('div', {},
-    h('p', { class: 'small muted' },
-      'כל ספק חינמי מגביל בסוף (RPM, RPD או קרדיטים). שני המסלולים היחידים שאין להם מגבלת API הם מודל שרץ אצלך: בדפדפן דרך WebGPU, או על המחשב/שרת דרך Ollama. לאף אחד מהם אין מפתח, אין מכסה ואין 429.',
-    ),
-    h('h3', { style: { marginTop: '12px' }, text: '1. בדפדפן — WebLLM (בלי התקנה)' }),
-    h('div', { class: 'steps' },
-      step('פתח הגדרות', h('p', { class: 'small muted', text: 'הגדרות ומפתחות → "מודל מקומי בדפדפן (WebLLM)". דרוש Chrome/Edge 113+ או Safari עדכני עם WebGPU.' })),
-      step('בחר מודל ולחץ טען', h('p', { class: 'small muted', text: 'Llama 3.2 1B (~0.7GB) הוא ההתחלה המהירה. ההורדה חד-פעמית ונשמרת במטמון הדפדפן.' })),
-      step('שאל את היועץ', h('p', { class: 'small muted', text: 'מרגע שהמודל טעון הוא נוסף אוטומטית לרשימת המועמדים. הבריכה בענן קודמת, והדפדפן הוא הגיבוי שלא נגמר.' })),
-    ),
-    h('p', { class: 'small muted', style: { marginTop: '8px' } },
-      'המגבלה: מודל מקומי רץ רק כשהטאב פתוח, והאיכות של 1-3B נמוכה מ-70B. הוא מספיק טוב לבחירת שולחן, כיוון משפחה וסקירת תיק — לא לניתוח עמוק.',
-    ),
-    h('h3', { style: { marginTop: '14px' }, text: '2. על השרת — Ollama, גם ב-24/7' }),
-    h('p', { class: 'small muted' },
-      'בשביל לולאה רציפה באמת בלי מכסה, המודל חייב לרוץ על מכונה שבבעלותך. GitHub-hosted runners לא מאפשרים את זה (אין GPU, אין דיסק קבוע), אבל runner self-hosted כן:',
-    ),
-    commandBlock('ollama pull qwen2.5:7b && ollama serve'),
-    commandBlock('gh variable set OLLAMA_BASE_URL --body "http://127.0.0.1:11434"'),
-    commandBlock('gh variable set OLLAMA_MODEL --body "qwen2.5:7b"'),
-    h('p', { class: 'small muted', style: { marginTop: '8px' } },
-      'משם ה-runner מוסיף את Ollama לבריכה כספק בלי מפתח ובלי מכסה. אם ה-workflow רץ על runner self-hosted (runs-on: self-hosted), כל מחזור מקבל מודל מקומי; אם על runner של GitHub — השורה הזו תיכשל מיד והבריכה תעבור לספק הבא, בלי לעצור את המחזור.',
-    ),
-    notice('רמז תכנוני: שילוב אופטימלי הוא מודל מקומי על ה-runner שלך כשכבת ברירת מחדל, וספקי החינם בענן כשכבת איכות. הברכה מסדרת את זה לבד — מה שנופל, מדולג.', 'blue'),
-  )));
-
-  mount(root, card('TradingView וחשבון paper trading', h('div', {},
-    h('p', { class: 'small muted' },
-      'ל-TradingView אין API ציבורי לשליחת פקודות. זו עובדה, לא מגבלה של המערכת הזו: paper trading ב-TradingView הוא כלי UI, ואין ממשק שמאפשר לבוט לפתוח בו פוזיציה. לכן "חיבור החשבון" מתפרש לשלושה מסלולים, ובחר לפי מה שאתה רוצה:',
-    ),
-    h('div', { class: 'steps' },
-      step('א. ייצוא Pine Script — הקרוב ביותר ל"חיבור"', h('div', {},
-        h('p', { class: 'small muted', text: 'בחר "TradingView (Pine Script)" בפלטפורמת היעד, או לחץ "ייצא Pine Script" בהגדרות. קובץ .pine נוצר מהגרסה המקודמת עם אותם פרמטרים.' }),
-        h('p', { class: 'small muted', text: 'ב-TradingView: Pine Editor → הדבק → Save → Add to chart → Strategy Tester → Paper Trading. מרגע זה TradingView מריצה את האסטרטגיה על התרשים ומדמה כל כניסה ויציאה בחשבון הנייר שלה, בזמן אמת.' }),
-      )),
-      step('ב. Alerts → Webhook (סיגנלים החוצה)', h('div', {},
-        h('p', { class: 'small muted', text: 'אם אתה רוצה שהמערכת שלך תדע מתי TradingView מזהה כניסה, הגדר Alert על האסטרטגיה עם Webhook לשרת שלך. ה-payload לדוגמה נמצא בהגדרות → "העתק תבנית alert".' }),
-        h('p', { class: 'small muted', text: 'זה חד-כיווני: TradingView מודיעה, לא מקבלת פקודות. שים לב ש-Webhook דורש תוכנית בתשלום ב-TradingView.' }),
-      )),
-      step('ג. ברוקר נייר עם API אמיתי', h('div', {},
-        h('p', { class: 'small muted', text: 'אם המטרה היא פקודות אוטומטיות בפועל (על נייר), צריך חשבון דמו עם API: Alpaca paper או OKX demo. שם אפשר לשלוח פקודות אמיתיות-למחצה מהצד שלך, ולהמשיך לצפות בתרשימים ב-TradingView. המערכת כאן לא שולחת פקודות לשום מקום — היא מייצרת את האסטרטגיה ואת הפרמטרים.' }),
-      )),
-    ),
-    notice('הבחירה ההגיונית לרוב המקרים: מסלול א׳. הגרסה שהמערכת אישרה עוברת ל-TradingView עם אותם מספרים, ואתה מקבל בקטסט ונייר על אותו תרשים שאתה מכיר.', 'bad'),
-  )));
-
-  mount(root, card('מודל לסוכנים בענן (GitHub Actions)', h('div', {},
-    h('p', { class: 'small muted' },
-      'המפתח שהזנת בדשבורד נשמר בדפדפן שלך בלבד. הסוכנים שרצים בענן צריכים מפתח ב-GitHub Secrets — אחרת הם עובדים בכללים מקומיים בלבד.',
-    ),
-    h('div', { class: 'steps' },
-      step('צור secret', h('div', {},
-        h('p', { class: 'small muted', text: 'Settings → Secrets and variables → Actions → New repository secret, בשם OPENAI_API_KEY (או LLM_API_KEY). או בטרמינל:' }),
-        commandBlock('gh secret set OPENAI_API_KEY'),
-      )),
-      step('בחר מודל', h('div', {},
-        commandBlock('gh variable set LLM_MODEL --body "gpt-4o-mini"'),
-      )),
-      step('ספק אחר (OpenRouter, Groq, וכו\')', h('div', {},
-        commandBlock('gh variable set LLM_BASE_URL --body "https://openrouter.ai/api/v1"'),
-        commandBlock('gh variable set LLM_PROVIDER --body "openrouter"'),
-      )),
-      step('וודא שזה עובד', h('p', { class: 'small muted', text: 'חזור על הרצת Firm loop, ואז בדוק ב-data/last-run.json שמופיע "ai": { "source": "model" } יחד עם focusDesk ו-strategyId.' })),
-    ),
-    notice('אם המודל לא זמין או מחזיר JSON לא תקין, הסוכן נופל לבחירה בכללים מקומיים והמערכת ממשיכה לעבוד. ההחלטה שלו מוצגת במעבדה ומיושמת במחזור הבא של אותו שולחן.', 'blue'),
-  )));
-
-  mount(root, card('מנוע הרווחיות והגרסאות', h('div', {},
-    h('div', { class: 'table-wrap' }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', { text: 'שולחן' }), h('th', { text: 'טווח' }), h('th', { text: 'אופק' }), h('th', { text: 'מנדט' }))),
-      h('tbody', {}, DESKS.map((d) => h('tr', {},
-        h('td', { text: d.label }), h('td', { class: 'mono', text: d.tf }), h('td', { text: d.horizon }), h('td', { class: 'small muted', text: d.mandate }),
-      ))),
-    )),
-    h('p', { class: 'small muted', style: { marginTop: '10px' } },
-      'כל מחזור: שליפת נרות → אופטימיזציה עם זרע מהגרסה הקיימת → הערכת 70/30 → walk-forward על 4 חלונות → Monte Carlo על רצף העסקאות → רגישות פרמטרים ±15% → ציון חוסן 0-100. ' +
-      'רק אם ה-OOS השתפר ב־0.1% לפחות (ברירת מחדל) וגם החוסן עומד בסף — נפתחת גרסה חדשה ומיוצא קוד לפלטפורמה. אחרי 3 מחזורי dry-run נקיים השולחן עובר להרצת נייר חיה.',
-    ),
-    h('div', { class: 'row wrap', style: { gap: '6px' } },
-      Object.values(PLATFORMS).map((p) => p.repo ? h('a', { class: 'btn btn-sm btn-ghost', href: p.repo, target: '_blank', rel: 'noreferrer' }, `${p.label} ↗`) : null),
-    ),
-  )));
-
-  mount(root, card('מהאתר לבוט אמיתי', h('div', { class: 'steps' },
-    step('הורד את הקוד', h('p', { class: 'small muted', text: 'גרסאות ובוטים → בחר שולחן ופלטפורמה → "הורדה".' })),
-    step('התקן את הפלטפורמה', h('div', {}, commandBlock('git clone https://github.com/freqtrade/freqtrade.git'), commandBlock('cd freqtrade && ./setup.sh -i'))),
-    step('הרץ בקטסט מקומי', h('div', {}, commandBlock('freqtrade backtesting --strategy AltaDesk_1h --config user_data/config.json'))),
-    step('הרץ dry-run עם כסף מדומה', h('div', {}, commandBlock('freqtrade trade --strategy AltaDesk_1h --config user_data/config.json'))),
-    step('השווה לנתונים כאן', h('p', { class: 'small muted', text: 'אם התוצאות החיות רחוקות מהבקטסט — חזור לכאן, החלף משפחת אסטרטגיה או הורד סיכון, והרץ כיול מחדש.' })),
-  )));
-
-  mount(root, card('מגבלות שחייבים להכיר', h('div', {},
-    h('ul', { class: 'list-clean' },
-      li('בלי ה-workflow, האתר סטטי והסוכנים רצים רק כשהטאב פתוח. עם Firm loop (24/7) הם רצים בענן כל 15 דקות גם כשהמחשב סגור.'),
-      li('אין חיבור לבורסה, אין מפתחות מסחר ואין שליחת פקודות. המעבר ל"חי" הוא סימולציה.'),
-      li('נתוני נרות עשויים להיחסם לפי מדינה (Binance) ואז נעשה שימוש ב-Kraken/Coinbase, ואם כולם נכשלים — בנתוני הדגמה.'),
-      li('בקטסט עם אופטימיזציה נוטה ל-overfitting. לכן יש OOS, שערי סיכון ומינימום עסקאות — אבל גם הם לא מבטיחים דבר.'),
-      li('סנטימנט מרשתות הוא פרוקסי רועש. הוא משמש כשכבת אזהרה, לא כאות כניסה.'),
-      li('מסחר ממונף עלול להפסיד את כל ההון. זו מערכת מחקר, לא ייעוץ השקעות.'),
-    ),
-  )));
-
-  mount(root, card('24/7 מוגן — הסוכנים רצים ב-GitHub Actions', h('div', {},
-    h('p', { class: 'small muted' },
-      'האתר נשאר סטטי, אבל מנוע החברה רץ ב-workflow מתוזמן: כל 15 דקות GitHub מרים Node, מריץ מחזור סוכנים על חמישה שולחנות, כותב data/state.json ו-strategies/, והדשבורד קורא משם. ' +
-      'ככה הסוכנים ממשיכים לעבוד כשהמחשב סגור, בלי שרת ובלי עלות.',
-    ),
-    h('div', { class: 'steps' },
-      step('דחוף את הפרויקט', h('div', {},
-        commandBlock('git init -b main && git add . && git commit -m "Alta Capital: agents + 24/7 runner"'),
-        commandBlock('gh repo create alta-capital --public --source=. --push'),
-      )),
-      step('אפשר Pages', h('p', { class: 'small muted', text: 'Settings → Pages → Source: GitHub Actions. ה-workflow pages.yml יפרסם בכל push.' })),
-      step('הרץ את ה-workflow פעם אחת', h('p', { class: 'small muted', text: 'Actions → Firm loop (24/7) → Run workflow. מרגע זה ה-cron (כל 15 דקות) פעיל.' })),
-      step('וודא שהמצב נכתב', h('p', { class: 'small muted', text: 'אחרי ריצה מוצלחת יופיעו data/state.json, data/context.json ו-strategies/. בדשבורד יופיע "ענן 24/7 · פעיל".' })),
-      step('הגן על הענף', h('div', {},
-        h('p', { class: 'small muted', text: 'Settings → Branches → Add branch protection rule עבור main: Require a pull request before merging. ואז Settings → Actions → General → Workflow permissions: Read and write. אם ההגנה חוסמת את הדחיפה של הבוט, הוסף את github-actions[bot] ל-Bypass list (או צור PAT והגדר אותו כ-secret בשם FIRM_GITHUB_TOKEN).' }),
-        commandBlock('gh secret set FIRM_GITHUB_TOKEN'),
-      )),
-    ),
-    h('h3', { style: { marginTop: '16px' }, text: 'מה מוגן ומה לא' }),
-    h('ul', { class: 'list-clean' },
-      li('הדשבורד הציבורי הוא לקריאה בלבד: אין בו שרת, אין נתיב כתיבה, וכל שינוי של מבקר נשמר רק בדפדפן שלו.'),
-      li('את המצב המשותף כותב רק ה-workflow, שמורשה לכתוב לריפו שלך — זרים יכולים רק לפתוח fork או PR, לא לדחוף.'),
-      li('מפתחות API לא נכנסים לריפו: ה-runner מנקה אותם לפני כתיבת state.json, והם חיים רק ב-localStorage שלך.'),
-      li('אם אתה רוצה שגם התוכן עצמו לא יהיה פומבי — ריפו פרטי + GitHub Pro (Pages לריפו פרטי), או Cloudflare Access מעל הדומיין.'),
-      li('אבטחה אמיתית לדשבורד סטטי היא בלתי אפשרית בלי שרת אימות. אל תסתמך על הסתרת כפתורים כאבטחה.'),
-    ),
-    h('h3', { style: { marginTop: '16px' }, text: 'הרצה מקומית של אותו runner' }),
-    h('p', { class: 'small muted', text: 'דורש Node 20+. על המקבוק אפשר להתקין עם brew install node, ואז:' }),
-    commandBlock('npm run firm'),
-    commandBlock('npm run firm:deep'),
-    notice('GitHub מריץ cron לכל היותר כל 5 דקות, ולפעמים באיחור של כמה דקות תחת עומס. אם הריפו לא פעיל 60 יום, GitHub משבית את ה-schedule — מספיק commit קטן כדי להחזיר.', 'blue'),
-    h('h3', { style: { marginTop: '14px' }, text: 'פתרון תקלות' }),
-    h('ul', { class: 'list-clean' },
-      li('Workflow לא מופיע ב-Actions: צריך שיהיה קובץ בתיקיית .github/workflows על ענף main, ואז Actions → Firm loop (24/7).'),
-      li('הריצה נכשלת ב-Publish state: Settings → Actions → General → Workflow permissions → Read and write.'),
-      li('האתר לא מתעדכן: Settings → Pages → Source חייב להיות Deploy from a branch (main / root), כי פרסתם מהענף ולא מ-Actions.'),
-      li('רוצים שהדשבורד לא יהיה פומבי: ריפו פרטי + GitHub Pro, או Cloudflare Access מול דומיין משלך.'),
-    ),
-  )));
-}
-
-function card(title, body) {
-  return h('div', { class: 'card', style: { marginBottom: '14px' } },
-    h('h2', { style: { marginBottom: '10px' }, text: title }),
     body,
   );
 }
 
-function step(title, body) {
-  return h('div', { class: 'step' }, h('div', { class: 'body' }, h('b', { text: title }), body));
+function stepItem(numStr, title, body) {
+  return h('div', {
+    style: {
+      padding: '10px 12px',
+      borderRadius: '8px',
+      background: 'rgba(15, 23, 42, 0.72)',
+      border: '1px solid var(--line-soft)',
+      marginBottom: '8px',
+    },
+  },
+    h('div', { style: { fontWeight: 700, fontSize: '13.5px', marginBottom: '4px', color: '#f8fafc' }, text: `${numStr}. ${title}` }),
+    typeof body === 'string' ? h('div', { class: 'small muted', text: body }) : body,
+  );
 }
 
-function li(text) {
-  return h('li', {}, h('span', { class: 'bul', text: '•' }), h('span', { class: 'grow', text }));
+async function pingLiveBridges(ui) {
+  if (testingBridges) return;
+  testingBridges = true;
+  ui?.rerender?.();
+  const testEndpoint = async (url, payload) => {
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await r.json().catch(() => ({}));
+      // A 400 validation JSON response proves the live bridge route is mounted & validating safely
+      return { reachable: r.status !== 404 && r.status < 500, status: r.status, msg: data.error || data.message || 'OK' };
+    } catch (err) {
+      return { reachable: false, status: 0, msg: err?.message || 'network-error' };
+    }
+  };
+  const [broker, prop, health] = await Promise.all([
+    testEndpoint('/api/broker-bridge', { brokerId: 'alpaca', action: 'test' }),
+    testEndpoint('/api/prop-bridge', { provider: 'metaapi', action: 'test' }),
+    fetch('/api/health').then((r) => r.json()).catch(() => null),
+  ]);
+  bridgeStatus = { at: Date.now(), broker, prop, health };
+  testingBridges = false;
+  toast(
+    broker.reachable && prop.reachable
+      ? 'תשתית הגשרים החיים (/api/broker-bridge + /api/prop-bridge) זמינה ופעילה!'
+      : 'חלק מנקודות הגשר אינן זמינות בדומיין זה — בדוק פריסה או שרת בסיס.',
+    broker.reachable && prop.reachable ? 'ok' : 'warn',
+  );
+  ui?.rerender?.();
+}
+
+export function renderDocs(root, ui) {
+  const brokers = getAllBrokerStatuses(store.state);
+  const propBridge = ensurePropBridgeState(store.state);
+  const connectedBrokers = brokers.filter((b) => b.connected).length;
+  const armedBrokers = brokers.filter((b) => b.armed).length;
+
+  mount(root,
+    // Header
+    h('div', { class: 'page-head' },
+      h('div', {},
+        h('div', { class: 'eyebrow', text: 'Live Execution Infrastructure · Real Brokers · Prop Firms · 24/7 Base Server' }),
+        h('h1', { text: '📖 מדריך חיבור לחשבונות אמת, ברוקרים ונוסטרו' }),
+        h('p', { text: 'המדריך המלא והעדכני לחיבור Alta Capital לתיקי אמת (IBKR, Alpaca, Binance, Bybit), לחברות נוסטרו (FTMO, The5ers, FundedNext, Topstep, Apex), וניהול שרת הבסיס 24/7 עם Intel Arc GPU + Ollama.' }),
+      ),
+      h('div', { class: 'head-actions' },
+        h('button', { class: 'btn btn-primary', disabled: testingBridges, onclick: () => pingLiveBridges(ui) }, testingBridges ? '⏳ בודק גשרים…' : '🔌 בדוק תקינות תשתית גשרים חיים'),
+        h('button', { class: 'btn', onclick: () => ui?.go?.('bots') }, '🚦 פתח חיבורי ברוקרים'),
+        h('button', { class: 'btn', onclick: () => ui?.go?.('nostro') }, '🏆 פתח חיבור נוסטרו'),
+      ),
+    ),
+
+    // Live Infrastructure Readiness Banner
+    h('div', { class: 'card', style: { marginBottom: '14px', borderColor: 'rgba(56, 189, 248, 0.45)', background: 'rgba(14, 24, 38, 0.94)' } },
+      h('div', { class: 'grid cols-4', style: { gap: '10px' } },
+        h('div', { class: 'metric' },
+          h('span', { text: 'גשר ברוקרים רגיל (/api/broker-bridge)' }),
+          h('b', { class: (bridgeStatus?.broker?.reachable ? 'green' : 'mono'), text: bridgeStatus ? (bridgeStatus.broker.reachable ? `✅ פעיל (HTTP ${bridgeStatus.broker.status})` : '❌ לא זמין') : 'לחץ "בדוק תקינות"' }),
+        ),
+        h('div', { class: 'metric' },
+          h('span', { text: 'גשר נוסטרו חי (/api/prop-bridge)' }),
+          h('b', { class: (bridgeStatus?.prop?.reachable ? 'green' : 'mono'), text: bridgeStatus ? (bridgeStatus.prop.reachable ? `✅ פעיל (HTTP ${bridgeStatus.prop.status})` : '❌ לא זמין') : 'לחץ "בדוק תקינות"' }),
+        ),
+        h('div', { class: 'metric' },
+          h('span', { text: 'ברוקרים מחוברים / חמושים' }),
+          h('b', { class: 'mono', text: `${connectedBrokers} מחוברים · ${armedBrokers} חמושים` }),
+        ),
+        h('div', { class: 'metric' },
+          h('span', { text: 'מצב גשר נוסטרו' }),
+          h('b', { class: (propBridge.armed ? 'green' : 'gold') + ' mono', text: propBridge.armed ? 'LIVE חמוש' : 'Dry-Run מוגן' }),
+        ),
+      ),
+      h('div', { class: 'tiny muted', style: { marginTop: '8px' }, text: 'אבטחה: מפתחות API אינם נשמרים לעולם על השרת או ב-GitHub. הגשרים (/api/broker-bridge ו-/api/prop-bridge) פועלים כ-Stateless Proxy מאומת עם חובת Stop-Loss, נעילת Kill-Switch ו-Dry-Run כברירת מחדל.' }),
+    ),
+
+    // =========================================================================
+    // TRACK A: REGULAR LIVE BROKERS (PERSONAL CAPITAL)
+    // =========================================================================
+    card(
+      '🏦 מסלול A — חיבור לחשבון ברוקר אמיתי (מניות, תעודות סל וקריפטו)',
+      'התשתית המובנית תומכת ב-Alpaca, Bybit v5, Binance, Interactive Brokers (IBKR) ו-Polymarket — תמיד מתחילים ב-Paper/Testnet',
+      h('div', {},
+        h('div', { class: 'grid cols-2', style: { gap: '12px', marginBottom: '12px' } },
+          // Alpaca
+          h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
+            h('div', { class: 'row between', style: { marginBottom: '6px' } },
+              h('strong', { text: '🦙 Alpaca Markets (מניות ארה״ב + ETFs · ללא עמלה)' }),
+              tag('REST v2 · Bracket SL/TP', 'live'),
+            ),
+            stepItem('1', 'יצירת מפתחות Paper (חינם)', 'הירשם ב-app.alpaca.markets → עבור למצב Paper Trading → API Keys → Generate New Key. שמור את API Key ID ו-Secret Key.'),
+            stepItem('2', 'חיבור ובדיקת חשבון ב-Alta Capital', 'כנס ללשונית "בוטים, כשירות וברוקרים" → תת-טאב "🔌 חיבור ברוקרים" → בחר Alpaca (Paper) → הזן מפתחות → לחץ "בדוק חיבור" וודא שמופיעה יתרת החשבון.'),
+            stepItem('3', 'שיוך בוטים ומעבר ל-Live', 'שייך רק בוטים שעברו QUALIFIED_LIVE, הרץ 14 יום Paper, ורק לאחר התאמת ביצועים החלף למפתחות Live והפעל Armed.'),
+          ),
+
+          // Bybit & Binance
+          h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
+            h('div', { class: 'row between', style: { marginBottom: '6px' } },
+              h('strong', { text: '🟡 Binance & ⚫ Bybit v5 (קריפטו Spot / Linear)' }),
+              tag('HMAC-SHA256 · SL קשיח', 'live'),
+            ),
+            stepItem('1', 'יצירת API Key מאובטח (חוקי ברזל)', 'ב-Bybit/Binance → API Management → צור System-generated Key. סמן מסחר Spot/Contract בלבד. ⚠️ חובה להשאיר "Enable Withdrawals" כבוי לחלוטין!'),
+            stepItem('2', 'הרצת Testnet לפני כסף אמת', 'התחל ב-testnet.bybit.com או testnet.binance.vision כדי לוודא חתימת HMAC, גודל פוזיציה וסטופ-לוס אוטומטי.'),
+            stepItem('3', 'הגבלת IP וחימוש הדרגתי', 'הזן IP Whitelist, בחר סיכון 0.5%–1.0% לעסקה בשבועיים הראשונים, ובדוק שכפתור Kill-Switch סוגר מיד פוזיציות בדיקה.'),
+          ),
+
+          // Interactive Brokers (IBKR)
+          h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
+            h('div', { class: 'row between', style: { marginBottom: '6px' } },
+              h('strong', { text: '🏛️ Interactive Brokers (IBKR · מניות, חוזים, זהב, מט״ח)' }),
+              tag('Client Portal Gateway / TWS', 'opt'),
+            ),
+            stepItem('1', 'הפעלת Client Portal Gateway על המחשב המקומי', 'הורד את IBKR Client Portal Gateway (או הפעל TWS API בפורט 7497 ל-Paper / 7496 ל-Live). התחבר ל-https://localhost:5000 והתחבר עם חשבון ה-Paper שלך (מתחיל ב-DU).'),
+            stepItem('2', 'הגדרת כתובת השער ו-Account ID', 'בלשונית "בוטים, כשירות וברוקרים" → Interactive Brokers → הזן Gateway URL (ברירת מחדל https://localhost:5000) ואת מזהה החשבון (DUxxxxxxx לנייר / Uxxxxxxx לחי).'),
+            stepItem('3', 'בדיקת סשן ופיקוח Margin', 'לחץ "בדוק חיבור" לוודא שה-Gateway מחובר, הגדר תקרת הפסד יומי, ואשר מעבר ל-Uxxxxxxx רק אחרי 14 ימי Paper תקינים.'),
+          ),
+
+          // Quick jump card
+          h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
+            h('div', { class: 'row between', style: { marginBottom: '6px' } },
+              h('strong', { text: '📋 סטטוס ברוקרים זמינים במערכת' }),
+              tag(`${Object.values(BROKER_TYPES).length} חיבורים`, 'live'),
+            ),
+            h('ul', { class: 'list-clean', style: { marginBottom: '10px' } },
+              ...Object.values(BROKER_TYPES).map((bt) => {
+                const st = brokers.find((b) => b.id === bt.id);
+                const icon = bt.track === 'nostro' ? '🏆' : bt.track === 'paper' ? '🧪' : '🏦';
+                const mkts = Array.isArray(bt.supportedKinds) ? bt.supportedKinds.join('/') : (bt.connector || '');
+                return h('li', {},
+                  h('span', { class: 'bul', text: icon }),
+                  h('span', { class: 'grow', text: `${bt.name} (${mkts}) — ${st?.connected ? (st.armed ? '🟢 חמוש חי' : '🔵 מחובר Dry-Run') : '⚪ ממתין להגדרה'}` }),
+                );
+              }),
+            ),
+            h('button', { class: 'btn btn-sm btn-primary', onclick: () => ui?.go?.('bots') }, 'פתח לוח חיבורי ברוקרים ←'),
+          ),
+        ),
+      ),
+    ),
+
+    // =========================================================================
+    // TRACK B: PROP FIRMS / NOSTRO LIVE CONNECTION
+    // =========================================================================
+    card(
+      '🏆 מסלול B — חיבור לחברות נוסטרו (FTMO · The5ers · FundedNext · Topstep · Apex)',
+      'שני מסלולי ביצוע אוטומטיים מאושרים: MetaApi Cloud עבור MT5 (CFD/Crypto/Gold) או Webhook/Tradovate עבור חוזים עתידיים',
+      h('div', {},
+        notice('כלל ברזל לפני תשלום דמי מבחן: הפעל קודם 14 יום ב-FTMO Free Trial חינמי או The5ers Demo, וודא 0 הפרות DD יומי, ורק אז שלם על מבחן $100K!', 'blue'),
+        h('div', { class: 'grid cols-2', style: { gap: '12px', marginTop: '12px' } },
+          // MT5 + MetaApi
+          h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
+            h('div', { class: 'row between', style: { marginBottom: '6px' } },
+              h('strong', { text: '⚡ מסלול MT5 + MetaApi (FTMO · The5ers · FundedNext)' }),
+              tag('אוטומטי מלא 24/7', 'live'),
+            ),
+            stepItem('1', 'פתיחת חשבון MT5 (רצוי FTMO Swing / The5ers High Stakes)', 'בחר חשבון Swing כדי לאפשר החזקת עסקאות 4h/1d בסופ״ש ובאירועי חדשות בלי הפרת חוקים.'),
+            stepItem('2', 'חיבור MT5 ל-MetaApi.cloud', 'הירשם ב-app.metaapi.cloud → הוסף את חשבון ה-MT5 שלך (Login, Password, Server) → העתק את Auth Token, Account ID ו-Region (לרוב london או new-york).'),
+            stepItem('3', 'הזנה ב-Alta Capital ובדיקת Dry-Run', 'עבור ללשונית "נוסטרו וחיבור חי" → "🔌 חיבור חי ו-Free Trial" → בחר MetaApi → הזן פרטים → לחץ "בדוק חיבור" ושלח פקודת Dry-Run לבדיקת סימול ו-Stop-Loss.'),
+            stepItem('4', 'חימוש עם בלם יומי 4.0%', 'המערכת עוצרת אוטומטית ב-4.0% הפסד יומי (מתחת לתקרת ה-5.0% של הפירמה) וכוללת כפתור חירום Flatten All.'),
+          ),
+
+          // Futures (Topstep / Apex)
+          h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
+            h('div', { class: 'row between', style: { marginBottom: '6px' } },
+              h('strong', { text: '📊 מסלול חוזים עתידיים (Topstep · Apex · Tradovate)' }),
+              tag('Webhook / Tradovate REST', 'opt'),
+            ),
+            stepItem('1', 'בחירת מסלול Tradovate / TradersPost', 'פתח חשבון מבחן ב-Topstep או Apex על פלטפורמת Tradovate. חבר אותו ל-TradersPost.io או PickMyTrade (יוצר כתובת HTTPS Webhook מאובטחת).'),
+            stepItem('2', 'הגדרת Auto-Flatten לפני סגירת יום', '⚠️ חובה בחוזים: הגדר סגירה אוטומטית בשעה 15:05 CT (לפני 15:10 CT) כדי לעמוד בכלל איסור החזקה ללילה של Topstep/Apex.'),
+            stepItem('3', 'הזנת Webhook URL ו-Secret ב-Alta Capital', 'בלשונית "נוסטרו וחיבור חי" → בחר Webhook → הדבק את ה-URL (חייב להיות HTTPS חיצוני תקני) → הרץ בדיקת Dry-Run לפני הפעלת Live.'),
+          ),
+        ),
+
+        // Compact Firm Onboarding Matrix from live PROP_FIRM_ONBOARDING
+        h('div', { class: 'table-wrap', style: { marginTop: '12px' } },
+          h('table', {},
+            h('thead', {}, h('tr', {},
+              h('th', { text: 'חברת נוסטרו' }),
+              h('th', { text: 'מסלול מומלץ' }),
+              h('th', { text: 'סוג חיבור' }),
+              h('th', { text: 'עלות מבחן' }),
+              h('th', { text: 'כלל קריטי' }),
+              h('th', { text: 'קישור' }),
+            )),
+            h('tbody', {}, (PROP_FIRM_ONBOARDING || []).map((f) => h('tr', {},
+              h('td', { style: { fontWeight: 700 }, text: f.name }),
+              h('td', { class: 'tiny', text: f.recommendedAccount || '—' }),
+              h('td', {}, tag(f.recommendedConnector === 'metaapi' ? 'MT5 · MetaApi' : 'Tradovate · Webhook', f.recommendedConnector === 'metaapi' ? 'live' : 'opt')),
+              h('td', { class: 'mono tiny', text: f.challengeCost || '—' }),
+              h('td', { class: 'tiny muted', text: f.payoutAndRules?.watchOut?.[0] || f.payoutAndRules?.firstPayout || '—' }),
+              h('td', {}, h('a', { href: f.signupUrl, target: '_blank', rel: 'noopener noreferrer', class: 'btn-link', text: 'אתר רשמי ↗' })),
+            ))),
+          ),
+        ),
+        h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '10px' } },
+          h('button', { class: 'btn btn-sm btn-primary', onclick: () => ui?.go?.('nostro') }, 'פתח מרכז נוסטרו ונבחרת Alpha Squad ←'),
+        ),
+      ),
+    ),
+
+    // =========================================================================
+    // PRE-FLIGHT SAFETY CHECKLIST (6 MANDATORY GATES)
+    // =========================================================================
+    card(
+      '🛡️ רשימת בדיקה קשיחה לפני מעבר לכסף אמת (Pre-Flight Safety Checklist)',
+      'אסור לחמש חשבון אמת לפני שכל 6 השערים הבאים מסומנים בירוק',
+      h('div', {},
+        h('div', { class: 'grid cols-2', style: { gap: '8px', marginBottom: '10px' } },
+          ...(NOSTRO_NO_BS_RULES || []).map((rule) =>
+            h('div', {
+              style: { padding: '10px 12px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)', fontSize: '12.5px' },
+            },
+              h('div', { style: { fontWeight: 700, marginBottom: '4px', color: '#f8fafc' }, text: `${rule.icon || '✔'} ${rule.title || ''}` }),
+              h('div', { class: 'tiny muted', text: rule.text || String(rule) }),
+            )
+          ),
+        ),
+        notice('לעולם אל תפעיל 15m/1h בנוסטרו או בתיק הראשי — המחקר שלנו הוכיח שטווחי 4h ו-1d בלבד שורדים עלויות חיכוך, החלקה ומרווחי ברוקר לאורך שנים.', 'bad'),
+      ),
+    ),
+
+    // =========================================================================
+    // BASE SERVER 24/7 + INTEL ARC GPU + OLLAMA + CLOUDFLARE WORKERS
+    // =========================================================================
+    card(
+      '🖥️ תשתית שרת הבסיס 24/7 (ASUS Windows + Intel Arc GPU + Ollama + Cloudflare)',
+      'איך המערכת רצה ברציפות 24/7 גם כשהדפדפן סגור — כולל מאיץ AI מקומי בחינם',
+      h('div', {},
+        h('div', { class: 'grid cols-3', style: { gap: '8px', marginBottom: '12px' } },
+          h('div', { class: 'metric' }, h('span', { text: 'שרת בסיס מקומי' }), h('b', { class: dbState.baseServerConnected ? 'green' : 'mono', text: dbState.baseServerConnected ? 'מחובר · localhost:8181' : 'Cloudflare Edge 24/7' })),
+          h('div', { class: 'metric' }, h('span', { text: 'AI מקומי (Intel Arc GPU)' }), h('b', { class: 'mono', text: bridgeStatus?.health?.ollama?.ok ? `Ollama 100% GPU (${bridgeStatus.health.ollama.activeModel || 'qwen2.5:3b'})` : 'Ollama · 127.0.0.1:11434' })),
+          h('div', { class: 'metric' }, h('span', { text: 'ספקי AI נתמכים בבריכה' }), h('b', { class: 'mono', text: `${Object.keys(LLM_PROVIDERS).length} ספקים + Ollama` })),
+        ),
+        stepItem('1', 'בדיקת בריאות שרת הבסיס וה-GPU המקומי', commandBlock('Invoke-RestMethod http://127.0.0.1:8181/api/health | ConvertTo-Json -Depth 4')),
+        stepItem('2', 'בדיקת משימות Windows 24/7 (AltaOllamaServe + AltaCapitalBaseServer)', commandBlock('Get-ScheduledTask -TaskName AltaOllamaServe,AltaCapitalBaseServer | Select-Object TaskName,State')),
+        stepItem('3', 'בדיקת מודל על Intel Arc GPU (100% GPU Offload)', commandBlock('ollama ps')),
+        stepItem('4', 'סנכרון מיידי של התיקים ובוטים מול Cloudflare D1', commandBlock('Invoke-RestMethod -Method Post https://alta-capital.avivashke95.workers.dev/api/hub-sync | ConvertTo-Json')),
+      ),
+    ),
+  );
 }

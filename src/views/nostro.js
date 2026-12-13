@@ -1233,6 +1233,10 @@ export function renderNostro(root, ui) {
         acctSel,
         p1Sel,
         h('button', {
+          class: 'btn btn-sm',
+          onclick: () => ui.go('docs'),
+        }, '📖 מדריך חיבור לחשבון אמת'),
+        h('button', {
           class: `btn btn-sm ${autoMode ? 'btn-primary' : ''}`,
           onclick: () => {
             store.state.nostro = { ...(store.state.nostro || {}), autoMode: !autoMode };

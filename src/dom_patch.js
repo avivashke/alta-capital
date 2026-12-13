@@ -92,8 +92,12 @@ function patchNodeList(parent, curKids, nextKids) {
  * @returns {Element|null} the sub-nav bar that was preserved, if any.
  */
 export function patchView(view, frag) {
-  const pinned = Array.from(view.children).find((el) => el.classList.contains('alta-subnav-bar')) || null;
-  const curKids = Array.from(view.childNodes).filter((node) => node !== pinned);
+  const pinnedSet = new Set(
+    Array.from(view.children).filter(
+      (el) => el.classList.contains('alta-subnav-bar') || el.classList.contains('alta-sibling-nav')
+    )
+  );
+  const curKids = Array.from(view.childNodes).filter((node) => !pinnedSet.has(node));
   patchNodeList(view, curKids, Array.from(frag.childNodes));
-  return pinned;
+  return Array.from(pinnedSet)[0] || null;
 }

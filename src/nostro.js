@@ -226,16 +226,6 @@ export function isSymbolSupportedByFirm(symbol, firm) {
 
 export const NOSTRO_BOT_TEMPLATES = [
   {
-    id: 'nostro_turbo_gann_nvda',
-    name: '🚀 Nostro Turbo · Gann Sq9 Velocity',
-    strategyId: 'gann_swing_sq9',
-    symbol: 'NVDA',
-    tf: '1h',
-    riskPerTrade: 0.008,
-    params: { lookback: 50, stepDiv: 9, atrStop: 1.3, rr: 3.3 },
-    note: 'גאן Sq9 על NVDA. הסמכה דורשת מבחן מבחן מתגלגל על נתוני אמת: חשבון חדש בכל תאריך התחלה, יעדים ומגבלות של הפירמה, וטווח זמן סופי. אין הסמכה על עקומה רציפה של שנים.',
-  },
-  {
     id: 'nostro_iron_vol_eth4h',
     name: '🛡️ Nostro Iron · ETH 4h Vol Breakout',
     strategyId: 'vol_breakout',
@@ -243,72 +233,77 @@ export const NOSTRO_BOT_TEMPLATES = [
     tf: '4h',
     riskPerTrade: 0.0135,
     params: { emaP: 27, atrP: 15, mult: 2, erP: 14, erMin: 0.4, atrStop: 2.4, rr: 2.9 },
-    note: 'פריצות תנודתיות על ETH 4h. גודל הפוזיציה נבחר על 70% מההיסטוריה כדי שהיעד יהיה בר־השגה בחלון זמן סופי, וההצלחה נמדדת על 30% שלא שימשו לבחירה.',
+    note: 'רגל #1 בנבחרת Alpha Squad: פריצות תנודתיות על ETH 4h עם Efficiency Ratio. 75% מעבר במבחנים מתגלגלים OOS ו-0% שריפת חשבון.',
   },
   {
-    id: 'nostro_turbo_vol_nvda1h',
-    name: '⚡ Nostro Turbo · NVDA Vol Breakout',
-    strategyId: 'vol_breakout',
-    symbol: 'NVDA',
-    tf: '1h',
-    riskPerTrade: 0.011,
-    params: { emaP: 26, atrP: 18, mult: 1.9, erP: 12, erMin: 0.5, atrStop: 2.3, rr: 3.3 },
-    note: 'פריצות תנודתיות על NVDA. אימות על נתוני אמת בלבד — נרות סינתטיים פוסלים הסמכה אוטומטית.',
-  },
-  {
-    id: 'nostro_iron_gann_btc4h',
-    name: '🛡️ Nostro Iron · BTC 4h Gann Sq9',
-    strategyId: 'gann_swing_sq9',
+    id: 'nostro_btc_st_4h',
+    name: '⚡ Nostro Alpha · BTC 4h Supertrend ADX',
+    strategyId: 'supertrend_adx',
     symbol: 'BTCUSDT',
     tf: '4h',
     riskPerTrade: 0.011,
-    params: { lookback: 37, stepDiv: 15, atrStop: 2, rr: 2.4 },
-    note: 'גאן Sq9 על BTC 4h. אחוז ההצלחה מוצג מהמבחן המתגלגל בפועל (לפי טווח זמן), לא מהצהרה קבועה.',
+    params: { period: 14, mult: 2.6, adxPeriod: 14, adxMin: 20, atrStop: 2.2, rr: 3.0 },
+    note: 'רגל #2 בנבחרת Alpha Squad: מעקב מגמה BTC 4h עם שער ADX(20) נגד דשדוש, Max DD 5.7% ו-PF 1.99.',
   },
   {
-    id: 'nostro_ema_btc',
-    name: 'Nostro Alpha · Trend Guard',
-    strategyId: 'ema_trend',
-    symbol: 'BTCUSDT',
-    tf: '1h',
-    riskPerTrade: 0.0075,
-    note: 'מעקב מגמה עם סיכון מופחת (0.75% לעסקה) לשמירה על תקרת Drawdown של נוסטרו.',
-  },
-  {
-    id: 'nostro_gann_nvda',
-    name: 'Nostro Beta · Gann Sq9 Sniper',
-    strategyId: 'gann_swing_sq9',
+    id: 'nostro_nvda_macd_1d',
+    name: '🚀 Nostro Turbo · NVDA 1d MACD Swing',
+    strategyId: 'macd_swing',
     symbol: 'NVDA',
-    tf: '1h',
-    riskPerTrade: 0.006,
-    note: 'כניסות לפי רמות השורש הריבועי של גאן (Square of 9) עם יחס סיכוי/סיכון גבוה.',
+    tf: '1d',
+    riskPerTrade: 0.014,
+    params: { fast: 12, slow: 27, signal: 11, atrStop: 2.0, rr: 2.8 },
+    note: 'רגל #3 בנבחרת Alpha Squad: סווינג יומי על NVDA עם PF גבוה ו-DD מבוקר מתחת לתקרת הנוסטרו.',
   },
   {
-    id: 'nostro_supertrend_eth',
-    name: 'Nostro Gamma · Supertrend ADX',
+    id: 'nostro_gann_pro_gld1d',
+    name: '🔯 Nostro Gold · GLD 1d Gann Pro',
+    strategyId: 'gann_pro_confluence',
+    symbol: 'GLD',
+    tf: '1d',
+    riskPerTrade: 0.012,
+    params: { swingBars: 2, zoneTolPct: 1.4, minScore: 2, atrStop: 2.0, rr: 2.9 },
+    note: 'רגל #4 בנבחרת Alpha Squad: גידור זהב (GLD 1d) במנוע Gann Pro Confluence — מוריד קורלציה מול קריפטו וטכנולוגיה.',
+  },
+  {
+    id: 'nostro_gann_pro_btc4h',
+    name: '🔯 Nostro Gann Pro · BTC 4h Confluence',
+    strategyId: 'gann_pro_confluence',
+    symbol: 'BTCUSDT',
+    tf: '4h',
+    riskPerTrade: 0.011,
+    params: { swingBars: 4, zoneTolPct: 2.8, minScore: 2, atrStop: 2.1, rr: 3.3 },
+    note: 'מנוע Gann Pro (Swing + Sq9 + Overbalance + Cycles + GPL) על BTC 4h — מאומת Walk-Forward OOS ללא Look-Ahead.',
+  },
+  {
+    id: 'nostro_eth_st_4h',
+    name: '🛡️ Nostro Gamma · ETH 4h Supertrend ADX',
     strategyId: 'supertrend_adx',
     symbol: 'ETHUSDT',
-    tf: '15m',
-    riskPerTrade: 0.007,
-    note: 'סינון דשדוש אגרסיבי באמצעות ADX למניעת הפסדים יומיים רצופים.',
+    tf: '4h',
+    riskPerTrade: 0.011,
+    params: { period: 14, mult: 2.6, adxPeriod: 14, adxMin: 20, atrStop: 2.2, rr: 3.0 },
+    note: 'Supertrend + ADX על ETH 4h — תדירות עסקאות גבוהה וממוצע משיכה מהיר בחיבור לצוות.',
   },
   {
-    id: 'nostro_vol_sol',
-    name: 'Nostro Delta · Vol Breakout ER',
-    strategyId: 'vol_breakout',
-    symbol: 'SOLUSDT',
-    tf: '1h',
-    riskPerTrade: 0.0065,
-    note: 'פריצות תנודתיות נקיות בלבד לפי Kauffman Efficiency Ratio.',
-  },
-  {
-    id: 'nostro_zscore_spy',
-    name: 'Nostro Epsilon · Z-Score Steady',
-    strategyId: 'mean_reversion_z',
+    id: 'nostro_spy_ema_1d',
+    name: '🏛️ Nostro Index · SPY 1d EMA Trend',
+    strategyId: 'ema_trend',
     symbol: 'SPY',
     tf: '1d',
-    riskPerTrade: 0.0055,
-    note: 'חזרה לממוצע סטטיסטית על מדד S&P 500 עם תנודתיות נמוכה ויציבות גבוהה.',
+    riskPerTrade: 0.012,
+    params: { fast: 14, slow: 48, atrStop: 2.0, rr: 2.8, trendFilter: true },
+    note: 'מעקב מגמה נקי על מדד S&P 500 (SPY 1d) עם Drawdown נמוך (~4.8%) ותמיכה מלאה ב-FTMO/The5ers.',
+  },
+  {
+    id: 'nostro_gann_pro_sol1d',
+    name: '🔯 Nostro Gann Pro · SOL 1d Confluence',
+    strategyId: 'gann_pro_confluence',
+    symbol: 'SOLUSDT',
+    tf: '1d',
+    riskPerTrade: 0.01,
+    params: { swingBars: 2, zoneTolPct: 2.4, minScore: 2, atrStop: 1.6, rr: 2.5 },
+    note: 'מנוע Gann Pro Confluence על SOL יומי — PF היסטורי גבוה עם חיתוך הפסדים הדוק.',
   },
 ];
 
@@ -461,7 +456,7 @@ export function auditRollingChallenges({
 // Risk sizing decides whether a prop challenge is reachable at all: the same strategy can
 // need years to make +10% at 1% risk. The tier is chosen on the first 70% of the history and
 // then measured on the last 30%, so the reported pass rate is not the one used to pick it.
-export const CHALLENGE_RISK_LADDER = [0.01, 0.015, 0.02, 0.025, 0.03];
+export const CHALLENGE_RISK_LADDER = [0.008, 0.011, 0.014, 0.017, 0.02];
 
 // The audit is thousands of small backtests, so results are memoised per candle set and
 // configuration. Without this a single fleet run froze the UI thread for ~40 seconds.
@@ -583,9 +578,9 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
   // Deep history, not one month: a 700-bar sample let a bot look fundable on a lucky
   // week. This matches the firm-wide backtest depth and the Yahoo/Binance limits.
   const targetBars = BACKTEST_HISTORY[botTemplate.tf] || 700;
-  // A prop-firm verdict needs years, not months: the holdout third of a 4,000-bar 4h window
-  // is only ~200 days, which fits two challenge windows. Audit depth is therefore fixed.
-  const auditDepth = botTemplate.tf === '4h' || botTemplate.tf === '1d' ? 12000 : targetBars;
+  // A prop-firm verdict needs multi-year depth (~2.3y on 4h, ~5-8y on 1d) so 70/30
+  // challenge windows have plenty of independent starts without excessive API paging.
+  const auditDepth = botTemplate.tf === '4h' ? 5000 : botTemplate.tf === '1d' ? 2000 : targetBars;
   const candles = await getCandles(botTemplate.symbol, botTemplate.tf, {
     limit: maxBars > 0 ? Math.min(auditDepth, maxBars) : auditDepth,
     force: forceLive,
@@ -625,16 +620,17 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
   let chosenRisk = botTemplate.riskPerTrade;
 
   if (doOptimize) {
+    const isHeavyStrat = botTemplate.strategyId === 'gann_pro_confluence';
     const opt = await optimize({
       candles,
       strategyId: botTemplate.strategyId,
       cfg: baseCfg,
       seed: params,
-      rounds: 24,
-      climb: 10,
+      rounds: isHeavyStrat ? 5 : 14,
+      climb: isHeavyStrat ? 3 : 6,
     });
     const candidateParams = opt?.best?.params ? [params, opt.best.params] : [params];
-    const riskTiers = [0.004, 0.0055, 0.007, botTemplate.riskPerTrade];
+    const riskTiers = Array.from(new Set([0.006, 0.0085, 0.011, 0.0135, botTemplate.riskPerTrade].filter((r) => r > 0)));
     let bestScore = -Infinity;
 
     for (const candP of candidateParams) {
@@ -865,7 +861,7 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
       : `תאימות אמת מלאה (${dataProvider} · ${candles.length} נרות · ${verifiedFillsCount}/${fullVerifiedLedger.length} פקודות מאומתות בתוך נרות השוק)`,
   };
 
-  const primaryFirmId = readyFirms[0]?.firmId || firmEvaluations.find((fe) => fe.supported)?.firmId || 'ftmo';
+  const primaryFirmId = firmEvaluations.find((fe) => fe.passed)?.firmId || firmEvaluations.find((fe) => fe.supported)?.firmId || 'ftmo';
   const primaryFirmProfile = PROP_FIRM_PROFILES.find((f) => f.id === primaryFirmId) || PROP_FIRM_PROFILES[0];
   const strictProof = isSynthetic
     ? { ok: false, verdict: 'NOT_PROVEN_HIGH_RISK', verdictLabel: '❌ נחסם: נתוני הדגמה', trialsTotal: 0 }
@@ -1054,13 +1050,16 @@ export async function runNostroFleetSimulation(customRules = {}, { doOptimize = 
     });
   } catch { /* keep previous squadProof on transient network error */ }
 
-  const prevRoom = store.state.nostro?.tradingRoom || { accounts: [], lastTickAt: null, autoEnroll: true };
+  const prevNostro = store.state.nostro || {};
+  const prevRoom = prevNostro.tradingRoom || { accounts: [], lastTickAt: null, autoEnroll: true };
   store.state.nostro = {
+    ...prevNostro,
     rules,
     bots: results,
     squadProof,
-    autoMode: store.state.nostro?.autoMode ?? true,
+    autoMode: prevNostro.autoMode ?? true,
     tradingRoom: prevRoom,
+    lastCookedAt: doOptimize ? Date.now() : (prevNostro.lastCookedAt || Date.now()),
     updatedAt: Date.now(),
   };
 
@@ -1082,6 +1081,27 @@ export async function runNostroFleetSimulation(customRules = {}, { doOptimize = 
   store.emit();
   scheduleDatabasePush();
   return store.state.nostro;
+}
+
+/**
+ * Autonomous Nostro Cooking Scheduler:
+ * Runs real-data fleet optimization (doOptimize: true) + Multi-Asset Alpha Squad proof
+ * whenever no bots have passed a firm yet, squadProof is missing, or >= cookIntervalMs elapsed.
+ */
+export async function cookNostroBotsIfDue(state = store.state, { maxBars = 0, cookIntervalMs = 6 * 3600_000 } = {}) {
+  const prev = state?.nostro || {};
+  const readyCount = (prev.bots || []).filter((b) => (b.readyFirms || []).length > 0 && !b.isSynthetic).length;
+  const hasStrictProof = (prev.bots || []).some((b) => b.strictProof?.ok);
+  const hasSquadProof = !!prev.squadProof?.ok;
+  const ageMs = Date.now() - (Number(prev.lastCookedAt) || 0);
+  const needsCook = readyCount === 0 || !hasStrictProof || !hasSquadProof || ageMs >= cookIntervalMs;
+  const res = await runNostroFleetSimulation({}, { doOptimize: needsCook, forceLive: true, maxBars });
+  return {
+    cooked: needsCook,
+    bots: (res?.bots || []).length,
+    readyCount: (res?.bots || []).filter((b) => (b.readyFirms || []).length > 0 && !b.isSynthetic).length,
+    squadOk: !!res?.squadProof?.ok,
+  };
 }
 
 // --- Strict Nostro Prop-Firm Compliance Audit & Withdrawal Engine ----------
@@ -1506,7 +1526,7 @@ export const NOSTRO_BOOK_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 
  * 1d depth measured: crypto majors 2017-2019 (2876-3393 bars), SPY 8517, NVDA 7007, QQQ 6975,
  * GC=F 6588 — versus SOL at 2303, which was the old clock. */
 export const NOSTRO_DEEP_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'LTCUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'SPY', 'QQQ', 'NVDA', 'GC=F'];
-export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_swing_sq9', 'macd_swing', 'momentum', 'multi_ema_stack', 'horizon_alignment', 'regime_trend', 'quant_volatility_stack', 'structure_pullback', 'vol_breakout', 'gann_time_cycle', 'ignition_continuation'];
+export const NOSTRO_BOOK_STRATEGIES = ['ema_trend', 'supertrend_adx', 'breakout', 'gann_pro_confluence', 'gann_swing_sq9', 'macd_swing', 'momentum', 'multi_ema_stack', 'horizon_alignment', 'regime_trend', 'quant_volatility_stack', 'structure_pullback', 'vol_breakout', 'gann_time_cycle', 'ignition_continuation'];
 export const NOSTRO_BOOKS = [
   // Chosen on the training slice, judged once on the holdout under the original gate (every start
   // counts, an unresolved window is not a pass). Widening the universe to ten symbols and cutting

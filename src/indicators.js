@@ -124,6 +124,7 @@ export function stdev(values) {
 }
 
 export function adx(candles, period = 14) {
+  period = Math.max(2, Math.round(Number(period) || 14));
   const out = new Array(candles.length).fill(null);
   if (candles.length < period * 2 + 2) return out;
   const tr = trueRange(candles);

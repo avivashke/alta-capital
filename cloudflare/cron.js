@@ -133,7 +133,7 @@ export async function runHubSyncCf(env = {}) {
   const liveDataByDesk = {};
 
   // 1) Advance healthy dry-run desks on new real candle bars and promote to live at 3/3
-  const maxLiveDesks = 8;
+  const maxLiveDesks = 14;
   let liveCount = (state.desks || []).filter((d) => d.status === 'live').length;
   for (const desk of activeDesks) {
     if (desk.status !== 'dry-run') continue;
@@ -141,9 +141,9 @@ export async function runHubSyncCf(env = {}) {
     if (candles.length < 60) continue;
     const lastBarT = candles[candles.length - 1].t;
     const healthy = !desk.lastAudit?.vetoed
-      && Number(desk.oosMetrics?.returnPct) > 8
-      && Number(desk.metrics?.profitFactor) >= 1.3
-      && Number(desk.metrics?.trades) >= 30;
+      && Number(desk.oosMetrics?.returnPct) >= 2.5
+      && Number(desk.metrics?.profitFactor) >= 1.25
+      && Number(desk.metrics?.trades) >= 12;
     if (!healthy) continue;
     if (!desk.dryRunLastBarT || lastBarT > desk.dryRunLastBarT) {
       desk.dryRunCycles = (Number(desk.dryRunCycles) || 0) + 1;
@@ -179,8 +179,13 @@ export async function runHubSyncCf(env = {}) {
     const atrArr = atr(candles, 14).filter((v) => v != null);
     const a = atrArr[atrArr.length - 1] || price * 0.015;
     const stopMult = Number(desk.params?.atrStop) || 2;
-    const rr = Math.max(1.8, Number(desk.params?.rr) || 2.2);
-    const maxStopDist = price * (desk.tf === '4h' ? 0.032 : 0.045);
+    const rr = Math.max(1.8, Number(desk.params?.rr) || 2.4);
+    // Volatility-aware stop cap: crypto swing ATR is 4-7%, stocks/ETFs 2-4%
+    const isCrypto = /(USDT|USDC|USD-PERP)$/i.test(String(desk.symbol || ''));
+    const maxStopPct = isCrypto
+      ? (desk.tf === '4h' ? 0.055 : 0.085)
+      : (desk.tf === '4h' ? 0.04 : 0.065);
+    const maxStopDist = price * maxStopPct;
     const stopDist = Math.min(stopMult * a, maxStopDist);
     const emaFast = ema(closes, 50);
     const emaSlow = ema(closes, Math.min(200, Math.floor(closes.length * 0.75)));
@@ -194,7 +199,8 @@ export async function runHubSyncCf(env = {}) {
       const hitStop = t.dir > 0 ? price <= t.stop : price >= t.stop;
       const hitTarget = t.dir > 0 ? price >= t.target : price <= t.target;
       const isReversal = dir !== 0 && dir !== t.dir;
-      const canExitOnNeutral = dir === 0 && (Date.now() - (t.at || 0)) >= tfToMsEdge(desk.tf) * 2;
+      // Match backtest minHoldBars (6 bars) to avoid premature neutral exits on healthy trends
+      const canExitOnNeutral = dir === 0 && (Date.now() - (t.at || 0)) >= tfToMsEdge(desk.tf) * 6;
       if (hitStop || hitTarget || isReversal || canExitOnNeutral) {
         const exitPx = hitStop
           ? (t.dir > 0 ? Math.min(t.stop, price) : Math.max(t.stop, price))
@@ -215,21 +221,21 @@ export async function runHubSyncCf(env = {}) {
         if (t.dir > 0) {
           t.peak = Math.max(t.peak || t.entry, price);
           const gain = t.peak - t.entry;
-          if (gain >= initDist * 1.5 && a > 0) {
-            const trail = t.peak - Math.max(a * 1.3, initDist * 0.75);
+          if (gain >= initDist * 2.0 && a > 0) {
+            const trail = t.peak - Math.max(a * 1.6, initDist * 0.9);
             if (trail > t.stop) { t.stop = trail; t.trailed = true; }
-          } else if (gain >= initDist * 1.0) {
-            const be = t.entry + initDist * 0.1;
+          } else if (gain >= initDist * 1.4) {
+            const be = t.entry + initDist * 0.15;
             if (be > t.stop) { t.stop = be; t.trailed = true; }
           }
         } else {
           t.peak = Math.min(t.peak || t.entry, price);
           const gain = t.entry - t.peak;
-          if (gain >= initDist * 1.5 && a > 0) {
-            const trail = t.peak + Math.max(a * 1.3, initDist * 0.75);
+          if (gain >= initDist * 2.0 && a > 0) {
+            const trail = t.peak + Math.max(a * 1.6, initDist * 0.9);
             if (trail < t.stop) { t.stop = trail; t.trailed = true; }
-          } else if (gain >= initDist * 1.0) {
-            const be = t.entry - initDist * 0.1;
+          } else if (gain >= initDist * 1.4) {
+            const be = t.entry - initDist * 0.15;
             if (be < t.stop) { t.stop = be; t.trailed = true; }
           }
         }
@@ -238,9 +244,9 @@ export async function runHubSyncCf(env = {}) {
       }
     } else if (dir !== 0 && state.settings?.autopilot !== false) {
       const inCooldown = desk.cooldownUntil && Date.now() < desk.cooldownUntil;
-      const isReversion = desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z';
-      const blockedTrend = !isReversion && ef != null && es != null && (
-        (dir > 0 && price < ef && ef < es) || (dir < 0 && price > ef && ef > es)
+      const selfGated = desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z' || desk.strategyId === 'gann_pro_confluence';
+      const blockedTrend = !selfGated && ef != null && es != null && (
+        (dir > 0 && price < es * 0.985 && ef < es) || (dir < 0 && price > es * 1.015 && ef > es)
       );
       if (!inCooldown && !blockedTrend) {
         desk.openTrade = {

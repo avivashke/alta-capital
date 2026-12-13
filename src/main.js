@@ -1,7 +1,7 @@
 // Bootstrap: routing, nav, top bar, autopilot clock.
 
 import { store } from './store.js';
-import { NAV } from './config.js';
+import { NAV, ROUTE_PARENT, ROUTE_SIBLINGS, ROUTE_LABELS } from './config.js';
 import { ensureDeskFields, startMarketFeed, tick, catchUp, rehydratePaperPortfolio } from './firm.js';
 import { runAutoActions } from './autopilot_actions.js';
 import { marketState, onQuotes, quotes } from './market.js';
@@ -102,8 +102,13 @@ function routeFromHash() {
 function buildNav() {
   const nav = document.getElementById('nav');
   nav.innerHTML = '';
+  let lastGroup = null;
   for (const item of NAV) {
-    if (item.id === 'settings') nav.appendChild(h('div', { class: 'nav-sep' }));
+    if (item.group && item.group !== lastGroup) {
+      if (lastGroup !== null) nav.appendChild(h('div', { class: 'nav-sep' }));
+      nav.appendChild(h('div', { class: 'nav-group-label', text: item.group }));
+      lastGroup = item.group;
+    }
     nav.appendChild(h('button', {
       type: 'button',
       class: 'nav-item',
@@ -116,13 +121,30 @@ function buildNav() {
 let mobileShell = null;
 
 function updateNav() {
+  const activeParent = ROUTE_PARENT[ui.route] || ui.route;
   for (const btn of document.querySelectorAll('.nav-item')) {
-    const active = btn.dataset.route === ui.route;
+    const active = btn.dataset.route === activeParent;
     btn.classList.toggle('active', active);
     if (active) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   }
-  mobileShell?.updateBottomNav(ui.route);
+  mobileShell?.updateBottomNav(activeParent);
+}
+
+function applySiblingNav(view, route) {
+  view.querySelectorAll(':scope > .alta-sibling-nav').forEach((n) => n.remove());
+  const parentId = ROUTE_PARENT[route] || route;
+  const siblings = ROUTE_SIBLINGS[parentId];
+  if (!siblings || siblings.length < 2) return;
+  const bar = h('nav', { class: 'alta-sibling-nav', 'aria-label': 'ניווט תתי-מסכים' },
+    ...siblings.map((s) => h('button', {
+      type: 'button',
+      class: 'alta-sibling-btn' + (s.id === route ? ' active' : ''),
+      'aria-current': s.id === route ? 'page' : null,
+      onclick: () => ui.go(s.id),
+    }, s.label)),
+  );
+  view.prepend(bar);
 }
 
 function updateTopbar() {
@@ -278,7 +300,7 @@ function render({ force = false, resetScroll = false } = {}) {
 
   let patched = false;
   const prevSectionCount = Array.from(view.children).filter(
-    (el) => !el.classList.contains('alta-subnav-bar') && el.tagName !== 'DATALIST'
+    (el) => !el.classList.contains('alta-subnav-bar') && !el.classList.contains('alta-sibling-nav') && el.tagName !== 'DATALIST'
   ).length;
   const nextSectionCount = Array.from(frag.children).filter((el) => el.tagName !== 'DATALIST').length;
   if (canPatch && prevSectionCount === nextSectionCount) {
@@ -291,6 +313,7 @@ function render({ force = false, resetScroll = false } = {}) {
   }
   if (!patched) {
     view.replaceChildren(frag);
+    try { applySiblingNav(view, ui.route); } catch (err) { console.warn('[sibling-nav]', err); }
     try { applyModuleSubnav(view, ui.route); } catch (err) { console.warn('[subnav]', err); }
   }
   lastRenderAt = Date.now();
@@ -302,7 +325,7 @@ function render({ force = false, resetScroll = false } = {}) {
   }
 
   updateTopbar();
-  const label = NAV.find((n) => n.id === ui.route)?.label || '';
+  const label = ROUTE_LABELS[ui.route] || NAV.find((n) => n.id === ui.route)?.label || '';
   document.title = `Alta Capital · ${label}`;
 }
 

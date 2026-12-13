@@ -245,26 +245,64 @@ export const RESEARCH_SOURCES = {
 };
 
 export const NAV = [
-  { id: 'overview', label: 'סקירה', icon: '◧' },
-  { id: 'proven', label: 'בוטים מוכחים לחיבור חי', icon: '✅' },
-  { id: 'desks', label: 'שולחנות מסחר', icon: '▤' },
-  { id: 'agents', label: 'הצוות', icon: '☻' },
-  { id: 'lab', label: 'מעבדת אסטרטגיות', icon: '⚗' },
-  { id: 'bots', label: 'כשירות, חיבורים ובוטים', icon: '🚦' },
-  { id: 'research', label: 'מחקר וסריקה', icon: '⌁' },
-  { id: 'sentiment', label: 'סנטימנט וחדשות', icon: '◉' },
-  { id: 'portfolio', label: 'תיק מסחר', icon: '💼' },
-  { id: 'trader-skill', label: 'Trader-Skill ($1,000)', icon: '🧪' },
-  { id: 'charts', label: 'גרפי TradingView ואינדיקטורים', icon: '📈' },
-  { id: 'gann', label: 'מחקר וחיזויי גאן', icon: '◬' },
-  { id: 'fundamentals', label: 'ניתוח פונדמנטלי', icon: '🏛' },
-  { id: 'nostro', label: 'מבחני נוסטרו', icon: '🏆' },
-  { id: 'invo', label: 'חיקוי סוחרים · Copy Trading', icon: '👥' },
-  { id: 'academy', label: 'צ׳אט חינוכי ואסטרטגיות', icon: '🎓' },
-  { id: 'advisor', label: 'יועץ AI', icon: '✦' },
-  { id: 'settings', label: 'הגדרות ומפתחות', icon: '⚙' },
-  { id: 'docs', label: 'מדריך הקמה', icon: '❯' },
+  // 1. מסחר ותיקים
+  { id: 'overview', label: 'סקירה ותיק ראשי', icon: '◧', group: 'מסחר ותיקים' },
+  { id: 'portfolio', label: 'תיקי מסחר ו-Copy', icon: '💼', group: 'מסחר ותיקים' },
+  { id: 'nostro', label: 'נוסטרו וחיבור חי', icon: '🏆', group: 'מסחר ותיקים' },
+  // 2. מחקר, גרפים וגאן
+  { id: 'gann', label: 'מפת גאן (Optuma+)', icon: '◬', group: 'מחקר, גרפים וגאן' },
+  { id: 'charts', label: 'גרפים ושוק', icon: '📈', group: 'מחקר, גרפים וגאן' },
+  { id: 'research', label: 'מחקר, מעבדה ושולחנות', icon: '⚗', group: 'מחקר, גרפים וגאן' },
+  // 3. אוטומציה ומערכת
+  { id: 'bots', label: 'בוטים, כשירות וברוקרים', icon: '🚦', group: 'אוטומציה ומערכת' },
+  { id: 'agents', label: 'צוות AI ואקדמיה', icon: '✦', group: 'אוטומציה ומערכת' },
+  { id: 'settings', label: 'הגדרות ומדריכי חיבור', icon: '⚙', group: 'אוטומציה ומערכת' },
 ];
+
+// Grouped sub-views preserve every legacy #/<route> while keeping the sidebar lean (9 items in 3 groups).
+export const ROUTE_SIBLINGS = {
+  portfolio: [
+    { id: 'portfolio', label: '💼 תיקי מסחר ($50k + בוטים)' },
+    { id: 'invo', label: '👥 חיקוי סוחרים (Copy Trading)' },
+    { id: 'trader-skill', label: '🧪 Trader-Skill ($1,000)' },
+  ],
+  charts: [
+    { id: 'charts', label: '📈 גרפים ואינדיקטורים' },
+    { id: 'fundamentals', label: '🏛 ניתוח פונדמנטלי' },
+    { id: 'sentiment', label: '◉ סנטימנט וחדשות' },
+  ],
+  research: [
+    { id: 'research', label: '⌁ מחקר וסריקה' },
+    { id: 'desks', label: '▤ שולחנות מסחר' },
+    { id: 'lab', label: '⚗ מעבדת אסטרטגיות' },
+  ],
+  bots: [
+    { id: 'bots', label: '🚦 כשירות, ברוקרים ובוטים' },
+    { id: 'proven', label: '✅ בוטים מוכחים לחיבור חי' },
+  ],
+  agents: [
+    { id: 'agents', label: '🤖 צוות הסוכנים ואוטומציה' },
+    { id: 'advisor', label: '✦ יועץ AI' },
+    { id: 'academy', label: '🎓 אקדמיה וצ׳אט חינוכי' },
+  ],
+  settings: [
+    { id: 'settings', label: '⚙ הגדרות ומפתחות API' },
+    { id: 'docs', label: '📖 מדריך חיבור לחשבון אמת ונוסטרו' },
+  ],
+};
+
+export const ROUTE_PARENT = {};
+export const ROUTE_LABELS = {};
+for (const item of NAV) {
+  ROUTE_PARENT[item.id] = item.id;
+  ROUTE_LABELS[item.id] = item.label;
+}
+for (const [parentId, list] of Object.entries(ROUTE_SIBLINGS)) {
+  for (const s of list) {
+    ROUTE_PARENT[s.id] = parentId;
+    if (!ROUTE_LABELS[s.id]) ROUTE_LABELS[s.id] = s.label;
+  }
+}
 
 export const DISCLAIMER =
   'המערכת מריצה בקטסטים ומסחר על נייר בלבד. אין כאן ביצוע פקודות, חיבור לבורסה או הבטחת רווח. ' +

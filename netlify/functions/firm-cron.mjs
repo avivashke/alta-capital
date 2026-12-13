@@ -148,9 +148,9 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
   }
   try {
     const nostro = await import('../../src/nostro.js');
-    // The base server can afford the full multi-year history; a 10s function cannot.
+    // The base server can afford the full multi-year history + autonomous cooking; a short function uses capped bars.
     const maxBars = process.env.ALTA_BASE_SERVER === '1' ? 0 : 1200;
-    await nostro.runNostroFleetSimulation({}, { doOptimize: false, forceLive: true, maxBars });
+    await nostro.cookNostroBotsIfDue(store.state, { maxBars });
   } catch { /* ignore */ }
   try { await firm.promoteNostroWinnersToLive(); } catch { /* ignore */ }
   try {

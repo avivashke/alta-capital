@@ -60,9 +60,22 @@ function evidencePolicy(state, botId) {
   const model = bot.executionModel || bot.metricsStamp?.executionModel || null;
   if (model !== 'strict-next-bar') return null;
   const bh = bot.benchmark?.ok ? Number(bot.benchmark.returnPct) : null;
-  const profitable = Number(metrics.returnPct) > 0 && Number(metrics.profitFactor) >= 1.1;
-  const beatsBenchmark = bh == null ? true : Number(metrics.returnPct) > bh;
-  const liveStatus = profitable && beatsBenchmark ? LIVE_STATUS.ACTIVE_TUNED : LIVE_STATUS.DISABLED;
+  const retPct = Number(metrics.returnPct) || 0;
+  const pf = Number(metrics.profitFactor) || 0;
+  const maxDd = Math.max(1, Number(metrics.maxDrawdownPct) || 10);
+  const profitable = retPct > 0 && pf >= 1.1;
+  // Prop-firm (Nostro) bots size risk at ~1%/trade to survive a 10% max DD cap — buy-and-hold
+  // on NVDA/BTC/ETH carries 50-75% drawdowns that instantly blow a prop-firm account.
+  // Therefore a Nostro bot earns active status via strict challenge/payout proof OR strong
+  // risk-adjusted edge (PF >= 1.25 & Calmar >= 1.8), while regular desks still require beatsBenchmark.
+  const nostroChallengeProven = !!nostroBot && (
+    ((bot.readyFirms || []).length > 0 && Number(bot.challengeTestPassRate) >= 40 && Number(bot.challengeTestBreachRate ?? 100) <= 20)
+    || bot.strictProof?.verdict === 'PROVEN_EV_POSITIVE'
+    || (Number(bot.strictProof?.payoutSuccessRatePct) >= 35 && Number(bot.strictProof?.expectedValuePerAttemptUsd) > 0)
+    || (pf >= 1.25 && (retPct / maxDd) >= 1.8 && maxDd <= 12)
+  );
+  const beatsBenchmark = bh == null ? true : retPct > bh;
+  const liveStatus = profitable && (beatsBenchmark || nostroChallengeProven) ? LIVE_STATUS.ACTIVE_TUNED : LIVE_STATUS.DISABLED;
   const cfg = { ...(bot.policyCfg || {}), ...(bot.filters || {}) };
   return {
     botId,
@@ -72,8 +85,10 @@ function evidencePolicy(state, botId) {
     cfg: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? cfg : {},
     filters: liveStatus === LIVE_STATUS.ACTIVE_TUNED ? signalFilters(cfg) : {},
     reason: liveStatus === LIVE_STATUS.ACTIVE_TUNED
-      ? `מדידה עצמית: ${metrics.returnPct}% נטו${bh == null ? '' : ` מול קנייה והחזקה ${bh}%`}`
-      : `מדידה עצמית שלילית או מתחת לקנייה והחזקה (${metrics.returnPct}% מול ${bh ?? '—'}%)`,
+      ? (nostroChallengeProven && !beatsBenchmark
+          ? `מדידת נוסטרו מותאמת־סיכון: +${retPct}% (PF ${pf}, DD ${maxDd}%${bot.challengeTestPassRate != null ? ` · מעבר מבחן ${bot.challengeTestPassRate}%` : ''})`
+          : `מדידה עצמית: ${retPct}% נטו${bh == null ? '' : ` מול קנייה והחזקה ${bh}%`}`)
+      : `מדידה עצמית שלילית או מתחת לקנייה והחזקה (${retPct}% מול ${bh ?? '—'}%)`,
     oos: bot.oosMetrics || null,
     tf: bot.tf || null,
     gateTf: bot.tf || null,

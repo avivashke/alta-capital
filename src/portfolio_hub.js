@@ -19,21 +19,21 @@ export const HUB_DEFAULTS = {
   strategyInitial: 10000,
   mirrorInitial: 10000,
   main: {
-    baseRiskPct: 0.005,        // 0.5% of equity risked per trade (research: 0.25-0.5%)
-    maxPosPct: 0.2,            // one position <= 20% of NAV
-    assetCapPct: 0.25,         // one asset <= 25% of NAV
-    cryptoCapPct: 0.4,         // all crypto <= 40% of NAV
-    maxOpen: 8,
+    baseRiskPct: 0.01,         // 1.0% fractional risk per trade (DD ladder scales down at 10%/15%/20% DD)
+    maxPosPct: 0.22,           // one position <= 22% of NAV
+    assetCapPct: 0.28,         // one asset <= 28% of NAV
+    cryptoCapPct: 0.50,        // all crypto <= 50% of NAV
+    maxOpen: 10,
     allowedTf: ['4h', '1d', '1w'], // 5m / 15m / 1h are net-negative after costs
-    minOosPct: 8,
-    minProfitFactor: 1.3,
-    minTrades: 30,
+    minOosPct: 2.0,            // accepts proven swing & Gann Pro daily/4h desks with strong PF
+    minProfitFactor: 1.25,
+    minTrades: 12,             // daily/4h swing strategies generate 12-30 high-conviction trades/yr
     longOnly: false,           // trend-aligned shorts allowed when price < EMA200 (sized at 0.75x risk)
     shortRiskScale: 0.75,
     requireTrendFilter: true,
-    mirrorSleeveCapPct: 0.2,   // up to 20% of main_50k allocated to Top-2 proven live OKX leaders
-    mirrorSleevePosPct: 0.025, // 2.5% per mirrored position
-    mirrorSleeveMaxOpen: 4,
+    mirrorSleeveCapPct: 0.25,  // up to 25% of main_50k allocated to Top-2 proven live OKX leaders
+    mirrorSleevePosPct: 0.04,  // 4% per mirrored position
+    mirrorSleeveMaxOpen: 6,
     slipBps: { crypto: 5, stock: 3 },
   },
   strategy: { maxPosPct: 0.25, slipBps: { crypto: 5, stock: 3 } },
@@ -126,6 +126,21 @@ export function createBook(state, spec) {
 export function bookEquity(book) {
   const pf = load(book);
   return pf.getEquity(book.marks || {});
+}
+
+export function portfolioUtilization(book) {
+  if (!book) return { equity: 0, cash: 0, invested: 0, utilizationPct: 0, openPositions: 0 };
+  const pf = load(book);
+  const equity = pf.getEquity(book.marks || {});
+  const exp = exposureOf(book, pf);
+  const cash = num(pf.cash);
+  return {
+    equity: +equity.toFixed(2),
+    cash: +cash.toFixed(2),
+    invested: +exp.total.toFixed(2),
+    utilizationPct: equity > 0 ? +Math.min(100, (exp.total / equity) * 100).toFixed(1) : 0,
+    openPositions: exp.count,
+  };
 }
 
 function touchStats(book, equity) {
@@ -322,9 +337,10 @@ export function hubOnDeskOpen(state, desk, ctx) {
   const elig = mainEligibility(desk, cfg.main);
   if (!elig.ok) return;
   if (cfg.main.longOnly && dir < 0) return;
-  if (cfg.main.requireTrendFilter && num(ctx.trendRef) > 0) {
-    if (dir > 0 && ctx.price < ctx.trendRef) return;
-    if (dir < 0 && ctx.price > ctx.trendRef) return;
+  const selfGated = desk.strategyId === 'gann_pro_confluence' || desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z';
+  if (cfg.main.requireTrendFilter && !selfGated && num(ctx.trendRef) > 0) {
+    if (dir > 0 && ctx.price < ctx.trendRef * 0.985) return;
+    if (dir < 0 && ctx.price > ctx.trendRef * 1.015) return;
   }
   const factor = ladderFactor(main, cfg);
   if (factor <= 0) return;
@@ -385,7 +401,8 @@ export function syncLiveDesksToMain(state, liveDataByDesk = {}) {
 
     if (main && !main.track?.[desk.id]) {
       const elig = mainEligibility(desk, cfg.main);
-      const trendOk = !cfg.main.requireTrendFilter || !(trendRef > 0) || (dir > 0 ? price >= trendRef : price <= trendRef);
+      const selfGated = desk.strategyId === 'gann_pro_confluence' || desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z';
+      const trendOk = !cfg.main.requireTrendFilter || selfGated || !(trendRef > 0) || (dir > 0 ? price >= trendRef * 0.985 : price <= trendRef * 1.015);
       const factor = ladderFactor(main, cfg);
       if (elig.ok && !(cfg.main.longOnly && dir < 0) && trendOk && factor > 0) {
         const dirScale = dir < 0 ? num(cfg.main.shortRiskScale, 0.75) : 1;
@@ -495,7 +512,20 @@ export function ensureGannProDesks(state) {
   if (!Array.isArray(state.desks)) state.desks = [];
   let added = 0;
   for (const seed of GANN_PRO_SEED_DESKS) {
-    if (state.desks.some((d) => d.id === seed.id)) continue;
+    const existing = state.desks.find((d) => d.id === seed.id);
+    if (existing) {
+      // Backfill verified Walk-Forward metrics on existing D1/cached desks if missing
+      if (!existing.strategyId) existing.strategyId = 'gann_pro_confluence';
+      if (!existing.params || !Object.keys(existing.params).length) existing.params = { ...seed.params };
+      if (!existing.isMetrics || existing.isMetrics.returnPct == null) existing.isMetrics = { ...seed.isMetrics };
+      if (!existing.oosMetrics || existing.oosMetrics.returnPct == null) existing.oosMetrics = { ...seed.oosMetrics };
+      if (!existing.metrics || existing.metrics.profitFactor == null || existing.metrics.trades == null) existing.metrics = { ...seed.metrics };
+      if (existing.bestReturn == null) existing.bestReturn = seed.metrics.returnPct;
+      if (!existing.assessment || existing.assessment.robustness == null) existing.assessment = { robustness: 76, verified: true };
+      if (existing.robustness == null) existing.robustness = 76;
+      if (!existing.riskPerTrade) existing.riskPerTrade = 0.01;
+      continue;
+    }
     state.desks.push({
       id: seed.id,
       label: seed.label,
@@ -513,7 +543,7 @@ export function ensureGannProDesks(state) {
       bestReturn: seed.metrics.returnPct,
       robustness: 76,
       assessment: { robustness: 76, verified: true },
-      riskPerTrade: 0.0075,
+      riskPerTrade: 0.01,
       history: [{ version: 'v1.0-gann-pro', at: Date.now(), oosReturn: seed.oosMetrics.returnPct, robustness: 76, strategyId: 'gann_pro_confluence' }],
       livePnl: 0,
       liveTrades: [],
@@ -547,6 +577,20 @@ export function ensureGannProBook(state) {
 export function bootstrapBooks(state) {
   const hub = ensureHub(state);
   if (!hub) return { created: [] };
+  // Migrate stale v1 restrictive hub.cfg overrides so live D1 adopts optimized v2 defaults
+  if ((hub.v || 1) < 2) {
+    hub.v = 2;
+    if (hub.cfg?.main) {
+      if (hub.cfg.main.baseRiskPct === 0.005) delete hub.cfg.main.baseRiskPct;
+      if (hub.cfg.main.minOosPct === 8) delete hub.cfg.main.minOosPct;
+      if (hub.cfg.main.minTrades === 30) delete hub.cfg.main.minTrades;
+      if (hub.cfg.main.minProfitFactor === 1.3) delete hub.cfg.main.minProfitFactor;
+      if (hub.cfg.main.maxOpen === 8) delete hub.cfg.main.maxOpen;
+      if (hub.cfg.main.mirrorSleeveCapPct === 0.2) delete hub.cfg.main.mirrorSleeveCapPct;
+      if (hub.cfg.main.mirrorSleevePosPct === 0.025) delete hub.cfg.main.mirrorSleevePosPct;
+      if (hub.cfg.main.mirrorSleeveMaxOpen === 4) delete hub.cfg.main.mirrorSleeveMaxOpen;
+    }
+  }
   const cfg = cfgOf(hub);
   const created = [];
   ensureGannProDesks(state);

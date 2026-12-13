@@ -1,238 +1,301 @@
 import { store } from '../store.js';
 import { DISCLAIMER } from '../config.js';
-import { h, mount, kpi, pct, num, money, section, notice, empty, tag, timeAgo } from '../ui.js';
-import { deskCard, feedList, agentCard } from './shared.js';
+import { h, mount, pct, num, money, section, notice, empty, tag, chart, timeAgo } from '../ui.js';
+import { deskCard, feedList } from './shared.js';
 import { localAdvice } from '../advisor.js';
 import { lastAutoFor, autoActionsEnabled } from '../autopilot_actions.js';
-import { marketState } from '../market.js';
+import { marketState, quotes } from '../market.js';
 import { tick, runDeskCycle, ensurePaperPortfolio, getPaperPortfolio } from '../firm.js';
-import { quotes } from '../market.js';
-import { hubSummary } from '../portfolio_hub.js';
+import { MAIN_BOOK_ID, GANN_PRO_BOOK_ID, hubSummary, mainEligibility, HUB_DEFAULTS } from '../portfolio_hub.js';
+import { dbState } from '../db.js';
+
+function computeMainPositionRows(rawBook, liveQuotes = {}) {
+  const positions = rawBook?.pf?.positions || {};
+  const marks = rawBook?.marks || {};
+  const rows = [];
+  let invested = 0;
+  for (const [symbol, p] of Object.entries(positions)) {
+    const qty = Number(p.quantity) || 0;
+    if (!(qty > 0)) continue;
+    const entry = Number(p.averageEntryPrice) || 0;
+    const dir = (Number(p.dir) || 1) < 0 ? -1 : 1;
+    const mark = Number(liveQuotes[symbol]?.price) || Number(marks[symbol]) || entry;
+    const notional = Math.abs(qty * mark);
+    invested += notional;
+    const unrealized = dir * (mark - entry) * qty;
+    const unrealizedPct = entry > 0 ? dir * ((mark - entry) / entry) * 100 : 0;
+    rows.push({ symbol, dir, qty, entry, mark, notional, unrealized, unrealizedPct, deskId: p.deskId || null });
+  }
+  return { rows: rows.sort((a, b) => b.notional - a.notional), invested };
+}
 
 export function renderOverview(root, ui) {
   const state = store.state;
-  const s = state.settings;
-  const desks = state.desks;
-  const versioned = desks.filter((d) => d.version);
-  const weightSum = versioned.reduce((sum, d) => sum + (d.weight || 0.2), 0) || 1;
-  const weighted = versioned.length
-    ? versioned.reduce((sum, d) => sum + (d.bestReturn || 0) * (d.weight || 0.2), 0) / weightSum
-    : null;
-  const live = desks.filter((d) => d.status === 'live');
+  const desks = state.desks || [];
   const advice = localAdvice(state);
-  const bestDesk = [...desks].sort((a, b) => (b.bestReturn ?? -99) - (a.bestReturn ?? -99))[0];
 
-  // Paper portfolio: prefer the new $50k disciplined main book when present; fallback to archive $100k
+  // Portfolio Hub: ALWAYS lead with the $50,000 Main Portfolio (main_50k)
   const pf = getPaperPortfolio() || ensurePaperPortfolio();
   const report = pf.getReport(quotes || {});
   const hub = hubSummary(state);
   const mainBook = hub.main;
-  const stratCount = hub.books.filter((b) => b.kind === 'strategy').length;
-  const mirrorCount = hub.books.filter((b) => b.kind === 'mirror').length;
-  const initial = mainBook ? mainBook.initial : (report.initialBalance ?? 100000);
+  const rawMain = state.portfolioHub?.books?.[MAIN_BOOK_ID] || null;
+  const gannBook = hub.books.find((b) => b.id === GANN_PRO_BOOK_ID) || null;
+  const stratBooks = hub.books
+    .filter((b) => b.kind === 'strategy' && b.id !== GANN_PRO_BOOK_ID)
+    .sort((a, b) => (b.pnlPct - a.pnlPct) || (b.open - a.open));
+  const mirrorBooks = hub.books
+    .filter((b) => b.kind === 'mirror')
+    .sort((a, b) => (b.pnlPct - a.pnlPct) || (b.open - a.open));
+
+  const initial = mainBook ? mainBook.initial : (report.initialBalance ?? 50000);
   const equity = mainBook ? mainBook.equity : (report.equity ?? initial);
-  const equityChangePct = ((equity / initial) - 1) * 100;
-  const netPnlDisplay = mainBook ? mainBook.pnl : (report.netPnL ?? 0);
-  const returnPctDisplay = mainBook ? mainBook.pnlPct : (report.returnPct ?? 0);
+  const netPnl = mainBook ? mainBook.pnl : (report.netPnL ?? 0);
+  const netPnlPct = mainBook ? mainBook.pnlPct : (report.returnPct ?? 0);
+  const cash = rawMain ? Number(rawMain.pf?.cash ?? initial) : Number(report.cash ?? initial);
+  const { rows: openRows, invested } = computeMainPositionRows(rawMain, quotes || {});
+  const utilPct = equity > 0 ? Math.min(100, (invested / equity) * 100) : 0;
+  const ddFactor = mainBook?.factor ?? 1;
+  const mainCfg = { ...HUB_DEFAULTS.main, ...(state.portfolioHub?.cfg?.main || {}) };
+  const eligibleLiveDesks = desks.filter((d) => mainEligibility(d, mainCfg).ok);
+
+  // Top active desks only (live first, then dry-run) — never dump 50+ desks onto overview
+  const activeDesks = [...desks]
+    .filter((d) => d.status === 'live' || d.status === 'dry-run')
+    .sort((a, b) => {
+      const rank = (d) => (d.status === 'live' ? 2 : 1) * 100 + (d.openTrade ? 20 : 0) + (Number(d.oosMetrics?.returnPct ?? d.bestReturn) || 0);
+      return rank(b) - rank(a);
+    });
+  const topDesks = activeDesks.slice(0, 6);
+
+  // Nostro summary
+  const nostroBots = state.nostro?.bots || [];
+  const passedNostroBots = nostroBots.filter((b) => (b.readyFirms || []).length > 0 && !b.isSynthetic);
+  const squadProof = state.nostro?.squadProof || state.nostro?.alphaSquadProof || null;
+  const squadFast = squadProof?.profiles?.sprint || squadProof?.profiles?.fast || squadProof?.profiles?.balanced || null;
+  const squadBestFirm = squadFast?.byFirm?.[0] || null;
+  const nostroRoomAccounts = state.nostro?.tradingRoom?.accounts || [];
 
   const run = async (fn) => {
     try { await fn(); ui.rerender(); } catch (err) { console.error(err); }
   };
 
   mount(root,
+    // Compact Header
     h('div', { class: 'page-head' },
       h('div', {},
-        h('div', { class: 'eyebrow', text: 'חדר מסחר · פעילות צוות' }),
-        h('h1', { text: 'סקירת חדר המסחר' }),
-        h('p', { text: 'סיכום פעילות הסוכנים, תיק הנייר המשותף והמדדים המרכזיים. הנתונים משקפים מסחר על נייר (אחרי עמלות ומס) לפי פעילות הצוות.' }),
+        h('div', { class: 'eyebrow', text: 'Alta Capital · מרכז שליטה ותיק ראשי' }),
+        h('h1', { text: 'סקירה ותיק ראשי' }),
+        h('p', { text: 'מצב התיק הראשי ($50,000), פוזיציות חיות, ביצועי בוט גאן Pro, מוכנות נוסטרו וסטטוס שרת הבסיס 24/7.' }),
       ),
       h('div', { class: 'head-actions' },
-        h('button', { class: 'btn btn-primary', onclick: () => ui.go('proven') }, '✅ בוטים מוכחים לחיבור חי'),
-        h('button', { class: 'btn', onclick: () => run(() => tick({ reason: 'manual' })) }, 'הרץ מחזור עכשיו'),
-        h('button', { class: 'btn', onclick: () => ui.go('lab') }, 'למעבדה'),
+        h('button', { class: 'btn btn-primary', onclick: () => run(() => tick({ reason: 'manual' })) }, '⚡ הרץ מחזור עכשיו'),
+        h('button', { class: 'btn', onclick: () => ui.go('portfolio') }, '💼 כל התיקים'),
+        h('button', { class: 'btn', onclick: () => ui.go('docs') }, '📖 מדריך חיבור לחשבון אמת'),
       ),
     ),
 
-  marketState.synthetic
+    marketState.synthetic
       ? notice('נתוני השוק כרגע בהדגמה (' + (marketState.error || 'אין חיבור לבורסה') + '); התוצאות להמחשה בלבד.', 'bad')
       : null,
 
-    (() => {
-      const nostroBots = state.nostro?.bots || [];
-      const passedNostroBot = nostroBots.find((b) => (b.readyFirms || []).length > 0 && !b.isSynthetic);
-      if (!passedNostroBot) return null;
-      return h('div', {
-        class: 'card',
-        style: {
-          marginBottom: '14px',
-          cursor: 'pointer',
-          border: '1.5px solid rgba(16, 185, 129, 0.7)',
-          background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(6, 78, 59, 0.35))',
-          padding: '12px 16px',
-        },
-        onclick: () => ui.go('nostro'),
-      },
-        h('div', { class: 'row between wrap', style: { gap: '8px' } },
-          h('div', { class: 'row center', style: { gap: '8px' } },
-            h('span', { style: { fontSize: '20px' }, text: '🏆' }),
-            h('div', {},
-              h('strong', { style: { color: '#34d399', fontSize: '14.5px' }, text: `אות נוסטרו VIP: הבוט ${passedNostroBot.name} עבר את כל מבחני הנוסטרו על נתוני אמת!` }),
-              h('div', { class: 'tiny muted', text: `מוכן ל-${passedNostroBot.readyFirms.join(', ')} · תשואה: +${passedNostroBot.totalReturnPct}% · עומד בכל 8 כללי הנוסטרו וזכאי למשיכת רווחים` }),
-            ),
-          ),
-          h('button', { class: 'btn btn-sm btn-primary', style: { background: '#10b981', borderColor: '#059669', fontWeight: '700' } }, 'צפה בתוצאות ובצע משיכה ←'),
-        ),
-      );
-    })(),
-
-    h('div', {
-      class: 'card',
-      style: {
-        marginBottom: '14px',
-        cursor: 'pointer',
-        border: '1px solid rgba(167, 139, 250, 0.45)',
-        background: 'linear-gradient(90deg, rgba(88, 28, 135, 0.22), rgba(15, 23, 42, 0.85))',
-        padding: '10px 14px',
-      },
-      onclick: () => ui.go('bots'),
-    },
-      h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+    // =========================================================================
+    // BLOCK 1 (FIRST!): MAIN PORTFOLIO ($50,000 · main_50k) HERO CARD
+    // =========================================================================
+    h('div', { class: 'card overview-main-hero' },
+      h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '10px', marginBottom: '12px' } },
         h('div', {},
-          h('strong', { style: { color: '#c4b5fd', fontSize: '13.8px' }, text: '🚦 מרכז כשירות לחיבור אמיתי + 🧠 המוח הפנימי (מסחר רגיל ונוסטרו)' }),
-          h('div', { class: 'tiny muted', text: `צפה אילו בוטים עברו הוכחת מציאות קשיחה (Next-Bar Open, פערי סטופ, מימון לילה, עומס ×2 ו-Monte Carlo), חבר לברוקר/נוסטרו ובדוק את מסקנות המוח (${(state.aiLessons || []).length} לקחים שמורים).` }),
+          h('div', { class: 'row center wrap', style: { gap: '8px' } },
+            h('h2', { style: { margin: 0 }, text: '⭐ התיק הראשי · $50,000 (main_50k)' }),
+            tag(openRows.length > 0 ? `${openRows.length} פוזיציות פתוחות` : 'ממתין לאות מאושר', openRows.length > 0 ? 'live' : 'opt'),
+            tag(`מדרגת סיכון ×${ddFactor}`, ddFactor >= 1 ? 'live' : ddFactor > 0 ? 'opt' : 'red'),
+          ),
+          h('div', {
+            class: 'card-sub',
+            text: `תיק מוסדי מאוחד (${eligibleLiveDesks.length} שולחנות מוכחים זכאים + שרוול חיקוי OKX · סיכון ${(mainCfg.baseRiskPct * 100).toFixed(1)}% לעסקה · תקרת חשיפה לנכס ${Math.round(mainCfg.assetCapPct * 100)}% · עמלות והחלקה אמיתיות)`,
+          }),
         ),
         h('div', { class: 'row wrap', style: { gap: '6px' } },
-          h('button', {
-            class: 'btn btn-sm',
-            style: { borderColor: 'rgba(52,211,153,0.55)', color: '#34d399' },
-            onclick: (e) => {
-              e.stopPropagation();
-              ui.go('bots');
-              setTimeout(() => window.altaSwitchToElement?.('polymarket-5m-niulai4'), 90);
-            },
-          }, '⚡ פולימרקט 5m (NIULAI4)'),
-          h('button', {
-            class: 'btn btn-sm',
-            style: { borderColor: 'rgba(96,165,250,0.55)', color: '#60a5fa' },
-            onclick: (e) => {
-              e.stopPropagation();
-              ui.go('bots');
-              setTimeout(() => window.altaSwitchToElement?.('atsa-quant-swarm'), 90);
-            },
-          }, '🧬 צוות קוואנט AI (ATSA)'),
-          h('button', {
-            class: 'btn btn-sm',
-            style: { borderColor: 'rgba(251,191,36,0.55)', color: '#fbbf24' },
-            onclick: (e) => {
-              e.stopPropagation();
-              ui.go('bots');
-              setTimeout(() => window.altaSwitchToElement?.('launch-desk-6seat'), 90);
-            },
-          }, '🛡️ דסק השקות + Intel Arc GPU'),
-          h('button', {
-            class: 'btn btn-sm',
-            style: { borderColor: 'rgba(245,158,11,0.75)', color: '#fcd34d', background: 'rgba(245,158,11,0.14)', fontWeight: '700' },
-            onclick: (e) => {
-              e.stopPropagation();
-              ui.go('portfolio');
-              setTimeout(() => window.altaSwitchToElement?.('top10-world-traders'), 90);
-            },
-          }, '🏆 חיקוי 10 הסוחרים הרווחיים'),
-          h('button', {
-            class: 'btn btn-sm',
-            style: { borderColor: 'rgba(16,185,129,0.7)', color: '#34d399', background: 'rgba(16,185,129,0.12)', fontWeight: '700' },
-            onclick: (e) => {
-              e.stopPropagation();
-              ui.go('trader-skill');
-            },
-          }, '🧪 Trader-Skill ($1,000)'),
-          h('button', { class: 'btn btn-sm btn-primary' }, 'פתח לוח כשירות וחיבורים ←'),
+          h('button', { class: 'btn btn-sm btn-primary', onclick: () => ui.go('portfolio') }, 'פתח יומן עסקאות וכל התיקים ←'),
+          h('button', { class: 'btn btn-sm', onclick: () => ui.go('bots') }, '🔌 חיבור לברוקר אמיתי'),
+        ),
+      ),
+
+      // 4 Primary Main Portfolio Metrics
+      h('div', { class: 'grid cols-4', style: { gap: '10px', marginBottom: '12px' } },
+        h('div', { class: 'metric' },
+          h('span', { text: 'שווי התיק הראשי (Equity)' }),
+          h('b', { class: 'mono ' + (netPnl >= 0 ? 'green' : 'red'), text: money(equity) }),
+          h('div', { class: 'tiny muted', text: `הון התחלתי: ${money(initial)}` }),
+        ),
+        h('div', { class: 'metric' },
+          h('span', { text: 'רווח / הפסד נטו' }),
+          h('b', { class: 'mono ' + (netPnl >= 0 ? 'green' : 'red'), text: `${netPnl >= 0 ? '+' : ''}${money(netPnl)} (${pct(netPnlPct)})` }),
+          h('div', { class: 'tiny muted', text: `Max DD: ${num(mainBook?.maxDdPct || 0, 2)}% · עמלות+החלקה: ${money((mainBook?.fees || 0) + (mainBook?.slip || 0))}` }),
+        ),
+        h('div', { class: 'metric' },
+          h('span', { text: 'ניצולת הון / מזומן זמין' }),
+          h('b', { class: 'mono', text: `${num(utilPct, 1)}% מושקע` }),
+          h('div', { class: 'tiny muted', text: `מושקע: ${money(invested)} · מזומן: ${money(cash)}` }),
+        ),
+        h('div', { class: 'metric' },
+          h('span', { text: 'עסקאות סגורות / שיעור הצלחה' }),
+          h('b', { class: 'mono', text: `${mainBook?.closed ?? 0} סג׳ · ${openRows.length} פת׳` }),
+          h('div', { class: 'tiny muted', text: mainBook?.winRate != null ? `Win Rate: ${num(mainBook.winRate, 1)}%` : `${eligibleLiveDesks.length} מנועים זכאים באוויר` }),
+        ),
+      ),
+
+      // Equity Sparkline if >= 2 points
+      (mainBook?.curve?.length >= 2)
+        ? h('div', { style: { marginBottom: '12px' } },
+            chart(mainBook.curve, { height: 74, color: netPnl >= 0 ? 'green' : 'red', showZero: false }),
+          )
+        : null,
+
+      // Open Positions Table for Main Portfolio
+      openRows.length > 0
+        ? h('div', { class: 'table-wrap', style: { marginBottom: '6px' } },
+            h('table', {},
+              h('thead', {}, h('tr', {},
+                h('th', { text: 'נכס' }),
+                h('th', { text: 'כיוון' }),
+                h('th', { class: 'num', text: 'שווי פוזיציה' }),
+                h('th', { class: 'num', text: 'כניסה' }),
+                h('th', { class: 'num', text: 'מחיר חי' }),
+                h('th', { class: 'num', text: 'רווח/הפסד צף' }),
+                h('th', { text: 'מקור' }),
+              )),
+              h('tbody', {}, openRows.map((r) => h('tr', {},
+                h('td', { class: 'mono', style: { fontWeight: 700 }, text: r.symbol }),
+                h('td', {}, tag(r.dir > 0 ? 'LONG' : 'SHORT', r.dir > 0 ? 'live' : 'red')),
+                h('td', { class: 'num mono', text: money(r.notional) }),
+                h('td', { class: 'num mono', text: num(r.entry, r.entry >= 100 ? 2 : 4) }),
+                h('td', { class: 'num mono', text: num(r.mark, r.mark >= 100 ? 2 : 4) }),
+                h('td', { class: 'num mono ' + (r.unrealized >= 0 ? 'green' : 'red'), text: `${r.unrealized >= 0 ? '+' : ''}${money(r.unrealized)} (${pct(r.unrealizedPct)})` }),
+                h('td', { class: 'tiny muted', text: r.deskId || 'main_50k' }),
+              ))),
+            ),
+          )
+        : h('div', { class: 'tiny muted', style: { padding: '8px 10px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' } },
+            `אין כרגע פוזיציה פתוחה בתיק הראשי. ${eligibleLiveDesks.length} שולחנות מוכחים (כולל Gann Pro, 4h/1d) + שרוול OKX מנוטרים ברצף ויפתחו פוזיציה מיד באות כניסה מאושר.`,
+          ),
+
+      // Compact Portfolio Hub Strip: Gann Pro Book + Strategy Books + OKX Mirror Books
+      h('div', { class: 'overview-hub-strip' },
+        h('div', { class: 'overview-mini-book', onclick: () => ui.go('gann') },
+          h('div', { class: 'row between', style: { marginBottom: '4px' } },
+            h('strong', { style: { fontSize: '13px' }, text: '🔯 בוט גאן Pro ($10k)' }),
+            tag(gannBook ? `${gannBook.open} פת׳` : 'מוכן', gannBook?.open ? 'live' : 'opt'),
+          ),
+          h('div', { class: 'mono ' + ((gannBook?.pnl ?? 0) >= 0 ? 'green' : 'red'), style: { fontWeight: 700, fontSize: '15px' }, text: gannBook ? `${money(gannBook.equity)} (${pct(gannBook.pnlPct)})` : '$10,000 (0.0%)' }),
+          h('div', { class: 'tiny muted', text: '7 נכסי Walk-Forward · Swing + Sq9 + Cycles + GPL' }),
+        ),
+        h('div', { class: 'overview-mini-book', onclick: () => ui.go('portfolio') },
+          h('div', { class: 'row between', style: { marginBottom: '4px' } },
+            h('strong', { style: { fontSize: '13px' }, text: `🤖 תיקי אסטרטגיות (${stratBooks.length})` }),
+            tag(`${stratBooks.filter((b) => b.open > 0).length} פעילים`, 'opt'),
+          ),
+          h('div', { class: 'mono', style: { fontWeight: 700, fontSize: '14px' }, text: stratBooks[0] ? `מוביל: ${stratBooks[0].name.replace(/^🤖\s*/, '').slice(0, 22)} (${pct(stratBooks[0].pnlPct)})` : 'מוכן לשיקוף אסטרטגיות' }),
+          h('div', { class: 'tiny muted', text: 'שיקוף עצמאי לכל רובוט ואסטרטגיה באוויר' }),
+        ),
+        h('div', { class: 'overview-mini-book', onclick: () => ui.go('invo') },
+          h('div', { class: 'row between', style: { marginBottom: '4px' } },
+            h('strong', { style: { fontSize: '13px' }, text: `👥 חיקוי סוחרים OKX (${mirrorBooks.length})` }),
+            tag(`${mirrorBooks.filter((b) => b.open > 0).length} בפוזיציה`, mirrorBooks.some((b) => b.open > 0) ? 'live' : 'opt'),
+          ),
+          h('div', { class: 'mono', style: { fontWeight: 700, fontSize: '14px' }, text: mirrorBooks[0] ? `מוביל: ${mirrorBooks[0].name.slice(0, 22)} (${pct(mirrorBooks[0].pnlPct)})` : 'מסונכרן מ-OKX Public API' }),
+          h('div', { class: 'tiny muted', text: 'תיק מבודד לכל סוחר מוביל ללא מינוף מסוכן' }),
         ),
       ),
     ),
 
-    h('div', { class: 'grid cols-4', style: { marginBottom: '14px' } },
-      kpi(mainBook ? 'תיק ראשי חדש ($50k)' : 'הון מנוהל (נייר)', money(equity), equityChangePct, mainBook?.curve?.length > 1 ? mainBook.curve : null, equityChangePct >= 0 ? 'green' : 'red'),
-      kpi('תיקים נפרדים באוויר', `${stratCount} אסטרטגיות · ${mirrorCount} חיקוי`, null, null),
-      kpi('רווח/הפסד נטו (תיק ראשי)', money(netPnlDisplay), returnPctDisplay, null, netPnlDisplay >= 0 ? 'green' : 'red'),
-      kpi('עסקאות / פתוחות (ראשי)', mainBook ? `${mainBook.closed} סג׳ · ${mainBook.open} פת׳` : num(report.tradeCount || 0), null, null),
-    ),
-
+    // =========================================================================
+    // BLOCK 2: TOP ACTIVE DESKS (MAX 6) + NOSTRO READINESS & SYSTEM STATUS
+    // =========================================================================
     h('div', { class: 'grid cols-3' },
       h('div', { class: 'card', style: { gridColumn: 'span 2' } },
         h('div', { class: 'card-head' },
           h('div', {},
-            h('h2', { text: 'לוח השולחנות' }),
-            h('div', { class: 'card-sub', text: 'מקור: ' + marketState.provider + ' · ' + (state.stats.cycles || 0) + ' מחזורים · ' + num(state.stats.backtests || 0) + ' בקטסטים' }),
+            h('h2', { text: `שולחנות פעילים מובילים (${topDesks.length} מתוך ${desks.length})` }),
+            h('div', { class: 'card-sub', text: `מקור: ${marketState.provider || 'Live'} · ${state.stats.cycles || 0} מחזורים · ${num(state.stats.backtests || 0)} בקטסטים` }),
           ),
-          h('button', { class: 'btn btn-ghost btn-sm', onclick: () => ui.go('desks') }, 'כל השולחנות →'),
+          h('div', { class: 'row', style: { gap: '6px' } },
+            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => ui.go('desks') }, `כל השולחנות (${desks.length}) →`),
+            h('button', { class: 'btn btn-ghost btn-sm', onclick: () => ui.go('lab') }, 'מעבדה →'),
+          ),
         ),
-        h('div', { class: 'grid cols-2' },
-          desks.map((desk) => deskCard(desk, {
-            compact: true,
-            onRun: (d) => run(() => runDeskCycle(d)),
-            onOpen: (d) => { ui.setDesk(d.id); ui.go('lab'); },
-          })),
-        ),
+        topDesks.length
+          ? h('div', { class: 'grid cols-2' },
+              topDesks.map((desk) => deskCard(desk, {
+                compact: true,
+                onRun: (d) => run(() => runDeskCycle(d)),
+                onOpen: (d) => { ui.setDesk(d.id); ui.go('lab'); },
+              })),
+            )
+          : empty('אין עדיין שולחנות פעילים — הפעל מחזור מחקר או היכנס לשולחנות המסחר.'),
       ),
 
       h('div', { class: 'stack' },
-        section('פעולות מומלצות', 'המלצות לפי מצב המערכת',
-          h('ul', { class: 'list-clean' }, advice.slice(0, 3).map((a) => h('li', {},
-            h('span', { class: 'bul', text: '→' }),
-            h('div', { class: 'grow' },
-              h('div', { style: { fontWeight: 600 }, text: a.title }),
-              h('div', { class: 'tiny muted', text: (a.detail || '').slice(0, 130) }),
-              autoActionsEnabled() ? h('div', { class: 'tiny', style: { marginTop: '4px', color: '#34d399' }, text: lastAutoFor(a.id) ? ('✅ בוצע אוטומטית · ' + lastAutoFor(a.id).result) : '🤖 מטופל אוטומטית על ידי האוטופיילוט' }) : null,
-              a.action ? h('button', { class: 'btn-link', style: { marginTop: '4px' }, onclick: () => ui.go(a.action.route) }, a.action.label) : null,
+        // Nostro Readiness Card
+        section('🏆 מוכנות נוסטרו ומשיכות', `${passedNostroBots.length} בוטים עוברים · ${nostroRoomAccounts.length} בחדר המסחר`,
+          h('div', { class: 'grid cols-2', style: { gap: '8px', marginBottom: '10px' } },
+            h('div', { class: 'metric' },
+              h('span', { text: 'בוטים מוכנים לפירמה' }),
+              h('b', { class: (passedNostroBots.length > 0 ? 'green ' : 'gold ') + 'mono', text: `${passedNostroBots.length} / ${nostroBots.length}` }),
             ),
-          ))),
+            h('div', { class: 'metric' },
+              h('span', { text: 'נבחרת Alpha Squad' }),
+              h('b', { class: (squadBestFirm?.payoutSuccessRatePct >= 50 ? 'green ' : 'mono'), text: squadBestFirm ? `${squadBestFirm.payoutSuccessRatePct}% משיכה` : 'בתהליך בישול' }),
+            ),
+          ),
+          squadBestFirm
+            ? h('div', { class: 'tiny muted', style: { marginBottom: '8px' }, text: `${squadBestFirm.firmName}: תוחלת +$${num(squadBestFirm.expectedValuePerAttemptUsd, 0)} למבחן · שריפה ${squadBestFirm.blownRatePct}% · משיכה ממוצעת $${num(squadBestFirm.avgFirstPayoutUsd, 0)}` })
+            : h('div', { class: 'tiny muted', style: { marginBottom: '8px' }, text: 'מנוע הנוסטרו מבשל ואומד בוטים מתגלגלים על 4h/1d עם איפוס שלבים ו-DD תוך-נרי.' }),
+          h('div', { class: 'row wrap', style: { gap: '6px' } },
+            h('button', { class: 'btn btn-sm btn-primary', onclick: () => ui.go('nostro') }, 'פתח מרכז נוסטרו ←'),
+            h('button', { class: 'btn btn-sm', onclick: () => ui.go('docs') }, '📖 חיבור חי'),
+          ),
         ),
-        section('מצב הצוות', (state.agents.filter((a) => a.status === 'busy').length) + ' סוכנים פעילים',
-          h('div', { class: 'stack', style: { gap: '8px' } }, state.agents.slice(0, 6).map(agentCard)),
-          h('button', { class: 'btn btn-ghost btn-sm', style: { marginTop: '10px' }, onclick: () => ui.go('agents') }, 'לכל הצוות →'),
+
+        // Base Server + AI Team Status Card
+        section('⚡ שרת בסיס 24/7 וצוות AI', `${state.agents.filter((a) => a.status === 'busy').length} סוכנים פעילים`,
+          h('div', { class: 'grid cols-2', style: { gap: '8px', marginBottom: '8px' } },
+            h('div', { class: 'metric' },
+              h('span', { text: 'תשתית ריצה' }),
+              h('b', { class: 'green', style: { fontSize: '13px' }, text: dbState.baseServerConnected ? 'ASUS + ענן 24/7' : 'Cloudflare 24/7' }),
+            ),
+            h('div', { class: 'metric' },
+              h('span', { text: 'עדכון אחרון' }),
+              h('b', { class: 'mono', style: { fontSize: '13px' }, text: state.lastTickAt ? timeAgo(state.lastTickAt) : '—' }),
+            ),
+          ),
+          h('div', { class: 'row wrap', style: { gap: '6px' } },
+            h('button', { class: 'btn btn-sm', onclick: () => ui.go('agents') }, '🤖 צוות ואוטומציה'),
+            h('button', { class: 'btn btn-sm', onclick: () => ui.go('bots') }, '🚦 כשירות וברוקרים'),
+          ),
         ),
       ),
     ),
 
+    // =========================================================================
+    // BLOCK 3: RECENT ACTIVITY + RECOMMENDED ACTIONS & RISK NOTE
+    // =========================================================================
     h('div', { class: 'grid cols-2', style: { marginTop: '14px' } },
-      section('יומן פעילות', 'אירועים והחלטות אחרונות', feedList(state.events, 14)),
-      section('סיכום תיק נייר', 'שיקוף פעילות המסחר של הצוות',
-        h('div', { class: 'grid cols-2', style: { gap: '10px' } },
-          h('div', { class: 'metric' }, h('span', { text: 'הון התחלתי' }), h('b', { text: money(initial) })),
-          h('div', { class: 'metric' }, h('span', { text: 'שווי נוכחי' }), h('b', { text: money(equity) })),
-          h('div', { class: 'metric' }, h('span', { text: 'מזומן' }), h('b', { text: money(mainBook ? (state.portfolioHub?.books?.main_50k?.pf?.cash ?? mainBook.initial) : (report.cash ?? 0)) })),
-          h('div', { class: 'metric' }, h('span', { text: 'עמלות + החלקה' }), h('b', { text: money(mainBook ? ((mainBook.fees || 0) + (mainBook.slip || 0)) : ((report.totalFees || 0) + (report.totalTax || 0))) })),
-        ),
-        h('div', { class: 'row', style: { marginTop: '10px', gap: '6px' } },
-          h('button', { class: 'btn btn-sm', onclick: () => ui.go('portfolio') }, 'לתיק ולוג עסקאות'),
-          h('button', { class: 'btn btn-sm btn-ghost', onclick: () => ui.go('agents') }, 'צוות ומעבדות'),
-        ),
-        h('div', { class: 'small muted', style: { marginTop: '8px' } }, 'לתיעוד ברור של רווח/הפסד ויתרה אחרי כל עסקה — ראו "תיק המסחר".'),
-      ),
-    ),
-
-    h('div', { class: 'grid cols-2', style: { marginTop: '14px' } },
-      section('השולחן המוביל', bestDesk ? bestDesk.label : '—',
-        bestDesk ? h('div', {},
-          h('div', { class: 'row', style: { gap: '8px', marginBottom: '8px' } },
-            tag(bestDesk.version || 'טרם פורסמה גרסה'),
-            tag(bestDesk.strategyId || '—'),
-          ),
-          h('div', { class: 'grid cols-3' },
-            h('div', { class: 'metric' }, h('span', { text: 'OOS' }), h('b', { class: 'green', text: bestDesk.bestReturn == null ? '—' : pct(bestDesk.bestReturn) })),
-            h('div', { class: 'metric' }, h('span', { text: 'עסקאות' }), h('b', { text: bestDesk.metrics?.trades ?? '—' })),
-            h('div', { class: 'metric' }, h('span', { text: 'Profit Factor' }), h('b', { text: bestDesk.metrics?.profitFactor ?? '—' })),
-          ),
-          h('div', { class: 'small muted', style: { marginTop: '10px' }, text: bestDesk.mandate || '' }),
-        ) : empty('אין עדיין גרסאות'),
-      ),
-      section('הגבלות וסיכונים', 'חשוב לפני שמחברים הון אמיתי',
+      section('יומן פעילות אחרון', 'החלטות סוכנים וביצוע עסקאות', feedList(state.events, 10)),
+      section('פעולות מומלצות וניהול סיכון', 'סטטוס תפעולי והבהרת אחריות',
+        advice.length
+          ? h('ul', { class: 'list-clean', style: { marginBottom: '12px' } }, advice.slice(0, 3).map((a) => h('li', {},
+              h('span', { class: 'bul', text: '→' }),
+              h('div', { class: 'grow' },
+                h('div', { style: { fontWeight: 600 }, text: a.title }),
+                h('div', { class: 'tiny muted', text: (a.detail || '').slice(0, 120) }),
+                autoActionsEnabled() ? h('div', { class: 'tiny', style: { marginTop: '3px', color: '#34d399' }, text: lastAutoFor(a.id) ? ('✅ בוצע אוטומטית · ' + lastAutoFor(a.id).result) : '🤖 מנוטר ע״י האוטופיילוט 24/7' }) : null,
+                a.action ? h('button', { class: 'btn-link', style: { marginTop: '3px' }, onclick: () => ui.go(a.action.route) }, a.action.label) : null,
+              ),
+            )))
+          : null,
         notice(DISCLAIMER, 'bad'),
-        h('ul', { class: 'list-clean', style: { marginTop: '10px' } },
-          h('li', {}, h('span', { class: 'bul', text: '•' }), h('span', { class: 'grow', text: 'הסוכנים רצים בדפדפן — כשהטאב סגור הם לא עובדים. בפתיחה מתבצע סנכרון/המשך לפי המצב השמור.' })),
-          h('li', {}, h('span', { class: 'bul', text: '•' }), h('span', { class: 'grow', text: 'אין שליחת פקודות לכסף אמת (למעט אם הוגדר בנפרד). ברירת המחדל: הרצה על נייר.' })),
-        ),
+        h('div', { class: 'tiny muted', style: { marginTop: '8px' }, text: 'האוטופיילוט רץ 24/7 על שרת הבסיס (ASUS Intel Arc + Ollama) ו-Cloudflare Worker Cron. ברירת המחדל היא מסחר נייר בלבד עד חיבור ידני וחימוש ברוקר/נוסטרו.' }),
       ),
     ),
   );

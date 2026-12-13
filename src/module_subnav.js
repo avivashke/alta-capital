@@ -95,7 +95,7 @@ export function applyModuleSubnav(viewEl, route) {
 
   // Identify direct children of #view
   const children = Array.from(viewEl.children).filter(
-    (el) => el.nodeType === 1 && !el.classList.contains('alta-subnav-bar') && el.tagName !== 'DATALIST'
+    (el) => el.nodeType === 1 && !el.classList.contains('alta-subnav-bar') && !el.classList.contains('alta-sibling-nav') && el.tagName !== 'DATALIST'
   );
   children.forEach((el) => el.classList.remove('alta-sec-hidden', 'alta-sec-enter'));
   if (children.length < 4) return; // Small, clean views don't need extra tabs

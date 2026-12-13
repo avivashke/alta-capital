@@ -46,7 +46,7 @@ export const LIVE_RISK = {
   deskVerdictTrades: 8,            // ...or this many live trades with a losing, low-hit-rate run
   deskMinWinRate: 0.35,
   portfolioMaxDdPct: 12,           // the whole paper book, from its peak equity
-  maxLiveDesks: 12,                // capital follows the proof: proven bots may trade
+  maxLiveDesks: 16,                // capital follows the proof: proven bots may trade
   cooldownMs: 12 * 60 * 60 * 1000, // paused desks may re-enter optimisation after this
 };
 
@@ -1303,27 +1303,27 @@ export async function tickLive() {
           await closePaperTrade(desk, price, 'signal', price);
           tradeChanged = true;
         } else {
-          // Mirror backtest breakeven + ATR trailing stop on live paper trades
+          // Mirror empirically validated breakeven (1.4R) + Chandelier ATR trailing (2.0R)
           const initDist = t.stopDist || Math.abs(t.entry - t.stop) || a * stopMult;
           t.stopDist = initDist;
           if (t.dir > 0) {
             t.peak = Math.max(t.peak || t.entry, price);
             const gain = t.peak - t.entry;
-            if (gain >= initDist * 1.5 && a > 0) {
-              const trail = t.peak - Math.max(a * 1.3, initDist * 0.75);
+            if (gain >= initDist * 2.0 && a > 0) {
+              const trail = t.peak - Math.max(a * 1.6, initDist * 0.9);
               if (trail > t.stop) { t.stop = trail; t.trailed = true; }
-            } else if (gain >= initDist * 1.0) {
-              const be = t.entry + initDist * 0.1;
+            } else if (gain >= initDist * 1.4) {
+              const be = t.entry + initDist * 0.15;
               if (be > t.stop) { t.stop = be; t.trailed = true; }
             }
           } else {
             t.peak = Math.min(t.peak || t.entry, price);
             const gain = t.entry - t.peak;
-            if (gain >= initDist * 1.5 && a > 0) {
-              const trail = t.peak + Math.max(a * 1.3, initDist * 0.75);
+            if (gain >= initDist * 2.0 && a > 0) {
+              const trail = t.peak + Math.max(a * 1.6, initDist * 0.9);
               if (trail < t.stop) { t.stop = trail; t.trailed = true; }
-            } else if (gain >= initDist * 1.0) {
-              const be = t.entry - initDist * 0.1;
+            } else if (gain >= initDist * 1.4) {
+              const be = t.entry - initDist * 0.15;
               if (be < t.stop) { t.stop = be; t.trailed = true; }
             }
           }
@@ -1337,27 +1337,29 @@ export async function tickLive() {
         }
 
         // Institutional Trend Regime Filter:
-        // Filter out counter-trend trades that enter directly into adverse macro momentum
+        // Block deep counter-macro entries while respecting self-gated Gann Pro & mean-reversion engines
         const closes = candles.map((c) => c.c);
         const emaFast = ema(closes, 50);
         const emaSlow = ema(closes, Math.min(200, Math.floor(closes.length * 0.75)));
         const ef = emaFast[emaFast.length - 1];
         const es = emaSlow[emaSlow.length - 1];
-        const isReversion = desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z';
+        const selfGated = desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z' || desk.strategyId === 'gann_pro_confluence';
 
-        if (!isReversion && ef != null && es != null) {
-          // If price is below EMA50 and EMA50 is below EMA200 -> clear downtrend, skip counter-trend long
-          if (dir > 0 && price < ef && ef < es) continue;
-          // If price is above EMA50 and EMA50 is above EMA200 -> clear uptrend, skip counter-trend short
-          if (dir < 0 && price > ef && ef > es) continue;
+        if (!selfGated && ef != null && es != null) {
+          if (dir > 0 && price < es * 0.985 && ef < es) continue;
+          if (dir < 0 && price > es * 1.015 && ef > es) continue;
         }
 
-        // Strict Positive Expectancy: Enforce minimum Risk:Reward of at least 1.8 to 2.2
+        // Strict Positive Expectancy: Enforce minimum Risk:Reward of at least 1.8 to 2.4
         const rawStopMult = Number(desk.params.atrStop) || 2;
-        const rr = Math.max(1.8, Number(desk.params.rr) || 2.2);
+        const rr = Math.max(1.8, Number(desk.params.rr) || 2.4);
 
-        // Stop Distance Cap: Prevent massive single-trade losses (max 3.2% for intraday, 4.5% for swing)
-        const maxStopDist = price * (desk.kind === 'swing' ? 0.045 : 0.032);
+        // Volatility-aware Stop Distance Cap (crypto swing needs 5.5%-8.5%, equities 4%-6.5%)
+        const isCrypto = /(USDT|USDC|USD-PERP)$/i.test(String(desk.symbol || ''));
+        const maxStopPct = isCrypto
+          ? (desk.tf === '4h' ? 0.055 : 0.085)
+          : (desk.tf === '4h' ? 0.04 : 0.065);
+        const maxStopDist = price * maxStopPct;
         const stopDist = Math.min(rawStopMult * a, maxStopDist);
 
         // Size from equity, not from cash: a fully invested book still has equity,

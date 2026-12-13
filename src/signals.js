@@ -65,6 +65,11 @@ function confirmSignals(desired, bars) {
   return out;
 }
 
+// Pure deterministic signal cache keyed weakly by candles array reference so
+// rolling prop-firm window replays (100+ windows on identical candles/params) don't
+// recompute indicators/ephemeris hundreds of times (100x+ speedup, zero memory leak).
+const SIGNAL_CACHE = new WeakMap();
+
 /**
  * Raw strategy positions with the shared quality filters applied.
  * @param {string} strategyId
@@ -76,6 +81,13 @@ export function buildSignals(strategyId, candles, params = {}, conf = {}) {
   const strat = STRATEGIES[strategyId];
   if (!strat || !Array.isArray(candles) || !candles.length) return [];
   const f = resolveFilters(conf);
+
+  let perCandles = SIGNAL_CACHE.get(candles);
+  const cacheKey = `${strategyId}|${candles.length}|${candles[0]?.t || 0}|${candles[candles.length - 1]?.t || 0}|${JSON.stringify(params || {})}|${JSON.stringify(f)}`;
+  if (perCandles && perCandles.has(cacheKey)) {
+    return perCandles.get(cacheKey);
+  }
+
   let desired = strat.positions(candles, params || {});
   if (!Array.isArray(desired) || desired.length !== candles.length) return desired || [];
 
@@ -142,5 +154,11 @@ export function buildSignals(strategyId, candles, params = {}, conf = {}) {
     }
   }
 
+  if (!perCandles) {
+    perCandles = new Map();
+    SIGNAL_CACHE.set(candles, perCandles);
+  }
+  if (perCandles.size > 64) perCandles.clear();
+  perCandles.set(cacheKey, desired);
   return desired;
 }

@@ -458,6 +458,10 @@ export function renderBots(root, ui) {
       h('div', { class: 'head-actions', style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
         h('button', {
           class: 'btn btn-sm',
+          onclick: () => ui.go('docs'),
+        }, '📖 מדריך חיבור לחשבון אמת'),
+        h('button', {
+          class: 'btn btn-sm',
           onclick: () => ensureStrictReports(ui, true),
         }, '⟳ רענן דוח כשירות'),
         desk ? h('button', {
