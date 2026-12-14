@@ -18,12 +18,19 @@ const SEED_STATE_FILE = path.join(DATA_DIR, 'state.json');
 
 let lastBackupHour = '';
 
+let lastJsonBackupWriteAt = 0;
+
 function atomicWriteJson(filePath, text) {
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpPath, text);
-  fs.renameSync(tmpPath, filePath);
+  try {
+    fs.writeFileSync(tmpPath, text);
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch { /* ignore */ }
+    throw err;
+  }
 }
 
 function maybeWriteRollingBackup(raw) {
@@ -86,8 +93,14 @@ export function readDbFile() {
   };
 }
 
-export function writeDbFile(db) {
+export function writeDbFile(db, { forceJson = false } = {}) {
   db.updatedAt = new Date().toISOString();
+  // When running on native local SQLite (data/alta.db), avoid thrashing a 15MB db.json on every
+  // write — write the JSON safety mirror at most once every 5 minutes unless forceJson is set.
+  if (isLocalSql() && !forceJson && Date.now() - lastJsonBackupWriteAt < 5 * 60_000) {
+    return { persistent: true, path: SQL_FILE, skippedJsonMirror: true };
+  }
+  lastJsonBackupWriteAt = Date.now();
   const raw = JSON.stringify(db, null, 2);
   try {
     atomicWriteJson(LOCAL_DB_FILE, raw);

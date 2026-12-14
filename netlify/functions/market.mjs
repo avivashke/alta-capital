@@ -732,14 +732,69 @@ export async function handleMarketRequest(query = {}) {
   const symbol = String(query.symbol || 'NVDA').trim();
   const tf = String(query.tf || '1d').trim();
   const limit = Number(query.limit || 500);
+  const forceFresh = query.force === '1' || query.force === 'true';
+
+  // Local SQLite Market Data Warehouse (data/alta.db -> candles_cache):
+  // Serves fresh multi-year history in <2ms without hitting Yahoo/Stooq rate limits,
+  // and merges newly fetched candles back into SQLite so historical depth continuously grows.
+  let brainMod = null;
+  if (process.env.DB_MODE === 'local' && process.env.ALTA_BASE_SERVER === '1') {
+    try {
+      brainMod = await import('../../brain_db.mjs');
+      if (!forceFresh) {
+        const cached = brainMod.readCachedCandles(symbol, tf, limit);
+        if (cached?.fresh && cached.candles?.length >= Math.min(limit, 80)) {
+          return {
+            ok: true,
+            symbol,
+            tf,
+            provider: cached.provider,
+            price: cached.price,
+            changePct: cached.changePct,
+            candles: cached.candles,
+            fromSqliteCache: true,
+          };
+        }
+      }
+    } catch { /* fallback to live fetch */ }
+  }
+
+  let liveRes = null;
   try {
-    return await fetchYahooChart(symbol, tf, limit);
+    liveRes = await fetchYahooChart(symbol, tf, limit);
   } catch (err) {
     if (tf === '1d' || tf === '1w') {
-      return await fetchStooqDaily(symbol, limit);
+      liveRes = await fetchStooqDaily(symbol, limit);
+    } else if (brainMod) {
+      const stale = brainMod.readCachedCandles(symbol, tf, limit);
+      if (stale?.candles?.length >= 40) {
+        return {
+          ok: true,
+          symbol,
+          tf,
+          provider: `${stale.provider} (Offline Fallback)`,
+          price: stale.price,
+          changePct: stale.changePct,
+          candles: stale.candles,
+          fromSqliteCache: true,
+        };
+      }
+      throw err;
+    } else {
+      throw err;
     }
-    throw err;
   }
+
+  if (brainMod && Array.isArray(liveRes?.candles) && liveRes.candles.length) {
+    try {
+      brainMod.upsertCachedCandles(symbol, tf, liveRes.candles, liveRes.provider || 'Yahoo Finance');
+      const deep = brainMod.readCachedCandles(symbol, tf, limit);
+      if (deep?.candles?.length > liveRes.candles.length) {
+        liveRes = { ...liveRes, candles: deep.candles, sqliteMergedBars: deep.candles.length };
+      }
+    } catch { /* ignore cache write error */ }
+  }
+  return liveRes;
 }
 
 export const handler = async (event) => {

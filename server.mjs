@@ -55,6 +55,14 @@ loadEnvFile('.env');
 loadEnvFile('.env.local');
 
 const { handleDbRequest, readDbFile, writeDbFile, getSupaEnv } = await import('./netlify/functions/db.mjs');
+const {
+  backfillExperimentsFromHistory,
+  checkpointBrainDb,
+  getBrainStats,
+  getProvenAiLessons,
+  queryBrainPriors,
+  syncAiLessonsToBrain,
+} = await import('./brain_db.mjs');
 const { runFirmCronJob: runFirmCronJobInline } = await import('./netlify/functions/firm-cron.mjs');
 const { runFirmCronInWorker } = await import('./cron_worker.mjs');
 // Heavy cycles run off the main thread; fall back to inline only if the worker cannot start.
@@ -169,7 +177,10 @@ const HOST = process.env.HOST || '0.0.0.0';
 // `|| 8181` matters: a PORT of "0" in the parent environment would otherwise bind an
 // ephemeral port and the app would silently stop answering on 8181.
 const PORT = Number(process.env.PORT) || 8181;
-const SYNC_INTERVAL_MS = Math.max(15, Number(process.env.SYNC_INTERVAL_SEC || 60)) * 1000;
+const SYNC_INTERVAL_MS = Math.max(60, Number(process.env.SYNC_INTERVAL_SEC || 900)) * 1000;
+const CLOUD_MIRROR_MIN_INTERVAL_MS = Math.max(60, Number(process.env.CLOUD_MIRROR_MIN_SEC || 900)) * 1000;
+let lastCloudMirrorPushAt = 0;
+let lastCloudMirrorRevision = null;
 const ENABLE_LOCAL_CRON = process.env.ENABLE_LOCAL_CRON !== 'false';
 const CRON_INTERVAL_MS = Math.max(5, Number(process.env.CRON_INTERVAL_MIN || 15)) * 60 * 1000;
 const CRON_CYCLES = Math.max(1, Math.min(5, Number(process.env.CRON_CYCLES || 2)));
@@ -363,24 +374,37 @@ export async function syncBaseServerWithCloud() {
         };
 
         if (LOCAL_MASTER_MODE && localState) {
-          // Local PC is the single authoritative engine; Cloudflare only hosts the UI + read mirror.
-          const mirrorPayload = {
-            ...localState,
-            remote: {
-              ...(localState.remote || {}),
-              source: 'local-pc-master',
-              mode: 'local-master',
-              uiHost: 'cloudflare-ui-only',
-              host: os.hostname(),
-              port: PORT,
-              updatedAt: new Date().toISOString(),
-            },
-          };
-          await fetchJsonWithTimeout(CLOUD_API_URL, {
-            method: 'POST',
-            headers: authHeaders,
-            body: JSON.stringify({ action: 'push_state', authoritative: true, state: mirrorPayload }),
-          }, 15000);
+          // Local PC is the single authoritative engine; push mirror to Cloudflare UI at most once per
+          // CLOUD_MIRROR_MIN_INTERVAL_MS (15 min default) or when stateRevision actually advanced (<0.1% CF free tier).
+          const curRev = `${localState.stateRevision || 0}|${localState.stats?.cycles || 0}|${localState.nostro?.updatedAt || 0}`;
+          const due = (Date.now() - lastCloudMirrorPushAt) >= CLOUD_MIRROR_MIN_INTERVAL_MS;
+          if (!due && curRev === lastCloudMirrorRevision) {
+            syncStatus.cloudApiConnected = true;
+            providers.push('Cloudflare UI Mirror (Cached)');
+          } else {
+            const mirrorPayload = {
+              ...localState,
+              brainDb: getBrainStats(),
+              remote: {
+                ...(localState.remote || {}),
+                source: 'local-pc-master',
+                mode: 'local-master',
+                uiHost: 'cloudflare-ui-only',
+                host: os.hostname(),
+                port: PORT,
+                updatedAt: new Date().toISOString(),
+              },
+            };
+            await fetchJsonWithTimeout(CLOUD_API_URL, {
+              method: 'POST',
+              headers: authHeaders,
+              body: JSON.stringify({ action: 'push_state', authoritative: true, state: mirrorPayload }),
+            }, 15000);
+            lastCloudMirrorPushAt = Date.now();
+            lastCloudMirrorRevision = curRev;
+            syncStatus.cloudApiConnected = true;
+            providers.push('Cloudflare UI Mirror');
+          }
         } else {
           const cloudPull = await fetchJsonWithTimeout(`${CLOUD_API_URL}?t=${Date.now()}`, { method: 'GET' });
           const cloudState = cloudPull?.state || null;
@@ -394,9 +418,9 @@ export async function syncBaseServerWithCloud() {
               body: JSON.stringify({ action: 'push_state', state: localState }),
             }, 15000);
           }
+          syncStatus.cloudApiConnected = true;
+          providers.push('Cloudflare UI Mirror');
         }
-        syncStatus.cloudApiConnected = true;
-        providers.push('Cloudflare UI Mirror');
       } catch (err) {
         syncStatus.cloudApiConnected = false;
         lastErr = `Cloudflare Mirror: ${err.message}`;
@@ -953,6 +977,23 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message, durationMs: Date.now() - started }));
     }
+    return;
+  }
+
+  if (pathname === '/api/brain-db') {
+    const sym = url.searchParams.get('symbol');
+    const tf = url.searchParams.get('tf') || '1d';
+    const payload = {
+      ...getBrainStats(),
+      ...(sym ? {
+        priors: queryBrainPriors(sym, tf),
+        lessons: getProvenAiLessons({ symbol: sym, limit: 10 }),
+      } : {
+        recentLessons: getProvenAiLessons({ limit: 8 }),
+      }),
+    };
+    res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(payload));
     return;
   }
 
@@ -1666,6 +1707,18 @@ setTimeout(() => {
 }, 9000);
 
 startResearchWorker();
+// Initialize & backfill Local SQLite Brain Warehouse (data/alta.db) + periodic WAL checkpoint
+try {
+  const expCount = backfillExperimentsFromHistory();
+  const curDb = readDbFile();
+  if (Array.isArray(curDb?.state?.aiLessons) && curDb.state.aiLessons.length) {
+    syncAiLessonsToBrain(curDb.state.aiLessons);
+  }
+  console.log(`[Brain DB] Local SQLite warehouse ready (experiments=${expCount})`);
+} catch (err) {
+  console.warn('[Brain DB] init warning:', err.message);
+}
+setInterval(() => { checkpointBrainDb(); }, 30 * 60_000);
 // Keep health DB metadata cached asynchronously so /api/health always responds in <5ms
 setTimeout(() => refreshHealthDbCache(), 1500);
 setInterval(() => refreshHealthDbCache(), 20_000);

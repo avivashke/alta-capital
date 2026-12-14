@@ -139,6 +139,7 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
       const cycleLog = {
         id: `cyc_${Date.now()}_${i}`,
         desk_id: desk.id,
+        symbol: desk.symbol,
         tf: desk.tf,
         strategy_id: desk.strategyId,
         ok: !!result?.ok,
@@ -152,6 +153,26 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
       };
       summary.push(cycleLog);
       await handleDbRequest('POST', { action: 'record_cycle', record: cycleLog });
+      // Persist unbounded experiment + params into Local SQLite Brain Warehouse (data/alta.db)
+      try {
+        const brain = await import('../../brain_db.mjs');
+        brain.recordExperiment({
+          id: cycleLog.id,
+          deskId: desk.id,
+          symbol: desk.symbol,
+          tf: desk.tf,
+          strategyId: desk.strategyId,
+          params: desk.params || null,
+          oosReturn: desk.oosMetrics?.returnPct ?? null,
+          inSampleReturn: desk.metrics?.returnPct ?? null,
+          profitFactor: desk.oosMetrics?.profitFactor ?? desk.metrics?.profitFactor ?? null,
+          maxDd: desk.oosMetrics?.maxDrawdownPct ?? desk.metrics?.maxDrawdownPct ?? null,
+          trades: desk.oosMetrics?.trades ?? desk.metrics?.trades ?? 0,
+          robustness: desk.assessment?.robustness ?? null,
+          published: !!result?.published,
+          aiProvider: aiResult?.provider || aiResult?.source || null,
+        });
+      } catch { /* non-fatal on non-local runners */ }
     } catch (err) {
       summary.push({ desk_id: desk.id, tf: desk.tf, ok: false, error: err.message });
     }
@@ -229,6 +250,18 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     const { applyProofAllocation } = await import('../../src/proof_sweep.js');
     applyProofAllocation(store.state);
   } catch { /* allocation stays as-is */ }
+
+  // Sync AI lessons & attach live SQLite Brain Warehouse telemetry to state
+  try {
+    const brain = await import('../../brain_db.mjs');
+    if (brain.isBrainDbAvailable()) {
+      brain.backfillExperimentsFromHistory();
+      if (Array.isArray(store.state.aiLessons) && store.state.aiLessons.length) {
+        brain.syncAiLessonsToBrain(store.state.aiLessons);
+      }
+      store.state.brainDb = brain.getBrainStats();
+    }
+  } catch { /* ignore on non-local runners */ }
 
   firm.savePaperPortfolio();
   store.state.updatedAt = new Date().toISOString();
