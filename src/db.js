@@ -20,6 +20,8 @@ export const dbState = {
   supabaseError: null,
   baseServerConnected: false,
   baseServerInfo: null,
+  uiOnlyCloudMirror: false,
+  autoLocalBaseUrl: '',
   cloudApiConnected: false,
   initialSyncDone: false,
   lastSyncAt: null,
@@ -119,7 +121,7 @@ export function getDbConfig(state = store.state) {
   const isLocalHost = isBrowser && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
   const fallbackCloud = isBrowser && !isLocalHost ? DEFAULT_CANONICAL_CLOUD_API_URL : '';
   const cloudApiRaw = db.cloudApiUrl || env.CLOUD_API_URL || fallbackCloud;
-  const baseServerRaw = db.baseServerUrl || env.BASE_SERVER_URL || '';
+  const baseServerRaw = db.baseServerUrl || env.BASE_SERVER_URL || dbState.autoLocalBaseUrl || '';
   return {
     enabled: db.enabled !== false,
     mode: db.mode || (env.SUPABASE_URL ? 'supabase' : 'auto'),
@@ -260,6 +262,26 @@ export async function checkBaseServerHealth(rawUrl) {
     const res = await fetchWithTimeout(endpoint, { method: 'GET', cache: 'no-store' }, 4500);
     if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
     const data = await res.json();
+    if (data?.mode === 'ui-only-host') {
+      dbState.uiOnlyCloudMirror = true;
+      dbState.baseServerConnected = false;
+      // When viewing the Cloudflare-hosted UI from this same PC, auto-bridge to local Base Server (127.0.0.1:8181)
+      if (!base && typeof window !== 'undefined') {
+        try {
+          const localRes = await fetchWithTimeout('http://127.0.0.1:8181/api/health', { method: 'GET', cache: 'no-store' }, 1500);
+          if (localRes.ok) {
+            const localData = await localRes.json();
+            if (localData?.ok && localData?.baseServer !== false) {
+              dbState.autoLocalBaseUrl = 'http://127.0.0.1:8181';
+              dbState.baseServerConnected = true;
+              dbState.baseServerInfo = localData;
+              return localData;
+            }
+          }
+        } catch { /* remote device (phone/other PC): stay cleanly on Cloudflare UI mirror */ }
+      }
+      return data;
+    }
     if (data?.ok) {
       dbState.baseServerConnected = true;
       dbState.baseServerInfo = data;

@@ -161,10 +161,14 @@ function updateTopbar() {
   const cloud = state.remote?.updatedAt && s.cloudSync ? state.remote : null;
   const ap = document.getElementById('pill-autopilot');
   if (ap) {
-    if (dbState.baseServerConnected && (dbState.supabaseConnected || dbState.cloudApiConnected)) {
-      ap.textContent = 'שרת בסיס + ענן 24/7';
+    if (dbState.baseServerConnected && dbState.uiOnlyCloudMirror) {
+      ap.textContent = 'מנוע מקומי (PC) · ממשק Cloudflare';
+    } else if (dbState.baseServerConnected && (dbState.supabaseConnected || dbState.cloudApiConnected)) {
+      ap.textContent = 'מנוע מקומי 24/7 + שיקוף ענן';
     } else if (dbState.baseServerConnected) {
-      ap.textContent = 'שרת בסיס · פעיל';
+      ap.textContent = 'מנוע מקומי 24/7 · פעיל';
+    } else if (dbState.uiOnlyCloudMirror) {
+      ap.textContent = 'ממשק Cloudflare · שיקוף מהמחשב';
     } else if (dbState.supabaseConnected || cloud) {
       ap.textContent = 'ענן 24/7 · מסונכרן';
     } else {
@@ -496,7 +500,12 @@ function boot() {
   };
 
   const baseUrl = store.state.settings?.db?.baseServerUrl || '';
-  checkBaseServerHealth(baseUrl).then(() => updateTopbar()).catch(() => {});
+  checkBaseServerHealth(baseUrl).then(() => {
+    updateTopbar();
+    if (dbState.autoLocalBaseUrl) {
+      attachLocalAiToPool({ silent: true });
+    }
+  }).catch(() => {});
   attachLocalAiToPool({ silent: false });
   setInterval(() => { attachLocalAiToPool({ silent: true }); }, 5 * 60_000);
 
@@ -514,7 +523,8 @@ function boot() {
       attachLocalAiToPool({ silent: true }).then(() => render({ force: true })).catch(() => {});
       cloudReady = true;
       render({ force: true });
-      if (store.state.settings.autopilot) {
+      const isRemoteUiOnly = dbState.uiOnlyCloudMirror && !dbState.baseServerConnected;
+      if (store.state.settings.autopilot && !isRemoteUiOnly) {
         tick({ reason: 'boot' }).catch(() => {});
         const cloudMode = !!(store.state.remote?.updatedAt && store.state.settings.cloudSync);
         if (!cloudMode) catchUp().catch((err) => console.warn('[catchup]', err));

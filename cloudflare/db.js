@@ -251,30 +251,37 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
 
   if (action === 'push_state' && bodyObj.state) {
     const forceReset = !!bodyObj.forceReset;
+    const authoritative = !!bodyObj.authoritative;
     let existingState = null;
 
-    // Pull current state to merge safely
-    if (hasD1 && !forceReset) {
+    // Pull current state to merge safely (unless authoritative Local-Master PC push or forceReset)
+    if (hasD1 && !forceReset && !authoritative) {
       try {
         const row = await env.DB.prepare('SELECT state FROM firm_state WHERE id = ?').bind('main').first();
         if (row?.state) existingState = JSON.parse(row.state);
       } catch { /* ignore */ }
     }
-    if (!existingState && hasKV && !forceReset) {
+    if (!existingState && hasKV && !forceReset && !authoritative) {
       try {
         const raw = await env.STATE_KV.get('firm_state');
         if (raw) existingState = JSON.parse(raw);
       } catch { /* ignore */ }
     }
-    if (!existingState && supaEnv.configured && !forceReset) {
+    if (!existingState && supaEnv.configured && !forceReset && !authoritative) {
       const supaRes = await supaFetch(env, 'firm_state', { method: 'GET', query: 'id=eq.main&select=state' });
       if (supaRes.ok && supaRes.data?.[0]?.state) existingState = supaRes.data[0].state;
     }
-    if (!existingState && !forceReset) {
+    if (!existingState && !forceReset && !authoritative) {
       existingState = memoryDb.state;
     }
 
-    const merged = mergeFirmStates(existingState, bodyObj.state, { forceReset, bumpRevision: true });
+    const merged = authoritative
+      ? {
+          ...bodyObj.state,
+          stateRevision: (Number(bodyObj.state?.stateRevision) || 0) + 1,
+          updatedAt: bodyObj.state?.updatedAt || new Date().toISOString(),
+        }
+      : mergeFirmStates(existingState, bodyObj.state, { forceReset, bumpRevision: true });
     merged.updatedAt = new Date().toISOString();
     memoryDb.state = merged;
 

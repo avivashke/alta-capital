@@ -12,15 +12,13 @@ compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
 # Static Assets (serves frontend SPA, strategies, state, and assets)
+# All autonomous trading, optimization, Nostro cooking & AI runs locally on the PC Base Server (server.mjs).
+# Cloudflare hosts the UI + read/mirror API only (zero edge cron compute).
 [assets]
 directory = "."
 binding = "ASSETS"
 
-# Autonomous 24/7 firm trading & walk-forward optimization cron trigger (every 15 min)
-[triggers]
-crons = ["*/15 * * * *"]
-
-# Native Cloudflare Workers AI binding (Edge GPU inference, zero external API keys needed)
+# Native Cloudflare Workers AI binding (Edge GPU inference for UI chat fallback)
 [ai]
 binding = "AI"
 
@@ -41,3 +39,4 @@ SUPABASE_URL = "https://lqiakdsdpdvdlobeeovz.supabase.co"
 CF_AI_BUILTIN = "true"
 CF_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 DB_MODE = "d1"
+UI_ONLY_MODE = "true"

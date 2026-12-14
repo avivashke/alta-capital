@@ -174,10 +174,12 @@ const ENABLE_LOCAL_CRON = process.env.ENABLE_LOCAL_CRON !== 'false';
 const CRON_INTERVAL_MS = Math.max(5, Number(process.env.CRON_INTERVAL_MIN || 15)) * 60 * 1000;
 const CRON_CYCLES = Math.max(1, Math.min(5, Number(process.env.CRON_CYCLES || 2)));
 const CLOUD_API_URL = (() => {
-  const raw = (process.env.CLOUD_API_URL || '').trim().replace(/\/+$/, '');
+  const raw = (process.env.CLOUD_API_URL || process.env.ALTA_CLOUD_URL || '').trim().replace(/\/+$/, '');
   if (!raw) return '';
   return raw.endsWith('/api/db') || raw.endsWith('/.netlify/functions/db') ? raw : `${raw}/api/db`;
 })();
+const CLOUD_API_TOKEN = (process.env.ALTA_CLOUD_INGEST_TOKEN || process.env.CLOUD_API_TOKEN || '').trim();
+const LOCAL_MASTER_MODE = process.env.LOCAL_MASTER_MODE !== 'false';
 const BASE_SERVER_TOKEN = (process.env.BASE_SERVER_TOKEN || '').trim();
 
 const startedAt = Date.now();
@@ -252,6 +254,9 @@ function getCorsHeaders(req) {
     const isPages = origin === 'https://alta-capital.pages.dev' || origin === 'https://alta-capital.avivashke95.workers.dev';
     if (isLocal || isPages || ALLOWED_ORIGIN_LIST.includes(origin)) {
       headers['Access-Control-Allow-Origin'] = origin;
+      if (req?.headers?.['access-control-request-private-network'] === 'true') {
+        headers['Access-Control-Allow-Private-Network'] = 'true';
+      }
     }
   }
   return headers;
@@ -347,43 +352,54 @@ export async function syncBaseServerWithCloud() {
     if (pullRes?.supabaseConnected) providers.push('Supabase PostgreSQL');
     else if (pullRes?.supabaseError && getSupaEnv().configured) lastErr = pullRes.supabaseError;
 
-    // 2. Reconcile local disk <-> external Cloud API (e.g. Netlify deployment) if configured
+    // 2. Mirror authoritative local PC state -> Cloudflare UI host (/api/db)
     if (CLOUD_API_URL) {
       try {
-        const cloudPull = await fetchJsonWithTimeout(`${CLOUD_API_URL}?t=${Date.now()}`, { method: 'GET' });
         const db = readDbFile();
         let localState = db.state;
-        const cloudState = cloudPull?.state || null;
+        const authHeaders = {
+          'Content-Type': 'application/json',
+          ...(CLOUD_API_TOKEN ? { Authorization: `Bearer ${CLOUD_API_TOKEN}` } : {}),
+        };
 
-        if (cloudState && localState) {
-          const merged = mergeFirmStates(localState, cloudState);
-          if (remoteHasMoreOrNewerData(localState, merged)) {
-            db.state = merged;
-            writeDbFile(db);
-            localState = merged;
-          }
-          if (remoteHasMoreOrNewerData(cloudState, merged)) {
-            await fetchJsonWithTimeout(CLOUD_API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'push_state', state: merged }),
-            });
-          }
-        } else if (cloudState && !localState) {
-          db.state = cloudState;
-          writeDbFile(db);
-        } else if (localState && !cloudState) {
+        if (LOCAL_MASTER_MODE && localState) {
+          // Local PC is the single authoritative engine; Cloudflare only hosts the UI + read mirror.
+          const mirrorPayload = {
+            ...localState,
+            remote: {
+              ...(localState.remote || {}),
+              source: 'local-pc-master',
+              mode: 'local-master',
+              uiHost: 'cloudflare-ui-only',
+              host: os.hostname(),
+              port: PORT,
+              updatedAt: new Date().toISOString(),
+            },
+          };
           await fetchJsonWithTimeout(CLOUD_API_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'push_state', state: localState }),
-          });
+            headers: authHeaders,
+            body: JSON.stringify({ action: 'push_state', authoritative: true, state: mirrorPayload }),
+          }, 15000);
+        } else {
+          const cloudPull = await fetchJsonWithTimeout(`${CLOUD_API_URL}?t=${Date.now()}`, { method: 'GET' });
+          const cloudState = cloudPull?.state || null;
+          if (cloudState && !localState) {
+            db.state = cloudState;
+            writeDbFile(db);
+          } else if (localState) {
+            await fetchJsonWithTimeout(CLOUD_API_URL, {
+              method: 'POST',
+              headers: authHeaders,
+              body: JSON.stringify({ action: 'push_state', state: localState }),
+            }, 15000);
+          }
         }
         syncStatus.cloudApiConnected = true;
-        providers.push('Cloud API');
+        providers.push('Cloudflare UI Mirror');
       } catch (err) {
         syncStatus.cloudApiConnected = false;
-        lastErr = `Cloud API: ${err.message}`;
+        lastErr = `Cloudflare Mirror: ${err.message}`;
       }
     }
 

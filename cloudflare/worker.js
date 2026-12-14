@@ -64,13 +64,19 @@ export default {
       return new Response('Forbidden', { status: 403, headers: buildApiSecurityHeaders(request, env) });
     }
 
+    const uiOnly = String(env.UI_ONLY_MODE || '').toLowerCase() === 'true';
+
     // Health Check
     if (pathname === '/api/health' || pathname === '/health') {
       return jsonResponse(request, env, {
         ok: true,
-        service: 'Alta Capital Cloudflare Edge',
+        service: uiOnly ? 'Alta Capital Cloudflare UI Host (Mirror Only)' : 'Alta Capital Cloudflare Edge',
+        mode: uiOnly ? 'ui-only-host' : 'full-edge',
+        engineHost: uiOnly ? 'local-base-server' : 'cloudflare-edge',
+        cronEnabled: !uiOnly,
         timestamp: new Date().toISOString(),
         environment: {
+          uiOnlyMode: uiOnly,
           cloudflareD1: !!env.DB,
           cloudflareKV: !!env.STATE_KV,
           workersAi: !!env.AI,
@@ -185,8 +191,15 @@ export default {
       return handleLaunchDeskRequest(request, env);
     }
 
-    // Fast Edge Portfolio Hub Sync API: /api/hub-sync (bootstraps $50k + per-strategy + OKX mirror books under edge CPU budget)
+    // Fast Edge Portfolio Hub Sync API: /api/hub-sync (disabled in UI-only mode; local PC Base Server is authoritative)
     if (pathname === '/api/hub-sync') {
+      if (uiOnly) {
+        return jsonResponse(request, env, {
+          ok: false,
+          uiOnly: true,
+          message: 'המנוע רץ מקומית בלבד על שרת הבסיס במחשב. Cloudflare מארח את הממשק בלבד.',
+        }, 200);
+      }
       const rl = checkRateLimit(request, 'cf_hub_sync', 6, 60_000);
       if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       try {
@@ -205,8 +218,15 @@ export default {
     if (pathname === '/api/trader-skill') {
       return handleTraderSkillRequest(request, env);
     }
-    // Firm Autonomous Cron API: /api/firm-cron
+    // Firm Autonomous Cron API: /api/firm-cron (disabled in UI-only mode; local PC Base Server runs all cycles)
     if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {
+      if (uiOnly) {
+        return jsonResponse(request, env, {
+          ok: false,
+          uiOnly: true,
+          message: 'המנוע רץ מקומית בלבד על שרת הבסיס במחשב. Cloudflare מארח את הממשק בלבד.',
+        }, 200);
+      }
       const rl = checkRateLimit(request, 'cf_firm_cron', 6, 60_000);
       if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       try {
@@ -243,6 +263,13 @@ export default {
       return jsonResponse(request, env, await ingestResearchNoteCf(env, body));
     }
     if (pathname === '/api/ai-research/run' && request.method === 'POST') {
+      if (uiOnly) {
+        return jsonResponse(request, env, {
+          ok: false,
+          uiOnly: true,
+          message: 'מחקר ה-AI רץ מקומית בלבד על המחשב עם Intel Arc Ollama. Cloudflare מארח את הממשק בלבד.',
+        }, 200);
+      }
       const rl = checkRateLimit(request, 'cf_ai_research', 6, 60_000);
       if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       return jsonResponse(request, env, await runResearchPassCf(env));
@@ -271,8 +298,12 @@ export default {
     return new Response('Not Found', { status: 404, headers: buildApiSecurityHeaders(request, env) });
   },
 
-  // 2. Scheduled Cron Handler (runs every 15 min 24/7)
+  // 2. Scheduled Cron Handler (no-op in UI_ONLY_MODE; local PC Base Server runs the 24/7 engine)
   async scheduled(event, env, ctx) {
+    if (String(env.UI_ONLY_MODE || '').toLowerCase() === 'true') {
+      console.log('[cloudflare-cron] Skipped (UI_ONLY_MODE=true; local PC Base Server is authoritative)');
+      return;
+    }
     console.log(`[cloudflare-cron] Triggered at ${new Date().toISOString()}`);
     ctx.waitUntil(
       (async () => {
