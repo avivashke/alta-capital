@@ -306,3 +306,163 @@ export function syncLocalModelsToPool(state, models = []) {
 
   return { addedCount, updatedCount, totalLocal: models.length };
 }
+
+const CLOUD_LLM_POOL_URL = 'https://alta-capital.avivashke95.workers.dev/api/llm';
+
+const PROVIDER_DISPLAY = {
+  groq: 'Groq',
+  gemini: 'Gemini',
+  nvidia: 'NVIDIA NIM',
+  openrouter: 'OpenRouter',
+  cerebras: 'Cerebras',
+  sambanova: 'SambaNova',
+  github: 'GitHub Models',
+  huggingface: 'Hugging Face',
+  chutes: 'Chutes',
+  fireworks: 'Fireworks',
+  zai: 'Z.ai',
+  mistral: 'Mistral',
+  cohere: 'Cohere',
+  cloudflare_workers_ai: 'Cloudflare 70B',
+  pollinations: 'Pollinations',
+  ollama: 'Intel Arc Ollama',
+};
+
+/**
+ * Zero-click automatic AI account discovery & pool connection.
+ * Runs automatically on app boot, after cloud sync, and periodically — connecting:
+ *  1. Local Intel Arc Ollama / LM Studio models
+ *  2. Local Base Server /api/llm env pool
+ *  3. Live Cloudflare Free AI Pool (Groq, Gemini, OpenRouter, NVIDIA, Z.ai, Mistral, Workers AI)
+ *  4. Keyless web fallback (Pollinations)
+ */
+export async function autoConnectAiAccounts(state, { baseServerUrl = '' } = {}) {
+  if (!state || typeof state !== 'object') return { ok: false, totalModels: 0, providers: [] };
+  ensurePool(state);
+
+  const [localRes, localEnvRes, cloudEnvRes] = await Promise.all([
+    discoverLocalAiModels({ baseServerUrl }).catch(() => ({ ok: false, models: [] })),
+    (typeof window !== 'undefined' ? fetchJsonFast('/api/llm', 2800).catch(() => null) : Promise.resolve(null)),
+    fetchJsonFast(CLOUD_LLM_POOL_URL, 3500).catch(() => null),
+  ]);
+
+  let addedCount = 0;
+  let updatedCount = 0;
+
+  // 1. Register discovered local Intel Arc Ollama / LM Studio models
+  if (localRes?.ok && Array.isArray(localRes.models) && localRes.models.length) {
+    const syncRes = syncLocalModelsToPool(state, localRes.models);
+    addedCount += syncRes.addedCount || 0;
+    updatedCount += syncRes.updatedCount || 0;
+  }
+
+  // 2. Ensure same-origin /api/llm proxy + Cloudflare Free AI Pool bridge are enabled and valid
+  const pool = ensurePool(state);
+  const ensureBridge = ({ id, provider, baseUrl, model, label, weight }) => {
+    const existing = pool.entries.find((e) => e.id === id || (e.provider === provider && e.baseUrl === baseUrl));
+    if (existing) {
+      let changed = false;
+      if (existing.enabled === false && !existing.userDisabled) { existing.enabled = true; changed = true; }
+      if (!existing.valid) { existing.valid = true; existing.cooldownUntil = 0; existing.failStreak = 0; existing.lastError = ''; changed = true; }
+      if (changed) updatedCount += 1;
+      return;
+    }
+    const res = addPoolEntry(state, { id, provider, baseUrl, model, label, key: '', weight, enabled: true });
+    if (!res.duplicate) addedCount += 1;
+  };
+
+  if (typeof window !== 'undefined' && localEnvRes?.ok) {
+    ensureBridge({
+      id: 'builtin_server_proxy_llm',
+      provider: 'server-proxy',
+      baseUrl: '/api/llm',
+      model: 'auto',
+      label: '⚡ בריכת שרת הבסיס (/api/llm · אוטומטי)',
+      weight: 4,
+    });
+  }
+  if (cloudEnvRes?.ok && Array.isArray(cloudEnvRes.envPool) && cloudEnvRes.envPool.length) {
+    ensureBridge({
+      id: 'builtin_cloudflare_free_bridge',
+      provider: 'cloudflare-bridge',
+      baseUrl: CLOUD_LLM_POOL_URL,
+      model: 'auto',
+      label: '☁️ בריכת הענן החינמית (Groq · Gemini · NVIDIA · OpenRouter)',
+      weight: 4,
+    });
+  }
+
+  // 3. Build unified live auto-connected roster for zero-click UI status badges
+  const providerSet = new Set();
+  const localModels = [];
+  const cloudModels = [];
+
+  for (const m of (localRes?.models || [])) {
+    if (m?.model && !localModels.includes(m.model)) localModels.push(m.model);
+    providerSet.add('ollama');
+  }
+  for (const src of [localEnvRes?.envPool || [], cloudEnvRes?.envPool || []]) {
+    for (const item of src) {
+      if (!item?.provider) continue;
+      if (item.provider === 'cloudflare-bridge' || item.provider === 'server-proxy') continue;
+      providerSet.add(item.provider);
+      const mk = `${item.provider}:${item.model || 'auto'}`;
+      if (item.provider === 'ollama') {
+        if (item.model && !localModels.includes(item.model)) localModels.push(item.model);
+      } else if (!cloudModels.includes(mk)) {
+        cloudModels.push(mk);
+      }
+    }
+  }
+  for (const e of poolEntries(state)) {
+    if (e.enabled !== false && e.valid !== false && e.key && e.provider) {
+      providerSet.add(e.provider);
+      const mk = `${e.provider}:${e.model || 'auto'}`;
+      if (!cloudModels.includes(mk)) cloudModels.push(mk);
+    }
+  }
+
+  const providers = [...providerSet];
+  const providerNames = providers.map((p) => PROVIDER_DISPLAY[p] || p);
+  const summary = {
+    ok: true,
+    at: Date.now(),
+    providers,
+    providerNames,
+    localModels,
+    cloudModels,
+    totalModels: localModels.length + cloudModels.length,
+    addedCount,
+    updatedCount,
+  };
+  state.aiAutoConnect = summary;
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('alta:page-state-changed'));
+  }
+  return summary;
+}
+
+export function getAutoConnectedAiSummary(state) {
+  const ac = state?.aiAutoConnect || null;
+  if (ac && Array.isArray(ac.providerNames) && ac.providerNames.length) {
+    const shortList = ac.providerNames.slice(0, 4).join(' · ') + (ac.providerNames.length > 4 ? ` +${ac.providerNames.length - 4}` : '');
+    return {
+      connected: true,
+      totalModels: ac.totalModels || ac.providerNames.length,
+      providerCount: ac.providerNames.length,
+      shortList,
+      badgeText: `✅ AI מחובר אוטומטית (${ac.totalModels || ac.providerNames.length} מודלים)`,
+      detailText: `✅ מחובר אוטומטית: ${shortList}`,
+    };
+  }
+  const active = poolEntries(state || {}).filter((e) => e.enabled !== false && e.valid !== false);
+  return {
+    connected: active.length > 0,
+    totalModels: active.length,
+    providerCount: new Set(active.map((e) => e.provider)).size,
+    shortList: 'בריכת AI פעילה',
+    badgeText: active.length ? `✅ AI מחובר אוטומטית (${active.length} ערוצים)` : '⏳ מתחבר אוטומטית ל-AI…',
+    detailText: active.length ? `✅ בריכת AI מחוברת אוטומטית (${active.length} ערוצים)` : '⏳ מחבר חשבונות AI אוטומטית…',
+  };
+}

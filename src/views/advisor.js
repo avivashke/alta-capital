@@ -5,6 +5,7 @@ import { lastAutoFor, autoActionsEnabled } from '../autopilot_actions.js';
 import { hasModelKey } from '../llm.js';
 import { h, section, notice, toast, timeAgo, tag, empty } from '../ui.js';
 import { captureActiveViewImage, openFreeAiConnectModal } from '../page_context.js';
+import { getAutoConnectedAiSummary } from '../local_ai.js';
 
 let sending = false;
 let attachVision = true;
@@ -66,10 +67,11 @@ export function renderAdvisor(root, ui) {
       ),
       h('div', { class: 'head-actions', style: { gap: '6px', flexWrap: 'wrap' } },
         h('button', {
-          class: 'btn btn-sm btn-primary',
-          style: { background: 'linear-gradient(90deg, #38bdf8, #2563eb)' },
+          class: 'btn btn-sm btn-ghost',
+          style: { background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(52,211,153,0.35)', color: '#6ee7b7' },
+          title: 'חיבור אוטומטי פעיל — לחץ רק להוספת מפתח אישי נוסף',
           onclick: () => openFreeAiConnectModal(ui),
-        }, '⚡ חבר חשבונות AI (Gemini, Groq, Claude, OpenRouter)'),
+        }, getAutoConnectedAiSummary(store.state).badgeText),
         h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { store.mutate((st) => { st.advisor.messages = [openingMessage()]; }); } }, 'נקה שיחה'),
         h('button', { class: 'btn btn-sm', onclick: () => ui.go('settings') }, 'הגדרות מתקדמות'),
       ),

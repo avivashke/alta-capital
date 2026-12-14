@@ -5,6 +5,7 @@
 
 import { store } from './store.js';
 import { chatDetailed } from './llm.js';
+import { getAutoConnectedAiSummary } from './local_ai.js';
 import { toast } from './ui.js';
 import {
   buildComprehensivePageContext,
@@ -282,9 +283,14 @@ export function mountPageChat(ui) {
 
   const connectAiBtn = document.createElement('button');
   connectAiBtn.type = 'button';
-  connectAiBtn.className = 'btn btn-sm btn-primary';
-  connectAiBtn.style.cssText = 'font-size:11px;padding:3px 8px;background:linear-gradient(90deg,#38bdf8,#2563eb);border:none;color:#fff;width:100%;margin-bottom:4px;';
-  connectAiBtn.textContent = '⚡ חבר חשבונות AI (Gemini, Groq, Claude...)';
+  connectAiBtn.className = 'btn btn-sm btn-ghost';
+  connectAiBtn.style.cssText = 'font-size:11px;padding:4px 8px;background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);color:#6ee7b7;width:100%;margin-bottom:4px;text-align:right;';
+  const refreshAiStatusPill = () => {
+    const info = getAutoConnectedAiSummary(store.state);
+    connectAiBtn.textContent = `${info.detailText} (${info.totalModels} מודלים)`;
+    connectAiBtn.title = 'חשבונות ה-AI מחוברים אוטומטית מהמערכת — לחץ רק אם תרצה להוסיף מפתח אישי נוסף';
+  };
+  refreshAiStatusPill();
   connectAiBtn.onclick = () => openFreeAiConnectModal(ui);
 
   const geminiBtn = document.createElement('button');
@@ -319,6 +325,7 @@ export function mountPageChat(ui) {
     panel.style.display = chatState.open ? 'flex' : 'none';
     toggleBtn.textContent = chatState.open ? '✖ סגור צ׳אט AI' : '💬 הסבר AI על העמוד';
     if (chatState.open) {
+      refreshAiStatusPill();
       syncLiveIntro({ force: isOnlyInitialBrief() });
     }
   }
@@ -326,6 +333,7 @@ export function mountPageChat(ui) {
   // Keep panel synced automatically when user navigates, switches Gann asset/sub-tab, or background state updates while chat is open.
   if (typeof window !== 'undefined') {
     const onLiveChange = () => {
+      refreshAiStatusPill();
       if (chatState.open && !chatState.busy) {
         setTimeout(() => syncLiveIntro({ force: false }), 120);
       }

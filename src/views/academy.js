@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { h, mount, pct, num, tag, timeAgo, notice, openModal } from '../ui.js';
 import { describeParams } from '../strategies.js';
 import { openFreeAiConnectModal } from '../page_context.js';
+import { getAutoConnectedAiSummary } from '../local_ai.js';
 import {
   STRATEGY_GUIDES,
   EDUCATIONAL_PROMPTS,
@@ -311,9 +312,10 @@ export function renderEducationalChatWidget(ui, { compact = false } = {}) {
       h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
         h('button', {
           class: 'btn btn-sm btn-ghost',
-          style: { fontSize: '11.5px', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.35)' },
+          style: { fontSize: '11.5px', color: '#6ee7b7', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(52,211,153,0.35)' },
+          title: 'חשבונות ה-AI מחוברים אוטומטית — לחץ רק להוספת מפתח אישי נוסף',
           onclick: () => openFreeAiConnectModal(ui),
-        }, '⚡ חבר חשבונות AI (Gemini, Groq, Claude)'),
+        }, getAutoConnectedAiSummary(store.state).badgeText),
         tag('10 משפחות אסטרטגיה', 'live'),
         h('button', {
           class: 'btn btn-sm btn-ghost',

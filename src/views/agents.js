@@ -21,6 +21,7 @@ import {
   clearAllAiLessons
 } from '../ai_learning.js';
 import { openFreeAiConnectModal } from '../page_context.js';
+import { getAutoConnectedAiSummary } from '../local_ai.js';
 import { renderTeamTower } from '../team_floors.js';
 import { getNostroSummary } from '../nostro.js';
 
@@ -665,8 +666,10 @@ function renderAiTeamLearningLab(state, ui) {
         tag(`מנוע פעיל: ${metrics.activeProvider || 'Gemini 2.5 Flash (Free Web)'}`, 'opt'),
         h('button', {
           class: 'btn btn-sm btn-ghost',
+          style: { background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(52,211,153,0.35)', color: '#6ee7b7' },
+          title: 'חשבונות ה-AI מחוברים אוטומטית — לחץ רק להוספת מפתח נוסף',
           onclick: () => openFreeAiConnectModal(ui),
-        }, '⚡ חבר מנועי AI (חינם)'),
+        }, getAutoConnectedAiSummary(state).badgeText),
         h('button', {
           class: 'btn btn-sm btn-primary',
           style: { background: 'linear-gradient(135deg, #0ea5e9, #10b981)', color: '#04131d', border: 'none', fontWeight: '700' },

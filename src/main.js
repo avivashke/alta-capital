@@ -8,7 +8,7 @@ import { marketState, onQuotes, quotes } from './market.js';
 import { openingMessage } from './advisor.js';
 import { syncFromCloud, applyMagicSyncFromHash } from './remote.js';
 import { dbState, pushStateToDatabase, checkBaseServerHealth } from './db.js';
-import { discoverLocalAiModels, syncLocalModelsToPool } from './local_ai.js';
+import { autoConnectAiAccounts } from './local_ai.js';
 import { mountPageChat } from './page_chat.js';
 import { registerPwaServiceWorker, initPwaInstallButton, initMobileShell } from './pwa.js';
 import { initComplianceAndA11y } from './compliance_a11y.js';
@@ -482,21 +482,21 @@ function boot() {
   });
   window.addEventListener('pagehide', flushOnExit);
 
-  // Check if served by or connected to a local Base Server + auto-attach free local machine AI models (Ollama/LM Studio)
+  // Auto-connect ALL available AI accounts (Local Intel Arc Ollama + Base Server /api/llm + Cloudflare Free AI Pool)
+  // automatically on boot and every 5 minutes — zero manual clicks needed.
   const attachLocalAiToPool = async ({ silent = false } = {}) => {
     try {
-      const currentBaseUrl = store.state.settings?.db?.baseServerUrl || '';
-      const found = await discoverLocalAiModels({ baseServerUrl: currentBaseUrl });
-      if (found?.ok && found.models?.length) {
-        const res = syncLocalModelsToPool(store.state, found.models);
+      const currentBaseUrl = store.state.settings?.db?.baseServerUrl || dbState.autoLocalBaseUrl || '';
+      const res = await autoConnectAiAccounts(store.state, { baseServerUrl: currentBaseUrl });
+      if (res?.ok) {
         if (res.addedCount > 0 || res.updatedCount > 0) {
           store.save();
-          if (!silent && res.addedCount > 0) {
-            toast(`חוברו ${res.addedCount} מודלי Intel Arc / AI מקומי חינמיים לבריכת המערכת`, 'ok');
-          }
+        }
+        if (!silent && res.addedCount > 0) {
+          toast(`✅ חוברו אוטומטית ${res.totalModels} מודלי AI (${res.providerNames.slice(0, 4).join(' · ')})`, 'ok');
         }
       }
-    } catch { /* ignore local discovery errors */ }
+    } catch { /* ignore transient discovery errors */ }
   };
 
   const baseUrl = store.state.settings?.db?.baseServerUrl || '';

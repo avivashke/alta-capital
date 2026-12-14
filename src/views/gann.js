@@ -29,6 +29,7 @@ import { renderYonatanYouTubeScoutCard } from '../youtube_scout_ui.js';
 import { calculateJenkinsAnalysis, jenkinsSquareRootTargets, jenkinsMasterTimeCycles } from '../jenkins.js';
 import { createChartWorkspace } from '../chart_workspace/workspace.js';
 import { openFreeAiConnectModal } from '../page_context.js';
+import { getAutoConnectedAiSummary } from '../local_ai.js';
 import { runIntegralGannProof } from '../gann_integral_proof.js';
 import { renderGannForecastFeed } from '../gann_news_feed.js';
 import { openGannProofExampleModal } from '../gann_proof_example.js';
@@ -3600,9 +3601,10 @@ export function renderGann(root, ui) {
         h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
           h('button', {
             class: 'btn btn-sm btn-ghost',
-            style: { fontSize: '11.5px', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.35)' },
+            style: { fontSize: '11.5px', color: '#6ee7b7', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(52,211,153,0.35)' },
+            title: 'חשבונות ה-AI מחוברים אוטומטית — לחץ רק להוספת מפתח אישי נוסף',
             onclick: () => openFreeAiConnectModal(ui),
-          }, '⚡ חבר חשבונות AI'),
+          }, getAutoConnectedAiSummary(store.state).badgeText),
           gannExplainButton('ai_proposals', a, cfg, gannViewState.symbol),
           h('button', {
             class: 'btn btn-sm btn-primary',
