@@ -108,18 +108,21 @@ export const PROVIDER_PRIORITY = {
   gemini: 96,
   groq: 96,
   ollama: 95,                 // Local Intel Arc GPU (OLLAMA_VULKAN=1) — unlimited, zero-cost, ultra-fast
-  cerebras: 94,
+  cerebras: 95,               // Wafer-scale ultra-fast free tier (~1M tokens/day)
   cloudflare_workers_ai: 94,  // Native Cloudflare Edge GPU Llama 3.3 70B — built-in, zero API key
   'cloudflare-bridge': 93,    // Rotating Free Cloud Token Bridge (Groq/Gemini/OpenRouter/WorkersAI/Z.ai/NVIDIA)
+  sambanova: 92,              // Fast RDU free tier (Llama 70B / DeepSeek V3 / Qwen3)
   openrouter: 92,
+  github: 91,                 // Free GitHub Models (GPT-4.1-mini / Llama 70B / DeepSeek)
   nvidia: 90,
-  sambanova: 88,
   zai: 86,
   anthropic: 85,
+  chutes: 82,                 // Decentralized GPU free tier
   xai: 80,
   cloudflare: 78,
-  mistral: 70,
-  huggingface: 68,
+  fireworks: 76,
+  mistral: 74,
+  huggingface: 72,            // Free Hugging Face Inference Router
   deepseek: 65,
   together: 55,
   openai: 50,
@@ -265,13 +268,20 @@ const ENV_KEYS = [
   ['GROQ_API_KEY', 'groq'],
   ['GEMINI_API_KEY', 'gemini'],
   ['GOOGLE_API_KEY', 'gemini'],
+  ['CEREBRAS_API_KEY', 'cerebras'],
+  ['SAMBANOVA_API_KEY', 'sambanova'],
+  ['GITHUB_MODELS_TOKEN', 'github'],
+  ['GITHUB_TOKEN', 'github'],
+  ['HUGGINGFACE_API_KEY', 'huggingface'],
+  ['HF_TOKEN', 'huggingface'],
+  ['CHUTES_API_KEY', 'chutes'],
+  ['FIREWORKS_API_KEY', 'fireworks'],
   ['ZAI_API_KEY', 'zai'],
   ['ZHIPU_API_KEY', 'zai'],
   ['OPENROUTER_API_KEY', 'openrouter'],
   ['MISTRAL_API_KEY', 'mistral'],
   ['NVIDIA_API_KEY', 'nvidia'],
   ['COHERE_API_KEY', 'cohere'],
-  ['CEREBRAS_API_KEY', 'custom'],
   ['XAI_API_KEY', 'xai'],
   ['DEEPSEEK_API_KEY', 'deepseek'],
   ['TOGETHER_API_KEY', 'together'],
@@ -286,6 +296,10 @@ export function providerForKey(value, fallback) {
   const key = String(value || '').trim();
   if (/^nvapi-/i.test(key)) return 'nvidia';
   if (/^gsk_/i.test(key)) return 'groq';
+  if (/^csk-/i.test(key)) return 'cerebras';
+  if (/^hf_/i.test(key)) return 'huggingface';
+  if (/^(github_pat_|ghp_)/i.test(key)) return 'github';
+  if (/^fw_/i.test(key)) return 'fireworks';
   if (/^sk-ant-/i.test(key)) return 'anthropic';
   if (/^xai-/i.test(key)) return 'xai';
   if (/^(AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_-]{20,})/.test(key)) return 'gemini';
@@ -301,15 +315,10 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
   for (const [name, provider] of ENV_KEYS) {
     const value = String(env[name] || '').trim();
     if (!value) continue;
-    if (provider === 'custom') {
-      // Cerebras speaks OpenAI but its model catalogue is its own.
-      add({ provider: 'custom', key: value, baseUrl: 'https://api.cerebras.ai/v1', model: env.CEREBRAS_MODEL || 'llama-3.3-70b' });
-      continue;
-    }
     const routed = providerForKey(value, provider);
     const modelName = env[`${routed.toUpperCase()}_MODEL`] || '';
-    // Unlock independent per-model free daily quotas on Groq, Gemini, OpenRouter & NVIDIA!
-    if (['nvidia', 'groq', 'gemini', 'openrouter'].includes(routed)) {
+    // Unlock independent per-model free daily quotas across multi-model free providers!
+    if (['nvidia', 'groq', 'gemini', 'openrouter', 'cerebras', 'sambanova', 'github', 'huggingface', 'chutes', 'fireworks'].includes(routed)) {
       const catalog = PROVIDERS[routed]?.models || [];
       const models = modelName
         ? [...new Set([modelName, ...catalog])]

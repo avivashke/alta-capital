@@ -22,6 +22,13 @@ export const LLM_ALLOWED_HOSTS = new Set([
   'api.together.xyz',
   'api.fireworks.ai',
   'api.cerebras.ai',
+  'api.sambanova.ai',
+  'models.github.ai',
+  'router.huggingface.co',
+  'llm.chutes.ai',
+  'integrate.api.nvidia.com',
+  'api.z.ai',
+  'api.cohere.ai',
   'api.x.ai',
   'text.pollinations.ai',
 ]);

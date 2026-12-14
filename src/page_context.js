@@ -518,12 +518,20 @@ export function openFreeAiConnectModal(ui) {
   // Find existing keys if present
   const geminiKey = pool.find((e) => e.provider === 'gemini')?.key || '';
   const groqKey = pool.find((e) => e.provider === 'groq')?.key || '';
+  const cerebrasKey = pool.find((e) => e.provider === 'cerebras')?.key || '';
+  const sambanovaKey = pool.find((e) => e.provider === 'sambanova')?.key || '';
+  const githubKey = pool.find((e) => e.provider === 'github')?.key || '';
+  const hfKey = pool.find((e) => e.provider === 'huggingface')?.key || '';
   const openRouterKey = pool.find((e) => e.provider === 'openrouter')?.key || '';
   const claudeKey = pool.find((e) => e.provider === 'anthropic')?.key || '';
   const grokKey = pool.find((e) => e.provider === 'xai')?.key || '';
 
   const geminiInput = h('input', { class: 'input mono', type: 'password', value: geminiKey, placeholder: 'AIzaSy...', dir: 'ltr' });
   const groqInput = h('input', { class: 'input mono', type: 'password', value: groqKey, placeholder: 'gsk_...', dir: 'ltr' });
+  const cerebrasInput = h('input', { class: 'input mono', type: 'password', value: cerebrasKey, placeholder: 'csk-...', dir: 'ltr' });
+  const sambanovaInput = h('input', { class: 'input mono', type: 'password', value: sambanovaKey, placeholder: 'SambaNova API key...', dir: 'ltr' });
+  const githubInput = h('input', { class: 'input mono', type: 'password', value: githubKey, placeholder: 'github_pat_...', dir: 'ltr' });
+  const hfInput = h('input', { class: 'input mono', type: 'password', value: hfKey, placeholder: 'hf_...', dir: 'ltr' });
   const openRouterInput = h('input', { class: 'input mono', type: 'password', value: openRouterKey, placeholder: 'sk-or-v1-...', dir: 'ltr' });
   const claudeInput = h('input', { class: 'input mono', type: 'password', value: claudeKey, placeholder: 'sk-ant-api03-...', dir: 'ltr' });
   const grokInput = h('input', { class: 'input mono', type: 'password', value: grokKey, placeholder: 'xai-...', dir: 'ltr' });
@@ -553,6 +561,42 @@ export function openFreeAiConnectModal(ui) {
       ),
       h('div', { class: 'small muted', style: { marginBottom: '6px' }, text: 'Llama 3.3 70B & GPT-OSS 120B: עד 30 בקשות בדקה ו-1,000 ביום חינם.' }),
       groqInput,
+    ),
+
+    // Cerebras (1M free tokens/day)
+    h('div', { class: 'card', style: { padding: '10px', background: 'rgba(16, 185, 129, 0.05)', borderColor: 'rgba(16, 185, 129, 0.3)' } },
+      h('div', { class: 'row between', style: { marginBottom: '4px' } },
+        h('b', { style: { color: '#34d399' }, text: '🚀 Cerebras (חינם · ~1M טוקנים ביום · 2,000 tok/s)' }),
+        h('a', { href: 'https://cloud.cerebras.ai', target: '_blank', class: 'btn-link small', text: 'קבל מפתח Cerebras חינם ↗' }),
+      ),
+      cerebrasInput,
+    ),
+
+    // SambaNova (Free RDU)
+    h('div', { class: 'card', style: { padding: '10px' } },
+      h('div', { class: 'row between', style: { marginBottom: '4px' } },
+        h('b', { text: '⚡ SambaNova Cloud (חינם · Llama 70B & DeepSeek V3)' }),
+        h('a', { href: 'https://cloud.sambanova.ai/apis', target: '_blank', class: 'btn-link small', text: 'קבל מפתח SambaNova חינם ↗' }),
+      ),
+      sambanovaInput,
+    ),
+
+    // GitHub Models (Free with GitHub account)
+    h('div', { class: 'card', style: { padding: '10px' } },
+      h('div', { class: 'row between', style: { marginBottom: '4px' } },
+        h('b', { text: '🐙 GitHub Models (חינם עם טוקן GitHub · GPT-4.1 mini)' }),
+        h('a', { href: 'https://github.com/settings/tokens', target: '_blank', class: 'btn-link small', text: 'צור טוקן GitHub חינם ↗' }),
+      ),
+      githubInput,
+    ),
+
+    // Hugging Face Router
+    h('div', { class: 'card', style: { padding: '10px' } },
+      h('div', { class: 'row between', style: { marginBottom: '4px' } },
+        h('b', { text: '🤗 Hugging Face Router (חינם · Qwen 72B / DeepSeek R1)' }),
+        h('a', { href: 'https://huggingface.co/settings/tokens', target: '_blank', class: 'btn-link small', text: 'קבל טוקן Hugging Face ↗' }),
+      ),
+      hfInput,
     ),
 
     // OpenRouter
@@ -593,6 +637,18 @@ export function openFreeAiConnectModal(ui) {
           }
           if (groqInput.value.trim()) {
             addPoolEntry(s, { provider: 'groq', key: groqInput.value.trim(), model: 'llama-3.3-70b-versatile', weight: 95 });
+          }
+          if (cerebrasInput.value.trim()) {
+            addPoolEntry(s, { provider: 'cerebras', key: cerebrasInput.value.trim(), model: 'llama-3.3-70b', weight: 95 });
+          }
+          if (sambanovaInput.value.trim()) {
+            addPoolEntry(s, { provider: 'sambanova', key: sambanovaInput.value.trim(), model: 'Meta-Llama-3.3-70B-Instruct', weight: 92 });
+          }
+          if (githubInput.value.trim()) {
+            addPoolEntry(s, { provider: 'github', key: githubInput.value.trim(), model: 'openai/gpt-4.1-mini', weight: 91 });
+          }
+          if (hfInput.value.trim()) {
+            addPoolEntry(s, { provider: 'huggingface', key: hfInput.value.trim(), model: 'Qwen/Qwen2.5-72B-Instruct', weight: 88 });
           }
           if (openRouterInput.value.trim()) {
             addPoolEntry(s, { provider: 'openrouter', key: openRouterInput.value.trim(), model: 'meta-llama/llama-3.3-70b-instruct:free', weight: 90 });
