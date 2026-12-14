@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
-# Desk: 🔯 גאן Pro · ETH (4 שעות) · ETHUSDT · 4h
+# Desk: 🔯 גאן Pro · ETH (4 שעות) (ETHUSDT 4h) · ETHUSDT · 4h
 # Version: v1.0-gann-pro · Strategy family: gann_pro_confluence
 # Backtest: return 6.35% · PF 2.06 · DD 2.3% · trades 20
 # OOS: 3.9% · Sharpe —
 # Params: {"swingBars":4,"zoneTolPct":2.4,"minScore":2,"atrStop":1.5,"rr":2.1}
 # Target platform: Freqtrade
-# Generated: 2026-12-13T23:57:19.596Z
+# Generated: 2026-12-14T13:44:40.968Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
