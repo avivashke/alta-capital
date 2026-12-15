@@ -462,6 +462,10 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
     const tsScore = (a) => (a.orderHistory?.length || 0) * 10 + (a.positions?.length || 0) * 5 + (a.realizedLog?.length || 0) * 15;
     shell.traderSkillAccount = pickFresherRicher(base.traderSkillAccount, incoming.traderSkillAccount, tsScore);
   }
+  if (base.dayTrader || incoming.dayTrader) {
+    const dtScore = (a) => (a.trades?.length || 0) * 15 + Object.keys(a.positions || {}).length * 10 + (a.ticketsLog?.length || 0) * 5;
+    shell.dayTrader = pickFresherRicher(base.dayTrader, incoming.dayTrader, dtScore);
+  }
   shell.events = mergeEvents(base.events, incoming.events);
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);
   shell.knowledge = mergeKnowledge(base.knowledge, incoming.knowledge);

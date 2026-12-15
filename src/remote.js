@@ -197,6 +197,9 @@ export function mergeRemote(state, remote) {
   if (merged.traderSkillAccount && typeof merged.traderSkillAccount === 'object') {
     state.traderSkillAccount = merged.traderSkillAccount;
   }
+  if (merged.dayTrader && typeof merged.dayTrader === 'object') {
+    state.dayTrader = merged.dayTrader;
+  }
 
   state.updatedAt = merged.updatedAt || remote.updatedAt || new Date().toISOString();
   state.lastTickAt = merged.lastTickAt || Date.parse(state.updatedAt) || Date.now();

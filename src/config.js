@@ -265,6 +265,7 @@ export const ROUTE_SIBLINGS = {
     { id: 'portfolio', label: '💼 תיקי מסחר ($50k + בוטים)' },
     { id: 'invo', label: '👥 חיקוי סוחרים (Copy Trading)' },
     { id: 'trader-skill', label: '🧪 Trader-Skill ($1,000)' },
+    { id: 'day-trader', label: '⚡ Day Trader (Claude v2)' },
   ],
   charts: [
     { id: 'charts', label: '📈 גרפים ואינדיקטורים' },

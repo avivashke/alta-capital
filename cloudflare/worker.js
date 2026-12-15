@@ -21,6 +21,7 @@ import { handlePolymarket5mRequest } from './polymarket-5m.js';
 import { handleLaunchDeskRequest } from './launch-desk.js';
 import { handleTop10TradersRequest } from './top10-traders.js';
 import { handleTraderSkillRequest } from './trader-skill.js';
+import { handleDayTraderRequest } from './day-trader.js';
 import {
   buildApiSecurityHeaders,
   checkRateLimit,
@@ -217,6 +218,11 @@ export default {
     // Dedicated jakeschincariol/trader-skill Live API (SEC 13F XML, Congress PTR, Quotes, News): /api/trader-skill
     if (pathname === '/api/trader-skill') {
       return handleTraderSkillRequest(request, env);
+    }
+
+    // Dedicated Jakeschincariol/day-trader-skill (Claude Day Trader v2) Live API: /api/day-trader
+    if (pathname === '/api/day-trader') {
+      return handleDayTraderRequest(request, env);
     }
     // Firm Autonomous Cron API: /api/firm-cron (disabled in UI-only mode; local PC Base Server runs all cycles)
     if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {

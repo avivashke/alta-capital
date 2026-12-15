@@ -390,6 +390,26 @@ export async function runHubSyncCf(env = {}) {
     }
   } catch { /* ignore */ }
 
+  // 9) Mark & enforce Stop / Target / 15:55 ET Flatten on open Day Trader v2 paper positions
+  try {
+    const dt = state.dayTrader;
+    const openSyms = Object.keys(dt?.positions || {}).slice(0, 8);
+    if (openSyms.length) {
+      const { tickDayTraderPositions } = await import('../src/day_trader_engine.js');
+      const liveQuotes = {};
+      await Promise.all(openSyms.map(async (sym) => {
+        const bars = await fetchEdgeCandles(sym, '5m', 5);
+        if (bars.length) liveQuotes[sym] = bars[bars.length - 1].c;
+      }));
+      const tickRes = tickDayTraderPositions(dt, liveQuotes);
+      if (tickRes.triggeredAlerts.length && Array.isArray(state.events)) {
+        for (const msg of tickRes.triggeredAlerts) {
+          state.events.unshift({ at: Date.now(), kind: 'trade', actor: 'Day Trader v2', text: msg });
+        }
+      }
+    }
+  } catch { /* ignore */ }
+
   if (Array.isArray(state.events) && state.events.length > 240) state.events.length = 240;
   state.lastTickAt = Date.now();
   state.stateRevision = (Number(state.stateRevision) || 0) + 1;

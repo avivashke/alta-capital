@@ -66,6 +66,12 @@ const CURATED_GROUPS = {
     { key: 'intel', label: '🔍 23 קרנות 13F + קונגרס + סורק', match: /23 משקיעי 13F/i, idMatch: 'ts-filers-intel' },
     { key: 'risk', label: '🛡️ חומת סיכונים, מס ו־11 מיומנויות', match: /חומת סיכונים/i, idMatch: 'ts-risk-tax-alerts' },
   ],
+  'day-trader': [
+    { key: 'scanner', label: '🔍 סורק ORB וכניסה', match: /סורק ORB/i, idMatch: 'dt-scanner' },
+    { key: 'timemachine', label: '⏳ מכונת הזמן (10,000x)', match: /מכונת הזמן/i, idMatch: 'dt-timemachine' },
+    { key: 'risk', label: '🛡️ סיכון, פקודה ותיק ($5,000)', match: /חומת סיכונים/i, idMatch: 'dt-risk-broker' },
+    { key: 'intel', label: '📰 חדשות, XBRL ו־11 מיומנויות', match: /חדשות 8-K/i, idMatch: 'dt-intel-skills' },
+  ],
 };
 
 function classifyElement(el, route) {
