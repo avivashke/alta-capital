@@ -4,9 +4,9 @@
 # Version: v1.0 · Strategy family: multi_ema_stack
 # Backtest: return —% · PF — · DD —% · trades —
 # OOS: —% · Sharpe —
-# Params: {"fast1":7,"fast2":15,"mid":32,"slow":110,"adxMin":15,"atrStop":2.2,"rr":2.8}
+# Params: {"fast1":5,"fast2":12,"mid":34,"slow":80,"adxMin":15,"atrStop":2.2,"rr":2.8}
 # Target platform: Freqtrade
-# Generated: 2026-12-14T13:44:40.967Z
+# Generated: 2026-12-15T11:02:33.726Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -34,7 +34,7 @@ class Altafactory_multi_ema_stack_NVDA_1d(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        macd = ta.MACD(dataframe, fastperiod=12, slowperiod=110, signalperiod=9)
+        macd = ta.MACD(dataframe, fastperiod=12, slowperiod=80, signalperiod=9)
         dataframe['macd_hist'] = macd['macdhist']
         dataframe['ema_trend'] = ta.EMA(dataframe, timeperiod=200)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)

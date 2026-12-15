@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 מגמה מותנית-משטר (Regime Trend) · NVDA 1d (NVDA 1d) · NVDA · 1d
 # Version: v1.0 · Strategy family: regime_trend
-# Backtest: return —% · PF — · DD —% · trades —
-# OOS: —% · Sharpe —
-# Params: {"fast":15,"slow":85,"slopeThreshold":0.01,"volCalm":0.95,"atrStop":1.8,"rr":3.1}
+# Backtest: return -62.82% · PF 0.3 · DD 62.82% · trades 141
+# OOS: -4.39% · Sharpe -1.21
+# Params: {"fast":20,"slow":52,"slopeThreshold":0,"volCalm":0.6,"atrStop":2.2,"rr":1.6}
 # Target platform: Freqtrade
-# Generated: 2026-12-14T13:44:40.967Z
+# Generated: 2026-12-15T11:02:33.726Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altafactory_regime_trend_NVDA_1d(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.022
-    minimal_roi = {"0": 2.79, "240": 0.01, "720": 0}
+    stoploss = -0.026
+    minimal_roi = {"0": 1.44, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
@@ -34,7 +34,7 @@ class Altafactory_regime_trend_NVDA_1d(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        macd = ta.MACD(dataframe, fastperiod=15, slowperiod=85, signalperiod=9)
+        macd = ta.MACD(dataframe, fastperiod=20, slowperiod=52, signalperiod=9)
         dataframe['macd_hist'] = macd['macdhist']
         dataframe['ema_trend'] = ta.EMA(dataframe, timeperiod=200)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)

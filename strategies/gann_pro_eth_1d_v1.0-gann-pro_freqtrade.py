@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
-# Desk: 🔯 גאן Pro · ETH (יומי) · ETHUSDT · 1d
-# Version: v1.0-gann-pro · Strategy family: gann_pro_confluence
+# Desk: 🔯 גאן Pro · ETH (יומי) (ETHUSDT 1d) · ETHUSDT · 1d
+# Version: v1.0-gann-pro · Strategy family: vol_breakout
 # Backtest: return 6.79% · PF 5.58 · DD 1.2% · trades 13
 # OOS: 4.27% · Sharpe —
-# Params: {"swingBars":2,"zoneTolPct":2.8,"minScore":3,"atrStop":2.7,"rr":2.7}
+# Params: {"emaP":28,"atrP":20,"mult":2.8,"erP":13,"erMin":0.2,"atrStop":1.4,"rr":2.3}
 # Target platform: Freqtrade
-# Generated: 2026-12-13T23:57:19.596Z
+# Generated: 2026-12-15T11:02:33.727Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altagann_pro_eth_1d(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.032
-    minimal_roi = {"0": 2.43, "240": 0.01, "720": 0}
+    stoploss = -0.017
+    minimal_roi = {"0": 2.07, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True

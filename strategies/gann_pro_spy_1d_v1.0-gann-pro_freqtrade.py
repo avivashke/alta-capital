@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🔯 גאן Pro · S&P 500 (יומי) (SPY 1d) · SPY · 1d
-# Version: v1.0-gann-pro · Strategy family: gann_pro_confluence
-# Backtest: return 5.51% · PF 5.21 · DD 2.1% · trades 13
-# OOS: 2.57% · Sharpe —
-# Params: {"swingBars":4,"zoneTolPct":1.6,"minScore":3,"atrStop":1.7,"rr":2.8}
+# Version: v1.0-gann-pro · Strategy family: mean_reversion_z
+# Backtest: return -6.99% · PF 0.26 · DD 8.72% · trades 12
+# OOS: -2.23% · Sharpe -0.27
+# Params: {"period":39,"z":2.2,"atrStop":1.3,"rr":2}
 # Target platform: Freqtrade
-# Generated: 2026-12-14T13:44:40.969Z
+# Generated: 2026-12-15T11:02:33.727Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altagann_pro_spy_1d(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.020
-    minimal_roi = {"0": 2.52, "240": 0.01, "720": 0}
+    stoploss = -0.016
+    minimal_roi = {"0": 1.80, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
