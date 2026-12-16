@@ -64,8 +64,17 @@ for ($i = 0; $i -lt 20; $i++) {
 
 if ($health -and $health.ok) {
   Write-Host "Base Server LIVE at http://localhost:$($health.port) (mode=$($health.mode), uptime $($health.uptimeSec)s)" -ForegroundColor Green
+  # Wait for the first cloud sync round (push + probe) to finish, up to 30s.
+  for ($j = 0; $j -lt 15; $j++) {
+    if ($health.sync -and $health.sync.lastCloudSyncAt -and (-not $health.sync.cloudApiConfigured -or $health.sync.cloudApiConnected)) { break }
+    Start-Sleep -Seconds 2
+    try { $health = Invoke-RestMethod -Uri "http://127.0.0.1:8181/api/health" -TimeoutSec 3 } catch {}
+  }
   if ($health.sync) {
     Write-Host "Sync: cloudApiConfigured=$($health.sync.cloudApiConfigured) cloudApiConnected=$($health.sync.cloudApiConnected) provider=$($health.sync.lastCloudSyncProvider) error=$($health.sync.lastCloudSyncError)" -ForegroundColor Cyan
+    if ($health.sync.cloudApiError) {
+      Write-Host "Cloud error: $($health.sync.cloudApiError)" -ForegroundColor Yellow
+    }
   }
 } else {
   Write-Host "Base Server did not answer on http://127.0.0.1:8181 after 20s. Check data\server.log." -ForegroundColor Red

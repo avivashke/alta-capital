@@ -421,6 +421,7 @@ export const store = {
   save(immediate = false) {
     clearTimeout(saveTimer);
     const write = () => {
+      if (typeof localStorage === 'undefined') return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
       } catch (err) {

@@ -180,7 +180,11 @@ const PORT = Number(process.env.PORT) || 8181;
 const SYNC_INTERVAL_MS = Math.max(5, Number(process.env.SYNC_INTERVAL_SEC || 20)) * 1000;
 // Fast poll of the Cloudflare mirror (cheap ?meta=1 probe, full pull only on change).
 const CLOUD_POLL_MS = Math.max(5, Number(process.env.CLOUD_POLL_SEC || 12)) * 1000;
+// Background pushes (timer/probe) are throttled so constant local updates do not hammer the mirror.
+// Explicit user actions and cron completions pass forcePush and skip this limit.
+const CLOUD_PUSH_MIN_MS = Math.max(5, Number(process.env.CLOUD_PUSH_MIN_SEC || 30)) * 1000;
 let lastCloudMirrorPushAt = 0;
+let lastCloudPushAttemptAt = 0;
 let lastCloudMirrorRevision = null;
 let lastCloudSeenKey = null;
 let lastMirrorEchoRevision = null;
@@ -205,6 +209,7 @@ const syncStatus = {
   lastCloudSyncAt: null,
   lastCloudSyncProvider: null,
   lastCloudSyncError: null,
+  cloudApiError: null,
   lastCloudSeenAt: null,
   supabaseConnected: false,
   cloudApiConnected: false,
@@ -344,7 +349,8 @@ function isAuthorized(req) {
 
 async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 9000) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: ctrl.signal });
     if (!res.ok) {
@@ -352,6 +358,9 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 9000) {
       throw new Error(`HTTP ${res.status}: ${txt.slice(0, 140)}`);
     }
     return await res.json();
+  } catch (err) {
+    if (timedOut) throw new Error(`timeout after ${Math.round(timeoutMs / 1000)}s`);
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -388,11 +397,11 @@ function scheduleCloudSync(delayMs = 1000) {
   if (!CLOUD_API_URL) return;
   clearTimeout(cloudSyncDebounceTimer);
   cloudSyncDebounceTimer = setTimeout(() => {
-    syncBaseServerWithCloud().catch(() => {});
+    syncBaseServerWithCloud({ forcePush: true }).catch(() => {});
   }, Math.max(0, delayMs));
 }
 
-export async function syncBaseServerWithCloud() {
+export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
   if (syncStatus.syncing) {
     cloudSyncQueued = true;
     return { ok: true, skipped: true, queued: true };
@@ -401,6 +410,7 @@ export async function syncBaseServerWithCloud() {
   try {
     const providers = [];
     let lastErr = null;
+    let cloudErr = null;
 
     // 1. Reconcile local disk <-> Supabase (handled atomically inside handleDbRequest)
     const pullRes = await handleDbRequest('GET', { action: 'pull' });
@@ -422,12 +432,12 @@ export async function syncBaseServerWithCloud() {
 
         // 2a. Cheap probe: new Worker returns { meta:true }; old Worker returns the full state.
         try {
-          const probe = await fetchJsonWithTimeout(`${CLOUD_API_URL}?meta=1&t=${Date.now()}`, { method: 'GET' }, 12000);
+          const probe = await fetchJsonWithTimeout(`${CLOUD_API_URL}?meta=1&t=${Date.now()}`, { method: 'GET' }, 15000);
           if (probe?.meta) {
             workerSupportsMeta = true;
             probeKey = cloudMetaKey(probe.updatedAt, probe.counts?.cycles);
             if (lastCloudSeenKey !== probeKey) {
-              const full = await fetchJsonWithTimeout(`${CLOUD_API_URL}?t=${Date.now()}`, { method: 'GET' }, 25000);
+              const full = await fetchJsonWithTimeout(`${CLOUD_API_URL}?t=${Date.now()}`, { method: 'GET' }, 30000);
               cloudState = full?.state || null;
             }
           } else if (probe?.state) {
@@ -437,7 +447,7 @@ export async function syncBaseServerWithCloud() {
           syncStatus.cloudApiConnected = true;
           syncStatus.lastCloudSeenAt = new Date().toISOString();
         } catch (probeErr) {
-          lastErr = `Cloudflare Mirror: ${probeErr.message}`;
+          cloudErr = `Cloudflare Mirror probe: ${probeErr.message}`;
           syncStatus.cloudApiConnected = false;
         }
 
@@ -466,7 +476,11 @@ export async function syncBaseServerWithCloud() {
         // 2c. Push local changes to the mirror (Worker merges; bumpRevision:false avoids ping-pong).
         if (localState) {
           const curRev = `${Number(localState.stateRevision) || 0}|${Number(localState.stats?.cycles) || 0}|${Number(localState.nostro?.updatedAt) || 0}|${localState.updatedAt || ''}`;
-          if (curRev !== lastCloudMirrorRevision) {
+          const throttled = !forcePush && lastCloudPushAttemptAt > 0 && (Date.now() - lastCloudPushAttemptAt) < CLOUD_PUSH_MIN_MS;
+          if (curRev !== lastCloudMirrorRevision && throttled) {
+            providers.push('Cloudflare UI Mirror (push throttled)');
+          } else if (curRev !== lastCloudMirrorRevision) {
+            lastCloudPushAttemptAt = Date.now();
             const mirrorPayload = scrubLocalForMirror({
               ...localState,
               brainDb: getBrainStats(),
@@ -486,10 +500,11 @@ export async function syncBaseServerWithCloud() {
               method: 'POST',
               headers: authHeaders,
               body: JSON.stringify({ action: 'push_state', state: mirrorPayload, bumpRevision: false }),
-            }, 25000);
+            }, 60000);
             lastCloudMirrorPushAt = Date.now();
             lastCloudMirrorRevision = curRev;
             syncStatus.cloudApiConnected = true;
+            cloudErr = null;
             providers.push('Cloudflare UI Mirror');
             const respState = pushRes?.state;
             const pushRev = Number(pushRes?.revision ?? respState?.stateRevision) || 0;
@@ -511,13 +526,14 @@ export async function syncBaseServerWithCloud() {
         }
       } catch (err) {
         syncStatus.cloudApiConnected = false;
-        lastErr = `Cloudflare Mirror: ${err.message}`;
+        cloudErr = `Cloudflare Mirror: ${err.message}`;
       }
     }
 
     syncStatus.lastCloudSyncAt = new Date().toISOString();
     syncStatus.lastCloudSyncProvider = providers.join(' + ') || 'Local Base DB';
-    syncStatus.lastCloudSyncError = providers.length ? null : lastErr;
+    syncStatus.cloudApiError = cloudErr;
+    syncStatus.lastCloudSyncError = cloudErr || (providers.length ? null : lastErr);
     return {
       ok: true,
       providers,
@@ -546,7 +562,7 @@ async function runScheduledBaseCron() {
     syncStatus.lastCronAt = new Date().toISOString();
     syncStatus.lastCronError = null;
     console.log(`[Base Server] Cycle finished in ${res.durationMs}ms · total cycles=${res.stats?.cycles || 0}`);
-    await syncBaseServerWithCloud();
+    await syncBaseServerWithCloud({ forcePush: true });
   } catch (err) {
     syncStatus.lastCronError = err.message;
     console.warn('[Base Server] Autonomous cycle error:', err.message);
@@ -865,6 +881,7 @@ function buildHealthPayload() {
       lastCloudSyncAt: syncStatus.lastCloudSyncAt,
       lastCloudSyncProvider: syncStatus.lastCloudSyncProvider,
       lastCloudSyncError: syncStatus.lastCloudSyncError,
+      cloudApiError: syncStatus.cloudApiError,
       localCronEnabled: ENABLE_LOCAL_CRON,
       cronRunning: !!syncStatus.cronRunning,
       cronIntervalMin: Math.round(CRON_INTERVAL_MS / 60000),
@@ -999,7 +1016,7 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
       return;
     }
-    const out = await syncBaseServerWithCloud();
+    const out = await syncBaseServerWithCloud({ forcePush: true });
     res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ ...out, health: buildHealthPayload() }));
     return;
@@ -1456,7 +1473,7 @@ const server = http.createServer(async (req, res) => {
       xAgentJob.lastError = out.ok ? null : (out.error || out.reason || 'סריקה נכשלה');
       if (out.ok && out.report) {
         persistXResearchToBaseDb(out.report);
-        syncBaseServerWithCloud().catch(() => {});
+        syncBaseServerWithCloud({ forcePush: true }).catch(() => {});
       }
       res.writeHead(out.ok ? 200 : 400, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(out));
@@ -1616,7 +1633,7 @@ const server = http.createServer(async (req, res) => {
       waAgentJob.lastError = out.ok ? null : (out.error || 'סריקת וואטסאפ נכשלה');
       if (out.ok && out.report) {
         persistWhatsAppReportToBaseDb(out.report);
-        syncBaseServerWithCloud().catch(() => {});
+        syncBaseServerWithCloud({ forcePush: true }).catch(() => {});
       }
       res.writeHead(out.ok ? 200 : 400, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(out));
@@ -1648,7 +1665,7 @@ const server = http.createServer(async (req, res) => {
       const bodyObj = raw ? JSON.parse(raw) : {};
       const out = await runFirmCronJob({ cycles: Number(bodyObj.cycles) || 2, deep: !!bodyObj.deep });
       syncStatus.lastCronAt = new Date().toISOString();
-      syncBaseServerWithCloud().catch(() => {});
+      syncBaseServerWithCloud({ forcePush: true }).catch(() => {});
       res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(out));
     } catch (err) {
@@ -1720,7 +1737,7 @@ server.listen(PORT, HOST, () => {
   console.log('==============================================================');
 
   // Immediate startup sync with cloud
-  syncBaseServerWithCloud()
+  syncBaseServerWithCloud({ forcePush: true })
     .then((r) => console.log(`[Base Server] Startup sync: ${r.providers?.join(' + ') || 'Local DB only'}${r.error ? ' (' + r.error + ')' : ''}`))
     .catch(() => {});
 });
@@ -1856,7 +1873,7 @@ const xAgentTimer = setInterval(async () => {
     const out = await runXFundamentalScan();
     if (out.ok && out.report) {
       persistXResearchToBaseDb(out.report);
-      await syncBaseServerWithCloud().catch(() => {});
+      await syncBaseServerWithCloud({ forcePush: true }).catch(() => {});
     } else {
       xAgentJob.lastError = out.error || out.reason || 'Scheduled scan skipped';
     }
@@ -1887,7 +1904,7 @@ const waAgentTimer = setInterval(async () => {
     const out = await runWhatsAppGroupScan();
     if (out.ok && out.report) {
       persistWhatsAppReportToBaseDb(out.report);
-      await syncBaseServerWithCloud().catch(() => {});
+      await syncBaseServerWithCloud({ forcePush: true }).catch(() => {});
     } else {
       waAgentJob.lastError = out.error || 'Scheduled WhatsApp scan skipped';
     }
