@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🏭 MACD + פילטר מגמה · ETHUSDT 1d (ETHUSDT 1d) · ETHUSDT · 1d
 # Version: v1.0 · Strategy family: vol_breakout
-# Backtest: return —% · PF — · DD —% · trades —
-# OOS: —% · Sharpe —
+# Backtest: return 14.21% · PF 1.19 · DD 9.39% · trades 96
+# OOS: 0% · Sharpe 0.27
 # Params: {"emaP":28,"atrP":20,"mult":2.8,"erP":13,"erMin":0.2,"atrStop":1.4,"rr":2.3}
 # Target platform: Freqtrade
-# Generated: 2026-12-15T11:02:33.726Z
+# Generated: 2026-12-16T05:05:00.043Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

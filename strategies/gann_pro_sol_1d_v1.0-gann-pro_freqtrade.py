@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🔯 גאן Pro · SOL (יומי) (SOLUSDT 1d) · SOLUSDT · 1d
 # Version: v1.0-gann-pro · Strategy family: structure_pullback
-# Backtest: return 9.16% · PF 8.55 · DD 1.3% · trades 14
-# OOS: 4.59% · Sharpe —
+# Backtest: return 15.5% · PF 1.48 · DD 9.49% · trades 54
+# OOS: 0.95% · Sharpe 0.47
 # Params: {"fast":15,"slow":51,"pullbackBars":5,"rsiMid":44,"atrStop":1.6,"rr":3.2}
 # Target platform: Freqtrade
-# Generated: 2026-12-15T11:02:33.727Z
+# Generated: 2026-12-16T05:05:00.044Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

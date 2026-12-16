@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
-# Desk: 4h · 🛡️ Nostro Iron · ETH 4h Vol Breakout [מוסמך נוסטרו] (ETHUSDT 4h) · ETHUSDT · 4h
+# Desk: מומנטום · 4 שעות (ETHUSDT 4h) · ETHUSDT · 4h
 # Version: v1.0 · Strategy family: vol_breakout
-# Backtest: return —% · PF — · DD —% · trades —
-# OOS: —% · Sharpe —
-# Params: {"emaP":15,"atrP":17,"mult":2.7,"erP":17,"erMin":0.4,"atrStop":2.4,"rr":2.8}
+# Backtest: return 43.87% · PF 1.25 · DD 25.93% · trades 236
+# OOS: 39.18% · Sharpe 0.52
+# Params: {"emaP":18,"atrP":17,"mult":2.9,"erP":16,"erMin":0.3,"atrStop":1.6,"rr":2.5}
 # Target platform: Freqtrade
-# Generated: 2026-12-15T11:02:33.724Z
+# Generated: 2026-12-16T05:05:00.041Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altadesk_eth_4h(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.029
-    minimal_roi = {"0": 2.52, "240": 0.01, "720": 0}
+    stoploss = -0.019
+    minimal_roi = {"0": 2.25, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
