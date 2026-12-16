@@ -4,9 +4,9 @@
 # Version: v1.4 · Strategy family: momentum
 # Backtest: return -80.57% · PF 0.32 · DD 80.57% · trades 158
 # OOS: -4.47% · Sharpe -1.31
-# Params: {"rr":2.4,"period":8,"atrStop":1.5,"threshold":1.1}
+# Params: {"period":8,"threshold":1.1,"atrStop":1.5,"rr":2.4}
 # Target platform: Freqtrade
-# Generated: 2026-12-16T05:05:00.043Z
+# Generated: 2026-12-16T16:02:46.108Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:

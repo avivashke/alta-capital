@@ -1,5 +1,5 @@
 {
- "at": "2026-12-16T05:05:00.093Z",
+ "at": "2026-12-16T16:02:46.163Z",
  "summary": [
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -7,8 +7,26 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -11.21,
-   "robustness": 23
+   "oos": -14.73,
+   "robustness": 24
+  },
+  {
+   "desk": "factory_gann_time_cycle_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": -8.08,
+   "robustness": null
+  },
+  {
+   "desk": "factory_gann_time_cycle_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": -8.08,
+   "robustness": null
   },
   {
    "desk": "factory_idea_ema_trend_QQQ_1d",
@@ -16,62 +34,44 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -13.22,
+   "oos": -16.05,
    "robustness": 24
   },
   {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "desk": "factory_gann_time_cycle_NVDA_1d",
    "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": null,
-   "robustness": 26
-  },
-  {
-   "desk": "factory_vol_breakout_ETHUSDT_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 0,
-   "robustness": 70
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
+   "ok": false,
    "published": false,
    "version": null,
-   "oos": -10.16,
-   "robustness": 24
+   "oos": -8.08,
+   "robustness": null
   },
   {
    "lifecycle": true,
-   "champions": 11,
-   "retuning": 17,
-   "retired": 22,
+   "champions": 9,
+   "retuning": 20,
+   "retired": 21,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 37513,
-  "backtests": 11642392,
-  "deployments": 6082,
-  "scans": 204719,
+  "cycles": 38017,
+  "backtests": 11829822,
+  "deployments": 6113,
+  "scans": 206441,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 87060,
+  "durationMs": 63874,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
-  "strategyId": "ema_trend",
-  "rationale": "השולחן נמצא במצב optimizing עם ביצועים שליליים חמורים (IS -47%, DD 49%). הבעיה היא ככל הנראה רעש על 1D בנכס איטי. ננסה להגביל את החיפוש למגמות ארוכות טווח (slow EMA גבוה) עם סטופים רחבים יותר כדי לסנן רעש ולתת למגמה להתפתח, תוך התאמה למאקרו של VIX גבוה.",
+  "focusDesk": "factory_gann_time_cycle_NVDA_1d",
+  "strategyId": "gann_time_cycle",
+  "rationale": "NVDA חלש טכנית (IS שלילי) אך חזק פונדמנטלית; צמצום מחזורי זמן קצרים יותר וסטופים צרים כדי לנצל תנודתיות לטווח קצר תוך הגנה מהירה.",
   "provider": "groq",
   "model": "qwen/qwen3.8-27b",
   "accountId": null,
