@@ -12,6 +12,7 @@ import { getPaperPortfolio } from '../firm.js';
 import { ensureCopyBrain, runCopyBrainCycle, startCopyBrainLoop } from '../copy_brain.js';
 import { store } from '../store.js';
 import { getBook, hubSummary, syncMirrorBooks } from '../portfolio_hub.js';
+import { confirmCloseBookPosition } from './close_position.js';
 
 const LEADS_TTL_MS = 60_000;
 
@@ -115,6 +116,10 @@ function traderCard(trader, ui, state) {
   const posEntry = viewState.positions.get(trader.id);
   const profEntry = viewState.profiles.get(trader.id);
 
+  const mirrorBookId = `mirror_${trader.id}`;
+  const mBook = getBook(store.state, mirrorBookId);
+  const mirrorPositions = mBook?.pf?.positions || {};
+
   const positionsBlock = showPositions
     ? h('div', { style: { marginTop: '10px' } },
         posEntry?.status === 'loading'
@@ -131,6 +136,13 @@ function traderCard(trader, ui, state) {
                     h('span', { class: 'tiny muted', text: `×${num(p.lever, 0)} · כניסה $${num(p.entry, 2)}` }),
                     h('span', { class: 'tiny muted', text: `סימון $${num(p.mark, 2)}` }),
                     h('span', { class: (p.pnlPct >= 0 ? 'green' : 'red') + ' mono', text: pct(p.pnlPct) }),
+                    mirrorPositions[p.symbol]
+                      ? h('button', {
+                          class: 'btn btn-sm btn-danger',
+                          style: { padding: '2px 6px', fontSize: '10.5px' },
+                          onclick: () => confirmCloseBookPosition(mirrorBookId, p.symbol, ui, { label: trader.name }),
+                        }, 'סגור פוזיציה')
+                      : null,
                   )))
               : h('div', { class: 'small muted', text: 'אין פוזיציות פתוחות כרגע אצל הסוחר.' })
       )
@@ -157,7 +169,6 @@ function traderCard(trader, ui, state) {
     : null;
 
   const curve = (trader.curve || []).map((p) => p.roi).filter((v) => Number.isFinite(v));
-  const mBook = getBook(store.state, `mirror_${trader.id}`);
   const mEq = mBook?.stats?.equity ?? mBook?.initialBalance;
   const mPnl = mBook ? (mEq - mBook.initialBalance) : 0;
   const mPnlPct = mBook?.initialBalance ? (mPnl / mBook.initialBalance) * 100 : 0;

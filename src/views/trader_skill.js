@@ -16,9 +16,11 @@ import {
   proposeRebalanceOrders,
   computeTraderSkillValuation,
   executeApprovedOrdersOnAccount,
+  closeTraderSkillPosition,
   evaluateTraderSkillAlerts,
   buildTraderSkillEquitySvg,
 } from '../trader_skill_engine.js';
+import { confirmCloseTraderSkillPosition } from './close_position.js';
 
 // One-shot async loaders (prevent infinite re-render fetch loops)
 let evalAttempted = false;
@@ -461,6 +463,7 @@ export function renderTraderSkill(root, ui) {
                   h('th', { style: { padding: '6px' }, text: 'שווי ($)' }),
                   h('th', { style: { padding: '6px' }, text: 'רווח/הפסד לא ממומש' }),
                   h('th', { style: { padding: '6px' }, text: 'שכבות מס (Lots)' }),
+                  h('th', { style: { padding: '6px' }, text: 'פעולה' }),
                 ),
               ),
               h('tbody', {},
@@ -472,6 +475,35 @@ export function renderTraderSkill(root, ui) {
                   h('td', { style: { padding: '7px 6px', fontWeight: '600' }, class: 'mono', text: money(p.marketValue) }),
                   h('td', { style: { padding: '7px 6px', fontWeight: '700' }, class: 'mono ' + (p.unrealizedUsd >= 0 ? 'green' : 'red'), text: `${money(p.unrealizedUsd)} (${pct(p.unrealizedPct)})` }),
                   h('td', { style: { padding: '7px 6px' }, class: 'tiny muted mono', text: `${p.lotsCount} (${acc.config.lot_method.toUpperCase()})` }),
+                  h('td', { style: { padding: '7px 6px' } },
+                    h('button', {
+                      class: 'btn btn-sm btn-danger',
+                      onclick: () => {
+                        const pxNow = Number(getMergedPrices(acc)[p.symbol]) || p.livePrice;
+                        confirmCloseTraderSkillPosition(p.symbol, ui, {
+                          price: pxNow,
+                          shares: p.shares,
+                          entryPrice: p.avgCost,
+                          onConfirm: () => {
+                            const px = getMergedPrices(acc);
+                            const res = closeTraderSkillPosition(acc, p.symbol, { ...px, [p.symbol]: pxNow });
+                            if (!res.ok) return res;
+                            store.state.events = store.state.events || [];
+                            store.state.events.unshift({
+                              id: `ev_ts_close_${Date.now()}`,
+                              at: Date.now(),
+                              kind: 'ok',
+                              who: '🧪 Trader-Skill ($1,000)',
+                              text: `נסגרה פוזיציה ידנית ${p.symbol}: ${num(res.fill.shares, 4)} מניות @ $${num(res.fill.price, 2)} · תמורה ${money(res.fill.notional)}${res.fill.gainUsd != null ? ` · PnL ${money(res.fill.gainUsd)}` : ''}`,
+                            });
+                            if (store.state.events.length > 240) store.state.events.length = 240;
+                            store.save(true);
+                            toast(`הפוזיציה ${p.symbol} נסגרה ידנית · תמורה ${money(res.fill.notional)}`, 'ok');
+                            return res;
+                          },
+                        });
+                      },
+                    }, 'סגור פוזיציה')),
                 )),
               ),
             ),

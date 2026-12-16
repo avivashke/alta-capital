@@ -188,9 +188,9 @@ ${brainContextLines.length ? `\nזיכרון המוח הפנימי (חוקי מ�
       at: Date.now(),
     };
 
-    // Store in firm's persistent memory (keep last 30 high-value lessons)
+    // Store in firm's persistent memory (accumulate up to 300 lessons; brain warehouse keeps all)
     state.aiLessons.unshift(lessonItem);
-    if (state.aiLessons.length > 30) state.aiLessons.pop();
+    if (state.aiLessons.length > 300) state.aiLessons.pop();
 
     // Attach to desk as active AI Plan for immediate optimization
     desk.aiPlan = {
@@ -601,7 +601,7 @@ export async function testBrainProposalLive(proposal, state = store.state) {
   };
 
   state.aiLessons.unshift(lesson);
-  if (state.aiLessons.length > 40) state.aiLessons.pop();
+  if (state.aiLessons.length > 300) state.aiLessons.pop();
   store.log(improved ? 'ok' : 'info', '🧠 מוח המערכת', lesson.lessonLearned);
   store.save();
 

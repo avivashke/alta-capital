@@ -4,6 +4,7 @@ import { PLATFORMS, BACKTEST_HISTORY } from '../config.js';
 import { buildArtifact } from '../platforms.js';
 import { h, pct, num, money, section, tag, notice, empty, openModal, closeModal, downloadFile, toast, timeAgo, statusTag } from '../ui.js';
 import { strategyName } from './shared.js';
+import { confirmCloseDesk } from './close_position.js';
 import { loadStrictQualificationReport, loadInternalBrainReport, loadBrainMemory, setCachedStrictReports, synthesizeInternalBrainReport, updateBrainMemory } from '../internal_brain.js';
 import { loadInstitutionalPortfolios, buildPortfolioEquitySvg, buildCorrelationHeatmapSvg } from '../portfolio_allocator.js';
 import {
@@ -1411,6 +1412,9 @@ export function renderBots(root, ui) {
           mini('גרסה חיה', desk.version || '—'),
           mini('פוזיציה', desk.openTrade ? (desk.openTrade.dir > 0 ? 'לונג' : 'שורט') : 'אין'),
         ),
+        desk.openTrade ? h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '8px' } },
+          h('button', { class: 'btn btn-sm btn-danger', onclick: () => confirmCloseDesk(desk.id, ui) }, 'סגור פוזיציה'),
+        ) : null,
         desk.liveTrades.length
           ? h('div', { class: 'table-wrap', style: { marginTop: '8px' } }, h('table', {},
               h('thead', {}, h('tr', {}, h('th', { text: 'מתי' }), h('th', { text: 'כיוון' }), h('th', { class: 'num', text: 'כניסה' }), h('th', { class: 'num', text: 'יציאה' }), h('th', { class: 'num', text: 'PnL' }))),

@@ -316,6 +316,12 @@ async function callEntry(entry, opts) {
     }
   }
 
+  // Loopback Ollama entries go through the Base Server that owns the model: no Ollama
+  // CORS dependency in the browser, and a phone or a second computer reaches the same GPU.
+  if (entry?.provider === 'ollama' && typeof window !== 'undefined') {
+    entry = routeLocalEntryToBaseServer(entry);
+  }
+
   const models = entry.provider === 'gateway'
     ? [...new Set([entry.model, ...GATEWAY_FALLBACK_MODELS].filter(Boolean))]
     : [entry.model];

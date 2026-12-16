@@ -98,7 +98,8 @@ export default {
       }
       try {
         const bodyObj = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
-        const result = await handleCloudflareDbRequest(request.method, bodyObj, env);
+        const metaOnly = request.method === 'GET' && url.searchParams.get('meta') === '1';
+        const result = await handleCloudflareDbRequest(request.method, bodyObj, env, { metaOnly });
         if (result?.isRaw) {
           return new Response(result.text, {
             status: result.status || 200,

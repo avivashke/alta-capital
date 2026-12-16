@@ -86,6 +86,11 @@ function refreshCounter(entry, now) {
     entry.minuteStart = now;
     entry.minuteCount = 0;
   }
+  // Keyless free providers never need a multi-hour lockout: a 402 "limit reached,
+  // retry in 45s" reply is a short pause, not a dead credential.
+  if (entry.cooldownUntil && entry.cooldownUntil - now > MAX_COOLDOWN && keylessProvider(entry)) {
+    entry.cooldownUntil = now + MINUTE;
+  }
 }
 
 export function limitsFor(entry) {
@@ -165,6 +170,12 @@ export function markUsed(state, entry, now = Date.now()) {
   entry.lastUsedAt = now;
   entry.failStreak = 0;
   entry.lastError = '';
+  // A real answer is proof the entry works. Until now only the manual "test" button
+  // set lastOk, so a working key kept showing as "not checked" or stale "failed" in settings.
+  entry.lastOk = true;
+  entry.lastCheckedAt = now;
+  entry.lastStatus = 200;
+  entry.cooldownUntil = 0;
   ensurePool(state).updatedAt = now;
 }
 
@@ -187,7 +198,9 @@ export function markFailure(state, entry, { status = 0, message = '' } = {}, now
     // Proxy/keyless refusal: back off, never bury the entry for good.
     entry.cooldownUntil = now + Math.min(6 * 60 * MINUTE, 10 * MINUTE * Math.pow(2, Math.min(streak - 1, 4)));
   } else if (status === 402 || status === 429) {
-    const base = status === 402 ? 6 * 60 * MINUTE : MINUTE;
+    // Paid credits (keyed) may be out for hours; a keyless free tier (Pollinations) says
+    // "one reply every 45 seconds", so its 402 is a short pause.
+    const base = status === 402 && entry.key ? 6 * 60 * MINUTE : MINUTE;
     entry.cooldownUntil = now + Math.min(MAX_COOLDOWN * 6, base * Math.pow(2, Math.min(streak - 1, 5)));
   } else {
     entry.cooldownUntil = now + Math.min(MAX_COOLDOWN, 15_000 * Math.pow(2, Math.min(streak - 1, 4)));

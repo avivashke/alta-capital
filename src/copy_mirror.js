@@ -226,3 +226,27 @@ export function startMirrorLoop() {
 export function isMirroring() {
   return running;
 }
+
+// Manual close of one copied position in the shared paper portfolio. The next sync can
+// copy it again while the lead trader still holds it, so the UI says that in the dialog.
+export function closeMirrorPosition(key, { reason = 'manual' } = {}) {
+  const s = getInvoState();
+  const mirrors = { ...(s.mirrors || {}) };
+  const mirror = mirrors[key];
+  if (!mirror) return { ok: false, error: 'הפוזיציה לא נמצאה' };
+  const pf = getPaperPortfolio();
+  if (!pf?.isActive) return { ok: false, error: 'תיק הנייר לא פעיל' };
+  const price = Number(mirror.mark) || Number(mirror.entry) || 0;
+  const res = closeMirror(pf, mirror, price, `סגירה ידנית · ${mirror.instId || mirror.symbol}`);
+  if (!res) return { ok: false, error: 'הסגירה נכשלה' };
+  delete mirrors[key];
+  const row = rowFromClose(mirror, price, res);
+  savePaperPortfolio();
+  updateInvoState({
+    mirrors,
+    replicatedTrades: [row, ...(s.replicatedTrades || [])].slice(0, 120),
+  });
+  store.save(true);
+  store.emit();
+  return { ok: true, pnlUsd: row.pnlUsd, price };
+}

@@ -261,7 +261,7 @@ try {
       });
       seen.add(law.id);
     }
-    if (store.state.aiLessons.length > 60) store.state.aiLessons.length = 60;
+    if (store.state.aiLessons.length > 300) store.state.aiLessons.length = 300;
   }
 
   const factoryResults = [];

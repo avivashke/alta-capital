@@ -15,6 +15,7 @@ import {
   validateWalkForward,
 } from '../gann_pro.js';
 import { createInteractiveGannProChart } from '../gann_pro_chart.js';
+import { confirmCloseDesk } from './close_position.js';
 import {
   GANN_PRO_BOOK_ID,
   bootstrapBooks,
@@ -695,7 +696,12 @@ export function renderGannProWorkstation({ candles, symbol, tf, ui, onSelectSymb
             h('td', { class: 'mono', text: `+${num(d.metrics?.returnPct ?? 0, 2)}%` }),
             h('td', { class: 'mono', text: num(d.metrics?.profitFactor ?? 0, 2) }),
             h('td', { class: 'mono', text: `${num(d.metrics?.maxDrawdownPct ?? 0, 1)}%` }),
-            h('td', { class: 'mono tiny', text: d.openTrade ? `${d.openTrade.dir > 0 ? 'LONG' : 'SHORT'} @ ${fmtPx(d.openTrade.entry)}` : 'ממתין לאות התכנסות' }),
+            h('td', {}, d.openTrade
+              ? h('div', { class: 'row wrap', style: { gap: '6px', alignItems: 'center' } },
+                  h('span', { class: 'mono tiny', text: `${d.openTrade.dir > 0 ? 'LONG' : 'SHORT'} @ ${fmtPx(d.openTrade.entry)}` }),
+                  h('button', { class: 'btn btn-sm btn-danger', onclick: () => confirmCloseDesk(d.id, ui) }, 'סגור פוזיציה'),
+                )
+              : h('span', { class: 'mono tiny', text: 'ממתין לאות התכנסות' })),
           ))),
         ),
       ),

@@ -5,7 +5,7 @@ import { h, chart, pct, num, statusTag, timeAgo, progressBar, tag, signClass, ag
 import { STRATEGIES } from '../strategies.js';
 import { STRATEGY_LABELS, PLATFORMS } from '../config.js';
 
-export function deskCard(desk, { onRun, onOpen, compact = false } = {}) {
+export function deskCard(desk, { onRun, onOpen, onClose, compact = false } = {}) {
   const h0 = Array.isArray(desk.history) && desk.history.length ? desk.history[0] : null;
   const fallbackM = desk.deepProof?.full || (h0 && h0.profitFactor != null ? {
     returnPct: h0.fullReturn ?? h0.oosReturn ?? desk.bestReturn ?? 0,
@@ -61,6 +61,12 @@ export function deskCard(desk, { onRun, onOpen, compact = false } = {}) {
       desk.technical ? tag(`TA ${desk.technical.biasLabel}`, desk.technical.bias > 0.12 ? 'live' : desk.technical.bias < -0.12 ? 'paused' : '') : null,
       desk.robustness != null ? tag(`חוסן ${desk.robustness}`, desk.robustness >= 50 ? 'green' : 'opt') : null,
       desk.openTrade ? tag(`${desk.openTrade.dir > 0 ? 'לונג' : 'שורט'} פתוח`, 'dry') : null,
+      desk.openTrade && onClose ? h('button', {
+        class: 'btn btn-sm btn-danger',
+        style: { padding: '3px 8px', fontSize: '11px' },
+        title: 'סגירת הפוזיציה הפתוחה של השולחן',
+        onclick: (e) => { e.stopPropagation?.(); onClose(desk); },
+      }, 'סגור פוזיציה') : null,
       desk.livePnl ? tag(`נייר ${pct(desk.livePnl)}`, desk.livePnl >= 0 ? 'live' : 'paused') : null,
     ),
   );

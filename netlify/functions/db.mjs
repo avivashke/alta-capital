@@ -194,6 +194,23 @@ function localSqlFetch(table, { method, body }) {
   }
 }
 
+// Canonical local state: includes the newest SQLite firm_state row (DB_MODE=local) so a
+// sync merge never overwrites fresher local progress with the 5-minute JSON mirror.
+export function readCanonicalLocalState() {
+  let base = null;
+  try { base = readDbFile()?.state || null; } catch { /* ignore */ }
+  if (!isLocalSql()) return base;
+  try {
+    getSqlDb();
+    const r = sqlDb.prepare('SELECT state FROM firm_state WHERE id = ?').get('main');
+    if (r?.state) {
+      const sqlState = JSON.parse(r.state);
+      base = base ? mergeFirmStates(base, sqlState) : sqlState;
+    }
+  } catch { /* fall back to file state */ }
+  return base;
+}
+
 export function getSupaEnv() {
   if (isLocalSql()) return { url: 'local-sqlite', key: 'local', configured: true, local: true };
   const url = (process.env.SUPABASE_URL || 'https://lqiakdsdpdvdlobeeovz.supabase.co').trim().replace(/\/+$/, '');
@@ -245,21 +262,37 @@ function makeCounts(db, state) {
 }
 
 const GITHUB_RAW_STATE_URL = 'https://raw.githubusercontent.com/avivashke/alta-capital/main/data/state.json';
+let ghSeedCache = { at: 0, state: null };
 
 async function fetchGitHubCloudSeed() {
+  // Cache the seed (it only changes when GitHub Actions commits state.json) so every local
+  // GET/sync does not block on a multi-MB download.
+  if (ghSeedCache.state && Date.now() - ghSeedCache.at < 5 * 60_000) return ghSeedCache.state;
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
     const res = await fetch(`${GITHUB_RAW_STATE_URL}?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
     clearTimeout(timer);
-    if (!res.ok) return null;
+    if (!res.ok) return ghSeedCache.state;
     const json = await res.json();
-    if (json && Array.isArray(json.desks) && json.updatedAt) return json;
+    if (json && Array.isArray(json.desks) && json.updatedAt) {
+      ghSeedCache = { at: Date.now(), state: json };
+      return json;
+    }
   } catch { /* ignore */ }
-  return null;
+  return ghSeedCache.state;
 }
 
-export async function handleDbRequest(method, bodyObj = {}) {
+// Serialize all local DB reads/pushes: a GET merge/pull must never overwrite a click that landed
+// while it was waiting on the network, and two POSTs must apply one after the other.
+let dbOpChain = Promise.resolve();
+export function handleDbRequest(method, bodyObj = {}) {
+  const run = dbOpChain.then(() => handleDbRequestInner(method, bodyObj));
+  dbOpChain = run.catch(() => {});
+  return run;
+}
+
+async function handleDbRequestInner(method, bodyObj = {}) {
   const isBaseServer = process.env.ALTA_BASE_SERVER === '1';
   const db = readDbFile();
   const supaEnv = getSupaEnv();
@@ -285,7 +318,7 @@ export async function handleDbRequest(method, bodyObj = {}) {
     }
 
     // Merge local disk state & Supabase state so neither side ever loses progress
-    let canonical = db.state || null;
+    let canonical = readCanonicalLocalState() || db.state || null;
     if (supaState && canonical) {
       canonical = mergeFirmStates(canonical, supaState);
       // Persist merged state locally on Base Server if Supabase had newer data
@@ -314,13 +347,17 @@ export async function handleDbRequest(method, bodyObj = {}) {
       writeDbFile(db);
     }
 
-    // Always reconcile with live GitHub Actions 24/7 state on cold starts or if Supabase is not configured yet
+    // Always reconcile with live GitHub Actions 24/7 state on cold starts or if Supabase is not configured yet.
+    // When local state already exists, keep the local file untouched (read-only merge) so a GET can never race a click.
     if (!supabaseConnected || !canonical) {
       const ghSeed = await fetchGitHubCloudSeed();
       if (ghSeed) {
+        const hadLocal = !!canonical;
         canonical = canonical ? mergeFirmStates(ghSeed, canonical) : ghSeed;
-        db.state = canonical;
-        writeDbFile(db);
+        if (!hadLocal) {
+          db.state = canonical;
+          writeDbFile(db);
+        }
       }
     }
 
@@ -349,7 +386,7 @@ export async function handleDbRequest(method, bodyObj = {}) {
 
   if (action === 'push_state' && bodyObj.state) {
     const forceReset = !!bodyObj.forceReset;
-    let canonical = db.state || null;
+    let canonical = readCanonicalLocalState() || db.state || null;
 
     // Pull latest Supabase row before merging so concurrent writes from another device are NEVER clobbered
     if (supaEnv.configured && !forceReset) {

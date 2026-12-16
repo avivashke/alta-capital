@@ -235,6 +235,53 @@ function closeOnBook(book, hubCfg, o) {
   return { ok: true, pnl };
 }
 
+// Close one open position in a hub book by symbol (manual close from the UI).
+// It closes every tracked lot for the symbol and, for an orphan holding, sells the
+// remaining quantity so the cash is freed and no position is left half-open.
+export function closeBookPosition(state, bookId, { symbol, price, reason = 'manual' } = {}) {
+  const hub = ensureHub(state);
+  const book = hub?.books?.[bookId];
+  const sym = String(symbol || '').trim();
+  if (!book || !sym) return { ok: false, reason: 'no-book' };
+  const cfg = cfgOf(hub);
+  const px = num(price, num(book.marks?.[sym]));
+  if (!(px > 0)) return { ok: false, reason: 'no-price' };
+  const slipBps = book.kind === 'mirror' ? cfg.mirror.slipBps : book.kind === 'strategy' ? cfg.strategy.slipBps : cfg.main.slipBps;
+  const keys = Object.keys(book.track || {}).filter((k) => book.track[k]?.symbol === sym);
+  let closed = 0;
+  let pnl = 0;
+  for (const key of keys) {
+    const tr = book.track[key];
+    const res = closeOnBook(book, cfg, { trackKey: key, price: px, reason, slipBps, deskId: tr?.deskId || book.meta?.deskId || null });
+    if (res.ok) { closed += 1; pnl += num(res.pnl); }
+  }
+  const pf = load(book);
+  const pos = pf.positions?.[sym];
+  if (closed === 0 && pos && Math.abs(num(pos.quantity)) > 0) {
+    const dir = num(pos.dir, 1) < 0 ? -1 : 1;
+    const slip = slipOf(assetClass(sym), slipBps);
+    const fill = dir > 0 ? px * (1 - slip) : px * (1 + slip);
+    const qty = Math.abs(num(pos.quantity));
+    const res = pf.sell({ symbol: sym, price: fill, quantity: qty, deskId: pos.deskId || book.meta?.deskId || null, reason, timestamp: Date.now() });
+    if (res?.success) {
+      const p = num(res.realizedPnL ?? res.trade?.realizedPnL);
+      const st = book.stats;
+      st.closed += 1;
+      if (p > 0) { st.wins += 1; st.grossWin += p; } else { st.grossLoss += -p; }
+      st.sumPnl += p;
+      st.fees += res.trade?.fee || 0;
+      st.slip += Math.abs(fill - px) * qty;
+      book.marks[sym] = px;
+      touchStats(book, pf.getEquity(book.marks));
+      save(book, pf, cfg);
+      closed += 1;
+      pnl += p;
+    }
+  }
+  if (!closed) return { ok: false, reason: 'no-position' };
+  return { ok: true, closed, pnl: Math.round(pnl * 100) / 100 };
+}
+
 // ---------- desk hooks (called by the firm engine) ----------
 
 function deskBookId(desk) { return `desk_${String(desk.id).replace(/[^a-z0-9_]/gi, '_').slice(0, 80)}`; }

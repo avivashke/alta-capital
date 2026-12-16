@@ -760,6 +760,24 @@ export function executeApprovedOrdersOnAccount(acc, approvedVerdicts = [], price
   return { fills, valuation: val };
 }
 
+// Manual full close of one holding in the $1,000 paper account. It reuses the normal
+// sell path (FIFO/HIFO lots, wash-sale check, 25% Israeli tax, fees and slippage).
+export function closeTraderSkillPosition(acc, symbol, prices = {}, dateStr = new Date().toISOString().slice(0, 10)) {
+  const sym = String(symbol || '').toUpperCase();
+  const pos = (acc?.positions || []).find((p) => p.symbol === sym);
+  if (!pos || !(Number(pos.shares) > 0)) return { ok: false, error: 'אין פוזיציה פתוחה' };
+  const px = Number(prices?.[sym]) || Number(acc?.lastMarks?.[sym]) || Number(pos.avgCost) || 0;
+  if (!(px > 0)) return { ok: false, error: 'אין מחיר שוק לפוזיציה הזו' };
+  const verdict = {
+    verdict: 'PASS',
+    fingerprint: `manual-close-${Date.now()}`,
+    order: { side: 'sell', symbol: sym, qty: Math.abs(Number(pos.shares)), notional: Math.abs(Number(pos.shares)) * px, reason: 'סגירה ידנית' },
+  };
+  const res = executeApprovedOrdersOnAccount(acc, [verdict], { ...(acc?.lastMarks || {}), [sym]: px }, dateStr);
+  if (!res.fills.length) return { ok: false, error: 'המכירה לא בוצעה' };
+  return { ok: true, fill: res.fills[0], valuation: res.valuation };
+}
+
 export function evaluateTraderSkillAlerts(acc, priceMap = {}) {
   const val = computeTraderSkillValuation(acc, priceMap);
   const triggered = [];

@@ -7,7 +7,7 @@ import { runAutoActions } from './autopilot_actions.js';
 import { marketState, onQuotes, quotes } from './market.js';
 import { openingMessage } from './advisor.js';
 import { syncFromCloud, applyMagicSyncFromHash } from './remote.js';
-import { dbState, pushStateToDatabase, checkBaseServerHealth } from './db.js';
+import { dbState, pushStateToDatabase, checkBaseServerHealth, scheduleDatabasePush } from './db.js';
 import { autoConnectAiAccounts } from './local_ai.js';
 import { mountPageChat } from './page_chat.js';
 import { registerPwaServiceWorker, initPwaInstallButton, initMobileShell } from './pwa.js';
@@ -443,10 +443,13 @@ function boot() {
   initComplianceAndA11y();
 
   let cloudReady = false;
+  // When the Base Server / Cloudflare UI-only mirror is present, the server owns the trading
+  // engine (cycles, cron, brain). Browser tabs must only push user actions and display state.
+  const engineOwnedByServer = () => !!(dbState.baseServerConnected || dbState.uiOnlyCloudMirror || dbState.autoLocalBaseUrl);
 
   setInterval(() => {
     updateTopbar();
-    if (!cloudReady) return;
+    if (!cloudReady || engineOwnedByServer()) return;
     const s = store.state.settings;
     if (!s.autopilot) return;
     const cloudMode = !!(store.state.remote?.updatedAt && s.cloudSync);
@@ -457,14 +460,21 @@ function boot() {
     }
   }, 1000);
 
-  // The recommended actions run by themselves (checked every minute, executed at most every 4 minutes)
-  setInterval(() => { if (cloudReady) runAutoActions().catch((err) => console.warn('[auto-actions]', err)); }, 60000);
-  setTimeout(() => { if (cloudReady) runAutoActions({ force: true }).catch(() => {}); }, 25000);
+  // Every user action that changes the store is pushed to the canonical database (debounced).
+  // Remote merges set applyingRemote so they never echo back as new pushes.
+  store.subscribe(() => {
+    if (!dbState.initialSyncDone || dbState.applyingRemote) return;
+    scheduleDatabasePush(1200);
+  });
 
-  // Periodic cross-device sync every 20s so phone/PC/Base Server stay aligned
+  // The recommended actions run by themselves (checked every minute, executed at most every 4 minutes)
+  setInterval(() => { if (cloudReady && !engineOwnedByServer()) runAutoActions().catch((err) => console.warn('[auto-actions]', err)); }, 60000);
+  setTimeout(() => { if (cloudReady && !engineOwnedByServer()) runAutoActions({ force: true }).catch(() => {}); }, 25000);
+
+  // Periodic cross-device sync every 15s so phone/PC/Base Server stay aligned
   setInterval(() => {
     if (cloudReady) syncFromCloud().catch(() => {});
-  }, 20000);
+  }, 15000);
 
   // Flush local changes immediately when leaving/switching tabs or closing on mobile
   const flushOnExit = () => {
@@ -525,8 +535,7 @@ function boot() {
       attachLocalAiToPool({ silent: true }).then(() => render({ force: true })).catch(() => {});
       cloudReady = true;
       render({ force: true });
-      const isRemoteUiOnly = dbState.uiOnlyCloudMirror && !dbState.baseServerConnected;
-      if (store.state.settings.autopilot && !isRemoteUiOnly) {
+      if (store.state.settings.autopilot && !engineOwnedByServer()) {
         tick({ reason: 'boot' }).catch(() => {});
         const cloudMode = !!(store.state.remote?.updatedAt && store.state.settings.cloudSync);
         if (!cloudMode) catchUp().catch((err) => console.warn('[catchup]', err));

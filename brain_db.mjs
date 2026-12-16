@@ -309,7 +309,15 @@ export function syncAiLessonsToBrain(lessons = []) {
   try {
     db.exec('BEGIN IMMEDIATE');
     for (const l of lessons) {
-      const text = String(l?.lesson || l?.summary || l?.text || '').trim();
+      const text = String(
+        l?.lesson
+        || l?.lessonLearned
+        || l?.summary
+        || l?.text
+        || l?.diagnostic
+        || [l?.title, l?.detail].filter(Boolean).join(' — ')
+        || ''
+      ).trim();
       if (!text) continue;
       const id = String(l?.id || `lsn_${crypto.createHash('sha1').update(`${l?.deskId || ''}|${text}`).digest('hex').slice(0, 12)}`);
       const before = l?.oosBefore != null ? Number(l.oosBefore) : null;

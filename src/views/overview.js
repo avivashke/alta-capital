@@ -2,6 +2,7 @@ import { store } from '../store.js';
 import { DISCLAIMER } from '../config.js';
 import { h, mount, pct, num, money, section, notice, empty, tag, chart, timeAgo } from '../ui.js';
 import { deskCard, feedList } from './shared.js';
+import { confirmCloseDesk, confirmCloseBookPosition } from './close_position.js';
 import { localAdvice } from '../advisor.js';
 import { lastAutoFor, autoActionsEnabled } from '../autopilot_actions.js';
 import { marketState, quotes } from '../market.js';
@@ -161,6 +162,7 @@ export function renderOverview(root, ui) {
                 h('th', { class: 'num', text: 'מחיר חי' }),
                 h('th', { class: 'num', text: 'רווח/הפסד צף' }),
                 h('th', { text: 'מקור' }),
+                h('th', { text: 'פעולה' }),
               )),
               h('tbody', {}, openRows.map((r) => h('tr', {},
                 h('td', { class: 'mono', style: { fontWeight: 700 }, text: r.symbol }),
@@ -170,6 +172,15 @@ export function renderOverview(root, ui) {
                 h('td', { class: 'num mono', text: num(r.mark, r.mark >= 100 ? 2 : 4) }),
                 h('td', { class: 'num mono ' + (r.unrealized >= 0 ? 'green' : 'red'), text: `${r.unrealized >= 0 ? '+' : ''}${money(r.unrealized)} (${pct(r.unrealizedPct)})` }),
                 h('td', { class: 'tiny muted', text: r.deskId || 'main_50k' }),
+                h('td', {}, (() => {
+                  const linkedDesk = desks.find((d) => d.openTrade && d.id === r.deskId && d.symbol === r.symbol);
+                  return h('button', {
+                    class: 'btn btn-sm btn-danger',
+                    onclick: () => (linkedDesk
+                      ? confirmCloseDesk(linkedDesk.id, ui)
+                      : confirmCloseBookPosition(MAIN_BOOK_ID, r.symbol, ui, { label: 'תיק ראשי $50k' })),
+                  }, 'סגור פוזיציה');
+                })()),
               ))),
             ),
           )
@@ -227,6 +238,7 @@ export function renderOverview(root, ui) {
                 compact: true,
                 onRun: (d) => run(() => runDeskCycle(d)),
                 onOpen: (d) => { ui.setDesk(d.id); ui.go('lab'); },
+                onClose: (d) => confirmCloseDesk(d.id, ui),
               })),
             )
           : empty('אין עדיין שולחנות פעילים — הפעל מחזור מחקר או היכנס לשולחנות המסחר.'),

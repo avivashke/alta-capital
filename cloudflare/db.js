@@ -99,7 +99,8 @@ function makeCounts(db, state) {
   };
 }
 
-export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) {
+export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, opts = {}) {
+  const metaOnly = !!(opts.metaOnly || bodyObj.metaOnly);
   const hasD1 = !!env.DB;
   const hasKV = !!env.STATE_KV;
   const supaEnv = getSupaEnv(env);
@@ -118,6 +119,30 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
     let supabaseConnected = false;
     let supabaseError = supaEnv.configured ? null : 'משתנה SUPABASE_ANON_KEY לא הוגדר';
 
+    // 0. Cheap change probe (?meta=1): no 7MB state read, only the small metadata row.
+    if (metaOnly && hasD1) {
+      try {
+        const mRow = await env.DB.prepare('SELECT cycles, backtests, deployments, updated_at, length(state) AS bytes FROM firm_state WHERE id = ?').bind('main').first();
+        if (mRow) {
+          return {
+            ok: true,
+            meta: true,
+            provider: 'Cloudflare D1 (Internal SQL)',
+            cloudflareD1: true,
+            updatedAt: mRow.updated_at || new Date().toISOString(),
+            counts: {
+              cycles: Number(mRow.cycles) || 0,
+              backtests: Number(mRow.backtests) || 0,
+              deployments: Number(mRow.deployments) || 0,
+            },
+            bytes: Number(mRow.bytes) || 0,
+          };
+        }
+      } catch (err) {
+        console.warn('[cloudflare-d1] meta probe error:', err.message);
+      }
+    }
+
     // 1. Try Cloudflare D1
     if (hasD1) {
       try {
@@ -134,7 +159,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
         if (row?.state) {
           // Fast zero-parse/zero-write path when Supabase isn't merging: keeps GET well under 10ms edge CPU limit
           if (!supaEnv.configured) {
-            const revMatch = row.state.slice(0, 600).match(/"stateRevision"\s*:\s*(\d+)/);
+            const revMatch = row.state.match(/"stateRevision"\s*:\s*(\d+)/);
             const revision = revMatch ? Number(revMatch[1]) : 0;
             const meta = {
               ok: true,
@@ -281,7 +306,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}) 
           stateRevision: (Number(bodyObj.state?.stateRevision) || 0) + 1,
           updatedAt: bodyObj.state?.updatedAt || new Date().toISOString(),
         }
-      : mergeFirmStates(existingState, bodyObj.state, { forceReset, bumpRevision: true });
+      : mergeFirmStates(existingState, bodyObj.state, { forceReset, bumpRevision: bodyObj.bumpRevision !== false });
     merged.updatedAt = new Date().toISOString();
     memoryDb.state = merged;
 

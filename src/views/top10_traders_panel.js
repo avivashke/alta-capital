@@ -16,7 +16,8 @@ import {
 } from '../top10_traders_portfolios.js';
 import { fetchLeaders } from '../traders.js';
 import { getInvoState, toggleCopyTrader, isCopied, updateInvoState } from '../invo.js';
-import { syncMirrors } from '../copy_mirror.js';
+import { syncMirrors, closeMirrorPosition } from '../copy_mirror.js';
+import { confirmCloseTraderMirrorPosition, openConfirmClose } from './close_position.js';
 import { runCopyBrainCycle } from '../copy_brain.js';
 import { routeBotToBroker } from '../broker_router.js';
 
@@ -166,6 +167,7 @@ function openTraderDetailModal(trader, mirror, priceMap, ui) {
             h('th', { style: { padding: '6px' }, text: 'מחיר שוק' }),
             valuation ? h('th', { style: { padding: '6px' }, text: 'מניות בתיק' }) : null,
             valuation ? h('th', { style: { padding: '6px' }, text: 'שווי / PnL' }) : null,
+            valuation ? h('th', { style: { padding: '6px' }, text: 'פעולה' }) : null,
           ),
         ),
         h('tbody', {},
@@ -180,6 +182,14 @@ function openTraderDetailModal(trader, mirror, priceMap, ui) {
               valuation ? h('td', { style: { padding: '6px' }, class: 'mono', text: livePos ? num(livePos.shares, 3) : '—' }) : null,
               valuation
                 ? h('td', { style: { padding: '6px' }, class: 'mono ' + ((livePos?.pnlUsd || 0) >= 0 ? 'green' : 'red'), text: livePos ? `${money(livePos.valueUsd)} (${pct(livePos.pnlPct)})` : '—' })
+                : null,
+              valuation
+                ? h('td', { style: { padding: '6px' } }, livePos
+                    ? h('button', {
+                        class: 'btn btn-sm btn-danger',
+                        onclick: () => confirmCloseTraderMirrorPosition(trader.id, trader.heName, hold.symbol, ui, priceMap),
+                      }, 'סגור פוזיציה')
+                    : h('span', { class: 'tiny muted', text: '—' }))
                 : null,
             );
           }),
@@ -739,6 +749,42 @@ export function renderTop10TradersPanel(ui) {
         onclick: () => loadOkxLeadersOnce(ui, true),
       }, okxLoading ? 'טוען מ-OKX…' : '🔄 רענן דירוג OKX'),
     ),
+
+    openMirrors.length ? h('div', { class: 'table-wrap', style: { marginBottom: '12px' } },
+      h('table', { style: { width: '100%', borderCollapse: 'collapse', fontSize: '12px' } },
+        h('thead', {}, h('tr', { style: { borderBottom: '1px solid rgba(148,163,184,0.22)', textAlign: 'right', color: '#94a3b8' } },
+          h('th', { style: { padding: '6px' }, text: 'סוחר' }),
+          h('th', { style: { padding: '6px' }, text: 'פוזיציה פתוחה' }),
+          h('th', { style: { padding: '6px' }, text: 'כניסה / מחיר נוכחי' }),
+          h('th', { style: { padding: '6px' }, text: 'PnL' }),
+          h('th', { style: { padding: '6px' }, text: 'פעולה' }),
+        )),
+        h('tbody', {}, ...openMirrors.map((m) => {
+          const px = Number(m.mark) || Number(m.entry) || 0;
+          const pnlPct = Number(m.pnlPct) || (m.entry > 0 ? ((m.side === 'short' ? -1 : 1) * (px / m.entry - 1) * 100) : 0);
+          return h('tr', { style: { borderBottom: '1px solid rgba(148,163,184,0.1)' } },
+            h('td', { style: { padding: '6px' }, class: 'tiny mono muted', text: String(m.traderCode || '').slice(0, 10) }),
+            h('td', { style: { padding: '6px' }, class: 'mono', text: `${m.symbol} ${m.side === 'short' ? 'שורט' : 'לונג'}` }),
+            h('td', { style: { padding: '6px' }, class: 'tiny mono muted', text: `$${num(m.entry, 2)} → $${num(px, 2)}` }),
+            h('td', { style: { padding: '6px' }, class: 'mono ' + (pnlPct >= 0 ? 'green' : 'red'), text: pct(pnlPct) }),
+            h('td', { style: { padding: '6px' } }, h('button', {
+              class: 'btn btn-sm btn-danger',
+              onclick: () => openConfirmClose({
+                title: `סגירת פוזיציה · ${m.symbol}`,
+                text: `לסגור ידנית את פוזיציית החיקוי ${m.symbol} (${m.side === 'short' ? 'שורט' : 'לונג'}) במחיר $${num(px, 2)}?`,
+                detail: 'הפוזיציה תיסגר בתיק הנייר. הסנכרון הבא מול הסוחר עשוי לפתוח אותה שוב כל עוד הסוחר מחזיק בה.',
+                onConfirm: () => {
+                  const res = closeMirrorPosition(m.key);
+                  if (res.ok) toast(`הפוזיציה ${m.symbol} נסגרה ידנית (${money(res.pnlUsd || 0)})`, 'ok');
+                  return res;
+                },
+                ui,
+              }),
+            }, 'סגור פוזיציה')),
+          );
+        })),
+      ),
+    ) : null,
 
     okxError
       ? notice(`שגיאה בטעינת OKX Live Leaders: ${okxError}`, 'bad')

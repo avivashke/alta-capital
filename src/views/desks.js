@@ -4,6 +4,7 @@ import { metricsTable, gateList, strategyName, universeTable } from './shared.js
 import { runDeskCycle, resetDesk, setDeskStatus, getPaperPortfolio, ensurePaperPortfolio, replaceLosingDeskWithNostroWinner } from '../firm.js';
 import { quotes } from '../market.js';
 import { runBotLifecycle, queueBotForRetune, retireDeskBot, reviveDeskBot, lifecycleSnapshot } from '../bot_lifecycle.js';
+import { confirmCloseDesk } from './close_position.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -220,6 +221,11 @@ export function renderDesks(root, ui) {
         desk.openTrade ? h('div', { class: 'profit-item' },
           h('div', { class: 'lab', text: 'פוזיציה פתוחה' }),
           h('div', { class: 'val mono ' + ((desk.openTrade.markPct || 0) >= 0 ? 'green' : 'red'), text: `${desk.openTrade.dir > 0 ? 'לונג' : 'שורט'} ${pct(desk.openTrade.markPct || 0)}` }),
+          h('button', {
+            class: 'btn btn-sm btn-danger',
+            style: { marginTop: '4px', padding: '3px 8px', fontSize: '11px' },
+            onclick: (e) => { e.stopPropagation?.(); confirmCloseDesk(desk.id, ui); },
+          }, 'סגור פוזיציה'),
         ) : null,
       ),
       h('div', { class: 'grid cols-2', style: { marginTop: '12px' } },

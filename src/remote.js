@@ -138,6 +138,9 @@ export function remoteIsNewer(state, remote) {
 
 export function mergeRemote(state, remote) {
   if (!remote || typeof remote !== 'object') return;
+  const prevApplying = dbState.applyingRemote;
+  dbState.applyingRemote = true;
+  try {
   const personalSettings = JSON.parse(JSON.stringify(state.settings || {}));
   const personalAdvisor = JSON.parse(JSON.stringify(state.advisor || { messages: [] }));
 
@@ -219,16 +222,22 @@ export function mergeRemote(state, remote) {
   store.ensureTeam();
   store.ensureCloudflareProxy();
   store.markReloaded();
+  } finally {
+    dbState.applyingRemote = prevApplying;
+  }
 }
 
 // Automatically converge whenever a server push returns richer canonical state from another device
 onCanonicalStateFromServer((canonical, provider) => {
+  dbState.applyingRemote = true;
   mergeRemote(store.state, { ...canonical, source: provider || canonical.source || 'cloud' });
   // A server copy can carry a desk whose book label no longer matches its parameters; put the
   // research desks back on the book immediately after the merge instead of waiting for a screen.
+  const settle = () => { store.save(true); store.emit(); };
   alignResearchDesks(store.state.desks)
-    .then(() => { store.save(true); store.emit(); })
-    .catch(() => { store.save(true); store.emit(); });
+    .then(settle)
+    .catch(settle)
+    .finally(() => { dbState.applyingRemote = false; });
 });
 
 export async function syncFromCloud({ force = false, pushIfLocalAhead = true } = {}) {

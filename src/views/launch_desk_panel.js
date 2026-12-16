@@ -24,6 +24,7 @@ import {
   callOllamaArc,
   benchmarkIntelArcOllama,
 } from '../ollama_arc.js';
+import { openConfirmClose } from './close_position.js';
 
 let proofCache = null;
 let loadingProof = false;
@@ -415,7 +416,33 @@ export function renderLaunchDeskSection(ui, onOpenSolanaBroker) {
       },
         h('div', { class: 'row between wrap', style: { marginBottom: '6px', alignItems: 'center' } },
           h('strong', { style: { fontSize: '13.5px', color: '#34d399' }, text: `🔒 פוזיציה פתוחה (${d.position.mode.toUpperCase()}): ${d.position.ticker} · מושקע $${d.position.filledUsd}` }),
-          h('span', { class: 'tiny mono muted', dir: 'ltr', text: d.position.contract }),
+          h('div', { class: 'row', style: { gap: '6px', alignItems: 'center', flexWrap: 'wrap' } },
+            h('span', { class: 'tiny mono muted', dir: 'ltr', text: d.position.contract }),
+            h('button', {
+              class: 'btn btn-sm btn-danger',
+              onclick: () => openConfirmClose({
+                title: `סגירת פוזיציה · ${d.position.ticker}`,
+                text: `לסגור ידנית את הפוזיציה ${d.position.ticker} (${d.position.mode.toUpperCase()}) בסך $${d.position.filledUsd}?`,
+                detail: 'הסגירה תבוצע במחיר השוק הנוכחי של הפוזיציה, כולל החלקה, עמלות ומס ישראל 25% לפי כללי הדסק.',
+                onConfirm: async () => {
+                  const live = ensureLaunchDeskState(store.state);
+                  if (!live.position) return { ok: false, error: 'אין פוזיציה פתוחה' };
+                  const resp = await fetch(`/api/launch-desk?action=risk&mint=${encodeURIComponent(live.position.contract)}`, { cache: 'no-store' });
+                  const json = await resp.json().catch(() => ({}));
+                  const closed = seatRiskClosePosition(live, json?.pair || null, {
+                    shouldClose: true,
+                    rule: 'MANUAL',
+                    reason: 'סגירה ידנית על ידי המשתמש',
+                  }, Date.now(), LAUNCH_DESK_FILTERS);
+                  if (!closed) return { ok: false, error: 'הסגירה נכשלה — נסה שוב' };
+                  store.save(true);
+                  toast(`🛡️ נסגרה פוזיציה ידנית (${closed.ticker}) · נטו אחרי מס ישראל: ${closed.afterTaxPnlUsd >= 0 ? '+' : ''}$${closed.afterTaxPnlUsd}`, 'ok');
+                  return { ok: true };
+                },
+                ui,
+              }),
+            }, 'סגור פוזיציה'),
+          ),
         ),
         h('div', { class: 'grid cols-4', style: { gap: '6px' } },
           miniKpi('מחיר כניסה → נוכחי', lastRiskTelemetry ? `$${d.position.entryPrice.toPrecision(4)} → $${lastRiskTelemetry.priceUsd.toPrecision(4)} (${lastRiskTelemetry.unrealizedPct >= 0 ? '+' : ''}${lastRiskTelemetry.unrealizedPct}%)` : `$${d.position.entryPrice.toPrecision(4)}`),

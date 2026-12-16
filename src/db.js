@@ -27,6 +27,7 @@ export const dbState = {
   lastSyncAt: null,
   lastPushAt: null,
   lastError: null,
+  applyingRemote: false,
   saving: false,
   counts: { versions: 0, trades: 0, cycles: 0 },
   activeProviders: [],
@@ -606,13 +607,21 @@ export async function pushStateToDatabase(state = store.state, { keepalive = fal
   }
 }
 
+let pushFirstScheduledAt = 0;
+
 export function scheduleDatabasePush(delayMs = 1500) {
   const cfg = getDbConfig();
   if (!cfg.enabled) return;
+  const now = Date.now();
+  // Debounce rapid clicks, but never starve the push for more than 4 seconds.
+  if (!pushTimer || now - pushFirstScheduledAt > 4000) pushFirstScheduledAt = now;
   clearTimeout(pushTimer);
+  const wait = Math.max(0, Math.min(delayMs, 4000 - (now - pushFirstScheduledAt)));
   pushTimer = setTimeout(() => {
+    pushTimer = null;
+    pushFirstScheduledAt = 0;
     pushStateToDatabase(store.state).catch(() => {});
-  }, delayMs);
+  }, wait);
 }
 
 async function fanOutRecord(action, table, record) {

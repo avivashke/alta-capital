@@ -536,6 +536,38 @@ export function rebalanceTraderMirror(state, traderId, trader, priceMap = {}) {
   return mirror;
 }
 
+// Manual close of one holding in a legend (SEC 13F) mirror portfolio. The sale adds
+// cash net of commission and the estimated 25% Israeli capital-gains tax.
+export function closeTraderMirrorPosition(state, traderId, symbol, priceMap = {}, { israelCgtRate = 0.25 } = {}) {
+  const mState = ensureTop10MirrorsState(state);
+  const mirror = mState.active?.[traderId];
+  if (!mirror) return { ok: false, error: 'תיק החיקוי לא פעיל' };
+  const sym = String(symbol || '').toUpperCase();
+  const pos = (mirror.positions || []).find((p) => p.symbol === sym);
+  if (!pos || !(Number(pos.shares) > 0)) return { ok: false, error: 'אין פוזיציה פתוחה' };
+  const px = Number(priceMap[sym]) || Number(pos.currentPrice) || Number(pos.entryPrice) || 0;
+  if (!(px > 0)) return { ok: false, error: 'אין מחיר שוק' };
+  const proceeds = Number(pos.shares) * px;
+  const fee = round2(proceeds * 0.001);
+  const cost = Number(pos.shares) * (Number(pos.entryPrice) || px);
+  const pnl = round2(proceeds - fee - cost);
+  const tax = round2(Math.max(0, pnl) * israelCgtRate);
+  mirror.cashUsd = round2((Number(mirror.cashUsd) || 0) + proceeds - fee - tax);
+  mirror.feesUsd = round2((Number(mirror.feesUsd) || 0) + fee);
+  mirror.realizedPnlUsd = round2((Number(mirror.realizedPnlUsd) || 0) + pnl);
+  mirror.taxReserveUsd = round2((Number(mirror.taxReserveUsd) || 0) + tax);
+  mirror.positions = (mirror.positions || []).filter((p) => p.symbol !== sym);
+  mirror.history = mirror.history || [];
+  mirror.history.unshift({
+    at: Date.now(),
+    action: 'CLOSE',
+    text: `סגירה ידנית של ${sym} @ $${round2(px)} · PnL לפני מס ${pnl >= 0 ? '+' : ''}$${pnl} · מס משוער $${tax} · עמלה $${fee}`,
+  });
+  if (mirror.history.length > 30) mirror.history.length = 30;
+  mState.updatedAt = Date.now();
+  return { ok: true, realizedPnlUsd: pnl, taxUsd: tax, price: round2(px) };
+}
+
 export function computeLiveMirrorValuation(mirror, priceMap = {}, israelCgtRate = 0.25) {
   if (!mirror) return null;
   let marketValueUsd = Number(mirror.cashUsd) || 0;

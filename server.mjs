@@ -54,7 +54,7 @@ function loadEnvFile(filename) {
 loadEnvFile('.env');
 loadEnvFile('.env.local');
 
-const { handleDbRequest, readDbFile, writeDbFile, getSupaEnv } = await import('./netlify/functions/db.mjs');
+const { handleDbRequest, readDbFile, writeDbFile, readCanonicalLocalState, getSupaEnv } = await import('./netlify/functions/db.mjs');
 const {
   backfillExperimentsFromHistory,
   checkpointBrainDb,
@@ -177,10 +177,16 @@ const HOST = process.env.HOST || '0.0.0.0';
 // `|| 8181` matters: a PORT of "0" in the parent environment would otherwise bind an
 // ephemeral port and the app would silently stop answering on 8181.
 const PORT = Number(process.env.PORT) || 8181;
-const SYNC_INTERVAL_MS = Math.max(60, Number(process.env.SYNC_INTERVAL_SEC || 900)) * 1000;
-const CLOUD_MIRROR_MIN_INTERVAL_MS = Math.max(60, Number(process.env.CLOUD_MIRROR_MIN_SEC || 900)) * 1000;
+const SYNC_INTERVAL_MS = Math.max(5, Number(process.env.SYNC_INTERVAL_SEC || 20)) * 1000;
+// Fast poll of the Cloudflare mirror (cheap ?meta=1 probe, full pull only on change).
+const CLOUD_POLL_MS = Math.max(5, Number(process.env.CLOUD_POLL_SEC || 12)) * 1000;
 let lastCloudMirrorPushAt = 0;
 let lastCloudMirrorRevision = null;
+let lastCloudSeenKey = null;
+let lastMirrorEchoRevision = null;
+let cloudSyncQueued = false;
+let cloudSyncDebounceTimer = null;
+let cloudPollTimer = null;
 const ENABLE_LOCAL_CRON = process.env.ENABLE_LOCAL_CRON !== 'false';
 const CRON_INTERVAL_MS = Math.max(5, Number(process.env.CRON_INTERVAL_MIN || 15)) * 60 * 1000;
 const CRON_CYCLES = Math.max(1, Math.min(5, Number(process.env.CRON_CYCLES || 2)));
@@ -199,6 +205,7 @@ const syncStatus = {
   lastCloudSyncAt: null,
   lastCloudSyncProvider: null,
   lastCloudSyncError: null,
+  lastCloudSeenAt: null,
   supabaseConnected: false,
   cloudApiConnected: false,
   cronRunning: false,
@@ -350,8 +357,46 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 9000) {
   }
 }
 
+function cloudMetaKey(updatedAt, cycles) {
+  return `${updatedAt || ''}|${Number(cycles) || 0}`;
+}
+
+// Strip local API keys/secrets before anything leaves the PC toward the Cloudflare mirror.
+function scrubLocalForMirror(state) {
+  const out = JSON.parse(JSON.stringify(state));
+  if (out.settings?.llm) out.settings.llm.apiKey = '';
+  if (out.settings?.github) out.settings.github.token = '';
+  if (out.settings?.news) out.settings.news.apiKey = '';
+  if (out.settings?.binance) {
+    out.settings.binance.apiKey = '';
+    out.settings.binance.apiSecret = '';
+  }
+  if (out.settings?.db) {
+    out.settings.db.supabaseKey = '';
+    out.settings.db.workerDbKey = '';
+    out.settings.db.baseServerToken = '';
+    out.settings.db.netlifyToken = '';
+  }
+  for (const entry of out.settings?.pool?.entries || []) {
+    if (entry && entry.provider !== 'gateway') entry.key = '';
+  }
+  return out;
+}
+
+// Debounced cloud sync trigger: call after every local write (/api/db POST, cron, agents).
+function scheduleCloudSync(delayMs = 1000) {
+  if (!CLOUD_API_URL) return;
+  clearTimeout(cloudSyncDebounceTimer);
+  cloudSyncDebounceTimer = setTimeout(() => {
+    syncBaseServerWithCloud().catch(() => {});
+  }, Math.max(0, delayMs));
+}
+
 export async function syncBaseServerWithCloud() {
-  if (syncStatus.syncing) return { ok: true, skipped: true };
+  if (syncStatus.syncing) {
+    cloudSyncQueued = true;
+    return { ok: true, skipped: true, queued: true };
+  }
   syncStatus.syncing = true;
   try {
     const providers = [];
@@ -363,29 +408,71 @@ export async function syncBaseServerWithCloud() {
     if (pullRes?.supabaseConnected) providers.push('Supabase PostgreSQL');
     else if (pullRes?.supabaseError && getSupaEnv().configured) lastErr = pullRes.supabaseError;
 
-    // 2. Mirror authoritative local PC state -> Cloudflare UI host (/api/db)
+    // 2. TRUE two-way sync with the Cloudflare UI host (/api/db): pull remote clicks → merge local →
+    //    push local changes back with merge (never clobbering concurrent remote edits).
     if (CLOUD_API_URL) {
       try {
-        const db = readDbFile();
-        let localState = db.state;
         const authHeaders = {
           'Content-Type': 'application/json',
           ...(CLOUD_API_TOKEN ? { Authorization: `Bearer ${CLOUD_API_TOKEN}` } : {}),
         };
+        let cloudState = null;
+        let probeKey = null;
+        let workerSupportsMeta = false;
 
-        if (LOCAL_MASTER_MODE && localState) {
-          // Local PC is the single authoritative engine; push mirror to Cloudflare UI at most once per
-          // CLOUD_MIRROR_MIN_INTERVAL_MS (15 min default) or when stateRevision actually advanced (<0.1% CF free tier).
-          const curRev = `${localState.stateRevision || 0}|${localState.stats?.cycles || 0}|${localState.nostro?.updatedAt || 0}`;
-          const due = (Date.now() - lastCloudMirrorPushAt) >= CLOUD_MIRROR_MIN_INTERVAL_MS;
-          if (!due && curRev === lastCloudMirrorRevision) {
-            syncStatus.cloudApiConnected = true;
-            providers.push('Cloudflare UI Mirror (Cached)');
-          } else {
-            const mirrorPayload = {
+        // 2a. Cheap probe: new Worker returns { meta:true }; old Worker returns the full state.
+        try {
+          const probe = await fetchJsonWithTimeout(`${CLOUD_API_URL}?meta=1&t=${Date.now()}`, { method: 'GET' }, 12000);
+          if (probe?.meta) {
+            workerSupportsMeta = true;
+            probeKey = cloudMetaKey(probe.updatedAt, probe.counts?.cycles);
+            if (lastCloudSeenKey !== probeKey) {
+              const full = await fetchJsonWithTimeout(`${CLOUD_API_URL}?t=${Date.now()}`, { method: 'GET' }, 25000);
+              cloudState = full?.state || null;
+            }
+          } else if (probe?.state) {
+            cloudState = probe.state;
+            probeKey = cloudMetaKey(cloudState.updatedAt, cloudState.stats?.cycles);
+          }
+          syncStatus.cloudApiConnected = true;
+          syncStatus.lastCloudSeenAt = new Date().toISOString();
+        } catch (probeErr) {
+          lastErr = `Cloudflare Mirror: ${probeErr.message}`;
+          syncStatus.cloudApiConnected = false;
+        }
+
+        let localState = readCanonicalLocalState();
+
+        // 2b. Merge remote changes (clicks made on the Cloudflare UI from phone/PC) into local FIRST.
+        if (cloudState && Array.isArray(cloudState.desks)) {
+          const echo = !workerSupportsMeta
+            && lastMirrorEchoRevision != null
+            && Number(cloudState.stateRevision) === Number(lastMirrorEchoRevision);
+          if (echo) lastMirrorEchoRevision = null;
+          if (!echo && (!localState || remoteHasMoreOrNewerData(localState, cloudState))) {
+            const mergedRes = await handleDbRequest('POST', { action: 'push_state', state: cloudState });
+            if (mergedRes?.ok && mergedRes.state) {
+              localState = mergedRes.state;
+              providers.push('Cloudflare UI → Local merged');
+            }
+          }
+        }
+        if (cloudState) {
+          lastCloudSeenKey = cloudMetaKey(cloudState.updatedAt, cloudState.stats?.cycles) || probeKey;
+        } else if (probeKey && lastCloudSeenKey == null) {
+          lastCloudSeenKey = probeKey;
+        }
+
+        // 2c. Push local changes to the mirror (Worker merges; bumpRevision:false avoids ping-pong).
+        if (localState) {
+          const curRev = `${Number(localState.stateRevision) || 0}|${Number(localState.stats?.cycles) || 0}|${Number(localState.nostro?.updatedAt) || 0}|${localState.updatedAt || ''}`;
+          if (curRev !== lastCloudMirrorRevision) {
+            const mirrorPayload = scrubLocalForMirror({
               ...localState,
               brainDb: getBrainStats(),
-              remote: {
+            });
+            if (LOCAL_MASTER_MODE) {
+              mirrorPayload.remote = {
                 ...(localState.remote || {}),
                 source: 'local-pc-master',
                 mode: 'local-master',
@@ -393,33 +480,34 @@ export async function syncBaseServerWithCloud() {
                 host: os.hostname(),
                 port: PORT,
                 updatedAt: new Date().toISOString(),
-              },
-            };
-            await fetchJsonWithTimeout(CLOUD_API_URL, {
+              };
+            }
+            const pushRes = await fetchJsonWithTimeout(CLOUD_API_URL, {
               method: 'POST',
               headers: authHeaders,
-              body: JSON.stringify({ action: 'push_state', authoritative: true, state: mirrorPayload }),
-            }, 15000);
+              body: JSON.stringify({ action: 'push_state', state: mirrorPayload, bumpRevision: false }),
+            }, 25000);
             lastCloudMirrorPushAt = Date.now();
             lastCloudMirrorRevision = curRev;
             syncStatus.cloudApiConnected = true;
             providers.push('Cloudflare UI Mirror');
+            const respState = pushRes?.state;
+            const pushRev = Number(pushRes?.revision ?? respState?.stateRevision) || 0;
+            const localRev = Number(localState.stateRevision) || 0;
+            if (pushRev > localRev && workerSupportsMeta) {
+              // A remote edit landed between our pull and push; the Worker merged it. Leave the probe
+              // key stale so the next poll pulls and merges that remote action into local disk.
+              lastCloudSeenKey = null;
+            } else if (pushRev > localRev) {
+              // Old Worker always bumps revision on push: remember the echo to avoid a merge loop.
+              lastMirrorEchoRevision = pushRev;
+              lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt, respState?.stats?.cycles);
+            } else {
+              lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt, respState?.stats?.cycles);
+            }
+          } else {
+            providers.push('Cloudflare UI Mirror (in sync)');
           }
-        } else {
-          const cloudPull = await fetchJsonWithTimeout(`${CLOUD_API_URL}?t=${Date.now()}`, { method: 'GET' });
-          const cloudState = cloudPull?.state || null;
-          if (cloudState && !localState) {
-            db.state = cloudState;
-            writeDbFile(db);
-          } else if (localState) {
-            await fetchJsonWithTimeout(CLOUD_API_URL, {
-              method: 'POST',
-              headers: authHeaders,
-              body: JSON.stringify({ action: 'push_state', state: localState }),
-            }, 15000);
-          }
-          syncStatus.cloudApiConnected = true;
-          providers.push('Cloudflare UI Mirror');
         }
       } catch (err) {
         syncStatus.cloudApiConnected = false;
@@ -442,6 +530,10 @@ export async function syncBaseServerWithCloud() {
     return { ok: false, error: err.message };
   } finally {
     syncStatus.syncing = false;
+    if (cloudSyncQueued) {
+      cloudSyncQueued = false;
+      setTimeout(() => { syncBaseServerWithCloud().catch(() => {}); }, 250);
+    }
   }
 }
 
@@ -465,6 +557,10 @@ async function runScheduledBaseCron() {
 }
 
 let localAiCache = { at: 0, data: null };
+
+// Remember that Ollama has already been seen running on GPU in this process, so the UI
+// keeps showing the GPU badge when the model is briefly idle between cycles.
+let ollamaGpuSeen = false;
 
 async function probeLocalAiEngines({ force = false } = {}) {
   if (!force && localAiCache.data && Date.now() - localAiCache.at < 15000) {
@@ -502,12 +598,13 @@ async function probeLocalAiEngines({ force = false } = {}) {
       gpuOffloadPct: total > 0 ? Math.round((vram / total) * 100) : 0,
     };
   });
+  if (runningGpu.some((g) => g.gpuOffloadPct > 0)) ollamaGpuSeen = true;
   if (Array.isArray(ollamaTags?.models) && ollamaTags.models.length) {
     engines.push({
       engine: 'ollama',
       host: ollamaHost,
       count: ollamaTags.models.length,
-      vulkanEnabled: process.env.OLLAMA_VULKAN === '1' || process.env.OLLAMA_INTEL_GPU === '1' || runningGpu.some((g) => g.gpuOffloadPct > 0),
+      vulkanEnabled: process.env.OLLAMA_VULKAN === '1' || process.env.OLLAMA_INTEL_GPU === '1' || ollamaGpuSeen || runningGpu.some((g) => g.gpuOffloadPct > 0),
       runningGpu,
     });
     const rankModel = (m) => {
@@ -918,13 +1015,10 @@ const server = http.createServer(async (req, res) => {
       const raw = req.method === 'POST' ? await readBody(req, 16 * 1024 * 1024) : '';
       const bodyObj = raw ? JSON.parse(raw) : {};
       const out = await handleDbRequest(req.method, bodyObj);
-      // Mirror push to external Cloud API asynchronously if configured
-      if (req.method === 'POST' && CLOUD_API_URL && out?.ok && out?.state) {
-        fetchJsonWithTimeout(CLOUD_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'push_state', state: out.state }),
-        }, 6000).catch(() => {});
+      // Every local action (click in the UI) merged into the Base DB → push to the Cloudflare mirror
+      // immediately (debounced), so remote devices see it right away.
+      if (req.method === 'POST' && out?.ok && out?.state) {
+        scheduleCloudSync(600);
       }
       res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(out));
@@ -1621,7 +1715,7 @@ server.listen(PORT, HOST, () => {
   console.log(`  Local URLs: ${urls.join('  |  ')}`);
   console.log(`  Supabase Env: ${getSupaEnv().configured ? 'CONFIGURED' : 'NOT SET (using local disk + CLOUD_API_URL)'}`);
   if (CLOUD_API_URL) console.log(`  Cloud API Mirror: ${CLOUD_API_URL}`);
-  console.log(`  Cloud Sync Loop: every ${Math.round(SYNC_INTERVAL_MS / 1000)}s`);
+  console.log(`  Cloud Sync Loop: every ${Math.round(SYNC_INTERVAL_MS / 1000)}s${CLOUD_API_URL ? ` (Cloudflare poll every ${Math.round(CLOUD_POLL_MS / 1000)}s)` : ''}`);
   console.log(`  Local 24/7 Cron: ${ENABLE_LOCAL_CRON ? `ENABLED (every ${Math.round(CRON_INTERVAL_MS / 60000)}m)` : 'DISABLED'}`);
   console.log('==============================================================');
 
@@ -1733,6 +1827,11 @@ setInterval(() => { warmOllamaModel().then(() => runOllamaWatchdog()).catch(() =
 const syncTimer = setInterval(() => {
   syncBaseServerWithCloud().catch(() => {});
 }, SYNC_INTERVAL_MS);
+if (CLOUD_API_URL) {
+  cloudPollTimer = setInterval(() => {
+    syncBaseServerWithCloud().catch(() => {});
+  }, CLOUD_POLL_MS);
+}
 
 let cronTimer = null;
 if (ENABLE_LOCAL_CRON) {
@@ -1806,6 +1905,8 @@ const waAgentTimer = setInterval(async () => {
 function shutdown(sig) {
   console.log(`[Base Server] Received ${sig}, shutting down cleanly...`);
   clearInterval(syncTimer);
+  if (cloudPollTimer) clearInterval(cloudPollTimer);
+  if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
   if (cronTimer) clearInterval(cronTimer);
   clearInterval(xAgentTimer);
   clearInterval(waAgentTimer);

@@ -739,11 +739,50 @@ function refreshEnvPool(ui) {
     });
 }
 
+const autoProbe = { at: 0, running: false };
+
+// Auto-connected entries (base-server proxy, cloud bridge, free web fallback) have no
+// manual test until the user clicks. Probe them quietly once when Settings opens so the
+// badge shows the real state now, not an error left over from an older build.
+function refreshConnectionProbe(ui) {
+  if (autoProbe.running || Date.now() - autoProbe.at < 60_000) return;
+  const now = Date.now();
+  const targets = poolEntries(store.state).filter((e) => e.provider !== 'ollama' && e.enabled !== false && e.valid !== false
+    && !(e.cooldownUntil > now + 2 * 60_000)
+    && (!e.lastCheckedAt || now - e.lastCheckedAt > 60_000 || e.lastOk !== true));
+  if (!targets.length) { autoProbe.at = now; return; }
+  autoProbe.running = true;
+  (async () => {
+    for (const e of targets) {
+      try { await testPoolEntry(e.id); } catch { /* keep the entry, try again later */ }
+    }
+  })().finally(() => { autoProbe.running = false; autoProbe.at = Date.now(); ui.rerender(); });
+}
+
+const localEngineProbe = { loaded: false, loading: false, ok: false, gpu: false, models: [] };
+
+function refreshLocalEngineProbe(ui) {
+  if (localEngineProbe.loading) return;
+  localEngineProbe.loading = true;
+  const baseUrl = store.state.settings?.db?.baseServerUrl || '';
+  discoverLocalAiModels({ baseServerUrl: baseUrl })
+    .then((found) => {
+      const models = (found?.models || []).filter((m) => m.engine === 'ollama').map((m) => m.model);
+      localEngineProbe.ok = !!found?.ok && models.length > 0;
+      localEngineProbe.gpu = (found?.engines || []).some((e) => e.engine === 'ollama' && e.gpuAccelerated);
+      localEngineProbe.models = models;
+    })
+    .catch(() => { localEngineProbe.ok = false; localEngineProbe.models = []; })
+    .finally(() => { localEngineProbe.loading = false; localEngineProbe.loaded = true; ui.rerender(); });
+}
+
 function poolCard(ui) {
   const now = Date.now();
   const stats = poolStats(store.state, now);
   const entries = poolEntries(store.state);
   if (!envPoolCache.loaded && !envPoolCache.loading) refreshEnvPool(ui);
+  if (!localEngineProbe.loaded && !localEngineProbe.loading) refreshLocalEngineProbe(ui);
+  refreshConnectionProbe(ui);
 
   const providerSel = h('select', {}, PROVIDER_ORDER.map((k) => h('option', {
     value: k,
@@ -812,13 +851,21 @@ function poolCard(ui) {
     const [label, color] = STATUS_LABEL[status] || [status, 'dry'];
     const lim = limitsFor(entry);
     const cooling = entry.cooldownUntil > now ? Math.ceil((entry.cooldownUntil - now) / 1000) : 0;
+    // Local Ollama entries are judged by the live engine probe, not by a stale error.
+    const localLive = entry.provider === 'ollama' && localEngineProbe.loaded && localEngineProbe.ok
+      && (localEngineProbe.models || []).includes(entry.model);
     const isHealthy = status === 'ready' && entry.lastOk === true;
-    const isBroken = status === 'invalid' || status === 'disabled' || status === 'cooling' || entry.lastOk === false || !!entry.lastError;
-    const healthBadge = isHealthy
-      ? tag(`🟢 תקין${entry.lastLatencyMs ? ' · ' + entry.lastLatencyMs + 'ms' : ''}`, 'live')
-      : isBroken
-        ? tag(`🔴 לא תקין (${label})`, 'red')
-        : tag(`⚪ מוכן (טרם נבדק)`, 'opt');
+    const isBroken = !localLive
+      && (status === 'invalid' || status === 'disabled' || status === 'cooling' || entry.lastOk === false || !!entry.lastError);
+    const healthBadge = localLive
+      ? tag(`🟢 מחובר למנוע מקומי${localEngineProbe.gpu ? ' · GPU' : ''}`, 'live')
+      : isHealthy
+        ? tag(`🟢 תקין${entry.lastLatencyMs ? ' · ' + entry.lastLatencyMs + 'ms' : ''}`, 'live')
+        : isBroken
+          ? tag(`🔴 לא תקין (${label})`, 'red')
+          : autoProbe.running
+            ? tag('⏳ בודק חיבור…', 'opt')
+            : tag(`⚪ מוכן (טרם נבדק)`, 'opt');
 
     return h('div', { class: 'row', style: { gap: '10px', padding: '10px 0', borderTop: '1px solid rgba(255,255,255,0.06)', alignItems: 'flex-start' } },
       h('div', { class: 'grow' },
@@ -832,7 +879,7 @@ function poolCard(ui) {
           entry.accountId ? 'acct ' + entry.accountId.slice(0, 8) + '…' : null,
           `${entry.dayCount || 0}${lim.rpd ? '/' + lim.rpd : ''} בקשות היום`,
           cooling ? `קירור ${cooling}s` : null,
-          entry.lastError ? 'שגיאה: ' + entry.lastError.slice(0, 90) : null,
+          entry.lastError && !localLive ? 'שגיאה: ' + entry.lastError.slice(0, 90) : null,
         ].filter(Boolean).join(' · ') }),
       ),
       h('div', { class: 'row wrap', style: { gap: '4px' } },
@@ -921,7 +968,7 @@ function poolCard(ui) {
           return h('div', { class: 'card', style: { padding: '10px 12px', background: 'rgba(8, 13, 22, 0.85)' } },
             h('div', { class: 'row between wrap', style: { gap: '6px' } },
               h('b', { style: { fontSize: '13px' }, text: item.label || item.provider }),
-              t ? tag(t.ok ? `🟢 פעיל · ${t.ms}ms` : '🔴 נכשל', t.ok ? 'live' : 'red') : tag(item.native ? '🟢 פעיל (Workers AI GPU)' : '🟢 מוגדר ב-Cloudflare Env', 'live'),
+              t ? tag(t.ok ? `🟢 פעיל · ${t.ms}ms` : '🔴 נכשל', t.ok ? 'live' : 'red') : tag(item.provider === 'cloudflare-bridge' ? '🟢 גשר ענן חינמי' : item.provider === 'pollinations' ? '🟢 חינם ללא מפתח' : item.native ? '🟢 פעיל (Workers AI GPU)' : '🟢 מוגדר ב-Cloudflare Env', 'live'),
             ),
             h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: `מודל: ${item.model || '—'}` }),
             t && !t.ok ? h('div', { class: 'tiny red', style: { marginTop: '4px' }, text: t.error }) : null,

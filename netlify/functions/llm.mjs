@@ -235,12 +235,15 @@ export const handler = async (event) => {
           body: JSON.stringify({ ok: false, error: 'לא נמצא מפתח מוגדר ב-Netlify Environment Variables' }),
         };
       }
-      const res = await callEnvEntry(target, {
+      const payloadTest = {
         system: 'You are a health check. Reply with exactly: OK',
         messages: [{ role: 'user', content: 'ping' }],
         maxTokens: 20,
         temperature: 0,
-      });
+      };
+      const res = target.provider === 'cloudflare-bridge'
+        ? await callCloudflareBridge(target, payloadTest)
+        : await callEnvEntry(target, payloadTest);
       return { statusCode: 200, headers: corsHeaders, body: JSON.stringify(res) };
     }
 

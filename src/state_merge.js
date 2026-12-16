@@ -382,6 +382,57 @@ export function isStateFreshEmpty(state) {
   return cycles === 0 && deployments === 0 && pfScore <= 5 && deskHist === 0;
 }
 
+/**
+ * Merge settings so a sanitized cloud/state copy (empty API keys) can never erase
+ * the real local secrets or the AI key-pool entries stored on the Base Server / PC.
+ */
+export function mergeSettingsSafe(baseSettings, incSettings, shellIsInc = true) {
+  if (!baseSettings && !incSettings) return {};
+  if (!baseSettings) return clone(incSettings);
+  if (!incSettings) return clone(baseSettings);
+  const primary = shellIsInc ? incSettings : baseSettings;
+  const secondary = shellIsInc ? baseSettings : incSettings;
+  const out = { ...clone(secondary), ...clone(primary) };
+  for (const group of ['llm', 'github', 'news', 'binance', 'db']) {
+    if (!primary[group] && !secondary[group]) continue;
+    const p = primary[group] || {};
+    const s = secondary[group] || {};
+    const merged = { ...clone(s), ...clone(p) };
+    for (const [k, v] of Object.entries(p)) {
+      const sv = s[k];
+      if ((v === '' || v == null) && sv !== '' && sv != null) merged[k] = clone(sv);
+    }
+    out[group] = merged;
+  }
+  if (primary.pool || secondary.pool) {
+    const poolP = primary.pool || {};
+    const poolS = secondary.pool || {};
+    const keyOf = (e) => `${e?.provider || ''}|${e?.baseUrl || ''}|${e?.accountId || ''}|${e?.model || ''}`;
+    const map = new Map();
+    for (const e of poolP.entries || []) if (e) map.set(keyOf(e), clone(e));
+    for (const e of poolS.entries || []) {
+      if (!e) continue;
+      const k = keyOf(e);
+      const cur = map.get(k);
+      if (!cur) {
+        // Keyless copies of keyed providers are sanitized cloud copies; skip them.
+        if (!e.key && !['gateway', 'ollama', 'pollinations', 'webllm', 'server-proxy', 'cloudflare-bridge', 'custom', 'nvidia'].includes(e.provider)) continue;
+        map.set(k, clone(e));
+        continue;
+      }
+      if (!cur.key && e.key) cur.key = e.key;
+      cur.uses = Math.max(Number(cur.uses) || 0, Number(e.uses) || 0);
+      cur.dayCount = Math.max(Number(cur.dayCount) || 0, Number(e.dayCount) || 0);
+      if (e.lastOk === true && cur.lastOk !== true) cur.lastOk = true;
+      if (Number(e.lastUsedAt) > Number(cur.lastUsedAt || 0)) cur.lastUsedAt = e.lastUsedAt;
+      if (Number(e.lastCheckedAt) > Number(cur.lastCheckedAt || 0)) cur.lastCheckedAt = e.lastCheckedAt;
+      if (e.lastError && !cur.lastError && e.lastOk === false) cur.lastError = e.lastError;
+    }
+    out.pool = { ...clone(poolS), ...clone(poolP), entries: [...map.values()] };
+  }
+  return out;
+}
+
 export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevision = false } = {}) {
   if (forceReset && incoming) {
     const out = clone(incoming);
@@ -403,7 +454,13 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   const incRev = Number(incoming.stateRevision) || 0;
 
   // Start from whichever shell is fresher, but merge every stateful subsystem non-destructively
-  const shell = incTs >= baseTs ? clone(incoming) : clone(base);
+  const shellIsInc = incTs >= baseTs;
+  const shell = shellIsInc ? clone(incoming) : clone(base);
+
+  // Settings: never let a sanitized cloud copy (empty keys) erase local secrets or the AI pool.
+  if (base.settings || incoming.settings) {
+    shell.settings = mergeSettingsSafe(base.settings, incoming.settings, shellIsInc);
+  }
 
   // Monotonic stats
   const bs = base.stats || {};
@@ -469,6 +526,56 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   shell.events = mergeEvents(base.events, incoming.events);
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);
   shell.knowledge = mergeKnowledge(base.knowledge, incoming.knowledge);
+
+  // AI learning memory: lessons, Bayesian brain memory and SQLite brain stats are additive.
+  const lessonMap = new Map();
+  for (const list of [base.aiLessons || [], incoming.aiLessons || []]) {
+    for (const l of list) {
+      if (!l || typeof l !== 'object') continue;
+      const k = l.id || `${l.deskId || ''}|${l.at || l.createdAt || 0}|${String(l.lessonLearned || l.title || '').slice(0, 80)}`;
+      const cur = lessonMap.get(k);
+      if (!cur) {
+        lessonMap.set(k, clone(l));
+      } else {
+        const curTs = toTs(cur.at || cur.createdAt) || 0;
+        const newTs = toTs(l.at || l.createdAt) || 0;
+        if (newTs >= curTs) lessonMap.set(k, clone(l));
+      }
+    }
+  }
+  shell.aiLessons = [...lessonMap.values()]
+    .sort((a, b) => (toTs(b.at || b.createdAt) || 0) - (toTs(a.at || a.createdAt) || 0))
+    .slice(0, 500);
+  if (base.aiLearningMetrics || incoming.aiLearningMetrics) {
+    const a = base.aiLearningMetrics || {};
+    const b = incoming.aiLearningMetrics || {};
+    const bFresher = (toTs(b.lastRunAt) || 0) >= (toTs(a.lastRunAt) || 0);
+    shell.aiLearningMetrics = {
+      ...a,
+      ...b,
+      totalAnalyzed: Math.max(Number(a.totalAnalyzed) || 0, Number(b.totalAnalyzed) || 0),
+      lastRunAt: (toTs(b.lastRunAt) || 0) >= (toTs(a.lastRunAt) || 0) ? (b.lastRunAt ?? a.lastRunAt) : (a.lastRunAt ?? b.lastRunAt),
+      activeProvider: bFresher ? (b.activeProvider || a.activeProvider) : (a.activeProvider || b.activeProvider),
+    };
+  }
+  if (base.brainMemory || incoming.brainMemory) {
+    const a = base.brainMemory || {};
+    const b = incoming.brainMemory || {};
+    const bBetter = (Number(b.generation) || 0) > (Number(a.generation) || 0)
+      || ((Number(b.generation) || 0) === (Number(a.generation) || 0) && (Number(b.totalObservations) || 0) > (Number(a.totalObservations) || 0));
+    shell.brainMemory = clone(bBetter ? b : a);
+  }
+  if (base.brainDb || incoming.brainDb) {
+    const a = base.brainDb || {};
+    const b = incoming.brainDb || {};
+    const bBetter = (Number(b.experimentsTotal) || 0) > (Number(a.experimentsTotal) || 0)
+      || ((Number(b.experimentsTotal) || 0) === (Number(a.experimentsTotal) || 0)
+        && (Number(b.lessonsTotal) || 0) >= (Number(a.lessonsTotal) || 0)
+        && (Number(b.candlesCached) || 0) >= (Number(a.candlesCached) || 0));
+    shell.brainDb = clone(bBetter ? b : a);
+  }
+  const factoryAt = Math.max(Number(base.deterministicFactoryLastAt) || 0, Number(incoming.deterministicFactoryLastAt) || 0);
+  if (factoryAt) shell.deterministicFactoryLastAt = factoryAt;
 
   const ALPHA_SQUAD_IDS = new Set([
     'nostro_iron_vol_eth4h',

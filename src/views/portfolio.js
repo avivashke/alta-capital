@@ -1,7 +1,8 @@
 import { store } from '../store.js';
 import { h, pct, num, money, notice, empty, tag, timeAgo, chart, tradeRow, kpi, openModal, closeModal, toast } from '../ui.js';
 import { marketState, quotes } from '../market.js';
-import { ensurePaperPortfolio, getPaperPortfolio, analyzeManualClose, manualCloseDesk } from '../firm.js';
+import { ensurePaperPortfolio, getPaperPortfolio } from '../firm.js';
+import { confirmCloseDesk, confirmCloseBookPosition } from './close_position.js';
 import { syncBidirectional } from '../remote.js';
 import { dbState } from '../db.js';
 import { getAllBrokerStatuses, routeBotToBroker } from '../broker_router.js';
@@ -33,35 +34,6 @@ export function renderPortfolio(root, ui) {
   const pf = getPaperPortfolio() || ensurePaperPortfolio();
   const report = pf.getReport(quotes);
   const desks = state.desks || [];
-
-  async function onClosePosition(deskId) {
-    const analysis = await analyzeManualClose(deskId);
-    if (!analysis.ok) { toast(analysis.error || 'לא ניתן לסגור פוזיציה', 'bad'); return; }
-    const { desk, price, pnlPct, contradicts, reasons } = analysis;
-    const dirText = desk.openTrade?.dir > 0 ? 'לונג' : 'שורט';
-    const body = h('div', {},
-      h('div', { class: contradicts ? 'notice bad' : 'notice', style: { marginBottom: '10px' } },
-        contradicts ? 'הפעולה מנוגדת לאות האסטרטגיה הנוכחי — מומלץ לשקול המתנה' : 'בדיקת סגירה ידנית מול האסטרטגיה'),
-      h('div', { class: 'small', style: { marginBottom: '8px' } },
-        `${desk.label} · ${dirText} · כניסה ${num(desk.openTrade.entry, 2)} · מחיר נוכחי ${num(price, 2)} · רווח/הפסד ${pct(pnlPct)}`),
-      h('div', { style: { marginBottom: '10px' } },
-        ...(reasons || []).map((r) => h('div', { class: 'small muted', style: { marginBottom: '6px' }, text: '• ' + r })),
-      ),
-      h('div', { class: 'row', style: { gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap' } },
-        h('button', { class: 'btn btn-ghost', onclick: () => closeModal() }, 'המשך להמתין'),
-        h('button', {
-          class: 'btn ' + (contradicts ? 'btn-danger' : 'btn-primary'),
-          onclick: async () => {
-            const res = await manualCloseDesk(deskId, contradicts ? 'manual_override' : 'manual');
-            closeModal();
-            if (res.ok) toast('הפוזיציה נסגרה ידנית ונשמרה בענן', 'ok'); else toast(res.error || 'סגירה נכשלה', 'bad');
-            ui.rerender();
-          },
-        }, contradicts ? 'סגור בכל זאת' : 'סגור פוזיציה'),
-      ),
-    );
-    openModal('סגירת פוזיציה ידנית', body);
-  }
 
   const liveDesks = desks.filter((d) => d.status === 'live' || d.status === 'dry-run');
   const openPositions = [];
@@ -228,7 +200,7 @@ export function renderPortfolio(root, ui) {
               h('table', { class: 'table' },
                 h('thead', {}, h('tr', {},
                   h('th', { text: 'סמל' }), h('th', { text: 'כיוון' }), h('th', { text: 'כמות' }),
-                  h('th', { text: 'כניסה' }), h('th', { text: 'מחיר שוק' }), h('th', { text: 'PnL' }), h('th', { text: 'מקור' }),
+                  h('th', { text: 'כניסה' }), h('th', { text: 'מחיר שוק' }), h('th', { text: 'PnL' }), h('th', { text: 'מקור' }), h('th', { text: 'פעולה' }),
                 )),
                 h('tbody', {}, mPositions.map((p) => h('tr', {},
                   h('td', { class: 'mono', text: p.symbol }),
@@ -238,6 +210,15 @@ export function renderPortfolio(root, ui) {
                   h('td', { class: 'mono', text: num(p.cur, 2) }),
                   h('td', { class: (p.pnl >= 0 ? 'green' : 'red') + ' mono', text: `${pct(p.pnlPct)} · ${money(p.pnl)}` }),
                   h('td', { class: 'tiny muted', text: p.deskId || '—' }),
+                  h('td', {}, (() => {
+                    const linkedDesk = desks.find((d) => d.openTrade && d.id === p.deskId && d.symbol === p.symbol);
+                    return h('button', {
+                      class: 'btn btn-sm btn-danger',
+                      onclick: () => (linkedDesk
+                        ? confirmCloseDesk(linkedDesk.id, ui)
+                        : confirmCloseBookPosition(MAIN_BOOK_ID, p.symbol, ui, { label: 'תיק ראשי $50k' })),
+                    }, 'סגור פוזיציה');
+                  })()),
                 ))),
               ),
             )
@@ -340,7 +321,7 @@ export function renderPortfolio(root, ui) {
               h('tbody', {}, mirrorBooks.map((b) => {
                 const rawBook = state.portfolioHub?.books?.[b.id];
                 const meta = b.meta || {};
-                const openSyms = Object.entries(rawBook?.pf?.positions || {}).map(([sym, p]) => `${sym} ${p.dir < 0 ? 'S' : 'L'}`);
+                const openSyms = Object.entries(rawBook?.pf?.positions || {}).map(([sym, p]) => ({ sym, dir: p.dir }));
                 return h('tr', {},
                   h('td', {},
                     h('div', { style: { fontWeight: '600' }, text: b.name }),
@@ -350,7 +331,14 @@ export function renderPortfolio(root, ui) {
                   h('td', { class: 'mono small', text: `${pct(meta.roiPct)} · ${num(meta.winRatePct, 0)}%` }),
                   h('td', { class: 'mono', text: money(b.equity) }),
                   h('td', { class: (b.pnl >= 0 ? 'green' : 'red') + ' mono', text: `${pct(b.pnlPct)} · ${money(b.pnl)}` }),
-                  h('td', { class: 'tiny mono', text: openSyms.length ? openSyms.slice(0, 4).join(', ') + (openSyms.length > 4 ? ` +${openSyms.length - 4}` : '') : 'אין כרגע' }),
+                  h('td', { class: 'tiny mono' }, openSyms.length
+                    ? h('div', { class: 'row wrap', style: { gap: '4px' } }, ...openSyms.map((o) => h('button', {
+                        class: 'btn btn-sm btn-danger',
+                        style: { padding: '2px 6px', fontSize: '10.5px' },
+                        title: `סגור פוזיציה ${o.sym}`,
+                        onclick: () => confirmCloseBookPosition(b.id, o.sym, ui, { label: b.name }),
+                      }, `סגור ${o.sym} ${o.dir < 0 ? 'S' : 'L'}`)))
+                    : 'אין כרגע'),
                   h('td', { class: 'mono small', text: `${b.closed}` }),
                   h('td', { class: 'mono small', text: money((b.fees || 0) + (b.slip || 0)) }),
                 );
@@ -424,7 +412,7 @@ export function renderPortfolio(root, ui) {
               h('div', { class: 'mark', text: num(cur, 2) }),
               h('div', { class: 'pnl ' + cls, text: pct(pnlPct) + ' · ' + money(pnl) }),
               h('div', { class: 'small muted', text: pos.deskLabel, title: pos.deskLabel }),
-              h('div', {}, h('button', { class: 'btn btn-sm btn-danger', onclick: () => onClosePosition(pos.deskId) }, 'סגור ידנית')),
+              h('div', {}, h('button', { class: 'btn btn-sm btn-danger', onclick: () => confirmCloseDesk(pos.deskId, ui) }, 'סגור ידנית')),
             );
           }),
         ) : h('div', { class: 'empty-portfolio' },
@@ -566,7 +554,7 @@ export function renderPortfolio(root, ui) {
             open ? h('div', { class: 'small', style: { marginTop: '8px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
               h('span', { class: (open.markPct || 0) >= 0 ? 'green' : 'red' },
                 `פוזיציה פתוחה: ${open.dir > 0 ? 'לונג' : 'שורט'} ב־${num(open.entry, 2)} · רווח נוכחי ${pct(open.markPct || 0)}`),
-              h('button', { class: 'btn btn-sm btn-danger', onclick: () => onClosePosition(d.id) }, 'סגור פוזיציה'),
+              h('button', { class: 'btn btn-sm btn-danger', onclick: () => confirmCloseDesk(d.id, ui) }, 'סגור פוזיציה'),
             ) : null,
           );
         }),

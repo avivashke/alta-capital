@@ -251,17 +251,19 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     applyProofAllocation(store.state);
   } catch { /* allocation stays as-is */ }
 
-  // Sync AI lessons & attach live SQLite Brain Warehouse telemetry to state
+  // Local 24/7 Brain: SQLite warehouse + AI lessons sync + cumulative memory + deterministic
+  // factory evolution (every 4h). This is what keeps the local brain learning on the PC.
+  let brainStep = null;
   try {
-    const brain = await import('../../brain_db.mjs');
-    if (brain.isBrainDbAvailable()) {
-      brain.backfillExperimentsFromHistory();
-      if (Array.isArray(store.state.aiLessons) && store.state.aiLessons.length) {
-        brain.syncAiLessonsToBrain(store.state.aiLessons);
-      }
-      store.state.brainDb = brain.getBrainStats();
-    }
-  } catch { /* ignore on non-local runners */ }
+    const { runBrainLearningStep } = await import('../../brain_cycle.mjs');
+    brainStep = await runBrainLearningStep(store.state, {
+      spawnBot: (bp) => firm.spawnDedicatedStrategyBot(bp, { runNow: false }),
+      log: (m) => console.log(m),
+    });
+    console.log(`[firm-cron] Brain step: ok=${brainStep.ok} gen=#${brainStep.generation} obs=${brainStep.observations} laws=${brainStep.laws} lessonsSynced=${brainStep.lessonsSynced} graduated=${brainStep.graduated}`);
+  } catch (err) {
+    console.warn('[firm-cron] Brain step failed:', err.message);
+  }
 
   firm.savePaperPortfolio();
   store.state.updatedAt = new Date().toISOString();
@@ -290,6 +292,7 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     summary,
     portfolioHub,
     stats: store.state.stats,
+    brain: brainStep,
     proofSweep: proofSweep && {
       ok: proofSweep.ok,
       proved: proofSweep.summary?.proven ?? null,
