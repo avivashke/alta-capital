@@ -121,9 +121,27 @@ export function evaluateCurveAgainstNostro(curve, trades, rules) {
     statusLabel = `⏳ ממתין לימי מסחר (${tradingDays}/${minTradingDays})`;
   }
 
-  const fundedProfitUsd = status === 'funded'
-    ? Math.max(0, Math.round((finalEq - p2Target) * (rules.profitSplitPct / 100)))
-    : 0;
+  // A payout is only the profit made after reaching Funded inside ONE payout cycle
+  // (default 14 days). Using the whole rest of the curve booked years of profit as if
+  // it were one withdrawable payout, which overstated every "withdrawable" figure.
+  let fundedProfitUsd = 0;
+  if (status === 'funded') {
+    const split = (Number(rules.profitSplitPct) || 80) / 100;
+    const cycleMs = (Number(rules.payoutCycleDays) || 14) * 86400000;
+    const p2Idx = Number.isInteger(phase2PassedIndex) ? phase2PassedIndex : curve.length - 1;
+    const fundedTs = Number(curve[p2Idx]?.t);
+    let payoutEq = finalEq;
+    if (Number.isFinite(fundedTs) && fundedTs > 0) {
+      const deadline = fundedTs + cycleMs;
+      let endIdx = curve.length - 1;
+      for (let i = p2Idx; i < curve.length; i++) {
+        if (Number(curve[i]?.t) >= deadline) { endIdx = i; break; }
+      }
+      payoutEq = Number(curve[endIdx]?.v);
+      if (!Number.isFinite(payoutEq)) payoutEq = finalEq;
+    }
+    fundedProfitUsd = Math.max(0, Math.round((payoutEq - p2Target) * split));
+  }
 
   return {
     status,

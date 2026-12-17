@@ -372,6 +372,7 @@ export function auditRollingChallenges({
     minTradingDays: firm.minTradingDays || 0,
     trailingDd: !!firm.trailingDd,
     profitSplitPct: firm.profitSplitPct,
+    payoutCycleDays: firm.payoutCycleDays || 14,
   };
   const firmCfg = {
     ...cfg,
@@ -775,6 +776,7 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
       minTradingDays: firm.minTradingDays || 0,
       trailingDd: !!firm.trailingDd,
       profitSplitPct: firm.profitSplitPct,
+      payoutCycleDays: firm.payoutCycleDays || 14,
     };
     const fEval = evaluateCurveAgainstNostro(firmBt.curve || [], firmBt.trades || [], firmRules);
     const consistencyOk = !firm.consistencyMaxPct || (fEval.bestTradeSharePct || 0) <= firm.consistencyMaxPct;
@@ -792,7 +794,8 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
     const firmChallenge = primaryFirm && firm.id === primaryFirm.id ? challengePlan : null;
     const rollingOk = (rolling.sufficient && rolling.passRate >= 45 && rolling.breachRate <= 25)
       || !!(firmChallenge?.sufficient && firmChallenge.testPassRate >= 45 && firmChallenge.testBreachRate <= 20);
-    const trulyPassed = !isSynthetic && fEval.status === 'funded' && consistencyOk && rollingOk;
+    const holdoutOk = frozenHoldout.ok !== false;
+    const trulyPassed = !isSynthetic && fEval.status === 'funded' && consistencyOk && rollingOk && holdoutOk;
 
     return {
       firmId: firm.id,
@@ -817,6 +820,8 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
       rollingMedianDd: rolling.medianMaxDd,
       rollingByHorizon: rolling.byHorizon,
       rollingSufficient: rolling.sufficient,
+      rollingOk,
+      holdoutOk,
       challengeRisk: chosenRisk,
       challengeTrainPassRate: firmChallenge?.trainPassRate ?? null,
       challengeTestPassRate: firmChallenge?.testPassRate ?? null,
@@ -923,10 +928,11 @@ export async function runNostroBot(botTemplate, rules = DEFAULT_NOSTRO_RULES, { 
 
   // Align firmEvaluations with strictProof: if 24-window strict reset-phase payout proof achieved
   // PROVEN_EV_POSITIVE on primaryFirmProfile and the full firm-cost curve passed without breach/consistency violation,
-  // mark that firm evaluation passed so readyFirms and strictProof never contradict each other.
+  // mark that firm evaluation passed — but only when the rolling replay and the frozen holdout also pass.
+  // Without that guard a bot that fails every recent holdout window (0/10) was promoted to "Funded".
   if (!isSynthetic && strictProof?.verdict === 'PROVEN_EV_POSITIVE') {
     const pFe = firmEvaluations.find((fe) => fe.firmId === primaryFirmProfile.id);
-    if (pFe && pFe.supported && !pFe.breached && pFe.consistencyOk && pFe.status === 'funded' && !pFe.passed) {
+    if (pFe && pFe.supported && !pFe.breached && pFe.consistencyOk && pFe.rollingOk && pFe.holdoutOk && pFe.status === 'funded' && !pFe.passed) {
       pFe.passed = true;
       pFe.fundedProfitUsd = pFe.fundedProfitUsd || evalRes.fundedProfitUsd || 0;
     }
@@ -1102,7 +1108,7 @@ export async function runNostroFleetSimulation(customRules = {}, { doOptimize = 
       res.gate = { label: gateVerdict.label, closed: false, tf: tpl.tf || null };
       // If a freshly cooked bot passed strict firm proof or positive-EV proof, promote its liveStatus
       // and clear any stale disabled mirror entry so auto-enrollment can activate it immediately.
-      const cookedPassed = !res.isSynthetic && (
+      const cookedPassed = !res.isSynthetic && res.frozenHoldout?.ok !== false && (
         ((res.readyFirms || []).length > 0 && Number(res.challengeTestPassRate) >= 40 && Number(res.challengeTestBreachRate ?? 100) <= 20)
         || res.strictProof?.verdict === 'PROVEN_EV_POSITIVE'
       );
@@ -1236,11 +1242,14 @@ export function verifyNostroBotComplianceAndPayout(bot, rules = DEFAULT_NOSTRO_R
   const isFunded = (bot.status === 'funded' || passedTargets) && !bot.breached && hasFirmPass;
 
   const profitSplitPct = Number(rules?.profitSplitPct) || 80;
-  const grossProfitUsd = bot.finalEquity ? Math.max(0, bot.finalEquity - accountSize) : Math.max(0, Math.round(accountSize * (returnPct / 100)));
-  // Withdrawable payout is ONLY non-zero when the bot truly passed >=1 real prop firm (isFunded === true)
-  const withdrawableUsd = isFunded
-    ? (bot.fundedProfitUsd > 0 ? bot.fundedProfitUsd : (grossProfitUsd > 0 ? Math.round(grossProfitUsd * (profitSplitPct / 100)) : 0))
+  // fundedProfitUsd is the profit of ONE payout cycle after reaching Funded. It is the only
+  // valid payout basis: falling back to the multi-year total return booked years of profit
+  // as if it were withdrawable in a single payout.
+  const grossProfitUsd = bot.fundedProfitUsd > 0
+    ? Math.round(bot.fundedProfitUsd / (profitSplitPct / 100))
     : 0;
+  // Withdrawable payout is ONLY non-zero when the bot truly passed >=1 real prop firm (isFunded === true)
+  const withdrawableUsd = isFunded && bot.fundedProfitUsd > 0 ? bot.fundedProfitUsd : 0;
 
   const canWithdraw = isFunded && isLive && passedDaily && passedTotalDd && consistencyOk && withdrawableUsd > 0;
 
@@ -2601,8 +2610,15 @@ export function getNostroSummary(state = store.state, speedTier = 'fast') {
   }));
   const totalWithdrawableUsd = auditedReady.reduce((s, x) => s + (x.audit?.canWithdraw ? (x.audit.withdrawableUsd || 0) : 0), 0);
 
-  // Multi-Asset Alpha Squad (4 uncorrelated legs on 1 prop account — primary recommended Nostro path)
-  const squad = nostro.squadProof?.ok ? nostro.squadProof : null;
+  // Multi-Asset Alpha Squad (4 uncorrelated legs on 1 prop account — primary recommended Nostro path).
+  // The squad proof replays fixed templates, so it stays hidden while any of its legs is
+  // disabled or missing in the fleet: a proof built on non-trading bots is not a recommendation.
+  const squadLegs = nostro.squadProof?.legs || [];
+  const squadInactiveLegs = squadLegs.filter((l) => {
+    const b = bots.find((x) => x.id === l.botId);
+    return !b || isDisabled(b);
+  }).map((l) => l.botId);
+  const squad = nostro.squadProof?.ok && squadLegs.length > 0 && squadInactiveLegs.length === 0 ? nostro.squadProof : null;
   const squadProfile = squad?.profiles?.[speedTier] || squad?.profiles?.fast || squad?.profiles?.sprint || squad?.profiles?.balanced || null;
   const squadFirms = squadProfile?.byFirm || [];
   const squadBestFirm = [...squadFirms].sort((a, b) => (b.payoutSuccessRatePct - a.payoutSuccessRatePct) || (b.expectedValuePerAttemptUsd - a.expectedValuePerAttemptUsd))[0] || null;
@@ -2644,6 +2660,7 @@ export function getNostroSummary(state = store.state, speedTier = 'fast') {
     liveDataBots,
     totalWithdrawableUsd,
     squad,
+    squadInactiveLegs,
     squadProfile,
     squadFirms,
     squadBestFirm,

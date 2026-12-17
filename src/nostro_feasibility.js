@@ -22,19 +22,35 @@ export function runNostroMonteCarloSim(trades = [], rules = {}) {
   const profitSplitPct = Number(rules.profitSplitPct) || 80;
   const challengeCostUsd = rules.challengeCostUsd || (accountSize >= 100000 ? 540 : 250);
 
-  const realReturns = (Array.isArray(trades) ? trades : [])
+  const realRows = (Array.isArray(trades) ? trades : [])
     .map((t) => {
-      if (Number.isFinite(Number(t?.retPct)) && Number(t.retPct) !== 0) return Number(t.retPct);
-      if (Number.isFinite(Number(t?.pnlUsd))) return (Number(t.pnlUsd) / accountSize) * 100;
-      if (Number.isFinite(Number(t?.pnl))) return (Number(t.pnl) / accountSize) * 100;
-      return null;
+      let pct = null;
+      if (Number.isFinite(Number(t?.retPct)) && Number(t.retPct) !== 0) pct = Number(t.retPct);
+      else if (Number.isFinite(Number(t?.pnlUsd))) pct = (Number(t.pnlUsd) / accountSize) * 100;
+      else if (Number.isFinite(Number(t?.pnl))) pct = (Number(t.pnl) / accountSize) * 100;
+      if (pct == null || !Number.isFinite(pct) || Math.abs(pct) > 15) return null;
+      const ts = Number(t?.exitTs ?? t?.entryTs ?? t?.at);
+      const day = Number.isFinite(ts) && ts > 0 ? new Date(ts).toISOString().slice(0, 10) : null;
+      return { pct, day };
     })
-    .filter((v) => v != null && Number.isFinite(v) && Math.abs(v) <= 15);
+    .filter(Boolean);
 
-  const usingRealTrades = realReturns.length >= 12;
-  const tradePnlPcts = usingRealTrades
-    ? realReturns
-    : [1.1, -0.5, 1.25, -0.48, 1.4, -0.52, 1.15, 0.9, -0.5, 1.3, -0.45, 1.6, -0.5, 1.2, -0.49, 1.35];
+  const usingRealTrades = realRows.length >= 12;
+  const tradeRows = usingRealTrades
+    ? realRows
+    : [1.1, -0.5, 1.25, -0.48, 1.4, -0.52, 1.15, 0.9, -0.5, 1.3, -0.45, 1.6, -0.5, 1.2, -0.49, 1.35]
+      .map((pct, i) => ({ pct, day: `ref${Math.floor(i / 2)}` }));
+  const tradePnlPcts = tradeRows.map((r) => r.pct);
+
+  // Group trades by their real calendar day (same-day losses add up against the daily limit).
+  // The old loop reset the day loss every 2 trades, so a bad day could never breach the 5% limit.
+  const dayMap = new Map();
+  tradeRows.forEach((r, i) => {
+    const key = r.day || `idx${Math.floor(i / 3)}`;
+    if (!dayMap.has(key)) dayMap.set(key, []);
+    dayMap.get(key).push(r.pct);
+  });
+  const dayGroups = [...dayMap.values()];
 
   const wins = tradePnlPcts.filter((v) => v > 0);
   const losses = tradePnlPcts.filter((v) => v < 0);
@@ -56,68 +72,46 @@ export function runNostroMonteCarloSim(trades = [], rules = {}) {
   let breachedCount = 0;
   let totalFundedNetPayout = 0;
 
-  for (let iter = 0; iter < iterations; iter++) {
-    const sampleTrade = () => tradePnlPcts[Math.floor(rng() * tradePnlPcts.length)];
-
-    // Phase 1 Simulation (static DD from initial balance for CFD prop firms)
+  // One phase simulation: random trading days, daily loss measured against the day's starting equity,
+  // static total DD against the starting balance. Returns 'pass' | 'breach' | 'timeout'.
+  const runPhase = (targetPct) => {
     let eq = accountSize;
-    let peak = accountSize;
-    let breached = false;
-    let p1Passed = false;
-    let currentDayLoss = 0;
-    let dayTradeCount = 0;
-
-    for (let step = 0; step < tradesPerPhase && !breached && !p1Passed; step++) {
-      const pnlPct = sampleTrade();
-      eq += (accountSize * pnlPct) / 100;
-      if (eq > peak) peak = eq;
-      const staticDd = Math.max(0, ((accountSize - eq) / accountSize) * 100);
-      if (pnlPct < 0) currentDayLoss += Math.abs(pnlPct);
-      dayTradeCount++;
-      if (dayTradeCount >= 2) {
-        currentDayLoss = 0;
-        dayTradeCount = 0;
-      }
-      if (staticDd >= maxTotalDdPct || currentDayLoss >= maxDailyPct) {
-        breached = true;
-      } else if (((eq - accountSize) / accountSize) * 100 >= p1TargetPct) {
-        p1Passed = true;
+    let tradesUsed = 0;
+    while (tradesUsed < tradesPerPhase) {
+      const dayPcts = dayGroups[Math.floor(rng() * dayGroups.length)];
+      const dayStartEq = eq;
+      for (const pnlPct of dayPcts) {
+        eq += (accountSize * pnlPct) / 100;
+        tradesUsed++;
+        const staticDd = Math.max(0, ((accountSize - eq) / accountSize) * 100);
+        const dailyLoss = dayStartEq > 0 ? Math.max(0, ((dayStartEq - eq) / dayStartEq) * 100) : 0;
+        if (staticDd >= maxTotalDdPct || dailyLoss >= maxDailyPct) return 'breach';
+        if (((eq - accountSize) / accountSize) * 100 >= targetPct) return 'pass';
+        if (tradesUsed >= tradesPerPhase) break;
       }
     }
+    return 'timeout';
+  };
 
-    if (p1Passed) {
-      p1PassedCount++;
-      let p2Passed = p2TargetPct <= 0;
-      let eqP2 = accountSize;
-      let dayLossP2 = 0;
-      let dayTradesP2 = 0;
-
-      for (let step = 0; step < tradesPerPhase && !breached && !p2Passed; step++) {
-        const pnlPct = sampleTrade();
-        eqP2 += (accountSize * pnlPct) / 100;
-        const staticDd = Math.max(0, ((accountSize - eqP2) / accountSize) * 100);
-        if (pnlPct < 0) dayLossP2 += Math.abs(pnlPct);
-        dayTradesP2++;
-        if (dayTradesP2 >= 2) {
-          dayLossP2 = 0;
-          dayTradesP2 = 0;
-        }
-        if (staticDd >= maxTotalDdPct || dayLossP2 >= maxDailyPct) {
-          breached = true;
-        } else if (((eqP2 - accountSize) / accountSize) * 100 >= p2TargetPct) {
-          p2Passed = true;
-        }
-      }
-
-      if (p2Passed && !breached) {
-        p2PassedCount++;
-        fundedCount++;
-        const grossFundedProfit = accountSize * 0.06;
-        totalFundedNetPayout += grossFundedProfit * (profitSplitPct / 100);
-      }
+  for (let iter = 0; iter < iterations; iter++) {
+    const p1 = runPhase(p1TargetPct);
+    if (p1 === 'breach') { breachedCount++; continue; }
+    if (p1 !== 'pass') continue;
+    p1PassedCount++;
+    if (p2TargetPct <= 0) {
+      p2PassedCount++;
+      fundedCount++;
+      totalFundedNetPayout += accountSize * 0.06 * (profitSplitPct / 100);
+      continue;
     }
-
-    if (breached) breachedCount++;
+    const p2 = runPhase(p2TargetPct);
+    if (p2 === 'breach') { breachedCount++; continue; }
+    if (p2 === 'pass') {
+      p2PassedCount++;
+      fundedCount++;
+      const grossFundedProfit = accountSize * 0.06;
+      totalFundedNetPayout += grossFundedProfit * (profitSplitPct / 100);
+    }
   }
 
   const p1Prob = Math.round((p1PassedCount / iterations) * 1000) / 10;
@@ -126,9 +120,10 @@ export function runNostroMonteCarloSim(trades = [], rules = {}) {
   const breachProb = Math.round((breachedCount / iterations) * 1000) / 10;
   const avgFundedPayout = fundedCount > 0 ? Math.round(totalFundedNetPayout / fundedCount) : 0;
 
+  // The challenge fee is paid on every attempt, so EV = p * payout - fee.
+  // The old formula added p*fee back a second time and overstated EV.
   const expectedValueUsd = Math.round(
-    (cumulativeFundedProb / 100) * (avgFundedPayout + challengeCostUsd)
-    - (1 - cumulativeFundedProb / 100) * challengeCostUsd
+    (cumulativeFundedProb / 100) * avgFundedPayout - challengeCostUsd
   );
 
   const effectiveRiskPct = +(Math.max(0.35, Math.min(1.5, avgLossPct))).toFixed(2);
@@ -158,6 +153,7 @@ export function runNostroMonteCarloSim(trades = [], rules = {}) {
       consecutiveLossOddsPct,
       riskRewardRatio: `1:${rrNumeric}`,
       winRatePct: +(winRate * 100).toFixed(1),
+      avgTradesPerDayPct: +(tradePnlPcts.length / Math.max(1, dayGroups.length)).toFixed(1),
     },
   };
 }

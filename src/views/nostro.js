@@ -539,7 +539,7 @@ function renderNostroFeasibilitySection(bots, rules) {
       h('div', { class: 'metric' },
         h('span', { text: 'סיכוי לחריגה יומית מקסימלית' }),
         h('b', { class: 'mono', style: { color: '#38bdf8', fontSize: '20px' }, text: `${mc.scientificProof.consecutiveLossOddsPct}%` }),
-        h('div', { class: 'tiny muted', text: 'נדרשים 10 הפסדים רצופים באותו יום!' }),
+        h('div', { class: 'tiny muted', text: `נדרשים ${mc.scientificProof.tradesToDailyBreach} הפסדים רצופים באותו יום!` }),
       ),
       h('div', { class: 'metric' },
         h('span', { text: 'יחס סיכוי/סיכון (R:R Ratio)' }),
@@ -558,7 +558,7 @@ function renderNostroFeasibilitySection(bots, rules) {
       },
         h('div', { class: 'row between', style: { marginBottom: '4px' } },
           h('strong', { style: { fontSize: '13px', color: '#f8fafc' }, text: f.title }),
-          tag('מאומת', 'live'),
+          tag(mc.usingRealTrades ? 'מאומת' : 'מדגם ייחוס', mc.usingRealTrades ? 'live' : 'opt'),
         ),
         h('div', { class: 'small green', style: { fontWeight: '600', marginBottom: '3px' }, text: f.verdict }),
         h('div', { class: 'tiny muted', style: { lineHeight: '1.45' }, text: f.detail }),
@@ -803,7 +803,8 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
     audit: verifyNostroBotComplianceAndPayout(bot, rules),
   }));
 
-  const passed = audited.filter((x) => x.audit && (x.audit.canWithdraw || (x.bot.readyFirms && x.bot.readyFirms.length > 0)));
+  // Only a bot that actually passed every payout rule (positive withdrawable amount) gets the VIP payout card.
+  const passed = audited.filter((x) => x.audit && x.audit.canWithdraw);
 
   if (!passed.length) {
     const squadSum = getNostroSummary(store.state, squadSpeedTier);
@@ -1994,7 +1995,15 @@ function renderStrictPayoutProofSection(bots, ui) {
 
   const provenCount = withProof.filter((b) => b.strictProof.verdict === 'PROVEN_EV_POSITIVE').length;
   const marginalCount = withProof.filter((b) => b.strictProof.verdict === 'MARGINAL_NEEDS_TRIAL').length;
-  const squad = store.state.nostro?.squadProof;
+  const squadRaw = store.state.nostro?.squadProof;
+  const allBots = store.state.nostro?.bots || [];
+  // Hide the squad card while any of its 4 legs is disabled or missing: a payout proof
+  // that relies on bots the fleet stopped is not a valid recommendation.
+  const squadBlocked = (squadRaw?.legs || []).some((l) => {
+    const b = allBots.find((x) => x.id === l.botId);
+    return !b || b.status === 'disabled' || b.status === 'gate-closed' || b.liveStatus === 'disabled';
+  });
+  const squad = squadRaw && !squadBlocked ? squadRaw : null;
   const activeTier = squad?.profiles?.[squadSpeedTier] || squad?.profiles?.fast || squad?.profiles?.balanced || null;
 
   return h('div', {

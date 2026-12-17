@@ -270,7 +270,10 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
     // The base server can afford the full multi-year history + autonomous cooking; a short function uses capped bars.
     const maxBars = process.env.ALTA_BASE_SERVER === '1' ? 0 : 1200;
     await nostro.cookNostroBotsIfDue(store.state, { maxBars });
-  } catch { /* ignore */ }
+    // The live Nostro room must tick on the 24/7 server cycle, not only when a browser page opens.
+    const roomRes = await nostro.tickNostroTradingRoom({ state: store.state });
+    console.log(`[nostro-room] ticked ${roomRes.updated || 0}/${roomRes.accounts || 0} accounts · trades moved ${roomRes.tradesMoved || 0}`);
+  } catch (err) { console.log('[nostro-room] tick skipped', err.message); }
   try { await firm.promoteNostroWinnersToLive(); } catch { /* ignore */ }
   try {
     const gann = await import('../../src/gann.js');
