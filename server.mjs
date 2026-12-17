@@ -54,12 +54,15 @@ function loadEnvFile(filename) {
 loadEnvFile('.env');
 loadEnvFile('.env.local');
 
-const { handleDbRequest, readDbFile, writeDbFile, readCanonicalLocalState, getSupaEnv } = await import('./netlify/functions/db.mjs');
+const { handleDbRequest, readDbFile, writeDbFile, readCanonicalLocalState, getSupaEnv, isLocalSql } = await import('./netlify/functions/db.mjs');
 const {
   backfillExperimentsFromHistory,
+  brainMetaGet,
   checkpointBrainDb,
   getBrainStats,
+  getDbCapacity,
   getProvenAiLessons,
+  listBotEntities,
   queryBrainPriors,
   syncAiLessonsToBrain,
 } = await import('./brain_db.mjs');
@@ -415,7 +418,8 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
     // 1. Reconcile local disk <-> Supabase (handled atomically inside handleDbRequest)
     const pullRes = await handleDbRequest('GET', { action: 'pull' });
     syncStatus.supabaseConnected = !!pullRes?.supabaseConnected;
-    if (pullRes?.supabaseConnected) providers.push('Supabase PostgreSQL');
+    if (isLocalSql()) providers.push('Local SQLite (data/alta.db)');
+    else if (pullRes?.supabaseConnected) providers.push('Supabase PostgreSQL');
     else if (pullRes?.supabaseError && getSupaEnv().configured) lastErr = pullRes.supabaseError;
 
     // 2. TRUE two-way sync with the Cloudflare UI host (/api/db): pull remote clicks → merge local →
@@ -455,12 +459,13 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
 
         // 2b. Merge remote changes (clicks made on the Cloudflare UI from phone/PC) into local FIRST.
         if (cloudState && Array.isArray(cloudState.desks)) {
-          const echo = !workerSupportsMeta
-            && lastMirrorEchoRevision != null
+          const echo = lastMirrorEchoRevision != null
             && Number(cloudState.stateRevision) === Number(lastMirrorEchoRevision);
           if (echo) lastMirrorEchoRevision = null;
           if (!echo && (!localState || remoteHasMoreOrNewerData(localState, cloudState))) {
-            const mergedRes = await handleDbRequest('POST', { action: 'push_state', state: cloudState });
+            // Remote-control edit from the Cloudflare UI: adopt its shell (settings/desks/entities
+            // still merge non-destructively) so the click is not lost to a newer local timestamp.
+            const mergedRes = await handleDbRequest('POST', { action: 'push_state', state: cloudState, preferIncoming: true });
             if (mergedRes?.ok && mergedRes.state) {
               localState = mergedRes.state;
               providers.push('Cloudflare UI → Local merged');
@@ -517,30 +522,26 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
                 updatedAt: new Date().toISOString(),
               };
             }
-            const pushRes = await fetchJsonWithTimeout(CLOUD_API_URL, {
+            // Raw mirror push to Cloudflare D1: the body is the state JSON text itself and the
+            // Worker stores it without parsing (stays under the edge CPU limit). SQLite on this
+            // PC stays the only source of truth and the only merger.
+            const mirrorBase = CLOUD_API_URL.replace(/\/api\/db$/i, '').replace(/\/\.netlify\/functions\/db$/i, '');
+            const mirrorUrl = `${mirrorBase}/api/mirror?cycles=${encodeURIComponent(Number(mirrorPayload.stats?.cycles) || 0)}`
+              + `&backtests=${encodeURIComponent(Number(mirrorPayload.stats?.backtests) || 0)}`
+              + `&deployments=${encodeURIComponent(Number(mirrorPayload.stats?.deployments) || 0)}`
+              + `&rev=${encodeURIComponent(Number(mirrorPayload.stateRevision) || 0)}`
+              + `&updatedAt=${encodeURIComponent(mirrorPayload.updatedAt || new Date().toISOString())}`;
+            const pushRes = await fetchJsonWithTimeout(mirrorUrl, {
               method: 'POST',
               headers: authHeaders,
-              body: JSON.stringify({ action: 'push_state', state: mirrorPayload, bumpRevision: false }),
+              body: JSON.stringify(mirrorPayload),
             }, 60000);
             lastCloudMirrorPushAt = Date.now();
             lastCloudMirrorRevision = curRev;
             syncStatus.cloudApiConnected = true;
             cloudErr = null;
-            providers.push('Cloudflare UI Mirror');
-            const respState = pushRes?.state;
-            const pushRev = Number(pushRes?.revision ?? respState?.stateRevision) || 0;
-            const localRev = Number(localState.stateRevision) || 0;
-            if (pushRev > localRev && workerSupportsMeta) {
-              // A remote edit landed between our pull and push; the Worker merged it. Leave the probe
-              // key stale so the next poll pulls and merges that remote action into local disk.
-              lastCloudSeenKey = null;
-            } else if (pushRev > localRev) {
-              // Old Worker always bumps revision on push: remember the echo to avoid a merge loop.
-              lastMirrorEchoRevision = pushRev;
-              lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt, respState?.stats?.cycles);
-            } else {
-              lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt, respState?.stats?.cycles);
-            }
+            providers.push('Cloudflare D1 Mirror');
+            lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt || mirrorPayload.updatedAt, pushRes?.cycles ?? mirrorPayload.stats?.cycles);
           } else {
             providers.push('Cloudflare UI Mirror (in sync)');
           }
@@ -790,6 +791,9 @@ function refreshHealthDbCache() {
         nostroAccounts: (st.nostro?.tradingRoom?.accounts || []).filter((a) => a && !a.policyDisabled && a.phase !== 'blown').length,
         orderBook: (st.orderBook || []).length,
         promotionBlocked: (st.desks || []).filter((d) => d.promotion && !d.promotion.ok).length,
+        botEntitiesActive: (st.botEntities || []).filter((e) => e && e.status === 'active').length,
+        botEntitiesAtGoal: (st.botEntities || []).filter((e) => e && e.status === 'graduated').length,
+        innerBrainLab: st.innerBrainLab || null,
       },
     };
   } catch { /* keep last cached health metadata */ }
@@ -895,8 +899,9 @@ function buildHealthPayload() {
     revision: healthDbCache.revision,
     updatedAt: healthDbCache.updatedAt,
     sync: {
-      supabaseConfigured: supaEnv.configured,
-      supabaseConnected: syncStatus.supabaseConnected,
+      supabaseConfigured: isLocalSql() ? false : supaEnv.configured,
+      supabaseConnected: isLocalSql() ? false : syncStatus.supabaseConnected,
+      localSqlite: isLocalSql(),
       cloudApiConfigured: !!CLOUD_API_URL,
       cloudApiConnected: syncStatus.cloudApiConnected,
       lastCloudSyncAt: syncStatus.lastCloudSyncAt,
@@ -1113,8 +1118,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/brain-db') {
-    const sym = url.searchParams.get('symbol');
-    const tf = url.searchParams.get('tf') || '1d';
+    const sym = urlObj.searchParams.get('symbol');
+    const tf = urlObj.searchParams.get('tf') || '1d';
     const payload = {
       ...getBrainStats(),
       ...(sym ? {
@@ -1123,6 +1128,27 @@ const server = http.createServer(async (req, res) => {
       } : {
         recentLessons: getProvenAiLessons({ limit: 8 }),
       }),
+    };
+    res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(payload));
+    return;
+  }
+
+  if (pathname === '/api/bot-entities') {
+    const entities = listBotEntities({ statuses: ['active', 'graduated'], limit: 40 });
+    const trashed = listBotEntities({ statuses: ['trashed'], limit: 12 });
+    const payload = {
+      ok: true,
+      engine: 'Node 24 Native SQLite (WAL)',
+      initialCapital: 10000,
+      goalCapital: 100000,
+      entities,
+      trashedEntities: trashed,
+      activeCount: entities.filter((e) => e.status === 'active').length,
+      goalReachedCount: entities.filter((e) => e.status === 'graduated').length,
+      lab: brainMetaGet('innerBrainLab'),
+      capacity: getDbCapacity(),
+      brain: getBrainStats(),
     };
     res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(payload));
@@ -1751,7 +1777,7 @@ server.listen(PORT, HOST, () => {
   console.log('==============================================================');
   console.log('[Alta Capital] Always-On Base Server + Cloud Sync ACTIVE');
   console.log(`  Local URLs: ${urls.join('  |  ')}`);
-  console.log(`  Supabase Env: ${getSupaEnv().configured ? 'CONFIGURED' : 'NOT SET (using local disk + CLOUD_API_URL)'}`);
+  console.log(`  Local DB: ${isLocalSql() ? 'SQLite data/alta.db (source of truth)' : 'JSON file (data/db.json)'} · Supabase: DISABLED`);
   if (CLOUD_API_URL) console.log(`  Cloud API Mirror: ${CLOUD_API_URL}`);
   console.log(`  Cloud Sync Loop: every ${Math.round(SYNC_INTERVAL_MS / 1000)}s${CLOUD_API_URL ? ` (Cloudflare poll every ${Math.round(CLOUD_POLL_MS / 1000)}s)` : ''}`);
   console.log(`  Local 24/7 Cron: ${ENABLE_LOCAL_CRON ? `ENABLED (every ${Math.round(CRON_INTERVAL_MS / 60000)}m)` : 'DISABLED'}`);

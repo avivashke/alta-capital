@@ -205,6 +205,35 @@ async function supabaseRequest(cfg, table, { method = 'GET', query = '', body = 
   return { ok: true };
 }
 
+// Raw mirror write to the Cloudflare Worker: the body is the state JSON text and the Worker
+// stores it in D1 without parsing (stays under the edge CPU limit). The Base Server SQLite
+// merges it back on its next poll, so the cloud site only reflects and controls the PC.
+async function workerMirrorPush(cfg, state, { keepalive = false } = {}) {
+  const base = String(cfg.workerDbUrl || '').replace(/\/api\/db$/i, '').replace(/\/+$/, '');
+  if (!base) throw new Error('Worker DB URL missing');
+  const q = new URLSearchParams({
+    cycles: String(Number(state?.stats?.cycles) || 0),
+    backtests: String(Number(state?.stats?.backtests) || 0),
+    deployments: String(Number(state?.stats?.deployments) || 0),
+    rev: String(Number(state?.stateRevision) || 0),
+    updatedAt: String(state?.updatedAt || new Date().toISOString()),
+  });
+  const res = await fetchWithTimeout(`${base}/api/mirror?${q.toString()}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(cfg.workerDbKey ? { Authorization: `Bearer ${cfg.workerDbKey}` } : {}),
+    },
+    body: JSON.stringify(state),
+    keepalive,
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Worker Mirror HTTP ${res.status}: ${txt.slice(0, 180)}`);
+  }
+  return await res.json();
+}
+
 async function workerDbRequest(cfg, action, payload = {}, { keepalive = false } = {}) {
   const headers = {
     'Content-Type': 'application/json',
@@ -219,6 +248,35 @@ async function workerDbRequest(cfg, action, payload = {}, { keepalive = false } 
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
     throw new Error(`Worker DB HTTP ${res.status}: ${txt.slice(0, 180)}`);
+  }
+  return await res.json();
+}
+
+// Raw mirror write to the Cloudflare Worker /api/db endpoint: the body is the state JSON text
+// and the Worker stores it in D1 without parsing (stays under the edge CPU limit). The Base
+// Server SQLite merges it back on its next poll, so the cloud site only reflects the PC.
+async function apiMirrorPush(endpoint, state, { token = '', keepalive = false, timeoutMs = 9000 } = {}) {
+  const base = String(endpoint || '').replace(/\/api\/db$/i, '').replace(/\/\.netlify\/functions\/db$/i, '').replace(/\/+$/, '');
+  if (!base) throw new Error('Cloud API URL missing');
+  const q = new URLSearchParams({
+    cycles: String(Number(state?.stats?.cycles) || 0),
+    backtests: String(Number(state?.stats?.backtests) || 0),
+    deployments: String(Number(state?.stats?.deployments) || 0),
+    rev: String(Number(state?.stateRevision) || 0),
+    updatedAt: String(state?.updatedAt || new Date().toISOString()),
+  });
+  const res = await fetchWithTimeout(`${base}/api/mirror?${q.toString()}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(state),
+    keepalive,
+  }, timeoutMs);
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Cloud Mirror (${base}) HTTP ${res.status}: ${txt.slice(0, 180)}`);
   }
   return await res.json();
 }
@@ -499,16 +557,16 @@ export async function pushStateToDatabase(state = store.state, { keepalive = fal
       })().catch((err) => ({ ok: false, provider: 'Supabase', error: err.message })));
     }
 
-    // 2. Cloudflare Worker DB
+    // 2. Cloudflare Worker D1 mirror (raw write, no merge on the edge)
     if ((cfg.mode === 'worker' || cfg.mode === 'auto') && cfg.workerDbUrl) {
       pushTasks.push((async () => {
-        const res = await workerDbRequest(cfg, 'push_state', { state: clean, forceReset }, { keepalive });
+        const res = await workerMirrorPush(cfg, clean, { keepalive });
         return {
           ok: true,
-          provider: 'Cloudflare D1/KV',
+          provider: 'Cloudflare D1 Mirror',
           mergedState: res?.state || null,
         };
-      })().catch((err) => ({ ok: false, provider: 'Cloudflare D1/KV', error: err.message })));
+      })().catch((err) => ({ ok: false, provider: 'Cloudflare D1 Mirror', error: err.message })));
     }
 
     // 3. Same-origin /api/db (Netlify or Base Server — performs server-side mergeFirmStates!)
@@ -528,15 +586,14 @@ export async function pushStateToDatabase(state = store.state, { keepalive = fal
       })().catch((err) => ({ ok: false, provider: 'API DB', error: err.message })));
     }
 
-    // 4. External Cloud API URL
+    // 4. External Cloud API URL (Cloudflare D1 mirror — raw write, no merge on the edge)
     if (cfg.cloudApiUrl && cfg.cloudApiUrl !== sameOriginUrl) {
       pushTasks.push((async () => {
-        const res = await apiDbRequest(cfg.cloudApiUrl, 'push_state', { state: clean, forceReset }, { keepalive, timeoutMs: 7000 });
+        const res = await apiMirrorPush(cfg.cloudApiUrl, clean, { token: cfg.baseServerToken, keepalive, timeoutMs: 7000 });
         if (!res?.ok) return { ok: false, provider: 'Cloud API', error: res?.error || 'push failed' };
         return {
           ok: true,
-          provider: res.provider || 'Cloud API',
-          supabaseConnected: !!res.supabaseConnected,
+          provider: res.provider || 'Cloudflare D1 Mirror',
           counts: res.counts || null,
           mergedState: res.state || null,
         };

@@ -52,9 +52,51 @@ async function fetchGitHubCloudSeed() {
 
 function getSupaEnv(env = {}) {
   const processEnv = typeof process !== 'undefined' && process?.env ? process.env : {};
-  const url = (env.SUPABASE_URL || processEnv.SUPABASE_URL || 'https://lqiakdsdpdvdlobeeovz.supabase.co').trim().replace(/\/+$/, '');
+  // Supabase is retired: Cloudflare D1 is the basic mirror and the Base Server SQLite is the real DB.
+  if (String(env.DISABLE_SUPABASE ?? 'true').toLowerCase() !== 'false') return { url: '', key: '', configured: false };
+  const url = (env.SUPABASE_URL || processEnv.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const key = (env.SUPABASE_SERVICE_ROLE_KEY || processEnv.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || processEnv.SUPABASE_ANON_KEY || '').trim();
   return { url, key, configured: !!(url && key) };
+}
+
+/**
+ * Raw state mirror write (POST /api/mirror). The body is the state JSON text itself.
+ * The Worker stores it in D1 WITHOUT JSON.parse/stringify so the write stays inside the
+ * edge CPU limit. The Base Server SQLite is the only merger and the only source of truth.
+ */
+export async function handleCloudflareMirrorRequest(method, rawText, params = {}, env = {}) {
+  if (method !== 'POST') return { ok: false, status: 405, error: 'Method not allowed' };
+  const text = typeof rawText === 'string' ? rawText : '';
+  if (text.length < 2) return { ok: false, status: 400, error: 'Empty state body' };
+  if (!env.DB) return { ok: false, status: 503, error: 'Cloudflare D1 is not configured' };
+  await ensureD1Tables(env.DB);
+  const cycles = Number(params.cycles) || 0;
+  const backtests = Number(params.backtests) || 0;
+  const deployments = Number(params.deployments) || 0;
+  const updatedAt = String(params.updatedAt || new Date().toISOString()).slice(0, 40);
+  try {
+    await env.DB.prepare(`
+      INSERT INTO firm_state (id, state, cycles, backtests, deployments, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        state = excluded.state,
+        cycles = excluded.cycles,
+        backtests = excluded.backtests,
+        deployments = excluded.deployments,
+        updated_at = excluded.updated_at
+    `).bind('main', text, cycles, backtests, deployments, updatedAt).run();
+    return {
+      ok: true,
+      mirror: true,
+      provider: 'Cloudflare D1 (Mirror)',
+      updatedAt,
+      cycles,
+      revision: Number(params.rev) || 0,
+      bytes: text.length,
+    };
+  } catch (err) {
+    return { ok: false, status: 500, error: `D1 mirror write failed: ${err.message}` };
+  }
 }
 
 async function supaFetch(env, table, { method = 'GET', query = '', body = null, upsert = false } = {}) {

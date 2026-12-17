@@ -489,6 +489,21 @@ export function dropFormingBars(candles, tf) {
 
 export async function getCandles(symbol, tf, { limit = 700, endTime = null, force = false } = {}) {
   const key = `${symbol}|${tf}|${limit}|${endTime || 'latest'}`;
+  // Local SQLite candle warehouse (Base Server / Node only): the inner brain and the desks read
+  // the same data/alta.db candles_cache, so tests are instant and the warehouse grows on every fetch.
+  let brainDbMod = null;
+  if (typeof process !== 'undefined' && process?.versions?.node && process.env?.ALTA_BASE_SERVER === '1' && !endTime) {
+    try {
+      brainDbMod = await import('../brain_db.mjs');
+      if (!force && brainDbMod.isBrainDbAvailable()) {
+        const cached = brainDbMod.readCachedCandles(symbol, tf, limit);
+        if (cached?.fresh && cached.candles?.length >= Math.min(limit, 80)) {
+          Object.assign(marketState, { provider: cached.provider, synthetic: false, fetchedAt: Date.now(), error: null });
+          return cached.candles;
+        }
+      }
+    } catch { brainDbMod = null; }
+  }
   const hit = cache.get(key);
   if (!force && hit && Date.now() - hit.at < (TTL[tf] || 300000)) {
     Object.assign(marketState, { provider: hit.provider, synthetic: hit.synthetic, fetchedAt: hit.at, error: hit.error || null });
@@ -537,6 +552,9 @@ export async function getCandles(symbol, tf, { limit = 700, endTime = null, forc
       quotes[symbol] = { price: lastBar.c, changePct: chg, at: Date.now(), provider: name, synthetic: false };
     }
     candles.__depth = { requested: targetBars, received: candles.length, adequate: candles.length >= Math.min(targetBars, 1000) };
+    if (brainDbMod) {
+      try { brainDbMod.upsertCachedCandles(symbol, tf, candles, name); } catch { /* ignore cache write */ }
+    }
     cache.set(key, { at: Date.now(), candles, provider: name, synthetic: false });
     Object.assign(marketState, { provider: name, synthetic: false, fetchedAt: Date.now(), error: errors.length ? errors.join(' · ') : null });
     return candles;

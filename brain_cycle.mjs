@@ -73,6 +73,7 @@ export async function runBrainLearningStep(state, { spawnBot = null, log = () =>
     }
 
     const factoryResults = [];
+    let brainLabStep = null;
     const lastFactoryAt = Number(state.deterministicFactoryLastAt) || 0;
     if (Date.now() - lastFactoryAt > 4 * 3600_000) {
       try {
@@ -129,6 +130,31 @@ export async function runBrainLearningStep(state, { spawnBot = null, log = () =>
       } catch (err) {
         log(`[brain] factory skipped: ${err.message}`);
       }
+    }
+
+    // Continuous Inner-Brain Lab: test strategies on real SQLite-cached candles, trash failing
+    // ones, upload graduates as $10k → $100k Bot Entities and heal failing desks.
+    try {
+      const { runEntityBrainStep } = await import('./src/bot_entity_engine.mjs');
+      brainLabStep = await runEntityBrainStep(state, {
+        budgetMs: Number(process.env.BRAIN_ENGINE_BUDGET_MS) || 120000,
+        maxTests: Number(process.env.BRAIN_ENGINE_MAX_TESTS) || 8,
+        maxHeal: Number(process.env.BRAIN_ENGINE_MAX_HEAL) || 3,
+        brainMemory: brainMem,
+        log,
+      });
+      if (Array.isArray(brainLabStep.results)) factoryResults.push(...brainLabStep.results);
+      out.brainLab = brainLabStep.lab || null;
+      out.tested = brainLabStep.tested;
+      out.promoted = brainLabStep.promoted;
+      out.trashed = brainLabStep.trashed;
+      out.entitiesActive = brainLabStep.entitiesActive;
+      out.entitiesGoal = brainLabStep.entitiesGoal;
+      out.healed = brainLabStep.healed;
+      out.provedUnprofitable = brainLabStep.provedUnprofitable;
+      log(`[brain] Inner-Brain Lab: tested=${brainLabStep.tested} promoted=${brainLabStep.promoted} trashed=${brainLabStep.trashed} entities=${brainLabStep.entitiesActive}(${brainLabStep.entitiesGoal}🎯) healed=${brainLabStep.healed} provedUnprofitable=${brainLabStep.provedUnprofitable} warehouse+${brainLabStep.warehouseRefreshed}`);
+    } catch (err) {
+      log(`[brain] inner-brain lab skipped: ${err.message}`);
     }
 
     // Always update cumulative Brain Memory from live/paper trades + new evolutions
@@ -200,6 +226,7 @@ export async function runBrainLearningStep(state, { spawnBot = null, log = () =>
       const brain = await import('./brain_db.mjs');
       if (brain.isBrainDbAvailable()) {
         out.lessonsSynced = Math.max(out.lessonsSynced, brain.syncAiLessonsToBrain(state.aiLessons || []));
+        try { brain.optimizeBrainDb?.({ aggressive: false }); } catch { /* ignore */ }
         state.brainDb = brain.getBrainStats();
       }
     } catch { /* ignore */ }

@@ -136,6 +136,10 @@ export function getSqlDb() {
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
     PRAGMA busy_timeout = 10000;
+    PRAGMA cache_size = -65536;
+    PRAGMA temp_store = MEMORY;
+    PRAGMA mmap_size = 268435456;
+    PRAGMA wal_autocheckpoint = 1000;
     CREATE TABLE IF NOT EXISTS firm_state (
       id TEXT PRIMARY KEY, state TEXT NOT NULL,
       cycles INTEGER DEFAULT 0, backtests INTEGER DEFAULT 0, deployments INTEGER DEFAULT 0,
@@ -213,7 +217,9 @@ export function readCanonicalLocalState() {
 
 export function getSupaEnv() {
   if (isLocalSql()) return { url: 'local-sqlite', key: 'local', configured: true, local: true };
-  const url = (process.env.SUPABASE_URL || 'https://lqiakdsdpdvdlobeeovz.supabase.co').trim().replace(/\/+$/, '');
+  // Supabase is retired: the Base Server SQLite is the real DB and Cloudflare D1 is the mirror.
+  if (String(process.env.DISABLE_SUPABASE ?? 'true').toLowerCase() !== 'false') return { url: '', key: '', configured: false };
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
   return { url, key, configured: !!(url && key) };
 }
@@ -362,15 +368,15 @@ async function handleDbRequestInner(method, bodyObj = {}) {
     }
 
     const provider = supabaseConnected
-      ? (isBaseServer ? (isLocalSql() ? 'Base Server + SQLite (local)' : 'Base Server + Supabase PostgreSQL') : 'Supabase PostgreSQL (Netlify Env)')
+      ? (isBaseServer ? (isLocalSql() ? 'Local SQLite (data/alta.db)' : 'Base Server + Supabase PostgreSQL') : 'Supabase PostgreSQL (Netlify Env)')
       : (isBaseServer ? 'Base Server + GitHub Cloud 24/7' : 'Netlify + GitHub Cloud 24/7');
 
     return {
       ok: true,
       provider,
       baseServer: isBaseServer,
-      supabaseConfigured: supaEnv.configured,
-      supabaseConnected,
+      supabaseConfigured: supaEnv.local ? false : supaEnv.configured,
+      supabaseConnected: supaEnv.local ? false : supabaseConnected,
       supabaseError,
       updatedAt: canonical?.updatedAt || supaUpdatedAt || db.updatedAt,
       revision: canonical?.stateRevision || 0,
@@ -398,7 +404,7 @@ async function handleDbRequestInner(method, bodyObj = {}) {
       }
     }
 
-    const merged = mergeFirmStates(canonical, bodyObj.state, { forceReset, bumpRevision: true });
+    const merged = mergeFirmStates(canonical, bodyObj.state, { forceReset, bumpRevision: true, preferIncoming: !!bodyObj.preferIncoming });
     db.state = merged;
     writeDbFile(db);
 
@@ -418,15 +424,15 @@ async function handleDbRequestInner(method, bodyObj = {}) {
     }
 
     const provider = supaWrite?.ok
-      ? (isBaseServer ? (isLocalSql() ? 'Base Server + SQLite (local)' : 'Base Server + Supabase PostgreSQL') : 'Supabase PostgreSQL (Netlify Env)')
+      ? (isBaseServer ? (isLocalSql() ? 'Local SQLite (data/alta.db)' : 'Base Server + Supabase PostgreSQL') : 'Supabase PostgreSQL (Netlify Env)')
       : (isBaseServer ? 'Base Server Local DB' : 'Netlify Database');
 
     return {
       ok: true,
       provider,
       baseServer: isBaseServer,
-      supabaseConfigured: supaEnv.configured,
-      supabaseConnected: !!supaWrite?.ok,
+      supabaseConfigured: supaEnv.local ? false : supaEnv.configured,
+      supabaseConnected: supaEnv.local ? false : !!supaWrite?.ok,
       supabaseError: supaWrite && !supaWrite.ok ? supaWrite.error : null,
       updatedAt: merged.updatedAt || db.updatedAt,
       revision: merged.stateRevision || 0,
@@ -460,15 +466,15 @@ async function handleDbRequestInner(method, bodyObj = {}) {
   }
 
   const provider = supaWrite?.ok
-    ? (isBaseServer ? (isLocalSql() ? 'Base Server + SQLite (local)' : 'Base Server + Supabase PostgreSQL') : 'Supabase PostgreSQL (Netlify Env)')
+    ? (isBaseServer ? (isLocalSql() ? 'Local SQLite (data/alta.db)' : 'Base Server + Supabase PostgreSQL') : 'Supabase PostgreSQL (Netlify Env)')
     : (isBaseServer ? 'Base Server Local DB' : 'Netlify Database');
 
   return {
     ok: true,
     provider,
     baseServer: isBaseServer,
-    supabaseConfigured: supaEnv.configured,
-    supabaseConnected: !!supaWrite?.ok,
+    supabaseConfigured: supaEnv.local ? false : supaEnv.configured,
+    supabaseConnected: supaEnv.local ? false : !!supaWrite?.ok,
     supabaseError: supaWrite && !supaWrite.ok ? supaWrite.error : null,
     updatedAt: db.updatedAt,
     counts: makeCounts(db, db.state),

@@ -185,6 +185,15 @@ export function mergeDesks(baseDesks = [], incDesks = []) {
       secondary = base;
     }
 
+    // Inner-Brain heal decisions (new strategy/params/status rewrite) are authoritative
+    // when their stamp is newer — even if the desk progress score and lastRunAt tie.
+    const baseHealTs = Number(base.brainHeal?.at) || 0;
+    const incHealTs = Number(inc.brainHeal?.at) || 0;
+    if (incHealTs !== baseHealTs && Math.max(incHealTs, baseHealTs) > 0) {
+      if (incHealTs > baseHealTs) { primary = inc; secondary = base; }
+      else { primary = base; secondary = inc; }
+    }
+
     const merged = clone(primary);
 
     // Union version history
@@ -433,7 +442,7 @@ export function mergeSettingsSafe(baseSettings, incSettings, shellIsInc = true) 
   return out;
 }
 
-export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevision = false } = {}) {
+export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevision = false, preferIncoming = false } = {}) {
   if (forceReset && incoming) {
     const out = clone(incoming);
     out.stateRevision = Math.max(Number(base?.stateRevision) || 0, Number(incoming.stateRevision) || 0) + 1;
@@ -453,8 +462,9 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   const baseRev = Number(base.stateRevision) || 0;
   const incRev = Number(incoming.stateRevision) || 0;
 
-  // Start from whichever shell is fresher, but merge every stateful subsystem non-destructively
-  const shellIsInc = incTs >= baseTs;
+  // Start from whichever shell is fresher, but merge every stateful subsystem non-destructively.
+  // preferIncoming: explicit remote-control edit (Cloudflare UI click) adopted by the Base Server.
+  const shellIsInc = preferIncoming ? true : incTs >= baseTs;
   const shell = shellIsInc ? clone(incoming) : clone(base);
 
   // Settings: never let a sanitized cloud copy (empty keys) erase local secrets or the AI pool.
@@ -797,6 +807,30 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
       pick.completed = Math.max(Number(ba.completed) || 0, Number(ia.completed) || 0);
       return pick;
     });
+  }
+
+  // Bot Entities ($10k → $100k) + Inner-Brain Lab summary: union by id, freshest copy wins.
+  const entityList = [...(base.botEntities || []), ...(incoming.botEntities || [])];
+  if (entityList.length) {
+    const byId = new Map();
+    for (const e of entityList) {
+      if (!e?.id) continue;
+      const cur = byId.get(e.id);
+      const tsNew = toTs(e.updatedAt || e.createdAt) || 0;
+      const tsCur = cur ? (toTs(cur.updatedAt || cur.createdAt) || 0) : -1;
+      if (!cur || tsNew >= tsCur) byId.set(e.id, clone(e));
+    }
+    const rank = (e) => (e.status === 'active' ? 0 : e.status === 'graduated' ? 1 : 2);
+    shell.botEntities = [...byId.values()]
+      .sort((a, b) => (rank(a) - rank(b)) || ((toTs(b.createdAt) || 0) - (toTs(a.createdAt) || 0)))
+      .slice(0, 52);
+  }
+  if (base.innerBrainLab || incoming.innerBrainLab) {
+    const a = base.innerBrainLab || {};
+    const b = incoming.innerBrainLab || {};
+    const ta = toTs(a.lastRunAt) || 0;
+    const tb = toTs(b.lastRunAt) || 0;
+    shell.innerBrainLab = clone(tb >= ta ? b : a);
   }
 
   const maxRev = Math.max(baseRev, incRev);

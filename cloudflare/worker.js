@@ -8,7 +8,7 @@
 // - Scheduled Event (cron): Runs every 15 min 24/7 on Cloudflare's global edge network
 // - ASSETS: Serves static frontend SPA
 
-import { handleCloudflareDbRequest } from './db.js';
+import { handleCloudflareDbRequest, handleCloudflareMirrorRequest } from './db.js';
 import { handleCloudflareLlmRequest } from './llm.js';
 import { handleMarketRequest } from './market.js';
 import { handlePredictionsRequest } from './predictions.js';
@@ -85,6 +85,29 @@ export default {
           hasStaticAssets: !!env.ASSETS,
         },
       });
+    }
+
+    // Raw state mirror: POST /api/mirror?cycles=..&backtests=..&deployments=..&rev=..&updatedAt=..
+    // Body = the state JSON text. Stored in D1 without parsing (stays under the edge CPU limit).
+    if (pathname === '/api/mirror' || pathname === '/api/db/mirror') {
+      if (request.method !== 'POST') return jsonResponse(request, env, { ok: false, error: 'Method not allowed' }, 405);
+      if (!isWriteAuthorized(request, env)) return jsonResponse(request, env, { ok: false, error: 'Unauthorized' }, 401);
+      const rl = checkRateLimit(request, 'cf_mirror_post', 60, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
+      try {
+        const raw = await request.text();
+        const params = {
+          cycles: url.searchParams.get('cycles'),
+          backtests: url.searchParams.get('backtests'),
+          deployments: url.searchParams.get('deployments'),
+          updatedAt: url.searchParams.get('updatedAt'),
+          rev: url.searchParams.get('rev'),
+        };
+        const result = await handleCloudflareMirrorRequest('POST', raw, params, env);
+        return jsonResponse(request, env, result, result.status || 200);
+      } catch (err) {
+        return jsonResponse(request, env, { ok: false, error: err.message }, 500);
+      }
     }
 
     // Database API: /api/db

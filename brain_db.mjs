@@ -33,6 +33,16 @@ export function getBrainDb() {
   if (!isLocalSql()) return null;
   const db = getSqlDb();
   if (!brainSchemaReady) {
+    // Capacity & throughput tuning: keep the hot pages in RAM, spill sorts to memory,
+    // memory-map the file for fast scans and checkpoint WAL on a sane cadence.
+    try {
+      db.exec(`
+        PRAGMA cache_size = -65536;
+        PRAGMA temp_store = MEMORY;
+        PRAGMA mmap_size = 268435456;
+        PRAGMA wal_autocheckpoint = 1000;
+      `);
+    } catch { /* PRAGMA not supported on this build */ }
     db.exec(`
       CREATE TABLE IF NOT EXISTS candles_cache (
         symbol TEXT NOT NULL,
@@ -89,6 +99,68 @@ export function getBrainDb() {
         created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       );
       CREATE INDEX IF NOT EXISTS idx_lessons_sym_imp ON ai_lessons_db (symbol, improved DESC, oos_delta DESC);
+
+      -- Extra experiment indexes for fast inner-brain queries at scale
+      CREATE INDEX IF NOT EXISTS idx_exp_strat ON experiments_history (strategy_id, symbol, tf, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_exp_published ON experiments_history (published, oos_return DESC);
+
+      -- Bot Entities: proven strategies uploaded as bots with their own $10,000 case → $100,000 goal
+      CREATE TABLE IF NOT EXISTS bot_entities (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        symbol TEXT NOT NULL,
+        tf TEXT NOT NULL,
+        strategy_id TEXT NOT NULL,
+        params_json TEXT,
+        filters_json TEXT,
+        status TEXT NOT NULL DEFAULT 'active',
+        initial_capital REAL NOT NULL DEFAULT 10000,
+        goal_capital REAL NOT NULL DEFAULT 100000,
+        equity REAL NOT NULL DEFAULT 10000,
+        peak_equity REAL,
+        return_pct REAL DEFAULT 0,
+        max_dd_pct REAL DEFAULT 0,
+        profit_factor REAL DEFAULT 0,
+        win_rate REAL DEFAULT 0,
+        trades INTEGER DEFAULT 0,
+        start_ts INTEGER,
+        oos_return REAL DEFAULT 0,
+        evidence_hash TEXT,
+        reason TEXT,
+        source TEXT DEFAULT 'inner_brain',
+        meta_json TEXT,
+        created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_entities_status ON bot_entities (status, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_entities_ident ON bot_entities (symbol, tf, strategy_id);
+
+      -- Inner-brain continuous research queue (smart prioritization + dead-end cooldowns)
+      CREATE TABLE IF NOT EXISTS research_queue (
+        id TEXT PRIMARY KEY,
+        strategy_id TEXT NOT NULL,
+        symbol TEXT NOT NULL,
+        tf TEXT NOT NULL,
+        priority REAL DEFAULT 50,
+        status TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER DEFAULT 0,
+        fails INTEGER DEFAULT 0,
+        best_oos REAL,
+        best_pf REAL,
+        last_reason TEXT,
+        evidence_hash TEXT,
+        cooldown_until INTEGER DEFAULT 0,
+        created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_queue_pick ON research_queue (status, cooldown_until, priority DESC);
+
+      -- Small key/value meta table (lab summary, maintenance markers)
+      CREATE TABLE IF NOT EXISTS brain_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT,
+        updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      );
     `);
     brainSchemaReady = true;
   }
@@ -471,6 +543,8 @@ export function getBrainStats() {
       publishedExperiments: Number(eMeta?.published || 0),
       lessonsTotal: Number(lMeta?.total || 0),
       provenLessons: Number(lMeta?.proven || 0),
+      entities: getEntitiesSummary(),
+      capacity: getDbCapacity(),
       topWinners: topWinners.map((w) => ({
         symbol: w.symbol,
         tf: w.tf,
@@ -482,6 +556,330 @@ export function getBrainStats() {
     };
   } catch (err) {
     return { ok: false, enabled: true, error: err.message };
+  }
+}
+
+// ---------- 4. Bot Entities, Research Queue, Meta & Capacity ----------
+
+export function upsertBotEntity(entity = {}) {
+  const db = getBrainDb();
+  if (!db || !entity?.id || !entity?.symbol || !entity?.strategyId) return false;
+  try {
+    db.prepare(`
+      INSERT INTO bot_entities (
+        id, name, symbol, tf, strategy_id, params_json, filters_json, status,
+        initial_capital, goal_capital, equity, peak_equity, return_pct, max_dd_pct,
+        profit_factor, win_rate, trades, start_ts, oos_return, evidence_hash, reason, source, meta_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name, status = excluded.status, equity = excluded.equity,
+        peak_equity = excluded.peak_equity, return_pct = excluded.return_pct, max_dd_pct = excluded.max_dd_pct,
+        profit_factor = excluded.profit_factor, win_rate = excluded.win_rate, trades = excluded.trades,
+        oos_return = excluded.oos_return, evidence_hash = excluded.evidence_hash, reason = excluded.reason,
+        meta_json = excluded.meta_json, updated_at = excluded.updated_at
+    `).run(
+      String(entity.id),
+      entity.name ? String(entity.name) : null,
+      String(entity.symbol).toUpperCase(),
+      String(entity.tf || '1d'),
+      String(entity.strategyId),
+      entity.params ? JSON.stringify(entity.params) : null,
+      entity.filters ? JSON.stringify(entity.filters) : null,
+      String(entity.status || 'active'),
+      Number(entity.initialCapital) || 10000,
+      Number(entity.goalCapital) || 100000,
+      Number(entity.equity) || 10000,
+      Number(entity.peakEquity) || Number(entity.equity) || 10000,
+      Number(entity.returnPct) || 0,
+      Number(entity.maxDdPct) || 0,
+      Number(entity.profitFactor) || 0,
+      Number(entity.winRate) || 0,
+      Number(entity.trades) || 0,
+      Number(entity.startTs) || Date.now(),
+      Number(entity.oosReturn) || 0,
+      entity.evidenceHash ? String(entity.evidenceHash) : null,
+      entity.reason ? String(entity.reason).slice(0, 500) : null,
+      String(entity.source || 'inner_brain'),
+      JSON.stringify({
+        params: entity.params || {},
+        filters: entity.filters || {},
+        winRate: entity.winRate || 0,
+        oosReturn: entity.oosReturn || 0,
+        updatedAt: new Date().toISOString(),
+      }),
+      new Date().toISOString(),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listBotEntities({ statuses = ['active', 'graduated'], limit = 40 } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const list = Array.isArray(statuses) && statuses.length ? statuses : ['active'];
+    const ph = list.map(() => '?').join(',');
+    const rows = db.prepare(`
+      SELECT id, name, symbol, tf, strategy_id, params_json, filters_json, status,
+             initial_capital, goal_capital, equity, peak_equity, return_pct, max_dd_pct,
+             profit_factor, win_rate, trades, start_ts, oos_return, evidence_hash, reason, source, created_at, updated_at
+      FROM bot_entities WHERE status IN (${ph})
+      ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'graduated' THEN 1 ELSE 2 END, updated_at DESC
+      LIMIT ?
+    `).all(...list, Math.max(1, Math.min(200, Number(limit) || 40)));
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      symbol: r.symbol,
+      tf: r.tf,
+      strategyId: r.strategy_id,
+      params: r.params_json ? JSON.parse(r.params_json) : {},
+      filters: r.filters_json ? JSON.parse(r.filters_json) : {},
+      status: r.status,
+      initialCapital: r.initial_capital,
+      goalCapital: r.goal_capital,
+      equity: r.equity,
+      peakEquity: r.peak_equity,
+      returnPct: r.return_pct,
+      maxDdPct: r.max_dd_pct,
+      profitFactor: r.profit_factor,
+      winRate: r.win_rate,
+      trades: r.trades,
+      startTs: r.start_ts,
+      oosReturn: r.oos_return,
+      evidenceHash: r.evidence_hash,
+      reason: r.reason,
+      source: r.source,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function getEntitiesSummary() {
+  const db = getBrainDb();
+  if (!db) return { total: 0, active: 0, graduated: 0, trashed: 0 };
+  try {
+    const r = db.prepare(`
+      SELECT COUNT(*) AS total,
+             SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active,
+             SUM(CASE WHEN status = 'graduated' THEN 1 ELSE 0 END) AS graduated,
+             SUM(CASE WHEN status = 'trashed' THEN 1 ELSE 0 END) AS trashed
+      FROM bot_entities
+    `).get();
+    return {
+      total: Number(r?.total || 0),
+      active: Number(r?.active || 0),
+      graduated: Number(r?.graduated || 0),
+      trashed: Number(r?.trashed || 0),
+    };
+  } catch {
+    return { total: 0, active: 0, graduated: 0, trashed: 0 };
+  }
+}
+
+export function queueUpsertCandidates(rows = []) {
+  const db = getBrainDb();
+  if (!db || !Array.isArray(rows) || !rows.length) return 0;
+  let n = 0;
+  const nowIso = new Date().toISOString();
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO research_queue (id, strategy_id, symbol, tf, priority, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        priority = excluded.priority,
+        updated_at = excluded.updated_at
+      WHERE research_queue.status = 'pending'
+    `);
+    db.exec('BEGIN IMMEDIATE');
+    for (const r of rows) {
+      if (!r?.id || !r.strategyId || !r.symbol) continue;
+      stmt.run(String(r.id), String(r.strategyId), String(r.symbol).toUpperCase(), String(r.tf || '1d'), Number(r.priority) || 50, nowIso, nowIso);
+      n += 1;
+    }
+    db.exec('COMMIT');
+  } catch {
+    try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+    return 0;
+  }
+  return n;
+}
+
+export function queueDepth() {
+  const db = getBrainDb();
+  if (!db) return 0;
+  try {
+    const r = db.prepare("SELECT COUNT(*) AS n FROM research_queue WHERE status IN ('pending','running') OR (status = 'trashed' AND cooldown_until <= ?)").get(Date.now());
+    return Number(r?.n || 0);
+  } catch {
+    return 0;
+  }
+}
+
+/** Pick the next candidate: highest priority whose cooldown has expired (pending, running or cooled trashed). */
+export function pickQueuedCandidates(limit = 1) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const now = Date.now();
+    return db.prepare(`
+      SELECT id, strategy_id AS strategyId, symbol, tf, priority, status, attempts, fails, cooldown_until AS cooldownUntil
+      FROM research_queue
+      WHERE (status IN ('pending', 'running') OR (status = 'trashed' AND cooldown_until <= ?))
+        AND cooldown_until <= ?
+      ORDER BY priority DESC, attempts ASC, updated_at ASC
+      LIMIT ?
+    `).all(now, now, Math.max(1, Math.min(50, Number(limit) || 1)));
+  } catch {
+    return [];
+  }
+}
+
+export function markCandidateRunning(id) {
+  const db = getBrainDb();
+  if (!db || !id) return false;
+  try {
+    db.prepare("UPDATE research_queue SET status = 'running', updated_at = ? WHERE id = ?").run(new Date().toISOString(), String(id));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function markCandidateResult({ id, status = 'trashed', oosReturn = null, profitFactor = null, reason = null, evidenceHash = null, cooldownMs = 0 } = {}) {
+  const db = getBrainDb();
+  if (!db || !id) return false;
+  try {
+    const row = db.prepare('SELECT attempts, fails, best_oos, best_pf FROM research_queue WHERE id = ?').get(String(id));
+    const attempts = Number(row?.attempts || 0) + 1;
+    const fails = status === 'promoted' ? 0 : Number(row?.fails || 0) + 1;
+    const bestOos = oosReturn != null && Number.isFinite(Number(oosReturn))
+      ? Math.max(Number(row?.best_oos ?? -Infinity), Number(oosReturn))
+      : (row?.best_oos ?? null);
+    const bestPf = profitFactor != null && Number.isFinite(Number(profitFactor))
+      ? Math.max(Number(row?.best_pf ?? -Infinity), Number(profitFactor))
+      : (row?.best_pf ?? null);
+    // Adaptive cooldown: 1st fail 12h → 2nd 36h → 3rd+ 72h. Promoted candidates never cool down.
+    const adaptiveMs = fails >= 3 ? 72 * 3600_000 : fails === 2 ? 36 * 3600_000 : 12 * 3600_000;
+    const cooldownUntil = status === 'promoted' ? 0 : Date.now() + (Number(cooldownMs) > 0 ? Number(cooldownMs) : adaptiveMs);
+    db.prepare(`
+      UPDATE research_queue SET
+        status = ?, attempts = ?, fails = ?, best_oos = ?, best_pf = ?,
+        last_reason = ?, evidence_hash = ?, cooldown_until = ?, updated_at = ?
+      WHERE id = ?
+    `).run(
+      String(status),
+      attempts,
+      fails,
+      bestOos != null && Number.isFinite(Number(bestOos)) ? Number(bestOos) : null,
+      bestPf != null && Number.isFinite(Number(bestPf)) ? Number(bestPf) : null,
+      reason ? String(reason).slice(0, 400) : null,
+      evidenceHash ? String(evidenceHash) : null,
+      cooldownUntil,
+      new Date().toISOString(),
+      String(id),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listCandleSeriesMeta() {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    return db.prepare(`
+      SELECT symbol, tf, COUNT(*) AS cnt, MAX(updated_at) AS lastUpd
+      FROM candles_cache GROUP BY symbol, tf
+    `).all().map((r) => ({ symbol: r.symbol, tf: r.tf, cnt: Number(r.cnt || 0), lastUpd: Number(r.lastUpd || 0) }));
+  } catch {
+    return [];
+  }
+}
+
+export function brainMetaSet(key, value) {
+  const db = getBrainDb();
+  if (!db || !key) return false;
+  try {
+    db.prepare(`
+      INSERT INTO brain_meta (key, value, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+    `).run(String(key), JSON.stringify(value ?? null), new Date().toISOString());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function brainMetaGet(key) {
+  const db = getBrainDb();
+  if (!db || !key) return null;
+  try {
+    const r = db.prepare('SELECT value FROM brain_meta WHERE key = ?').get(String(key));
+    return r?.value ? JSON.parse(r.value) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Database capacity telemetry: file size, WAL size, free pages, row counts. */
+export function getDbCapacity() {
+  const db = getBrainDb();
+  if (!db) return null;
+  try {
+    const pageSize = Number(db.prepare('PRAGMA page_size').get()?.page_size || 0);
+    const pageCount = Number(db.prepare('PRAGMA page_count').get()?.page_count || 0);
+    const freelist = Number(db.prepare('PRAGMA freelist_count').get()?.freelist_count || 0);
+    const journal = db.prepare('PRAGMA journal_mode').get()?.journal_mode || null;
+    let fileBytes = 0; let walBytes = 0; let shmBytes = 0;
+    try { fileBytes = fs.statSync(SQL_FILE).size; } catch { /* ignore */ }
+    try { walBytes = fs.statSync(`${SQL_FILE}-wal`).size; } catch { /* ignore */ }
+    try { shmBytes = fs.statSync(`${SQL_FILE}-shm`).size; } catch { /* ignore */ }
+    const tables = {};
+    try {
+      const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all();
+      for (const t of names) {
+        try { tables[t.name] = Number(db.prepare(`SELECT COUNT(*) AS n FROM "${t.name}"`).get()?.n || 0); } catch { /* ignore */ }
+      }
+    } catch { /* ignore */ }
+    return {
+      fileMB: +(fileBytes / 1048576).toFixed(2),
+      walMB: +(walBytes / 1048576).toFixed(2),
+      totalMB: +((fileBytes + walBytes + shmBytes) / 1048576).toFixed(2),
+      pageSizeBytes: pageSize,
+      pages: pageCount,
+      freePages: freelist,
+      usableMBNow: +(((pageCount - freelist) * pageSize) / 1048576).toFixed(2),
+      journalMode: journal,
+      freeDiskGB: (() => { try { return undefined; } catch { return undefined; } })(),
+      tables,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Routine maintenance: refresh planner stats and fold the WAL when it grows large. */
+export function optimizeBrainDb({ aggressive = false } = {}) {
+  const db = getBrainDb();
+  if (!db) return { ok: false };
+  try {
+    db.exec('PRAGMA optimize;');
+    if (aggressive) {
+      try { db.exec('ANALYZE;'); } catch { /* ignore */ }
+      try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* ignore */ }
+    } else {
+      try { db.exec('PRAGMA wal_checkpoint(PASSIVE);'); } catch { /* ignore */ }
+    }
+    return { ok: true, at: new Date().toISOString(), aggressive };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
 }
 

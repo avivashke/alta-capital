@@ -26,7 +26,7 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "alta-db"
-database_id = "alta-internal-d1-db"
+database_id = "77f0e748-fa4f-4cbc-b78c-84d16eb7859f"
 
 # Optional Cloudflare KV Namespace:
 # [[kv_namespaces]]
@@ -35,7 +35,7 @@ database_id = "alta-internal-d1-db"
 
 [vars]
 ALLOWED_ORIGINS = "https://alta-capital.pages.dev,https://alta-capital.avivashke95.workers.dev,https://avivashke.github.io,http://localhost:8181,http://127.0.0.1:8181"
-SUPABASE_URL = "https://lqiakdsdpdvdlobeeovz.supabase.co"
+DISABLE_SUPABASE = "true"
 CF_AI_BUILTIN = "true"
 CF_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 DB_MODE = "d1"
