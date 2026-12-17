@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🔯 גאן Pro · SOL (יומי) (SOLUSDT 1d) · SOLUSDT · 1d
-# Version: v1.0-gann-pro · Strategy family: vol_breakout
+# Version: v1.0-gann-pro · Strategy family: structure_pullback
 # Backtest: return 31.49% · PF 1.88 · DD 11.34% · trades 57
 # OOS: 1.92% · Sharpe 0.81
-# Params: {"emaP":28,"atrP":20,"mult":2.8,"erP":13,"erMin":0.2,"atrStop":1.4,"rr":2.3}
+# Params: {"fast":15,"slow":51,"pullbackBars":5,"rsiMid":44,"atrStop":1.6,"rr":3.2}
 # Target platform: Freqtrade
-# Generated: 2026-12-16T23:07:59.091Z
+# Generated: 2026-12-17T03:18:48.483Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altagann_pro_sol_1d(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.017
-    minimal_roi = {"0": 2.07, "240": 0.01, "720": 0}
+    stoploss = -0.019
+    minimal_roi = {"0": 2.88, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
@@ -34,7 +34,7 @@ class Altagann_pro_sol_1d(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        macd = ta.MACD(dataframe, fastperiod=12, slowperiod=26, signalperiod=9)
+        macd = ta.MACD(dataframe, fastperiod=15, slowperiod=51, signalperiod=9)
         dataframe['macd_hist'] = macd['macdhist']
         dataframe['ema_trend'] = ta.EMA(dataframe, timeperiod=200)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)

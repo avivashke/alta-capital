@@ -1,92 +1,74 @@
 {
- "at": "2026-12-16T23:07:59.162Z",
+ "at": "2026-12-17T03:18:48.575Z",
  "summary": [
   {
-   "desk": "factory_vol_breakout_QQQ_1d",
+   "desk": "yt_bot_trading_vs_investing_gann_swing_sq9_B",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": -11.92,
-   "robustness": 24
+   "version": "v1.6",
+   "oos": 17.16,
+   "robustness": 82
   },
   {
-   "desk": "nostro_live_nostro_clone_gann_pro_eth_4h",
+   "desk": "yt_bot_dr_trader_gann_swing_sq9_BTCUSDT",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.9",
+   "oos": 17.16,
+   "robustness": 77
+  },
+  {
+   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_trading_vs_investing_gann_swing_sq9_B",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.4",
+   "oos": 0.96,
+   "robustness": 74
+  },
+  {
+   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_dr_trader_gann_swing_sq9_BTCUSDT",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.1",
+   "oos": 17.16,
+   "robustness": 81
+  },
+  {
+   "desk": "nostro_live_nostro_iron_vol_eth4h",
    "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": "v1.13",
-   "oos": 4.54,
-   "robustness": 59
-  },
-  {
-   "desk": "factory_vol_breakout_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -8.27,
-   "robustness": 27
-  },
-  {
-   "desk": "nostro_live_nostro_clone_desk_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.5",
-   "oos": 12.79,
-   "robustness": 83
-  },
-  {
-   "desk": "factory_vol_breakout_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -8.32,
-   "robustness": 28
+   "version": "v1.15",
+   "oos": 22.51,
+   "robustness": 73
   },
   {
    "lifecycle": true,
-   "champions": 11,
-   "retuning": 19,
-   "retired": 22,
-   "aiProvider": null
+   "champions": 8,
+   "retuning": 23,
+   "retired": 21,
+   "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 39270,
-  "backtests": 12303007,
-  "deployments": 6232,
-  "scans": 211571,
+  "cycles": 40081,
+  "backtests": 12588147,
+  "deployments": 6296,
+  "scans": 213874,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 97138,
+  "durationMs": 59277,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "factory_vol_breakout_QQQ_1d",
-  "strategyId": "vol_breakout",
-  "rationale": "שולחן עם OOS שלילי (-10.72) אך IS חיובי (-45.42) ותוצאות OOS מעורבות — נדרשת התאמה פנימית. ניהול סיכון הדוק נדרש עקב מצב מאקרו מעורב.",
-  "provider": "nvidia",
-  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "accountId": null,
-  "fallbacks": [
-   "Groq",
-   "Groq",
-   "Groq",
-   "Groq",
-   "Google Gemini",
-   "Google Gemini",
-   "Google Gemini",
-   "OpenRouter",
-   "OpenRouter",
-   "OpenRouter",
-   "Z.ai (GLM)"
-  ]
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
