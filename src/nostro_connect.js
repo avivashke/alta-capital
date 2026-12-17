@@ -50,6 +50,23 @@ const FIRM_SYMBOL_MAP = {
     'GC=F': 'MGC (Micro Gold Futures)',
     'CL=F': 'MCL (Micro WTI Crude Oil)',
   },
+  lucidtrading: {
+    SPY: 'MES (Micro E-mini S&P 500)',
+    QQQ: 'MNQ (Micro E-mini Nasdaq-100)',
+    'GC=F': 'MGC (Micro Gold Futures)',
+    'CL=F': 'MCL (Micro WTI Crude Oil)',
+  },
+  blinkfunding: {
+    BTCUSDT: 'BTCUSD',
+    ETHUSDT: 'ETHUSD',
+    SOLUSDT: 'SOLUSD',
+    SPY: 'US500',
+    QQQ: 'US100',
+    NVDA: 'NVDA',
+    'GC=F': 'XAUUSD',
+    'CL=F': 'USOIL',
+    'EURUSD=X': 'EURUSD',
+  },
 };
 
 export function mapSymbolForFirm(symbol, firmId) {
@@ -67,7 +84,7 @@ export function buildFirmConnectionPlaybook(bot, firmId, accountSize = 100000) {
   const safeDailyLimitUsd = Math.round(cap * (safeDailyLimitPct / 100));
   const safeTotalDdPct = +(firm.maxTotalDdPct * 0.85).toFixed(2);
   const safeTotalDdUsd = Math.round(cap * (safeTotalDdPct / 100));
-  const isFutures = firm.id === 'topstep' || firm.id === 'apex';
+  const isFutures = firm.id === 'topstep' || firm.id === 'apex' || firm.id === 'lucidtrading';
 
   const stepsByFirm = {
     ftmo: [
@@ -158,6 +175,42 @@ export function buildFirmConnectionPlaybook(bot, firmId, accountSize = 100000) {
       {
         title: '4. חוקי משיכה של Apex: עקביות 30% + Auto-Flatten ב-15:55 ET',
         detail: `Apex דורשת סגירת כל הפוזיציות עד 15:59 ET ובשלב PA (ממומן) תקרת עקביות של 30% ליום רווחי בודד. הגדר Daily Profit Cap של ~1.8% ו-Daily Loss Cap של ${safeDailyLimitPct}% בגשר הביצוע.`,
+      },
+    ],
+    lucidtrading: [
+      {
+        title: '1. פתיחת חשבון Lucid Trading (LucidPro או LucidFlex)',
+        detail: `היכנס ל-lucidtrading.com/#plans ובחר תוכנית וגדול. Lucid מוכרת חוזי CME בלבד — אין MT5. בחר בפלטפורמה Tradovate (CQG) או TradingView / NinjaTrader; ב-LucidFlex בחר Daily Loss On/Off ו-Consistency 40% או 50%.`,
+      },
+      {
+        title: `2. מיפוי לחוזה Micro (${brokerSymbol})`,
+        detail: `ב-$100K מותר עד 6 חוזי מיני או 60 מיקרו. סחר ב-Micro (${brokerSymbol}) כדי לשמור על סיכון ~$${riskUsd.toLocaleString('en-US')} (${riskPct}%). Max Loss הוא $3,000 נגרר EOD ותקרת ההפסד היומית $1,800.`,
+      },
+      {
+        title: '3. חיבור Tradovate REST או TradingView → Webhook',
+        detail: `אפשרות א׳: חבר את חשבון ה-Tradovate שלך דרך "Tradovate REST" בכרטיס החיבור (Username, Password, CID, Secret; demo/live). אפשרות ב׳: הדבק את ה-Pine Script ב-TradingView וחבר Webhook דרך TradersPost / PickMyTrade לחשבון ה-Lucid.`,
+      },
+      {
+        title: '4. סגירה יומית ומשיכות (Dashboard → Payouts)',
+        detail: `סגור פוזיציות לפני סגירת יום המסחר של CME (17:00–16:45 ET ביום המסחר). אחרי מעבר ל-Funded: משיכה ב-Dashboard → Payouts, מינימום $500; חשבון $100K דורש מינימום 10 ימי מסחר, 5 ימים עם $250+ רווח, Consistency 40% ויתרה מעל Buffer של $103,100.`,
+      },
+    ],
+    blinkfunding: [
+      {
+        title: '1. פתיחת חשבון Blink Funding (2-Step)',
+        detail: `היכנס ל-blinkfunding.com → Choose Evaluation Type → 2-Step Evaluation → בחר גודל ($100K ~$550). בחר פלטפורמה: cTrader, DXTrade או Match-Trader — Blink אינה מציעה MT5.`,
+      },
+      {
+        title: `2. מיפוי הנכס (${brokerSymbol} · ${bot.tf})`,
+        detail: `ודא שהסימול ${brokerSymbol} זמין בפלטפורמה. סיכון לעסקה ${riskPct}% (~$${riskUsd.toLocaleString('en-US')}). מגבלות 2-Step: יעד 10% ואז 5%, הפסד יומי 4%, Drawdown קבוע 8%.`,
+      },
+      {
+        title: '3. חיבור: אין MetaApi/MT5 — Webhook או ידני',
+        detail: 'למערכת אין חיבור ביצוע ישיר ל-cTrader/DXTrade/Match-Trader. לשליחה אוטומטית חבר Webhook משלך מול הפלטפורמה והזן אותו כאן; אחרת סחור ידנית לפי האותות של הבוט.',
+      },
+      {
+        title: '4. שמירה על הכללים ומשיכה',
+        detail: 'Stop Loss חובה; אין להשאיר חשבון בלי עסקה יותר מ-30 יום. משיכה ראשונה מחשבון Funded לפי דרישה ואז כל 30 יום דרך Deel. שים לב: לפי התנאים של Blink חשבון ה-Funded הוא וירטואלי (Notional) — בדוק זאת לפני שאתה משלם.',
       },
     ],
   };

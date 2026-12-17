@@ -8,7 +8,8 @@
 //   2. Nostro / Prop-Firm Accounts:
 //      - FTMO Swing (MetaApi MT5)
 //      - The5ers High Stakes (MetaApi MT5)
-//      - Lucid Trading (MetaApi MT5)
+//      - Lucid Trading (חוזי CME · Tradovate REST / Webhook)
+//      - Blink Funding (CFD · cTrader / DXTrade / Match-Trader · Webhook)
 //      - Topstep / Apex (TradersPost / PickMyTrade HTTPS Webhook)
 //   3. Internal Paper Portfolio (Long-Term / Shadow Testing)
 //
@@ -204,24 +205,46 @@ export const BROKER_TYPES = {
   },
   lucidtrading: {
     id: 'lucidtrading',
-    name: 'Lucid Trading (נוסטרו MT5)',
+    name: 'Lucid Trading (חוזים עתידיים · Tradovate)',
     track: 'nostro',
     category: 'nostro',
-    description: 'חשבון מבחן Prop-Firm (2-Step) דרך MetaApi MT5 — 90% חלוקת רווחים',
-    connector: 'metaapi',
+    description: 'Lucid מוכרת חוזי CME בלבד (ללא MT5/CFD). חשבון $100K LucidPro: יעד $6,000, Max Loss $3,000 נגרר EOD, Daily Loss $1,800 — 90% חלוקת רווח. חיבור ישיר דרך Tradovate REST או Webhook (TradersPost/PickMyTrade)',
+    connector: 'tradovate',
     credentialFields: [
-      { key: 'metaApiToken', label: 'MetaApi Auth Token', placeholder: 'eyJhbGci...', secret: true },
-      { key: 'metaApiAccountId', label: 'MetaApi Account ID', placeholder: 'xxxxxxxx-xxxx-xxxx' },
-      { key: 'metaApiRegion', label: 'Region', placeholder: 'london' },
+      { key: 'username', label: 'Tradovate Username (Lucid → Tradovate)', placeholder: 'user@example.com' },
+      { key: 'password', label: 'Tradovate Password', placeholder: '••••••••', secret: true },
+      { key: 'cid', label: 'Tradovate API CID', placeholder: '1234' },
+      { key: 'sec', label: 'Tradovate API Secret', placeholder: '••••••••', secret: true },
+      { key: 'env', label: 'סביבה (demo / live)', placeholder: 'demo' },
+    ],
+    supportedKinds: ['etf', 'commodity'],
+    riskProfile: 'prop-firm',
+    maxRiskPerTrade: 0.004,
+    maxDailyLossPct: 1.8,
+    maxTotalDdPct: 3.0,
+    profitSplitPct: 90,
+    payoutCycleDays: 14,
+    signupUrl: 'https://lucidtrading.com/#plans',
+  },
+  blinkfunding: {
+    id: 'blinkfunding',
+    name: 'Blink Funding (CFD · cTrader / DXTrade / Match-Trader)',
+    track: 'nostro',
+    category: 'nostro',
+    description: '2-Step: יעד 10% ואז 5%, הפסד יומי 4%, Drawdown קבוע 8%, חלוקת רווח 75%. אין MT5 — חיבור Webhook מותאם או מסחר ידני',
+    connector: 'webhook',
+    credentialFields: [
+      { key: 'webhookUrl', label: 'Webhook URL מותאם (cTrader / DXTrade / Match-Trader automation)', placeholder: 'https://...' },
+      { key: 'webhookSecret', label: 'Webhook Secret (אופציונלי)', placeholder: '••••••••', secret: true },
     ],
     supportedKinds: ['crypto', 'etf', 'commodity', 'forex', 'stock'],
     riskProfile: 'prop-firm',
     maxRiskPerTrade: 0.0055,
     maxDailyLossPct: 4.0,
-    maxTotalDdPct: 8.5,
-    profitSplitPct: 90,
-    payoutCycleDays: 14,
-    signupUrl: 'https://lucidtrading.com/',
+    maxTotalDdPct: 8.0,
+    profitSplitPct: 75,
+    payoutCycleDays: 30,
+    signupUrl: 'https://blinkfunding.com/',
   },
   topstep_webhook: {
     id: 'topstep_webhook',

@@ -141,36 +141,65 @@ export const PROP_FIRM_ONBOARDING = [
       'הדבק את ה-Webhook כאן למטה, שייך את הבוט `Nostro Pro · SPY` (ממופה ל-`MES`), וודא הגדרת Auto-Flatten לפני 15:55 ET וכלל עקביות 30%.',
     ],
   },
-];
-
-// Add Lucid Trading onboarding entry
-export const LUCID_TRADING_ONBOARDING = {
-  id: 'lucidtrading',
-  name: 'Lucid Trading',
-  recommendedConnector: 'metaapi',
-  signupUrl: 'https://lucidtrading.com/',
-  bridgeSignupUrl: 'https://app.metaapi.cloud/',
-  recommendedAccount: 'Lucid 2-Step Evaluation · MetaTrader 5 (MT5)',
-  challengeCost: '~$150 לתיק $50,000 (תוכנית 2-Step · 90% חלוקת רווחים)',
-  payoutAndRules: {
-    firstPayout: '14 יום קלנדריים מהעסקה הראשונה',
-    recurringPayout: 'כל 14 יום',
-    profitSplit: '90% לך',
-    payoutMethods: 'העברה בנקאית / קריפטו',
-    serverReset: '00:00 UTC',
-    watchOut: [
-      'מגבלה יומית של 5% — שים מגן ב-4.0%.',
-      'הפסד כולל מקסימלי 10% — שים מגן ב-9.0%.',
-      'מינימום 4 ימי מסחר בכל שלב.',
+  {
+    id: 'lucidtrading',
+    name: 'Lucid Trading',
+    recommendedConnector: 'webhook',
+    signupUrl: 'https://lucidtrading.com/#plans',
+    bridgeSignupUrl: 'https://support.lucidtrading.com/',
+    recommendedAccount: 'LucidPro או LucidFlex $100K · פלטפורמת Tradovate (או NinjaTrader / TradingView)',
+    challengeCost: 'חד-פעמי, ללא חיוב חודשי; המחיר מוצג בעמוד התוכניות (lucidtrading.com/#plans)',
+    payoutAndRules: {
+      firstPayout: 'LucidPro $100K: מינימום רווח $750 בין משיכות, לפחות 10 ימי מסחר, 5 ימים עם $250+ רווח, Consistency 40%, ויתרה מעל Buffer ($103,100). LucidFlex: 5 ימי רווח מינימליים + רווח נקי חיובי.',
+      recurringPayout: 'הדרישות מתאפסות אחרי כל משיכה; מינימום משיכה $500',
+      profitSplit: '90% לך / 10% ל-Lucid',
+      payoutMethods: 'Dashboard → Payouts: Plaid (ארה״ב), WorkMarket by ADP (בנק/PayPal), קריפטו (BTC/ETH/LTC/USDT/USDC)',
+      serverReset: 'יום מסחר 18:00 ET עד 16:45 ET (17:00–15:45 שעון ישראל); סגירה לפני סגירת החוזים',
+      watchOut: [
+        'Lucid מוכרת חוזים עתידיים CME בלבד — אין MT5 ואין CFD. חיבור MetaApi/MT5 לא עובד מול Lucid.',
+        'LucidPro $100K: יעד $6,000, Max Loss $3,000 (נגרר EOD מה-High Water Mark), Daily Loss קבוע $1,800, בלי חוק עקביות במבחן.',
+        'LucidFlex נותן לבחור ב-Checkout אם Daily Loss פעיל (Soft Breach — נעילה עד הסשן הבא) ו-Consistency 40% או 50% (בתוספת). Consistency חל רק על המבחן.',
+        'חובה לסחור Micros (MES/MNQ/MGC/MCL) — מקסימום פוזיציה ב-$100K הוא 6 חוזי מיני או 60 מיקרו.',
+        'לא מחזיקים פוזיציות מעבר לסגירת יום המסחר של CME; אין החזקת סופ״ש.',
+      ],
+    },
+    registrationSteps: [
+      'היכנס ל-lucidtrading.com/#plans, בחר תוכנית (LucidPro או LucidFlex) וגודל חשבון. במסך ה-Checkout של LucidFlex בחר Daily Loss Limit On/Off ו-Consistency 40%/50%.',
+      'באותו Checkout בחר את הפלטפורמה: Tradovate / NinjaTrader / TradingView (ספק CQG) או פלטפורמת Rithmic (Quantower, Sierra Chart, ATAS, Tradesea, MotiveWave). Lucid אינה מציעה MT5.',
+      'אחרי הרכישה החשבון נפתח אוטומטית (5–30 דקות). פרטי הכניסה מופיעים ב-Dashboard של Lucid תחת החשבונות שלך ובדוא״ל.',
+      'לחיבור אוטומטי: אם בחרת Tradovate — חבר כאן את חשבון ה-Tradovate דרך "Tradovate REST" (Username, Password, CID, Secret; demo או live). אחרת חבר Webhook של TradersPost / PickMyTrade לחשבון ולחשבון ה-Lucid ב-Tradovate/TradingView.',
+      'משיכה: Dashboard → Payouts → בחר שיטת תשלום (Plaid / WorkMarket / קריפטו) → הזן סכום מעל $500. בדוק את דרישות ה-Buffer והעקביות בעמוד ה-Help Center: support.lucidtrading.com.',
     ],
   },
-  registrationSteps: [
-    'הירשם באתר Lucid Trading ובחר **2-Step Evaluation**.',
-    'קבל את פרטי ה-MetaTrader 5 (Login, Password, Server) מאזור הלקוחות.',
-    'חבר את חשבון ה-MT5 ב-MetaApi.cloud והעתק את ה-Token וה-Account ID.',
-    'הדבק את ה-Token וה-Account ID בטופס החיבור כאן למטה.',
-  ],
-};
+  {
+    id: 'blinkfunding',
+    name: 'Blink Funding',
+    recommendedConnector: 'webhook',
+    signupUrl: 'https://blinkfunding.com/',
+    bridgeSignupUrl: 'https://blinkfunding.com/',
+    recommendedAccount: '2-Step Evaluation $100K · פלטפורמת cTrader או DXTrade או Match-Trader',
+    challengeCost: '2-Step $100K: ~$550 חד-פעמי (1-Step $100K ~$850) · ללא חיוב חודשי',
+    payoutAndRules: {
+      firstPayout: 'משיכה ראשונה לפי דרישה מחשבון ה-Funded; אחר כך משיכה אחת כל 30 יום',
+      recurringPayout: 'כל 30 יום',
+      profitSplit: '75% לך כברירת מחדל (עד 90% בתוספת בתשלום)',
+      payoutMethods: 'Deel (העברה בנקאית / ארנק דיגיטלי)',
+      serverReset: 'הפסד יומי מחושב מהיתרה הסגורה של היום הקודם ומתאפס ב-17:00 EST',
+      watchOut: [
+        'Blink אינה מציעה MT5 — הפלטפורמות הן DXTrade / cTrader / Match-Trader. לכן חיבור MetaApi/MT5 כאן לא עובד מולה.',
+        '2-Step: יעד 10% ואז 5%, הפסד יומי 4%, Drawdown קבוע 8%, מינוף עד 1:30 (קריפטו 2:1, מניות 5:1). 1-Step: יעד 10%, יומי 5%, נגרר 6%. 3-Step: 5% בשלושה שלבים, בלי מגבלת הפסד יומי, נגרר/קבוע 5%.',
+        'Stop Loss חובה וכלל אי-פעילות: אין להשאיר חשבון בלי עסקה יותר מ-30 יום.',
+        '⚠️ שקיפות: לפי התנאים של Blink, חשבון ה-Funded הוא נייר/וירטואלי (Notional) ולא כסף אמיתי שנמצא אצל ברוקר; החברה פועלת מול Prop Account Group ו-ThinkMarkets. שקול זאת לפני תשלום.',
+      ],
+    },
+    registrationSteps: [
+      'היכנס ל-blinkfunding.com ובחר Choose Evaluation Type (1-Step / 2-Step / 3-Step) וגודל חשבון. לרוב הבוטים כאן עדיף 2-Step ($100K ~$550) — הוא היחיד עם Drawdown קבוע.',
+      'במסך ה-Checkout בחר פלטפורמה: cTrader, DXTrade או Match-Trader (אין MT5). פרטי הכניסה והדשבורד מגיעים ב-Dashboard (White-label של Prop Account).',
+      'אין למערכת חיבור ביצוע ישיר ל-cTrader/DXTrade/Match-Trader. לשליחה אוטומטית נדרשת אינטגרציית Webhook שאתה מגדיר מול הפלטפורמה (ניתן להזין אותה כאן כ-Webhook), אחרת סחור ידנית לפי האותות.',
+      'משיכה: חשבון Funded → בקשת משיכה אחרי שהרווח חיובי; לאחר המשיכה הראשונה בקשות נוספות כל 30 יום דרך Deel. בדוק את התנאים המעודכנים ב-blinkfunding.com לפני כל שלב.',
+    ],
+  },
+];
 
 // Concise, no-BS operational rules every Nostro trader MUST know before risking real challenge fees or requesting payouts
 export const NOSTRO_NO_BS_RULES = [

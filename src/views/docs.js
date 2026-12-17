@@ -81,7 +81,7 @@ export function renderDocs(root, ui) {
       h('div', {},
         h('div', { class: 'eyebrow', text: 'Live Execution Infrastructure · Real Brokers · Prop Firms · 24/7 Base Server' }),
         h('h1', { text: '📖 מדריך חיבור לחשבונות אמת, ברוקרים ונוסטרו' }),
-        h('p', { text: 'המדריך המלא והעדכני לחיבור Alta Capital לתיקי אמת (IBKR, Alpaca, Binance, Bybit), לחברות נוסטרו (FTMO, The5ers, FundedNext, Topstep, Apex), וניהול שרת הבסיס 24/7 עם Intel Arc GPU + Ollama.' }),
+        h('p', { text: 'המדריך המלא והעדכני לחיבור Alta Capital לתיקי אמת (IBKR, Alpaca, Binance, Bybit), לחברות נוסטרו (FTMO, The5ers, FundedNext, Lucid Trading, Blink Funding, Topstep, Apex), וניהול שרת הבסיס 24/7 עם Intel Arc GPU + Ollama.' }),
       ),
       h('div', { class: 'head-actions' },
         h('button', { class: 'btn btn-primary', disabled: testingBridges, onclick: () => pingLiveBridges(ui) }, testingBridges ? '⏳ בודק גשרים…' : '🔌 בדוק תקינות תשתית גשרים חיים'),
@@ -155,9 +155,10 @@ export function renderDocs(root, ui) {
               h('strong', { text: '🏛️ Interactive Brokers (IBKR · מניות, חוזים, זהב, מט״ח)' }),
               tag('Client Portal Gateway / TWS', 'opt'),
             ),
-            stepItem('1', 'הפעלת Client Portal Gateway על המחשב המקומי', 'הורד את IBKR Client Portal Gateway (או הפעל TWS API בפורט 7497 ל-Paper / 7496 ל-Live). התחבר ל-https://localhost:5000 והתחבר עם חשבון ה-Paper שלך (מתחיל ב-DU).'),
-            stepItem('2', 'הגדרת כתובת השער ו-Account ID', 'בלשונית "בוטים, כשירות וברוקרים" → Interactive Brokers → הזן Gateway URL (ברירת מחדל https://localhost:5000) ואת מזהה החשבון (DUxxxxxxx לנייר / Uxxxxxxx לחי).'),
-            stepItem('3', 'בדיקת סשן ופיקוח Margin', 'לחץ "בדוק חיבור" לוודא שה-Gateway מחובר, הגדר תקרת הפסד יומי, ואשר מעבר ל-Uxxxxxxx רק אחרי 14 ימי Paper תקינים.'),
+            stepItem('1', 'מצאת חשבון ה-Paper (Activity) ב-Client Portal', 'התחבר ל-Client Portal של IBKR (ndcdyn.interactivebrokers.com/sso/Login) עם חשבון ה-Live. לחץ על אייקון "Head & Shoulders" בפינה הימנית העליונה → Settings → תחת Account Configuration בחר Paper Trading Account. שם מופיעים Paper Trading Username, Paper Trading Account Number (מתחיל ב-DU) ואפשרות Reset Paper Trading Password.'),
+            stepItem('2', 'התקנה והפעלת Client Portal Gateway', 'התקן Java (בדוק java -version). הורד את clientportal.gw.zip מעמוד ה-Web API של IBKR, חלץ, פתח טרמינל בתיקיית clientportal.gw והרץ bin\\run.bat root\\conf.yaml (ב-Windows). השאר את החלון פתוח.'),
+            stepItem('3', 'התחברות ל-Gateway', 'פתח בדפדפן https://localhost:5000, התחבר עם ה-Paper Trading Username והסיסמה (לא עם ה-Live username), אשר שהסטטוס Connected. אם אתה משתמש ב-TWS במקום Gateway: File/Edit → Global Configuration → API → Settings → סמן Enable ActiveX and Socket Clients, בטל Read-Only API, פורט 7497 ל-Paper / 7496 ל-Live.'),
+            stepItem('4', 'הזנה ב-Alta Capital ובדיקה', 'בלשונית "בוטים, כשירות וברוקרים" → Interactive Brokers → Gateway URL https://localhost:5000 (או https://127.0.0.1:5000) ו-Account ID (DUxxxxxxx לנייר / Uxxxxxxx לחי) → "בדוק חיבור". אשר מעבר ל-Uxxxxxxx רק אחרי 14 ימי Paper תקינים.'),
           ),
 
           // Quick jump card
@@ -187,8 +188,8 @@ export function renderDocs(root, ui) {
     // TRACK B: PROP FIRMS / NOSTRO LIVE CONNECTION
     // =========================================================================
     card(
-      '🏆 מסלול B — חיבור לחברות נוסטרו (FTMO · The5ers · FundedNext · Topstep · Apex)',
-      'שני מסלולי ביצוע אוטומטיים מאושרים: MetaApi Cloud עבור MT5 (CFD/Crypto/Gold) או Webhook/Tradovate עבור חוזים עתידיים',
+      '🏆 מסלול B — חיבור לחברות נוסטרו (FTMO · The5ers · FundedNext · Lucid Trading · Blink Funding · Topstep · Apex)',
+      'מסלולי ביצוע: MetaApi Cloud עבור MT5 (FTMO/The5ers/FundedNext) · Tradovate REST או Webhook עבור Lucid/Topstep/Apex (חוזים) · Webhook או ידני ל-Blink (cTrader/DXTrade/Match-Trader,ללא MT5)',
       h('div', {},
         notice('כלל ברזל לפני תשלום דמי מבחן: הפעל קודם 14 יום ב-FTMO Free Trial חינמי או The5ers Demo, וודא 0 הפרות DD יומי, ורק אז שלם על מבחן $100K!', 'blue'),
         h('div', { class: 'grid cols-2', style: { gap: '12px', marginTop: '12px' } },
@@ -202,12 +203,14 @@ export function renderDocs(root, ui) {
             stepItem('2', 'חיבור MT5 ל-MetaApi.cloud', 'הירשם ב-app.metaapi.cloud → הוסף את חשבון ה-MT5 שלך (Login, Password, Server) → העתק את Auth Token, Account ID ו-Region (לרוב london או new-york).'),
             stepItem('3', 'הזנה ב-Alta Capital ובדיקת Dry-Run', 'עבור ללשונית "נוסטרו וחיבור חי" → "🔌 חיבור חי ו-Free Trial" → בחר MetaApi → הזן פרטים → לחץ "בדוק חיבור" ושלח פקודת Dry-Run לבדיקת סימול ו-Stop-Loss.'),
             stepItem('4', 'חימוש עם בלם יומי 4.0%', 'המערכת עוצרת אוטומטית ב-4.0% הפסד יומי (מתחת לתקרת ה-5.0% של הפירמה) וכוללת כפתור חירום Flatten All.'),
+            stepItem('⚠️', 'Lucid Trading — חוזים עתידיים בלבד (ללא MT5)', 'Lucid אינה מציעה MT5 או CFD, ולכן MetaApi לא עובד מולה. חשבון $100K LucidPro: יעד $6,000, Max Loss $3,000 נגרר EOD, Daily Loss $1,800, 90% חלוקת רווח. פלטפורמות: Tradovate / NinjaTrader / TradingView (CQG) או Rithmic. חבר דרך Tradovate REST או Webhook; משיכה ב-Dashboard → Payouts.'),
+            stepItem('⚠️', 'Blink Funding — CFD על cTrader / DXTrade / Match-Trader (ללא MT5)', '2-Step: יעד 10% ואז 5%, יומי 4%, Drawdown קבוע 8%, חלוקת רווח 75%. אין למערכת חיבור ביצוע ישיר לפלטפורמות האלה — Webhook מותאם או מסחר ידני. לפי תנאי Blink חשבון ה-Funded הוא וירטואלי (Notional) — בדוק לפני תשלום.'),
           ),
 
           // Futures (Topstep / Apex)
           h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
             h('div', { class: 'row between', style: { marginBottom: '6px' } },
-              h('strong', { text: '📊 מסלול חוזים עתידיים (Topstep · Apex · Tradovate)' }),
+              h('strong', { text: '📊 מסלול חוזים עתידיים (Topstep · Apex · Lucid · Tradovate)' }),
               tag('Webhook / Tradovate REST', 'opt'),
             ),
             stepItem('1', 'בחירת מסלול Tradovate / TradersPost', 'פתח חשבון מבחן ב-Topstep או Apex על פלטפורמת Tradovate. חבר אותו ל-TradersPost.io או PickMyTrade (יוצר כתובת HTTPS Webhook מאובטחת).'),
