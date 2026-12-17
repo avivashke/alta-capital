@@ -2,7 +2,7 @@
 
 import { AGENT_ROSTER, DESKS, REJECTED_TFS } from './config.js';
 import { POLLINATIONS_MODELS } from './providers.js';
-import { reviveEntries } from './keypool.js';
+import { migrateRetiredModels, reviveEntries } from './keypool.js';
 import { migrateDeskIdentities, labelForIdentity } from './identity.js';
 
 const STORAGE_KEY = 'alta-capital-firm-v1';
@@ -289,6 +289,7 @@ export const store = {
 
     // Old builds permanently disabled a proxy on any 403; bring those entries back.
     reviveEntries(this.state);
+    migrateRetiredModels(this.state);
   },
 
   ensureTeam() {

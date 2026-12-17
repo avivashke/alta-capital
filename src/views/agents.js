@@ -297,8 +297,8 @@ function renderQuickProxyApiPanel(ui) {
   });
   const apiModelIn = h('input', {
     type: 'text',
-    value: s.llm?.model || 'llama-3.3-70b-versatile',
-    placeholder: 'שם מודל (למשל llama-3.3-70b-versatile)',
+    value: s.llm?.model || 'qwen/qwen3.8-27b',
+    placeholder: 'שם מודל (למשל qwen/qwen3.8-27b)',
     dir: 'ltr',
   });
 

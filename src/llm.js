@@ -13,7 +13,7 @@ import * as webllm from './webllm.js';
 
 // A proxy that answers 400 "Model not allowed" is misconfigured, not dead. Try the
 // model the Worker was built for before dropping the entry for this request.
-const GATEWAY_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.1-8b-instant', 'llama-3.3-70b-versatile'];
+const GATEWAY_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b'];
 
 const TIMEOUT_MS = 28_000;
 const LOCAL_TIMEOUT_MS = typeof window !== 'undefined' ? 24_000 : 60_000;
@@ -706,6 +706,15 @@ export async function probeLocalEntry(entry, { timeoutMs = LOCAL_PROBE_TIMEOUT_M
   return ok;
 }
 
+// In a remote HTTPS page the browser blocks calls to the PC's localhost, so the local
+// engine can only be used by the Base Server itself. Skip local entries there instead
+// of marking them as failed.
+function localEngineReachable() {
+  if (typeof window === 'undefined') return true;
+  if (localModelProxyOrigin()) return true;
+  return !/^https:$/i.test(window.location?.protocol || '');
+}
+
 function routeLocalEntryToBaseServer(entry) {
   if (!entry || !LOOPBACK_BASE_RE.test(String(entry.baseUrl || ''))) return entry;
   const origin = localModelProxyOrigin();
@@ -826,6 +835,15 @@ export async function chatDetailed({
   for (const entry of dedupedQueue) {
     const callStarted = Date.now();
     try {
+      if ((isFastOllamaEntry(entry) || isColibriEntry(entry)) && !localEngineReachable()) {
+        attempts.push({
+          provider: entry.label || entry.provider,
+          model: entry.model,
+          error: 'local engine runs on the Base Server PC and is not reachable from this remote page',
+          status: 0,
+        });
+        continue;
+      }
       // Local models are free but not always up. Skip a host that does not answer its
       // health probe so the answer comes from the next model in seconds, not after 90s.
       if (isFastOllamaEntry(entry) && !(await probeLocalEntry(entry))) {
@@ -914,7 +932,7 @@ export async function chatDetailed({
   }
 
   // Fallback 2: Direct Local Base Server AI (Ollama / Intel Arc GPU)
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && localEngineReachable()) {
     const fbStarted = Date.now();
     try {
       const localRes = await callLocalBaseServerAi({ system, messages, maxTokens, temperature });
@@ -990,6 +1008,9 @@ export function poolIsEmpty() {
 export async function testEntry(entry) {
   const state = store.state;
   const started = Date.now();
+  if (entry?.provider === 'ollama' && typeof window !== 'undefined' && !localEngineReachable()) {
+    return { ok: false, error: 'מנוע Ollama המקומי רץ על מחשב שרת הבסיס. פתח את הממשק המקומי (localhost:8181) או הגדר כתובת שרת בסיס.' };
+  }
   try {
     const reply = await callEntry(entry, {
       system: 'You are a health check. Reply with exactly: OK',

@@ -85,7 +85,7 @@ async function fetchYahooDaily(symbol, range = '8y') {
 
 function buildOptionalNodeLlm() {
   if (process.env.GEMINI_API_KEY) {
-    const model = process.env.ATSA_MODEL || 'gemini-2.5-flash';
+    const model = process.env.ATSA_MODEL || 'gemini-3.5-flash-lite';
     return async ({ system, prompt }) => {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
         method: 'POST',
@@ -113,7 +113,7 @@ function buildOptionalNodeLlm() {
     };
   }
   if (process.env.GROQ_API_KEY) {
-    const model = process.env.ATSA_MODEL || 'llama-3.3-70b-versatile';
+    const model = process.env.ATSA_MODEL || 'qwen/qwen3.8-27b';
     return async ({ system, prompt }) => {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',

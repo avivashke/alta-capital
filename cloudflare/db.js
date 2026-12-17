@@ -121,25 +121,35 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
 
     // 0. Cheap change probe (?meta=1): no 7MB state read, only the small metadata row.
     if (metaOnly && hasD1) {
+      let mRow = null;
       try {
-        const mRow = await env.DB.prepare('SELECT cycles, backtests, deployments, updated_at, length(state) AS bytes FROM firm_state WHERE id = ?').bind('main').first();
-        if (mRow) {
-          return {
-            ok: true,
-            meta: true,
-            provider: 'Cloudflare D1 (Internal SQL)',
-            cloudflareD1: true,
-            updatedAt: mRow.updated_at || new Date().toISOString(),
-            counts: {
-              cycles: Number(mRow.cycles) || 0,
-              backtests: Number(mRow.backtests) || 0,
-              deployments: Number(mRow.deployments) || 0,
-            },
-            bytes: Number(mRow.bytes) || 0,
-          };
+        mRow = await env.DB.prepare("SELECT cycles, backtests, deployments, updated_at, length(state) AS bytes, json_extract(state, '$.localAi') AS local_ai FROM firm_state WHERE id = ?").bind('main').first();
+      } catch {
+        try {
+          mRow = await env.DB.prepare('SELECT cycles, backtests, deployments, updated_at, length(state) AS bytes FROM firm_state WHERE id = ?').bind('main').first();
+        } catch (err) {
+          console.warn('[cloudflare-d1] meta probe error:', err.message);
         }
-      } catch (err) {
-        console.warn('[cloudflare-d1] meta probe error:', err.message);
+      }
+      if (mRow) {
+        let localAi = null;
+        if (mRow.local_ai) {
+          try { localAi = typeof mRow.local_ai === 'string' ? JSON.parse(mRow.local_ai) : mRow.local_ai; } catch { /* ignore */ }
+        }
+        return {
+          ok: true,
+          meta: true,
+          provider: 'Cloudflare D1 (Internal SQL)',
+          cloudflareD1: true,
+          updatedAt: mRow.updated_at || new Date().toISOString(),
+          counts: {
+            cycles: Number(mRow.cycles) || 0,
+            backtests: Number(mRow.backtests) || 0,
+            deployments: Number(mRow.deployments) || 0,
+          },
+          bytes: Number(mRow.bytes) || 0,
+          localAi,
+        };
       }
     }
 

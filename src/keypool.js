@@ -202,6 +202,10 @@ export function markFailure(state, entry, { status = 0, message = '' } = {}, now
     // "one reply every 45 seconds", so its 402 is a short pause.
     const base = status === 402 && entry.key ? 6 * 60 * MINUTE : MINUTE;
     entry.cooldownUntil = now + Math.min(MAX_COOLDOWN * 6, base * Math.pow(2, Math.min(streak - 1, 5)));
+  } else if ((status === 404 || status === 410) && entry.key
+    && /model|not found|no longer available|unavailable|does not exist/i.test(entry.lastError)) {
+    // Retired or unavailable model: park for 6h instead of retrying every few seconds.
+    entry.cooldownUntil = now + MAX_COOLDOWN * 6;
   } else {
     entry.cooldownUntil = now + Math.min(MAX_COOLDOWN, 15_000 * Math.pow(2, Math.min(streak - 1, 4)));
   }
@@ -219,6 +223,74 @@ export function resetCooldowns(state, now = Date.now()) {
     }
   }
   ensurePool(state).updatedAt = now;
+}
+
+// Models retired by their provider (404 / paid-only). Old pool entries keep retrying
+// them and stay in cooldown, so map them to a live model once at load.
+export const RETIRED_MODEL_MAP = {
+  groq: {
+    'llama-3.3-70b-versatile': 'qwen/qwen3.8-27b',
+    'llama-3.1-8b-instant': 'openai/gpt-oss-120b',
+  },
+  gemini: {
+    'gemini-2.5-flash': 'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite': 'gemini-3.5-flash-lite',
+  },
+  openrouter: {
+    'meta-llama/llama-3.3-70b-instruct:free': 'openrouter/free',
+    'deepseek/deepseek-chat-v3:free': 'openrouter/free',
+  },
+  mistral: {
+    'mistral-small-latest': 'open-mistral-nemo',
+  },
+};
+
+export function migrateRetiredModels(state, now = Date.now()) {
+  if (!state?.settings) return 0;
+  let changed = 0;
+  const pool = state.settings.pool;
+  if (pool && Array.isArray(pool.entries)) {
+    for (const entry of pool.entries) {
+      if (!entry || typeof entry !== 'object') continue;
+      const replacement = RETIRED_MODEL_MAP[entry.provider]?.[entry.model];
+      if (!replacement) continue;
+      entry.model = replacement;
+      entry.lastError = '';
+      entry.lastStatus = 0;
+      delete entry.lastOk;
+      entry.cooldownUntil = 0;
+      entry.failStreak = 0;
+      entry.valid = true;
+      changed += 1;
+    }
+    // Drop entries that became duplicates after the remap.
+    if (changed) {
+      const seen = new Map();
+      const kept = [];
+      for (const e of pool.entries) {
+        const k = `${e.provider}|${e.accountId || ''}|${(e.baseUrl || '').replace(/\/+$/, '')}|${e.model}|${e.key || ''}`;
+        const prev = seen.get(k);
+        if (!prev) { seen.set(k, e); kept.push(e); continue; }
+        if ((e.uses || 0) > (prev.uses || 0)) {
+          kept[kept.indexOf(prev)] = e;
+          seen.set(k, e);
+        }
+        changed += 1;
+      }
+      if (kept.length !== pool.entries.length) pool.entries = kept;
+    }
+  }
+  const llm = state.settings.llm;
+  if (llm?.model && RETIRED_MODEL_MAP[llm.provider]?.[llm.model]) {
+    llm.model = RETIRED_MODEL_MAP[llm.provider][llm.model];
+    changed += 1;
+  }
+  if (/^(?:llama-3\.3-70b-versatile|llama-3\.1-8b-instant)$/.test(String(state.settings.cloudflareProxyModel || ''))) {
+    state.settings.cloudflareProxyModel = 'openai/gpt-oss-120b';
+    changed += 1;
+  }
+  if (changed && pool) pool.updatedAt = now;
+  return changed;
 }
 
 // Older builds disabled proxies permanently on any 403. Restore them on load so the

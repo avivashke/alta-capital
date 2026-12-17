@@ -431,7 +431,11 @@ function localComputeAiCard(ui) {
       ? h('div', { class: 'notice ok', style: { marginBottom: '10px' } },
         `✔ זוהו ${scanResult.models.length} מודלים מקומיים פעילים: ${scanResult.models.map((m) => `${m.model}${m.sizeGB ? ` (${m.sizeGB}GB)` : ''}`).join(' · ')}`,
       )
-      : notice('להתקנה חד-פעמית על המחשב שלך (Windows / Mac / Linux) הרץ את הפקודה למטה — הסקריפט מתקין Ollama, פותח CORS, בוחר אוטומטית את המודלים הכי מתאימים ל-RAM/GPU שלך ומחבר אותם לבריכת ה-AI.', 'blue'),
+      : localEngineProbe.loaded && localEngineProbe.ok
+        ? h('div', { class: 'notice ok', style: { marginBottom: '10px' } },
+          `🟢 מנוע Ollama המקומי פעיל${localEngineProbe.gpu ? ' · GPU' : ''}: ${(localEngineProbe.models || []).join(' · ')}${localEngineProbe.source === 'synced' ? ' · מסונכרן משרת הבסיס' : ''}`,
+        )
+        : notice('להתקנה חד-פעמית על המחשב שלך (Windows / Mac / Linux) הרץ את הפקודה למטה — הסקריפט מתקין Ollama, פותח CORS, בוחר אוטומטית את המודלים הכי מתאימים ל-RAM/GPU שלך ומחבר אותם לבריכת ה-AI.', 'blue'),
 
     h('div', { class: 'grid cols-2', style: { gap: '10px', marginTop: '10px' } },
       h('div', { class: 'card', style: { background: 'rgba(8, 14, 24, 0.85)', padding: '10px 12px' } },
@@ -573,7 +577,7 @@ function proxyCard(ui) {
   const bulkProxies = h('textarea', {
     rows: '2',
     dir: 'ltr',
-    placeholder: 'https://worker-1.workers.dev/v1,openai/gpt-oss-120b\nhttps://worker-2.workers.dev/chat,llama-3.3-70b-versatile,OPTIONAL_KEY',
+    placeholder: 'https://worker-1.workers.dev/v1,openai/gpt-oss-120b\nhttps://worker-2.workers.dev/chat,qwen/qwen3.8-27b,OPTIONAL_KEY',
     style: { width: '100%', fontFamily: 'ui-monospace, monospace', fontSize: '12px' },
   });
 
@@ -759,20 +763,54 @@ function refreshConnectionProbe(ui) {
   })().finally(() => { autoProbe.running = false; autoProbe.at = Date.now(); ui.rerender(); });
 }
 
-const localEngineProbe = { loaded: false, loading: false, ok: false, gpu: false, models: [] };
+const localEngineProbe = { loaded: false, loading: false, ok: false, gpu: false, models: [], source: '' };
 
 function refreshLocalEngineProbe(ui) {
   if (localEngineProbe.loading) return;
   localEngineProbe.loading = true;
   const baseUrl = store.state.settings?.db?.baseServerUrl || '';
+  const applyProbe = (found, source) => {
+    const models = (found?.models || []).filter((m) => m.engine === 'ollama' || typeof m === 'string')
+      .map((m) => (typeof m === 'string' ? m : m.model))
+      .filter(Boolean);
+    localEngineProbe.ok = !!found?.ok && models.length > 0;
+    localEngineProbe.gpu = typeof found?.gpu === 'boolean'
+      ? found.gpu
+      : (found?.engines || []).some((e) => e.engine === 'ollama' && e.gpuAccelerated);
+    localEngineProbe.models = models;
+    localEngineProbe.source = source;
+  };
+  const applySynced = () => {
+    const synced = store.state.localAi;
+    if (synced && Array.isArray(synced.models) && synced.models.length) {
+      applyProbe({ ok: !!synced.ok, gpu: !!synced.gpu, models: synced.models }, 'synced');
+      return true;
+    }
+    return false;
+  };
   discoverLocalAiModels({ baseServerUrl: baseUrl })
-    .then((found) => {
+    .then(async (found) => {
       const models = (found?.models || []).filter((m) => m.engine === 'ollama').map((m) => m.model);
-      localEngineProbe.ok = !!found?.ok && models.length > 0;
-      localEngineProbe.gpu = (found?.engines || []).some((e) => e.engine === 'ollama' && e.gpuAccelerated);
-      localEngineProbe.models = models;
+      if (found?.ok && models.length) {
+        applyProbe({ ok: true, gpu: (found.engines || []).some((e) => e.engine === 'ollama' && e.gpuAccelerated), models }, 'direct');
+        return;
+      }
+      // A remote HTTPS page cannot reach localhost: read the status the Base Server synced.
+      if (!applySynced() && typeof window !== 'undefined') {
+        try {
+          const r = await fetch('/api/db?meta=1');
+          const meta = await r.json();
+          if (meta?.localAi?.ok && Array.isArray(meta.localAi.models) && meta.localAi.models.length) {
+            applyProbe(meta.localAi, 'synced');
+            return;
+          }
+        } catch { /* keep the direct result */ }
+      }
+      applyProbe(found, 'direct');
     })
-    .catch(() => { localEngineProbe.ok = false; localEngineProbe.models = []; })
+    .catch(() => {
+      if (!applySynced()) { localEngineProbe.ok = false; localEngineProbe.models = []; localEngineProbe.source = 'direct'; }
+    })
     .finally(() => { localEngineProbe.loading = false; localEngineProbe.loaded = true; ui.rerender(); });
 }
 
@@ -858,7 +896,7 @@ function poolCard(ui) {
     const isBroken = !localLive
       && (status === 'invalid' || status === 'disabled' || status === 'cooling' || entry.lastOk === false || !!entry.lastError);
     const healthBadge = localLive
-      ? tag(`🟢 מחובר למנוע מקומי${localEngineProbe.gpu ? ' · GPU' : ''}`, 'live')
+      ? tag(`🟢 מחובר למנוע מקומי${localEngineProbe.gpu ? ' · GPU' : ''}${localEngineProbe.source === 'synced' ? ' · מסונכרן משרת הבסיס' : ''}`, 'live')
       : isHealthy
         ? tag(`🟢 תקין${entry.lastLatencyMs ? ' · ' + entry.lastLatencyMs + 'ms' : ''}`, 'live')
         : isBroken
@@ -965,13 +1003,23 @@ function poolCard(ui) {
       envPoolCache.items.length
         ? h('div', { class: 'grid cols-2', style: { gap: '8px' } }, ...envPoolCache.items.map((item) => {
           const t = envPoolCache.lastTest[item.provider];
+          const envStatus = item.status || 'ready';
+          const coolMin = Math.ceil((Number(item.cooldownSec) || 0) / 60);
+          const statusBadge = t
+            ? tag(t.ok ? `🟢 פעיל · ${t.ms}ms` : '🔴 נכשל', t.ok ? 'live' : 'red')
+            : envStatus === 'exhausted'
+              ? tag('⛔ אזלה המכסה היומית', 'red')
+              : envStatus === 'cooling'
+                ? tag(`🟡 קירור${coolMin ? ' · ' + coolMin + ' דק\'' : ''}`, 'opt')
+                : tag(item.provider === 'cloudflare-bridge' ? '🟢 גשר ענן חינמי' : item.provider === 'pollinations' ? '🟢 חינם ללא מפתח' : item.native ? '🟢 פעיל (Workers AI GPU)' : '🟢 מוגדר ב-Cloudflare Env', 'live');
           return h('div', { class: 'card', style: { padding: '10px 12px', background: 'rgba(8, 13, 22, 0.85)' } },
             h('div', { class: 'row between wrap', style: { gap: '6px' } },
               h('b', { style: { fontSize: '13px' }, text: item.label || item.provider }),
-              t ? tag(t.ok ? `🟢 פעיל · ${t.ms}ms` : '🔴 נכשל', t.ok ? 'live' : 'red') : tag(item.provider === 'cloudflare-bridge' ? '🟢 גשר ענן חינמי' : item.provider === 'pollinations' ? '🟢 חינם ללא מפתח' : item.native ? '🟢 פעיל (Workers AI GPU)' : '🟢 מוגדר ב-Cloudflare Env', 'live'),
+              statusBadge,
             ),
             h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: `מודל: ${item.model || '—'}` }),
             t && !t.ok ? h('div', { class: 'tiny red', style: { marginTop: '4px' }, text: t.error }) : null,
+            !t && item.lastError && envStatus !== 'ready' ? h('div', { class: 'tiny red', style: { marginTop: '4px' }, text: item.lastError }) : null,
             h('div', { style: { marginTop: '6px' } },
               h('button', {
                 class: 'btn btn-sm',
@@ -1052,7 +1100,7 @@ function helpBlock(providerSel) {
     ),
     h('div', { style: { marginTop: '6px' } },
       h('div', { class: 'small', style: { marginBottom: '4px' }, text: 'רוצה רשימה מפורשת עם מודלים שונים לאותו ספק? השתמש בסוד אחד:' }),
-      h('pre', { class: 'code', text: 'LLM_KEYS=[{"provider":"groq","key":"gsk_...","model":"llama-3.3-70b-versatile"},\n          {"provider":"cloudflare","key":"cf_...","accountId":"...","model":"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}]' }),
+      h('pre', { class: 'code', text: 'LLM_KEYS=[{"provider":"groq","key":"gsk_...","model":"qwen/qwen3.8-27b"},\n          {"provider":"cloudflare","key":"cf_...","accountId":"...","model":"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}]' }),
     ),
     h('ul', { class: 'list-clean', style: { marginTop: '8px' } },
       h('li', { class: 'small muted', text: 'הבריכה בוחרת את המפתח שהכי מזמן לא נוצל, מכבדת RPM/RPD, ומדלגת אוטומטית על מפתח בקירור או כזה שנגמרה לו המכסה היומית.' }),

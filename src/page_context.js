@@ -633,10 +633,10 @@ export function openFreeAiConnectModal(ui) {
         class: 'btn btn-primary',
         onclick: () => {
           if (geminiInput.value.trim()) {
-            addPoolEntry(s, { provider: 'gemini', key: geminiInput.value.trim(), model: 'gemini-2.5-flash', weight: 100 });
+            addPoolEntry(s, { provider: 'gemini', key: geminiInput.value.trim(), model: 'gemini-3.5-flash-lite', weight: 100 });
           }
           if (groqInput.value.trim()) {
-            addPoolEntry(s, { provider: 'groq', key: groqInput.value.trim(), model: 'llama-3.3-70b-versatile', weight: 95 });
+            addPoolEntry(s, { provider: 'groq', key: groqInput.value.trim(), model: 'qwen/qwen3.8-27b', weight: 95 });
           }
           if (cerebrasInput.value.trim()) {
             addPoolEntry(s, { provider: 'cerebras', key: cerebrasInput.value.trim(), model: 'llama-3.3-70b', weight: 95 });
@@ -651,7 +651,7 @@ export function openFreeAiConnectModal(ui) {
             addPoolEntry(s, { provider: 'huggingface', key: hfInput.value.trim(), model: 'Qwen/Qwen2.5-72B-Instruct', weight: 88 });
           }
           if (openRouterInput.value.trim()) {
-            addPoolEntry(s, { provider: 'openrouter', key: openRouterInput.value.trim(), model: 'meta-llama/llama-3.3-70b-instruct:free', weight: 90 });
+            addPoolEntry(s, { provider: 'openrouter', key: openRouterInput.value.trim(), model: 'openrouter/free', weight: 90 });
           }
           if (claudeInput.value.trim()) {
             addPoolEntry(s, { provider: 'anthropic', key: claudeInput.value.trim(), model: 'claude-3-5-sonnet-20241022', weight: 85 });

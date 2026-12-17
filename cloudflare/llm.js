@@ -67,9 +67,15 @@ function markWorkerFailure(key, status, errorMsg = '', now = Date.now()) {
     rec.cooldownUntil = utcNextMidnightMs(now);
     rec.status = 'exhausted';
   } else if (status === 429 || /rate limit|too many requests|quota/i.test(errLower)) {
-    const backoff = Math.min(30 * 60_000, 60_000 * Math.pow(2, Math.min(rec.failStreak - 1, 4)));
-    rec.cooldownUntil = now + backoff;
-    rec.status = 'cooling';
+    if (/free-models-per-day|daily/i.test(errLower)) {
+      // Daily free cap hit: park until next UTC midnight instead of short backoff.
+      rec.cooldownUntil = utcNextMidnightMs(now);
+      rec.status = 'exhausted';
+    } else {
+      const backoff = Math.min(30 * 60_000, 60_000 * Math.pow(2, Math.min(rec.failStreak - 1, 4)));
+      rec.cooldownUntil = now + backoff;
+      rec.status = 'cooling';
+    }
   } else if (status === 404 || status === 410 || /model.*not found|decommissioned/i.test(errLower)) {
     rec.cooldownUntil = now + 6 * 60 * 60_000;
     rec.status = 'cooling';

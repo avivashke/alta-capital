@@ -576,6 +576,11 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   }
   const factoryAt = Math.max(Number(base.deterministicFactoryLastAt) || 0, Number(incoming.deterministicFactoryLastAt) || 0);
   if (factoryAt) shell.deterministicFactoryLastAt = factoryAt;
+  if (base.localAi || incoming.localAi) {
+    const a = base.localAi || {};
+    const b = incoming.localAi || {};
+    shell.localAi = clone((Number(b.checkedAt) || 0) >= (Number(a.checkedAt) || 0) ? b : a);
+  }
 
   const ALPHA_SQUAD_IDS = new Set([
     'nostro_iron_vol_eth4h',

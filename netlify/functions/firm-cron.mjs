@@ -48,10 +48,21 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
   firm.rehydratePaperPortfolio();
 
   // Register the local models this host really serves (Ollama / LM Studio), so the pool
-  // is evidence from the machine and not a guess.
+  // is evidence from the machine and not a guess. The status is saved to state.localAi
+  // so the remote UI shows the real engine state instead of a blocked localhost probe.
+  store.state.localAi = { ok: false, gpu: false, models: [], engines: [], checkedAt: Date.now() };
   try {
     const { discoverLocalAiModels, syncLocalModelsToPool } = await import('../../src/local_ai.js');
     const localFound = await discoverLocalAiModels();
+    const ollamaModels = (localFound?.models || []).filter((m) => m.engine === 'ollama').map((m) => m.model);
+    const ollamaEng = (localFound?.engines || []).find((e) => e.engine === 'ollama');
+    store.state.localAi = {
+      ok: !!localFound?.ok && ollamaModels.length > 0,
+      gpu: !!(ollamaEng?.gpuAccelerated),
+      models: ollamaModels,
+      engines: (localFound?.engines || []).map((e) => ({ engine: e.engine, label: e.label, gpuAccelerated: !!e.gpuAccelerated, count: e.count || 0 })),
+      checkedAt: Date.now(),
+    };
     if (localFound.ok && localFound.models.length) syncLocalModelsToPool(store.state, localFound.models);
   } catch { /* no local AI engine on this host */ }
 
@@ -123,6 +134,44 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
           text: String(pulse.text).slice(0, 500),
         };
         aiWarmPack.localPulse = { ok: true, provider: pulse.provider, model: pulse.model };
+      }
+
+      // 3) Local Ollama learning from desk data: compact numeric brief → saved lesson.
+      if (targetDesk) {
+        const oos = targetDesk.oosMetrics || {};
+        const is = targetDesk.metrics || {};
+        const brief = `Desk ${targetDesk.symbol} ${targetDesk.tf} | strategy ${targetDesk.strategyId} | IS return ${is.returnPct ?? 0}% | OOS return ${oos.returnPct ?? 0}% | PF ${oos.profitFactor ?? 0} | trades ${oos.trades ?? 0} | win ${Math.round((oos.winRate || 0) * 100)}% | maxDD ${oos.maxDrawdownPct ?? 0}% | params ${JSON.stringify(targetDesk.params || {})}`;
+        const lessonRes = await chatDetailed({
+          system: 'אתה אנליסט כמותי ב-Alta Capital. כתוב משפט אחד בעברית עם לקח מעשי לשיפור האסטרטגיה, על בסיס המספרים בלבד. החזר טקסט פשוט בלי JSON.',
+          messages: [{ role: 'user', content: brief }],
+          maxTokens: 140,
+          preferLocal: true,
+          preferWeb: false,
+        }).catch(() => null);
+        const lessonText = String(lessonRes?.text || '').trim().slice(0, 250);
+        if (lessonText) {
+          store.state.aiLessons = Array.isArray(store.state.aiLessons) ? store.state.aiLessons : [];
+          const dup = store.state.aiLessons.some((l) => l.source === 'ollama_local' && l.lessonLearned === lessonText);
+          if (!dup) {
+            store.state.aiLessons.unshift({
+              id: `lesson_ollama_${Date.now()}`,
+              source: lessonRes.isLocal ? 'ollama_local' : 'ai_pair',
+              deskId: targetDesk.id,
+              deskLabel: targetDesk.label,
+              symbol: targetDesk.symbol,
+              tf: targetDesk.tf,
+              strategyId: targetDesk.strategyId,
+              diagnostic: lessonText,
+              lessonLearned: lessonText,
+              provider: lessonRes.provider || 'ollama',
+              model: lessonRes.model || null,
+              isLocal: !!lessonRes.isLocal,
+              at: Date.now(),
+            });
+            if (store.state.aiLessons.length > 300) store.state.aiLessons.length = 300;
+          }
+          aiWarmPack.ollamaLesson = { ok: true, isLocal: !!lessonRes.isLocal, provider: lessonRes.provider, model: lessonRes.model };
+        }
       }
     }
   } catch (err) {
