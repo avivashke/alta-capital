@@ -1,74 +1,83 @@
 {
- "at": "2026-12-17T03:18:48.575Z",
+ "at": "2026-12-17T10:26:30.993Z",
  "summary": [
   {
-   "desk": "yt_bot_trading_vs_investing_gann_swing_sq9_B",
+   "desk": "factory_idea_ema_trend_QQQ_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.6",
-   "oos": 17.16,
-   "robustness": 82
+   "version": null,
+   "oos": -16.05,
+   "robustness": 24
   },
   {
-   "desk": "yt_bot_dr_trader_gann_swing_sq9_BTCUSDT",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.9",
-   "oos": 17.16,
-   "robustness": 77
-  },
-  {
-   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_trading_vs_investing_gann_swing_sq9_B",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.4",
-   "oos": 0.96,
-   "robustness": 74
-  },
-  {
-   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_dr_trader_gann_swing_sq9_BTCUSDT",
+   "desk": "factory_quant_volatility_stack_ETHUSDT_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": "v1.1",
-   "oos": 17.16,
-   "robustness": 81
+   "oos": 11.06,
+   "robustness": 67
   },
   {
-   "desk": "nostro_live_nostro_iron_vol_eth4h",
+   "desk": "factory_idea_breakout_ETHUSDT_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.1",
+   "oos": 11.06,
+   "robustness": 66
+  },
+  {
+   "desk": "desk_eth_4h",
    "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": "v1.15",
-   "oos": 22.51,
-   "robustness": 73
+   "version": "v1.2",
+   "oos": 18.39,
+   "robustness": 64
+  },
+  {
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": "v1.2",
+   "oos": 18.39,
+   "robustness": 67
   },
   {
    "lifecycle": true,
-   "champions": 8,
-   "retuning": 23,
-   "retired": 21,
+   "champions": 11,
+   "retuning": 18,
+   "retired": 24,
    "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 40081,
-  "backtests": 12588147,
-  "deployments": 6296,
-  "scans": 213874,
+  "cycles": 40970,
+  "backtests": 12922907,
+  "deployments": 6401,
+  "scans": 216941,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 59277,
+  "durationMs": 79504,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
+  "strategyId": "ema_trend",
+  "rationale": "השולחן מציג תוצאות שליליות וחוסן נמוך, ולכן דורש מיקוד מחדש באסטרטגיית מעקב מגמה עם פרמטרים מבוקרים לניהול סיכון.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "accountId": null,
+  "fallbacks": [
+   "Groq",
+   "Groq"
+  ]
  }
 }

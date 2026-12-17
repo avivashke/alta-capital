@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🔯 גאן Pro · זהב GLD (יומי) (GLD 1d) · GLD · 1d
-# Version: v1.0-gann-pro · Strategy family: rsi_reversion
-# Backtest: return -2.27% · PF 0.3 · DD 3.36% · trades 4
-# OOS: 0% · Sharpe -0.15
-# Params: {"period":16,"oversold":27,"overbought":69,"atrStop":1.2,"rr":2.6}
+# Version: v1.0-gann-pro · Strategy family: ema_trend
+# Backtest: return -41.16% · PF 0.37 · DD 42.92% · trades 97
+# OOS: -10.03% · Sharpe -0.99
+# Params: {"fast":15,"slow":69,"atrStop":2.4,"rr":3,"trendFilter":true}
 # Target platform: Freqtrade
-# Generated: 2026-12-17T03:18:48.484Z
+# Generated: 2026-12-17T10:26:30.904Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altagann_pro_gld_1d(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.014
-    minimal_roi = {"0": 2.34, "240": 0.01, "720": 0}
+    stoploss = -0.029
+    minimal_roi = {"0": 2.70, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True
@@ -34,23 +34,25 @@ class Altagann_pro_gld_1d(IStrategy):
     exit_profit_only = False
 
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
-        dataframe['rsi'] = ta.RSI(dataframe, timeperiod=16)
+        dataframe['ema_fast'] = ta.EMA(dataframe, timeperiod=15)
+        dataframe['ema_slow'] = ta.EMA(dataframe, timeperiod=69)
+        dataframe['ema_trend'] = ta.EMA(dataframe, timeperiod=200)
         dataframe['atr'] = ta.ATR(dataframe, timeperiod=14)
         return dataframe
 
     def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         dataframe.loc[
             (
-        & (dataframe['rsi'] <= 27)
-        & (dataframe['rsi'].shift(1) > 27)
+        & (dataframe['ema_fast'] > dataframe['ema_slow'])
+        & (dataframe['close'] > dataframe['ema_trend'])
                 & (dataframe['volume'] > 0)
             ),
             'enter_long',
         ] = 1
         dataframe.loc[
             (
-        & (dataframe['rsi'] >= 69)
-        & (dataframe['rsi'].shift(1) < 69)
+        & (dataframe['ema_fast'] < dataframe['ema_slow'])
+        & (dataframe['close'] < dataframe['ema_trend'])
                 & (dataframe['volume'] > 0)
             ),
             'enter_short',
@@ -61,15 +63,15 @@ class Altagann_pro_gld_1d(IStrategy):
         # Risk-managed exits: ATR stop + fixed R multiple handled by the engine.
         dataframe.loc[
             (
-        & (dataframe['rsi'] <= 27)
-        & (dataframe['rsi'].shift(1) > 27)
+        & (dataframe['ema_fast'] > dataframe['ema_slow'])
+        & (dataframe['close'] > dataframe['ema_trend'])
             ),
             'exit_short',
         ] = 1
         dataframe.loc[
             (
-        & (dataframe['rsi'] >= 69)
-        & (dataframe['rsi'].shift(1) < 69)
+        & (dataframe['ema_fast'] < dataframe['ema_slow'])
+        & (dataframe['close'] < dataframe['ema_trend'])
             ),
             'exit_long',
         ] = 1
