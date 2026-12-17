@@ -36,7 +36,8 @@ export function addPoolEntry(state, input = {}, now = Date.now()) {
   const provider = PROVIDERS[input.provider] ? input.provider : 'custom';
   const def = PROVIDERS[provider];
   const key = String(input.key || '').trim();
-  const model = String(input.model || def.models?.[0] || '').trim();
+  const rawModel = String(input.model || def.models?.[0] || '').trim();
+  const model = provider === 'gateway' ? (RETIRED_MODEL_MAP.gateway[rawModel] || rawModel) : rawModel;
   const accountId = String(input.accountId || '').trim();
   const entry = {
     id: makeId(),
@@ -242,6 +243,10 @@ export const RETIRED_MODEL_MAP = {
   },
   mistral: {
     'mistral-small-latest': 'open-mistral-nemo',
+  },
+  gateway: {
+    'llama-3.3-70b-versatile': 'openai/gpt-oss-120b',
+    'llama-3.1-8b-instant': 'openai/gpt-oss-120b',
   },
 };
 
@@ -514,7 +519,8 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
     });
   }
 
-  const gatewayModel = env.LLM_GATEWAY_MODEL || 'openai/gpt-oss-120b';
+  const rawEnvGatewayModel = env.LLM_GATEWAY_MODEL || 'openai/gpt-oss-120b';
+  const gatewayModel = RETIRED_MODEL_MAP.gateway[rawEnvGatewayModel] || rawEnvGatewayModel;
   if (env.LLM_GATEWAY_URL) {
     add({
       provider: 'gateway',
@@ -533,7 +539,7 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
       provider: 'gateway',
       key: item.key,
       baseUrl: item.url,
-      model: item.model || gatewayModel,
+      model: RETIRED_MODEL_MAP.gateway[item.model] || item.model || gatewayModel,
       label: item.label || `Proxy · ${new URL(item.url).hostname.split('.')[0]}`,
     });
   }

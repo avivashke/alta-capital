@@ -156,7 +156,12 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
     // 1. Try Cloudflare D1
     if (hasD1) {
       try {
-        const row = await env.DB.prepare('SELECT state, cycles, backtests, deployments, updated_at FROM firm_state WHERE id = ?').bind('main').first();
+        let row = null;
+        try {
+          row = await env.DB.prepare("SELECT state, cycles, backtests, deployments, updated_at, json_extract(state, '$.stateRevision') AS rev FROM firm_state WHERE id = ?").bind('main').first();
+        } catch {
+          row = await env.DB.prepare('SELECT state, cycles, backtests, deployments, updated_at FROM firm_state WHERE id = ?').bind('main').first();
+        }
         const vRows = await env.DB.prepare('SELECT data FROM firm_versions ORDER BY created_at DESC LIMIT 10').all();
         recentVersions = (vRows?.results || []).map((r) => { try { return JSON.parse(r.data); } catch { return null; } }).filter(Boolean);
 
@@ -169,8 +174,8 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
         if (row?.state) {
           // Fast zero-parse/zero-write path when Supabase isn't merging: keeps GET well under 10ms edge CPU limit
           if (!supaEnv.configured) {
-            const revMatch = row.state.match(/"stateRevision"\s*:\s*(\d+)/);
-            const revision = revMatch ? Number(revMatch[1]) : 0;
+            // Read stateRevision in SQL: a regex over the ~7MB string blew the Worker CPU limit (503/1102).
+            const revision = Number(row.rev) || 0;
             const meta = {
               ok: true,
               provider: 'Cloudflare D1 (Internal SQL)',

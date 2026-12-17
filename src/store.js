@@ -2,7 +2,7 @@
 
 import { AGENT_ROSTER, DESKS, REJECTED_TFS } from './config.js';
 import { POLLINATIONS_MODELS } from './providers.js';
-import { migrateRetiredModels, reviveEntries } from './keypool.js';
+import { RETIRED_MODEL_MAP, migrateRetiredModels, reviveEntries } from './keypool.js';
 import { migrateDeskIdentities, labelForIdentity } from './identity.js';
 
 const STORAGE_KEY = 'alta-capital-firm-v1';
@@ -239,8 +239,14 @@ export const store = {
   ensureCloudflareProxy() {
     const st = this.state?.settings;
     if (!st) return;
-    const url = (st.cloudflareProxyUrl || '').trim();
-    const model = (st.cloudflareProxyModel || 'openai/gpt-oss-120b').trim() || 'openai/gpt-oss-120b';
+    let url = (st.cloudflareProxyUrl || '').trim();
+    // Dead legacy proxies refuse every caller; drop the URL so the red row is not re-added.
+    if (/tight-cake-d704|alta-groq\./i.test(url)) {
+      st.cloudflareProxyUrl = '';
+      url = '';
+    }
+    const rawModel = (st.cloudflareProxyModel || 'openai/gpt-oss-120b').trim() || 'openai/gpt-oss-120b';
+    const model = RETIRED_MODEL_MAP.gateway[rawModel] || rawModel;
     st.cloudflareProxyUrl = url;
     st.cloudflareProxyModel = model;
     if (!st.pool || !Array.isArray(st.pool.entries)) st.pool = { entries: [], updatedAt: null };

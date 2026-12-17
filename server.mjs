@@ -485,6 +485,27 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
               ...localState,
               brainDb: getBrainStats(),
             });
+            // Mirror the live local-engine probe so the remote UI shows the real engine
+            // status even before the next 15-minute cron cycle writes state.localAi.
+            const probe = localAiCache.data;
+            if (probe) {
+              const ollamaModels = (probe.models || []).filter((m) => m.engine === 'ollama').map((m) => m.model);
+              const ollamaEng = (probe.engines || []).find((e) => e.engine === 'ollama');
+              const gpuOn = !!(ollamaEng?.gpuAccelerated || ollamaEng?.vulkanEnabled
+                || (ollamaEng?.runningGpu || []).some((g) => g.gpuOffloadPct > 0) || ollamaGpuSeen);
+              mirrorPayload.localAi = {
+                ok: !!probe.ok && ollamaModels.length > 0,
+                gpu: gpuOn,
+                models: ollamaModels,
+                engines: (probe.engines || []).map((e) => ({
+                  engine: e.engine,
+                  label: e.engine,
+                  gpuAccelerated: !!(e.gpuAccelerated || e.vulkanEnabled),
+                  count: e.count || 0,
+                })),
+                checkedAt: probe.checkedAt || Date.now(),
+              };
+            }
             if (LOCAL_MASTER_MODE) {
               mirrorPayload.remote = {
                 ...(localState.remote || {}),

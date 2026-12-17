@@ -370,6 +370,12 @@ export async function handleCloudflareLlmRequest(request, env = {}) {
     payload = {};
   }
 
+  // OpenAI-style callers (Worker proxies / gateways) send {model, messages} without an action.
+  // Route them through the same free pool instead of rejecting them as a CORS proxy call.
+  if (!payload.action && !payload.targetUrl && Array.isArray(payload.messages)) {
+    payload.action = 'env_chat';
+  }
+
   // 1. Test ping (tests ALL models for the requested provider so multi-model quotas are verified!)
   if (payload.action === 'env_test') {
     if (env.AI && (!payload.provider || payload.provider === 'cloudflare_workers_ai')) {
