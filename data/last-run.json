@@ -1,6 +1,15 @@
 {
- "at": "2026-12-17T16:52:49.351Z",
+ "at": "2026-12-17T21:07:17.189Z",
  "summary": [
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -17.93,
+   "robustness": 22
+  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -11,13 +20,13 @@
    "robustness": 30
   },
   {
-   "desk": "gann_pro_eth_4h",
-   "timeframe": "4h",
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -2.77,
-   "robustness": 57
+   "oos": -12.21,
+   "robustness": 23
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -29,52 +38,46 @@
    "robustness": 29
   },
   {
-   "desk": "factory_idea_breakout_ETHUSDT_1d",
+   "desk": "factory_idea_ema_trend_QQQ_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.1",
-   "oos": -1.82,
-   "robustness": 66
-  },
-  {
-   "desk": "nostro_live_nostro_clone_desk_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.5",
-   "oos": 12.79,
-   "robustness": 71
+   "version": null,
+   "oos": -17.93,
+   "robustness": 22
   },
   {
    "lifecycle": true,
-   "champions": 11,
-   "retuning": 19,
+   "champions": 12,
+   "retuning": 18,
    "retired": 23,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 40991,
-  "backtests": 12927802,
+  "cycles": 40996,
+  "backtests": 12928867,
   "deployments": 6403,
-  "scans": 216949,
+  "scans": 216957,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 96045,
+  "durationMs": 134557,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "gann_pro_eth_4h",
-  "strategyId": "supertrend_adx",
-  "rationale": "השולחן מציג תשואת IS חזקה (29.94%) ו-OOS חיובית (20.68%) אך עם PF נמוך יחסית (1.16) ו-DD גבוה (23.29%), מה שמעיד על רעש וסחר מוגזם; מעבר ל-supertrend_adx עם סנכר ADX גבוה יותר יסינו את העסקאות החלשות וישיג חוסן טוב יותר.",
-  "provider": "groq",
-  "model": "qwen/qwen3.8-27b",
+  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
+  "strategyId": "ema_trend",
+  "rationale": "השולחן חלש עם OOS שלילי וחוסן נמוך. נעדיף אסטרטגיית מעקב מגמה למדד QQQ עם פרמטרים ממוקדים.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
   "accountId": null,
-  "fallbacks": []
+  "fallbacks": [
+   "OpenRouter",
+   "Z.ai (GLM)"
+  ]
  }
 }
