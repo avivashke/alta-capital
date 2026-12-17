@@ -2,11 +2,11 @@
 # Alta Capital — auto-generated strategy artifact
 # Desk: 📡 פריצת ערוץ (Donchian) · ETHUSDT 1d (ETHUSDT 1d) · ETHUSDT · 1d
 # Version: v1.1 · Strategy family: gann_swing_sq9
-# Backtest: return 45.35% · PF 2.23 · DD 7.13% · trades 71
-# OOS: 11.06% · Sharpe 0.86
-# Params: {"lookback":10,"stepDiv":3,"adxMin":0,"atrStop":1.8,"rr":2.5}
+# Backtest: return 13.66% · PF 2.35 · DD 4.47% · trades 40
+# OOS: -1.82% · Sharpe 0.61
+# Params: {"lookback":24,"stepDiv":12,"atrStop":3.3,"rr":3.5}
 # Target platform: Freqtrade
-# Generated: 2026-12-17T10:26:30.906Z
+# Generated: 2026-12-17T16:52:49.273Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altafactory_idea_breakout_ETHUSDT_1d(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.022
-    minimal_roi = {"0": 2.25, "240": 0.01, "720": 0}
+    stoploss = -0.040
+    minimal_roi = {"0": 3.15, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True

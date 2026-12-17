@@ -1,23 +1,32 @@
 {
- "at": "2026-12-17T10:26:30.993Z",
+ "at": "2026-12-17T16:52:49.351Z",
  "summary": [
   {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 30
+  },
+  {
+   "desk": "gann_pro_eth_4h",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -16.05,
-   "robustness": 24
+   "oos": -2.77,
+   "robustness": 57
   },
   {
-   "desk": "factory_quant_volatility_stack_ETHUSDT_1d",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.1",
-   "oos": 11.06,
-   "robustness": 67
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 29
   },
   {
    "desk": "factory_idea_breakout_ETHUSDT_1d",
@@ -25,59 +34,47 @@
    "ok": true,
    "published": false,
    "version": "v1.1",
-   "oos": 11.06,
+   "oos": -1.82,
    "robustness": 66
   },
   {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
+   "desk": "nostro_live_nostro_clone_desk_1d",
+   "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.2",
-   "oos": 18.39,
-   "robustness": 64
-  },
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": "v1.2",
-   "oos": 18.39,
-   "robustness": 67
+   "version": "v1.5",
+   "oos": 12.79,
+   "robustness": 71
   },
   {
    "lifecycle": true,
    "champions": 11,
-   "retuning": 18,
-   "retired": 24,
-   "aiProvider": "gemini"
+   "retuning": 19,
+   "retired": 23,
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 40970,
-  "backtests": 12922907,
-  "deployments": 6401,
-  "scans": 216941,
+  "cycles": 40991,
+  "backtests": 12927802,
+  "deployments": 6403,
+  "scans": 216949,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 79504,
+  "durationMs": 96045,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
-  "strategyId": "ema_trend",
-  "rationale": "השולחן מציג תוצאות שליליות וחוסן נמוך, ולכן דורש מיקוד מחדש באסטרטגיית מעקב מגמה עם פרמטרים מבוקרים לניהול סיכון.",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
+  "focusDesk": "gann_pro_eth_4h",
+  "strategyId": "supertrend_adx",
+  "rationale": "השולחן מציג תשואת IS חזקה (29.94%) ו-OOS חיובית (20.68%) אך עם PF נמוך יחסית (1.16) ו-DD גבוה (23.29%), מה שמעיד על רעש וסחר מוגזם; מעבר ל-supertrend_adx עם סנכר ADX גבוה יותר יסינו את העסקאות החלשות וישיג חוסן טוב יותר.",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
   "accountId": null,
-  "fallbacks": [
-   "Groq",
-   "Groq"
-  ]
+  "fallbacks": []
  }
 }
