@@ -89,8 +89,8 @@ export function buildFirmConnectionPlaybook(bot, firmId, accountSize = 100000) {
   const stepsByFirm = {
     ftmo: [
       {
-        title: '1. פתיחת חשבון FTMO Swing (MT5 או cTrader)',
-        detail: `מומלץ לבחור ב-FTMO Account מסוג Swing (מאפשר החזקת עסקאות בסופ״ש ובזמן חדשות ללא פסילה). בחר פלטפורמת MetaTrader 5 (MT5) והתחבר עם פרטי השרת שקיבלת מ-FTMO.`,
+        title: '1. פתיחת FTMO Challenge 2-Step · Swing (MT5 או cTrader)',
+        detail: `ב-ftmo.com/en → "Challenges" בחר FTMO Challenge: 2-Step, גודל $100K, סוג חשבון Swing (מאפשר החזקת עסקאות בסופ״ש ובזמן חדשות; קיים רק ב-2-Step — לא ב-1-Step) ופלטפורמת MetaTrader 5 (MT5) או cTrader. תושבי ארה״ב מנותבים ל-FTMO OANDA.`,
       },
       {
         title: `2. אימות סימול וטווח זמן (${brokerSymbol} · ${bot.tf})`,
@@ -111,8 +111,8 @@ export function buildFirmConnectionPlaybook(bot, firmId, accountSize = 100000) {
     ],
     the5ers: [
       {
-        title: '1. פתיחת חשבון The5ers High Stakes (MetaTrader 5)',
-        detail: `היכנס לאזור האישי ב-The5ers, קבל את פרטי ההתחברות ל-MT5 והתקן את MT5 על VPS יציב.`,
+        title: '1. פתיחת The5ers High Stakes 2-Step (MetaTrader 5 Hedge)',
+        detail: `ב-the5ers.com → "High Stakes" בחר 2-Step וגודל $100K. יש שני tier-ים: New (יעד 10%/5%, ~$149) ו-Classic (יעד 8%/5%, ~$179) — בחר tier ובדוק את החוקים ב-Checkout. בחר פלטפורמת MT5 Hedge וקבל Login/Password/Server מאזור הלקוחות.`,
       },
       {
         title: `2. הגדרת הנכס (${brokerSymbol} · ${bot.tf})`,
@@ -124,13 +124,13 @@ export function buildFirmConnectionPlaybook(bot, firmId, accountSize = 100000) {
       },
       {
         title: `4. אכיפת 3 ימים רווחיים (+0.5%) ומגן יומי (${safeDailyLimitPct}%)`,
-        detail: `ב-The5ers נדרשים לפחות 3 ימי מסחר עם רווח של 0.5%+. עם סיכון של ${riskPct}% לעסקה ($${riskUsd}) ומגן יומי של $${safeDailyLimitUsd.toLocaleString('en-US')}, הבוט צובר ימים רווחיים בהדרגה ובבטיחות.`,
+        detail: `ב-The5ers נדרשים לפחות 3 ימי מסחר עם רווח של 0.5%+ ($500 ב-$100K). ה-FAQ הרשמי קובע הפסד יומי 3% (טבלת העמוד מציגה 5% — לבדוק ב-Checkout); המערכת שמה מגן יומי של $${safeDailyLimitUsd.toLocaleString('en-US')} (${safeDailyLimitPct}%). אסור copy-trading או tick scalping; EA אישי עם קוד מקור מותר.`,
       },
     ],
     fundednext: [
       {
-        title: '1. בחירת FundedNext Stellar 2-Step (MT5 / cTrader)',
-        detail: `ב-FundedNext שימוש ב-EA ובוטים אישיים מותר במפורש (כל עוד לא מדובר ב-HFT או ארביטראז׳ טיקים).`,
+        title: '1. בחירת FundedNext Stellar 2-Step (MT5 / cTrader / Match-Trader)',
+        detail: `ב-fundednext.com/cfds/stellar-2-step בחר Stellar 2-Step. קריטי: FundedNext אוסרת EA בחשבונות $50K ומעלה — ב-$100K מסחר ידני בלבד; לסחר עם EA אישי בחר חשבון קטן מ-$50K.`,
       },
       {
         title: `2. טעינת הנכס (${brokerSymbol} · ${bot.tf})`,
@@ -138,43 +138,43 @@ export function buildFirmConnectionPlaybook(bot, firmId, accountSize = 100000) {
       },
       {
         title: `3. הגדרת מגן סיכון יומי (${safeDailyLimitPct}%) ומינימום 5 ימי מסחר`,
-        detail: `אל תגדיל סיכון מעל ${riskPct}% ($${riskUsd}) לעסקה. הבוט סוגר עסקאות בצורה עקבית (<= 45% ליום בודד) ועומד במגבלת 5% יומי ו-10% כולל.`,
+        detail: `אל תגדיל סיכון מעל ${riskPct}% ($${riskUsd}) לעסקה. במסלול 21 יום אין חוק עקביות (Quick Strike 30% לעסקאות מתחת ל-30 שניות; במסלול On-Demand יש 40% Best Day). הפסד יומי 5%, כולל 10% קבוע, מינימום 5 ימי מסחר בכל שלב.`,
       },
     ],
     topstep: [
       {
-        title: '1. פתיחת Topstep Trading Combine (TopstepX או Tradovate)',
-        detail: `בחר חשבון Topstep (למשל $100K Combine) בפלטפורמת TopstepX (ProjectX) או Tradovate התומכות באוטומציה דרך Webhooks.`,
+        title: '1. פתיחת Topstep Trading Combine (TopstepX — חובה ל-Combine חדש)',
+        detail: `ב-topstep.com/trading-combine בחר $100K Combine ומסלול תשלום ($99/חודש Standard + $149 הפעלה, או $149/חודש No Activation Fee). Combine חדש נפתח רק ב-TopstepX; Tradovate/NinjaTrader/TradingView נשארו ללקוחות ותיקים.`,
       },
       {
         title: `2. מיפוי לחוזה עתידי Micro (${brokerSymbol})`,
         detail: `בחוזים עתידיים CME סוחרים בחוזי Micro (${brokerSymbol}) כדי לשמור על גודל פוזיציה מדויק של סיכון $${riskUsd.toLocaleString('en-US')} לעסקה בלי לחרוג ממגבלת ה-Trailing MLL.`,
       },
       {
-        title: '3. חיבור TradingView → TradersPost / PickMyTrade → Topstep',
-        detail: `הדבק את ה-Pine Script v5 למטה ב-TradingView, צור Webhook ב-TradersPost או PickMyTrade המחובר לחשבון ה-Tradovate/TopstepX שלך, והעתק את תבנית ה-JSON המוכנה.`,
+        title: '3. חיבור אוטומטי: TopstepX API Access (TradersPost לא אומת מול TopstepX)',
+        detail: `Topstep תומכת באוטומציה דרך TopstepX API Access (Settings → API Access בחשבון TopstepX; ללא HFT). TradersPost/PickMyTrade עבדו מול חשבונות Tradovate ותיקים בלבד ולא אומתו רשמית מול TopstepX. לחלופין סחור ידנית לפי האותות.`,
       },
       {
-        title: `4. חובה: סגירה יומית ב-15:10 CT + מגן יומי $${safeDailyLimitUsd.toLocaleString('en-US')}`,
-        detail: `Topstep אוסרת החזקת פוזיציות אחרי סגירת השוק (15:10 CT) ואוכפת חוק עקביות של 50%. הפעל Auto-Flatten ב-15:05 CT בהגדרות TradersPost/TopstepX ו-Daily Loss Limit של $${safeDailyLimitUsd.toLocaleString('en-US')}.`,
+        title: `4. חובה: סגירה עד 15:10 CT + MLL $3,000 + עקביות 55%`,
+        detail: `סגור פוזיציות עד 15:10 CT (הסשן הבא מ-17:00 CT). ב-$100K: Max Loss $3,000 נגרר EOD (מתחיל ב-$97,000), Daily Loss Limit אופציונלי $2,000, עקביות Combine 55% (יום טוב ≤ $3,300). משיכה: Dashboard → Payouts, 5 ימי $150+ (Standard) או 3 ימים + 40% (Consistency), מינימום $125, תקרה $3,000/$4,000, חלוקה 90/10.`,
       },
     ],
     apex: [
       {
-        title: '1. פתיחת חשבון Apex Trader Funding (Tradovate)',
-        detail: `בחר חשבון Apex מבוסס Tradovate (הכי נוח ומהיר לחיבור TradingView Webhooks).`,
+        title: '1. Apex — חשבון ידני בלבד (אוטומציה אסורה לפי הכללים)',
+        detail: `ב-apextraderfunding.com/#products בחר Intraday Trail או EOD Trail (רכישה חד-פעמית ל-30 יום), גודל ו-$100K וספק (Tradovate / Rithmic / WealthCharts). לפי Prohibited Activities של Apex אסור להפעיל בוט/אלגוריתם על החשבון — לכן Apex אינה מסומנת כמוכנה לבוטים.`,
       },
       {
         title: `2. מיפוי לחוזה Micro (${brokerSymbol})`,
-        detail: `עבוד עם חוזי Micro (${brokerSymbol}) כך שהסיכון לעסקה יישאר ~$${riskUsd.toLocaleString('en-US')} (${riskPct}%) ולא יפעיל את ה-Intraday Trailing Drawdown של Apex.`,
+        detail: `ב-$100K: יעד $6,000, Max Drawdown $3,000. Intraday Trail נגרר בזמן אמת כולל רווח פתוח; EOD Trail נגרר EOD עם DLL של $1,500 במבחן. עבוד Micro (${brokerSymbol}) בסיכון ~$${riskUsd.toLocaleString('en-US')} (${riskPct}%).`,
       },
       {
-        title: '3. חיבור TradingView → TradersPost / PickMyTrade → Apex',
-        detail: `הדבק את ה-Pine Script למטה ב-TradingView וחבר את ה-Webhook ל-TradersPost / PickMyTrade עם פקודות Bracket (SL + TP על שרת הברוקר).`,
+        title: '3. ללא חיבור בוטים — העברת אותות ידנית',
+        detail: `אפשר להעתיק את האותות מהחדר החי ולבצע ידנית עם SL/TP על שרת הברוקר. אין לחבר Webhook או בוט אוטומטי לחשבון Apex.`,
       },
       {
-        title: '4. חוקי משיכה של Apex: עקביות 30% + Auto-Flatten ב-15:55 ET',
-        detail: `Apex דורשת סגירת כל הפוזיציות עד 15:59 ET ובשלב PA (ממומן) תקרת עקביות של 30% ליום רווחי בודד. הגדר Daily Profit Cap של ~1.8% ו-Daily Loss Cap של ${safeDailyLimitPct}% בגשר הביצוע.`,
+        title: '4. משיכות לפי כללי 2026: 5 ימי זכאות, עקביות 50%, Safety Net $103,100',
+        detail: `סגור פוזיציות לפני 16:59 ET. חשבון PA: 5 ימי זכאות (Intraday $250+ / EOD $300+), עקביות 50%, יתרה מינימלית לבקשה $103,600 כולל משיכה מינימלית $500, חלוקה 100% מהסכום המאושר, עד 6 משיכות. משיכה: Dashboard → Account Details → Payout tab → Request Payout.`,
       },
     ],
     lucidtrading: [

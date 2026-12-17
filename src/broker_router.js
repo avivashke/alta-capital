@@ -187,7 +187,7 @@ export const BROKER_TYPES = {
     name: 'The5ers High Stakes (נוסטרו MT5)',
     track: 'nostro',
     category: 'nostro',
-    description: 'חשבון The5ers High Stakes דרך MetaApi MT5 (יעד 8% / 5%, חובת SL על כל עסקה)',
+    description: 'חשבון The5ers High Stakes 2-Step (New: יעד 10%/5%, יומי 3%, כולל 10%, 3 ימים רווחיים, חלוקה 80%) דרך MetaApi MT5 Hedge; חובת SL על כל עסקה',
     connector: 'metaapi',
     credentialFields: [
       { key: 'metaApiToken', label: 'MetaApi Auth Token', placeholder: 'eyJhbGci...', secret: true },
@@ -197,7 +197,7 @@ export const BROKER_TYPES = {
     supportedKinds: ['crypto', 'etf', 'commodity', 'forex', 'stock'],
     riskProfile: 'prop-firm',
     maxRiskPerTrade: 0.006,
-    maxDailyLossPct: 4.0,
+    maxDailyLossPct: 2.4,
     maxTotalDdPct: 8.5,
     profitSplitPct: 80,
     payoutCycleDays: 14,
@@ -248,10 +248,10 @@ export const BROKER_TYPES = {
   },
   topstep_webhook: {
     id: 'topstep_webhook',
-    name: 'Topstep / Apex (Webhook Tradovate)',
+    name: 'Topstep (Webhook · TradersPost / PickMyTrade)',
     track: 'nostro',
     category: 'nostro',
-    description: 'שליחת אותות אוטומטית לחוזי Micro Futures דרך TradersPost / PickMyTrade Webhook',
+    description: 'שליחת אותות אוטומטית לחוזי Micro Futures. ל-Combine חדש ב-TopstepX нужно TopstepX API Access; TradersPost/PickMyTrade — רק חשבונות Tradovate ותיקים. Apex אוסרת אוטומציה לפי הכללים.',
     connector: 'webhook',
     credentialFields: [
       { key: 'webhookUrl', label: 'TradersPost / PickMyTrade Webhook URL', placeholder: 'https://webhooks.traderspost.io/...' },
@@ -268,10 +268,10 @@ export const BROKER_TYPES = {
   },
   topstep_tradovate: {
     id: 'topstep_tradovate',
-    name: 'Topstep / Apex (Tradovate REST ישיר)',
+    name: 'Topstep / Lucid (Tradovate REST ישיר)',
     track: 'nostro',
     category: 'nostro',
-    description: 'חיבור REST ישיר לחשבון Tradovate Demo/Live (Topstep / Apex / Bulenox — חוזים עתידיים עם Stop-Loss קשיח)',
+    description: 'חיבור REST ישיר לחשבון Tradovate Demo/Live (Lucid / חשבונות Topstep-Tradovate ותיקים — חוזים עתידיים עם Stop-Loss קשיח)',
     connector: 'tradovate',
     credentialFields: [
       { key: 'username', label: 'Tradovate Username', placeholder: 'user@example.com' },

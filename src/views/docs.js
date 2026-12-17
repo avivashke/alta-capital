@@ -189,7 +189,7 @@ export function renderDocs(root, ui) {
     // =========================================================================
     card(
       '🏆 מסלול B — חיבור לחברות נוסטרו (FTMO · The5ers · FundedNext · Lucid Trading · Blink Funding · Topstep · Apex)',
-      'מסלולי ביצוע: MetaApi Cloud עבור MT5 (FTMO/The5ers/FundedNext) · Tradovate REST או Webhook עבור Lucid/Topstep/Apex (חוזים) · Webhook או ידני ל-Blink (cTrader/DXTrade/Match-Trader,ללא MT5)',
+      'מסלולי ביצוע: MetaApi Cloud עבור MT5 (FTMO/The5ers/FundedNext בחשבון קטן מ-$50K) · Tradovate REST או Webhook עבור Lucid · TopstepX API/Topstep (חוזים) · Webhook או ידני ל-Blink (ללא MT5) · Apex — ידני בלבד (אוטומציה אסורה לפי כללי Apex)',
       h('div', {},
         notice('כלל ברזל לפני תשלום דמי מבחן: הפעל קודם 14 יום ב-FTMO Free Trial חינמי או The5ers Demo, וודא 0 הפרות DD יומי, ורק אז שלם על מבחן $100K!', 'blue'),
         h('div', { class: 'grid cols-2', style: { gap: '12px', marginTop: '12px' } },
@@ -202,20 +202,22 @@ export function renderDocs(root, ui) {
             stepItem('1', 'פתיחת חשבון MT5 (רצוי FTMO Swing / The5ers High Stakes)', 'בחר חשבון Swing כדי לאפשר החזקת עסקאות 4h/1d בסופ״ש ובאירועי חדשות בלי הפרת חוקים.'),
             stepItem('2', 'חיבור MT5 ל-MetaApi.cloud', 'הירשם ב-app.metaapi.cloud → הוסף את חשבון ה-MT5 שלך (Login, Password, Server) → העתק את Auth Token, Account ID ו-Region (לרוב london או new-york).'),
             stepItem('3', 'הזנה ב-Alta Capital ובדיקת Dry-Run', 'עבור ללשונית "נוסטרו וחיבור חי" → "🔌 חיבור חי ו-Free Trial" → בחר MetaApi → הזן פרטים → לחץ "בדוק חיבור" ושלח פקודת Dry-Run לבדיקת סימול ו-Stop-Loss.'),
-            stepItem('4', 'חימוש עם בלם יומי 4.0%', 'המערכת עוצרת אוטומטית ב-4.0% הפסד יומי (מתחת לתקרת ה-5.0% של הפירמה) וכוללת כפתור חירום Flatten All.'),
+            stepItem('4', 'חימוש עם בלם יומי 4.0%', 'המערכת עוצרת אוטומטית ב-4.0% הפסד יומי (FTMO: 5%, FundedNext: 5%) או 2.4% (The5ers High Stakes: 3% לפי ה-FAQ) וכוללת כפתור חירום Flatten All. שים לב: FundedNext אוסרת EA בחשבונות $50K ומעלה; ב-$100K מסחר ידני בלבד.'),
             stepItem('⚠️', 'Lucid Trading — חוזים עתידיים בלבד (ללא MT5)', 'Lucid אינה מציעה MT5 או CFD, ולכן MetaApi לא עובד מולה. חשבון $100K LucidPro: יעד $6,000, Max Loss $3,000 נגרר EOD, Daily Loss $1,800, 90% חלוקת רווח. פלטפורמות: Tradovate / NinjaTrader / TradingView (CQG) או Rithmic. חבר דרך Tradovate REST או Webhook; משיכה ב-Dashboard → Payouts.'),
             stepItem('⚠️', 'Blink Funding — CFD על cTrader / DXTrade / Match-Trader (ללא MT5)', '2-Step: יעד 10% ואז 5%, יומי 4%, Drawdown קבוע 8%, חלוקת רווח 75%. אין למערכת חיבור ביצוע ישיר לפלטפורמות האלה — Webhook מותאם או מסחר ידני. לפי תנאי Blink חשבון ה-Funded הוא וירטואלי (Notional) — בדוק לפני תשלום.'),
+            stepItem('⚠️', 'FundedNext — EA רק מתחת ל-$50K', 'Stellar 2-Step $100K (~$549.99): יעד 8%/5%, יומי 5%, כולל 10%, 5 ימי מסחר בכל שלב, ללא חוק עקביות במסלול 21 יום. משיכה ראשונה אחרי 21 יום ואז כל 14 יום, חלוקה 80%–95%. FundedNext אוסרת EA בחשבונות $50K ומעלה — לסחר עם בוט בחר חשבון קטן מ-$50K.'),
+            stepItem('⚠️', 'The5ers — לבדוק tier ב-Checkout', 'High Stakes 2-Step $100K: tier New (~$149, יעד 10%/5%) או Classic (~$179, יעד 8%/5%); יומי 3% לפי ה-FAQ (טבלת העמוד מציגה 5%), כולל 10%, 3 ימים רווחיים +0.5%, ללא עקביות במבחן; משיכה ראשונה אחרי 14 יום מה-Pro ואז כל 14 יום ($500 מינ׳, תקרה $4,000 למחזור), חלוקה 80%–100% ב-Scaling.'),
           ),
 
           // Futures (Topstep / Apex)
           h('div', { class: 'card', style: { padding: '12px', background: 'rgba(10, 17, 29, 0.9)' } },
             h('div', { class: 'row between', style: { marginBottom: '6px' } },
-              h('strong', { text: '📊 מסלול חוזים עתידיים (Topstep · Apex · Lucid · Tradovate)' }),
-              tag('Webhook / Tradovate REST', 'opt'),
+              h('strong', { text: '📊 מסלול חוזים עתידיים (TopstepX · Lucid · Tradovate)' }),
+              tag('API / Tradovate REST / Webhook', 'opt'),
             ),
-            stepItem('1', 'בחירת מסלול Tradovate / TradersPost', 'פתח חשבון מבחן ב-Topstep או Apex על פלטפורמת Tradovate. חבר אותו ל-TradersPost.io או PickMyTrade (יוצר כתובת HTTPS Webhook מאובטחת).'),
-            stepItem('2', 'הגדרת Auto-Flatten לפני סגירת יום', '⚠️ חובה בחוזים: הגדר סגירה אוטומטית בשעה 15:05 CT (לפני 15:10 CT) כדי לעמוד בכלל איסור החזקה ללילה של Topstep/Apex.'),
-            stepItem('3', 'הזנת Webhook URL ו-Secret ב-Alta Capital', 'בלשונית "נוסטרו וחיבור חי" → בחר Webhook → הדבק את ה-URL (חייב להיות HTTPS חיצוני תקני) → הרץ בדיקת Dry-Run לפני הפעלת Live.'),
+            stepItem('1', 'בחירת פלטפורמה לפי הפירמה', 'Topstep: Combine חדש נפתח רק ב-TopstepX (אוטומציה דרך TopstepX API Access; סגירה עד 15:10 CT, MLL $3,000 נגרר EOD, עקביות 55%). Lucid: Tradovate / NinjaTrader / TradingView (CQG) או Rithmic; חיבור Tradovate REST או Webhook. Apex: מסלולי Intraday Trail / EOD Trail — אסור בוט/אלגוריתם לפי הכללים, סחר ידני בלבד.'),
+            stepItem('2', 'הגדרת Auto-Flatten לפני סגירת יום', '⚠️ חובה בחוזים: סגירה אוטומטית לפני 15:10 CT ב-Topstep/Lucid, ולפני 16:59 ET ב-Apex (ידני).'),
+            stepItem('3', 'הזנת Webhook URL ו-Secret ב-Alta Capital', 'בלשונית "נוסטרו וחיבור חי" → בחר Webhook (או Tradovate REST ל-Lucid) → הדבק את ה-URL (HTTPS חיצוני תקני) → הרץ בדיקת Dry-Run לפני הפעלת Live.'),
           ),
         ),
 
