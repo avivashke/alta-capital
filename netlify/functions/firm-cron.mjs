@@ -309,7 +309,7 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
       spawnBot: (bp) => firm.spawnDedicatedStrategyBot(bp, { runNow: false }),
       log: (m) => console.log(m),
     });
-    console.log(`[firm-cron] Brain step: ok=${brainStep.ok} gen=#${brainStep.generation} obs=${brainStep.observations} laws=${brainStep.laws} lessonsSynced=${brainStep.lessonsSynced} graduated=${brainStep.graduated} labTested=${brainStep.tested ?? 0} labPromoted=${brainStep.promoted ?? 0} labTrashed=${brainStep.trashed ?? 0} entities=${brainStep.entitiesActive ?? 0}(${brainStep.entitiesGoal ?? 0}🎯) healed=${brainStep.healed ?? 0} proved=${brainStep.provedUnprofitable ?? 0} gannProven=${brainStep.gannProven ?? 0} gannResearch=${brainStep.gannResearch ?? 0} gannBots=${brainStep.gannBots ?? 0}`);
+    console.log(`[firm-cron] Brain step: ok=${brainStep.ok} gen=#${brainStep.generation} obs=${brainStep.observations} laws=${brainStep.laws} lessonsSynced=${brainStep.lessonsSynced} graduated=${brainStep.graduated} labTested=${brainStep.tested ?? 0} labPromoted=${brainStep.promoted ?? 0} labTrashed=${brainStep.trashed ?? 0} entities=${brainStep.entitiesActive ?? 0}(${brainStep.entitiesGoal ?? 0}🎯) healed=${brainStep.healed ?? 0} proved=${brainStep.provedUnprofitable ?? 0} gannProven=${brainStep.gannProven ?? 0} gannResearch=${brainStep.gannResearch ?? 0} gannBots=${brainStep.gannBots ?? 0} copyTraders=${brainStep.copyTraders ?? 0}(day=${brainStep.copyDay ?? 0}/swing=${brainStep.copySwing ?? 0}) copyLiveTesting=${brainStep.copyLiveTesting ?? 0} copyProven=${brainStep.copyProven ?? 0}`);
   } catch (err) {
     console.warn('[firm-cron] Brain step failed:', err.message);
   }

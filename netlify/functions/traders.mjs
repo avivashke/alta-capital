@@ -95,6 +95,7 @@ function normalizeTrade(row) {
   const close = toNum(row.closeTime);
   return {
     instId: String(row.instId || ''),
+    subPosId: String(row.subPosId || ''),
     symbol: symbolFromInstId(row.instId),
     side: row.posSide === 'short' ? 'short' : 'long',
     entry: toNum(row.openAvgPx),
@@ -102,7 +103,9 @@ function normalizeTrade(row) {
     pnlUsd: toNum(row.pnl),
     pnlPct: toNum(row.pnlRatio) * 100,
     lever: toNum(row.lever),
+    marginUsd: toNum(row.margin),
     holdMinutes: open && close > open ? Math.round((close - open) / 60000) : 0,
+    openTime: open,
     closedAt: close,
   };
 }
@@ -188,7 +191,7 @@ export async function handleTradersRequest(query = {}) {
       source: 'OKX Copy Trading · closed sub-positions',
       fetchedAt: Date.now(),
       uniqueCode,
-      trades: trades.slice(0, 40),
+      trades: trades.slice(0, 100),
       profile: buildProfile(trades),
     };
   }

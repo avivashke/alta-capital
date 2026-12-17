@@ -26,7 +26,111 @@ const viewState = {
   profiles: new Map(),
   syncing: false,
   syncedAt: null,
+  copyRunning: false,
+  copyBrain: { status: 'idle', data: null, error: null, at: null },
 };
+
+const COPY_BRAIN_TTL_MS = 60_000;
+
+async function copyBrainRequest(method = 'GET', body = null) {
+  let lastErr = null;
+  for (const base of ['/api/copy-brain', 'http://localhost:8181/api/copy-brain']) {
+    try {
+      const res = await fetch(base, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data?.ok && !data?.stats) throw new Error(data?.error || 'שגיאה בטעינת מוח החיקוי');
+      return data;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('אין חיבור למוח החיקוי');
+}
+
+function ensureCopyBrainReport(ui, { force = false } = {}) {
+  const c = viewState.copyBrain;
+  if (c.status === 'loading' || viewState.copyRunning) return;
+  if (!force && c.data && c.at && Date.now() - c.at < COPY_BRAIN_TTL_MS) return;
+  viewState.copyBrain = { ...c, status: 'loading', error: null };
+  copyBrainRequest('GET')
+    .then((data) => { viewState.copyBrain = { status: 'ready', data, error: null, at: Date.now() }; })
+    .catch((err) => { viewState.copyBrain = { status: 'error', data: viewState.copyBrain.data, error: err.message, at: viewState.copyBrain.at }; })
+    .finally(() => ui.rerender());
+}
+
+const COPY_STAGE_LABEL = {
+  live_testing: '🚀 בבדיקה חיה',
+  proven: '✅ מוכח חי',
+  backtested: '🧪 עבר בקטסט (דמיון חלקי)',
+  researching: '🔬 במחקר',
+  collecting: '📥 אוסף נתונים',
+  rejected: '❌ נדחה',
+};
+const COPY_STAGE_TONE = {
+  live_testing: 'live',
+  proven: 'live',
+  backtested: 'opt',
+  researching: 'paused',
+  collecting: 'paused',
+  rejected: 'paused',
+};
+
+function fmtHoldMinutes(m) {
+  const v = Number(m) || 0;
+  if (v >= 1440) return `${(v / 1440).toFixed(1)} ימים`;
+  if (v >= 60) return `${(v / 60).toFixed(1)} שע׳`;
+  return `${Math.round(v)} דק׳`;
+}
+
+function copyStyleGroup(cbData, key) {
+  const style = cbData?.styles?.[key] || { count: 0 };
+  const list = cbData?.groups?.[key] || [];
+  return h('div', { style: { marginTop: '10px' } },
+    h('div', { class: 'row wrap', style: { gap: '8px', alignItems: 'center' } },
+      h('strong', { text: style.label || key }),
+      tag(`${style.count} סוחרים`, 'opt'),
+      h('span', { class: 'tiny muted', text: style.note || '' }),
+    ),
+    list.length
+      ? h('div', { class: 'table-wrap', style: { marginTop: '6px' } },
+          h('table', { class: 'table' },
+            h('thead', {},
+              h('tr', {},
+                ['סוחר', 'עסקאות במאגר', 'Win-rate', 'רווח ממוצע', 'PF', 'חציון החזקה', 'דפוסים מוכחים', 'בוט חיקוי'].map((t) => h('th', { text: t })),
+              ),
+            ),
+            h('tbody', {},
+              list.map((t) => {
+                const b = t.bot;
+                return h('tr', {},
+                  h('td', { class: 'mono small', text: t.name || t.code }),
+                  h('td', { class: 'mono', text: `${t.tradesAnalyzed}` }),
+                  h('td', { class: 'mono', text: `${num(t.histWinRate, 1)}%` }),
+                  h('td', { class: (t.histAvgPnlPct >= 0 ? 'green' : 'red') + ' mono', text: pct(t.histAvgPnlPct) }),
+                  h('td', { class: 'mono', text: `${num(t.histProfitFactor, 2)}` }),
+                  h('td', { class: 'mono small', text: fmtHoldMinutes(t.histMedianHoldMinutes) }),
+                  h('td', { class: 'mono', text: `${t.provenPatternsCount}` }),
+                  h('td', {},
+                    b
+                      ? h('div', {},
+                          tag(COPY_STAGE_LABEL[b.stage] || b.stage, COPY_STAGE_TONE[b.stage] || 'paused'),
+                          h('div', { class: 'tiny muted', text: b.rules?.text ? `${b.rules.text} · כיסוי ${num(b.coverage, 0)}%` : (b.note || '') }),
+                        )
+                      : h('span', { class: 'tiny muted', text: '—' }),
+                  ),
+                );
+              }),
+            ),
+          ),
+        )
+      : h('div', { class: 'small muted', style: { marginTop: '4px' }, text: 'טרם נטענו סוחרים מהקבוצה הזו.' }),
+  );
+}
 
 function ensureLeaders(ui, { force = false } = {}) {
   const stale = !viewState.at || Date.now() - viewState.at > LEADS_TTL_MS;
@@ -263,6 +367,7 @@ export function renderInvo(root, ui) {
   const realizedPnl = closedTrades.reduce((sum, t) => sum + (Number(t.pnlUsd) || 0), 0);
 
   ensureLeaders(ui);
+  ensureCopyBrainReport(ui);
   startMirrorLoop();
   if (subscriptions.length && !state.lastMirrorAt && !viewState.syncing) {
     viewState.syncing = true;
@@ -423,6 +528,80 @@ export function renderInvo(root, ui) {
     ),
   );
 
+  const cb = viewState.copyBrain;
+  const cbData = cb?.data || null;
+  const copyBrainCard = h('div', { class: 'card', style: { marginTop: '14px', padding: '12px 14px', borderColor: 'rgba(56, 189, 248, 0.35)' } },
+    h('div', { class: 'card-head' },
+      h('div', {},
+        h('h2', { text: '🧠 מוח חיקוי הסוחרים — נתוני אמת, פיצול יומי / סווינג ובוטים מחקים' }),
+        h('div', { class: 'card-sub', text: 'המוח הפנימי רץ על הסוחרים המובילים מ-OKX (API ציבורי, נתוני אמת): מחלק לסוחרים יומיים וסווינג לפי זמני ההחזקה, בונה מאגר נפרד לכל סוחר, מגלה את הדפוסים שלו ובונה בוט שמחקה אותם. בוט עובר לבדיקה חיה על פוזיציות אמת רק אם הדפוס שחזר את הסוחר גם מחוץ למדגם האימון.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        h('button', {
+          class: 'btn btn-sm btn-primary',
+          disabled: viewState.copyRunning,
+          onclick: async () => {
+            viewState.copyRunning = true;
+            viewState.copyBrain = { ...viewState.copyBrain, status: 'loading' };
+            ui.rerender();
+            try {
+              const res = await copyBrainRequest('POST', { action: 'all' });
+              viewState.copyBrain = { status: 'ready', data: res.report || null, error: null, at: Date.now() };
+              toast(res.ok ? `מוח החיקוי סונכרן: ${res.result?.summary?.synced ?? 0} סוחרים · ${res.result?.summary?.liveTesting ?? 0} בבדיקה חיה` : (res.error || 'שגיאה'), res.ok ? 'ok' : 'bad');
+            } catch (err) {
+              toast(err.message, 'bad');
+              viewState.copyBrain = { ...viewState.copyBrain, status: 'error', error: err.message };
+            } finally {
+              viewState.copyRunning = false;
+              ui.rerender();
+            }
+          },
+        }, viewState.copyRunning ? '⏳ לומד מחדש…' : '⟳ סנכרן מוח חיקוי עכשיו'),
+        h('button', { class: 'btn btn-sm', onclick: () => ensureCopyBrainReport(ui, { force: true }) }, 'רענן דוח'),
+      ),
+    ),
+    cb.status === 'error' && !cbData
+      ? notice(`טעינת מוח החיקוי נכשלה: ${cb.error}`, 'bad')
+      : !cbData
+        ? h('div', { class: 'small muted', style: { marginTop: '8px' }, text: 'טוען את מאגר הסוחרים והבוטים…' })
+        : h('div', {},
+            h('div', { class: 'grid cols-4', style: { gap: '6px', marginTop: '8px' } },
+              h('div', { class: 'metric' }, h('span', { text: 'סוחרים אמיתיים במאגר' }), h('b', { class: 'mono', text: `${cbData.stats?.traders ?? 0}` })),
+              h('div', { class: 'metric' }, h('span', { text: 'יומיים / סווינג' }), h('b', { class: 'mono', text: `${cbData.stats?.day ?? 0} / ${cbData.stats?.swing ?? 0}` })),
+              h('div', { class: 'metric' }, h('span', { text: 'עסקאות אמת שנשמרו' }), h('b', { class: 'mono', text: `${cbData.stats?.trades ?? 0}` })),
+              h('div', { class: 'metric' }, h('span', { text: 'בוטים בבדיקה חיה / מוכחים' }), h('b', { class: 'mono', text: `${cbData.stats?.liveTesting ?? 0} / ${cbData.stats?.proven ?? 0}` })),
+            ),
+            copyStyleGroup(cbData, 'day'),
+            copyStyleGroup(cbData, 'swing'),
+            (cbData.follows || []).length
+              ? h('div', { style: { marginTop: '12px' } },
+                  h('div', { class: 'small muted', style: { marginBottom: '6px' }, text: `מעקב חי אחרי פוזיציות שמתאימות לחוקי הבוט (${cbData.stats?.follows ?? 0} רשומות · ${cbData.stats?.followsOpen ?? 0} פתוחות):` }),
+                  h('div', { class: 'table-wrap' },
+                    h('table', { class: 'table' },
+                      h('thead', {},
+                        h('tr', {},
+                          ['סוחר', 'נכס', 'כיוון', 'כניסה', 'סימון/יציאה', 'סטטוס', 'PnL % (סוחר)', 'נפתח'].map((t) => h('th', { text: t })),
+                        ),
+                      ),
+                      h('tbody', {},
+                        (cbData.follows || []).slice(0, 12).map((f) => h('tr', {},
+                          h('td', { class: 'mono small', text: f.traderCode }),
+                          h('td', { class: 'mono', text: f.symbol }),
+                          h('td', {}, tag(f.side === 'short' ? 'SHORT' : 'LONG', f.side === 'short' ? 'paused' : 'live')),
+                          h('td', { class: 'mono', text: `$${num(f.entry, 2)}` }),
+                          h('td', { class: 'mono', text: `$${num(f.status === 'closed' ? f.exit : f.mark, 2)}` }),
+                          h('td', {}, tag(f.status === 'closed' ? 'נסגר' : 'פתוח', f.status === 'closed' ? 'opt' : 'active')),
+                          h('td', { class: (Number(f.pnlPct ?? f.traderPnlPct ?? 0) >= 0 ? 'green' : 'red') + ' mono', text: f.status === 'closed' && f.pnlPct != null ? `${num(f.pnlPct, 2)}%` : (f.traderPnlPct != null ? `${num(f.traderPnlPct, 2)}%` : '—') }),
+                          h('td', { class: 'tiny muted', text: f.openedAt ? new Date(f.openedAt).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—' }),
+                        )),
+                      ),
+                    ),
+                  ),
+                )
+              : null,
+          ),
+  );
+
   const tradersBlock = viewState.status === 'loading' && !viewState.traders.length
     ? h('div', { class: 'card', style: { marginTop: '14px' } }, h('div', { class: 'small muted', text: 'טוען סוחרים מצליחים בזמן אמת…' }))
     : h('div', { class: 'grid cols-2', style: { gap: '14px', marginTop: '10px' } },
@@ -517,5 +696,5 @@ export function renderInvo(root, ui) {
     ),
   );
 
-  mount(root, header, kpis, sourceNote, mirrorHubCard, controls, brainCard, tradersBlock, tableSection, portfolioNote);
+  mount(root, header, kpis, sourceNote, mirrorHubCard, copyBrainCard, controls, brainCard, tradersBlock, tableSection, portfolioNote);
 }

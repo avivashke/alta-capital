@@ -181,6 +181,25 @@ export async function runBrainLearningStep(state, { spawnBot = null, log = () =>
       log(`[brain] gann brain skipped: ${err.message}`);
     }
 
+    // Copy-Trader Brain: split the best real lead traders into day / swing, keep a data
+    // store per trader, discover their patterns and build mimic bots that go to live testing.
+    try {
+      const { runCopyTraderBrainStep } = await import('./src/copy_trader_brain.mjs');
+      const copyStep = await runCopyTraderBrainStep(state, {
+        budgetMs: Number(process.env.COPY_BRAIN_BUDGET_MS) || 120000,
+        maxTraders: Number(process.env.COPY_BRAIN_MAX_TRADERS) || 12,
+        log,
+      });
+      out.copyTraderBrain = copyStep.summary || null;
+      out.copyTraders = copyStep.summary?.synced || 0;
+      out.copyDay = copyStep.summary?.day || 0;
+      out.copySwing = copyStep.summary?.swing || 0;
+      out.copyLiveTesting = copyStep.summary?.liveTesting || 0;
+      out.copyProven = copyStep.summary?.proven || 0;
+    } catch (err) {
+      log(`[brain] copy trader brain skipped: ${err.message}`);
+    }
+
     // Always update cumulative Brain Memory from live/paper trades + new evolutions
     brainMem = updateBrainMemory({
       memory: brainMem,

@@ -1198,6 +1198,43 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === '/api/copy-brain') {
+    if (req.method === 'POST') {
+      // Manual trigger from the Copy-Trading screen: sync real lead traders, learn their
+      // patterns, build mimic bots and follow live positions now.
+      try {
+        const raw = await readBody(req);
+        const body = raw ? JSON.parse(raw) : {};
+        const st = readCanonicalLocalState() || {};
+        const mod = await import('./src/copy_trader_brain.mjs');
+        const result = await mod.runCopyTraderBrainStep(st, {
+          budgetMs: 120000,
+          maxTraders: Math.max(1, Math.min(24, Number(body.maxTraders) || 12)),
+          log: (m) => console.log(m),
+        });
+        if (st.copyTraderBrain) {
+          try { await handleDbRequest('POST', { action: 'push_state', state: st }); } catch { /* sync loop will carry it */ }
+        }
+        const report = mod.getCopyBrainReport();
+        res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: !!result.ok, result, report }));
+      } catch (err) {
+        res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+      return;
+    }
+    try {
+      const { getCopyBrainReport } = await import('./src/copy_trader_brain.mjs');
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(getCopyBrainReport()));
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   if (pathname === '/api/local-ai/status') {
     const info = await probeLocalAiEngines();
     res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });

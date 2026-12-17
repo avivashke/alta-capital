@@ -256,6 +256,128 @@ export function getBrainDb() {
       );
       CREATE INDEX IF NOT EXISTS idx_gann_bots_stage ON gann_bots (stage, updated_at DESC);
       CREATE INDEX IF NOT EXISTS idx_gann_bots_ident ON gann_bots (strategy_id, symbol, tf);
+
+      -- Copy-Trader Brain: real lead traders (OKX copy trading) split into day / swing,
+      -- with a separate data store per trader, discovered patterns, mimic bots and live follows.
+      CREATE TABLE IF NOT EXISTS copy_traders (
+        code TEXT PRIMARY KEY,
+        name TEXT,
+        style TEXT NOT NULL DEFAULT 'unknown',
+        style_reason TEXT,
+        score REAL DEFAULT 0,
+        roi_pct REAL DEFAULT 0,
+        win_rate_pct REAL DEFAULT 0,
+        pnl_usd REAL DEFAULT 0,
+        aum_usd REAL DEFAULT 0,
+        copiers INTEGER DEFAULT 0,
+        lead_days INTEGER DEFAULT 0,
+        trades_analyzed INTEGER DEFAULT 0,
+        hist_win_rate REAL DEFAULT 0,
+        hist_avg_pnl_pct REAL DEFAULT 0,
+        hist_profit_factor REAL DEFAULT 0,
+        hist_avg_hold_minutes REAL DEFAULT 0,
+        hist_median_hold_minutes REAL DEFAULT 0,
+        day_share_pct REAL DEFAULT 0,
+        hist_avg_lever REAL DEFAULT 0,
+        hist_median_lever REAL DEFAULT 0,
+        hist_long_bias_pct REAL DEFAULT 0,
+        first_trade_ts INTEGER,
+        last_trade_ts INTEGER,
+        meta_json TEXT,
+        synced_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_copy_traders_style ON copy_traders (style, hist_avg_pnl_pct DESC);
+
+      CREATE TABLE IF NOT EXISTS copy_trader_trades (
+        trader_code TEXT NOT NULL,
+        trade_key TEXT NOT NULL,
+        inst_id TEXT,
+        symbol TEXT,
+        side TEXT,
+        entry REAL,
+        exit REAL,
+        pnl_usd REAL,
+        pnl_pct REAL,
+        lever REAL,
+        margin_usd REAL,
+        open_ts INTEGER,
+        close_ts INTEGER,
+        hold_minutes REAL,
+        open_hour_utc INTEGER,
+        weekday INTEGER,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (trader_code, trade_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_copy_trades_code_close ON copy_trader_trades (trader_code, close_ts DESC);
+
+      CREATE TABLE IF NOT EXISTS copy_trader_patterns (
+        trader_code TEXT NOT NULL,
+        pattern_key TEXT NOT NULL,
+        kind TEXT,
+        label TEXT,
+        conditions_json TEXT,
+        samples_train INTEGER DEFAULT 0,
+        win_rate_train REAL DEFAULT 0,
+        avg_pnl_train REAL DEFAULT 0,
+        pf_train REAL DEFAULT 0,
+        samples_test INTEGER DEFAULT 0,
+        win_rate_test REAL DEFAULT 0,
+        avg_pnl_test REAL DEFAULT 0,
+        pf_test REAL DEFAULT 0,
+        lift REAL DEFAULT 0,
+        verdict TEXT NOT NULL DEFAULT 'failed',
+        tested_at TEXT NOT NULL,
+        PRIMARY KEY (trader_code, pattern_key)
+      );
+      CREATE INDEX IF NOT EXISTS idx_copy_patterns_code ON copy_trader_patterns (trader_code, verdict, pf_test DESC);
+
+      CREATE TABLE IF NOT EXISTS copy_trader_bots (
+        id TEXT PRIMARY KEY,
+        trader_code TEXT NOT NULL UNIQUE,
+        trader_name TEXT,
+        style TEXT NOT NULL DEFAULT 'unknown',
+        stage TEXT NOT NULL DEFAULT 'collecting',
+        rules_json TEXT,
+        backtest_json TEXT,
+        trader_metrics_json TEXT,
+        bot_metrics_json TEXT,
+        fidelity REAL DEFAULT 0,
+        coverage REAL DEFAULT 0,
+        live_follows INTEGER DEFAULT 0,
+        live_open INTEGER DEFAULT 0,
+        live_closed INTEGER DEFAULT 0,
+        live_wins INTEGER DEFAULT 0,
+        live_win_rate REAL DEFAULT 0,
+        live_avg_pnl REAL DEFAULT 0,
+        live_pnl_sum REAL DEFAULT 0,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_copy_bots_stage ON copy_trader_bots (stage, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS copy_trader_follows (
+        id TEXT PRIMARY KEY,
+        trader_code TEXT NOT NULL,
+        bot_id TEXT,
+        inst_id TEXT,
+        symbol TEXT,
+        side TEXT,
+        entry REAL,
+        exit REAL,
+        mark REAL,
+        opened_at INTEGER,
+        closed_at INTEGER,
+        status TEXT NOT NULL DEFAULT 'open',
+        pnl_pct REAL,
+        trader_pnl_pct REAL,
+        rule_note TEXT,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_copy_follows_code ON copy_trader_follows (trader_code, status);
     `);
     brainSchemaReady = true;
   }
@@ -1336,6 +1458,515 @@ export function getGannBrainStats() {
       research: Number(r?.n || 0),
       bots: Number(b?.total || 0),
       live: Number(b?.live || 0),
+    };
+  } catch {
+    return empty;
+  }
+}
+
+// ---------- 7. Copy-Trader Brain: per-trader data store, patterns, mimic bots, live follows ----------
+
+function parseJsonSafe(text, fallback = null) {
+  if (!text) return fallback;
+  try { return JSON.parse(text); } catch { return fallback; }
+}
+
+export function upsertCopyTrader(row = {}) {
+  const db = getBrainDb();
+  if (!db || !row?.code) return false;
+  try {
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO copy_traders (
+        code, name, style, style_reason, score, roi_pct, win_rate_pct, pnl_usd, aum_usd, copiers, lead_days,
+        trades_analyzed, hist_win_rate, hist_avg_pnl_pct, hist_profit_factor, hist_avg_hold_minutes,
+        hist_median_hold_minutes, day_share_pct, hist_avg_lever, hist_median_lever, hist_long_bias_pct,
+        first_trade_ts, last_trade_ts, meta_json, synced_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(code) DO UPDATE SET
+        name = excluded.name, style = excluded.style, style_reason = excluded.style_reason, score = excluded.score,
+        roi_pct = excluded.roi_pct, win_rate_pct = excluded.win_rate_pct, pnl_usd = excluded.pnl_usd,
+        aum_usd = excluded.aum_usd, copiers = excluded.copiers, lead_days = excluded.lead_days,
+        trades_analyzed = excluded.trades_analyzed, hist_win_rate = excluded.hist_win_rate,
+        hist_avg_pnl_pct = excluded.hist_avg_pnl_pct, hist_profit_factor = excluded.hist_profit_factor,
+        hist_avg_hold_minutes = excluded.hist_avg_hold_minutes, hist_median_hold_minutes = excluded.hist_median_hold_minutes,
+        day_share_pct = excluded.day_share_pct, hist_avg_lever = excluded.hist_avg_lever,
+        hist_median_lever = excluded.hist_median_lever, hist_long_bias_pct = excluded.hist_long_bias_pct,
+        first_trade_ts = excluded.first_trade_ts, last_trade_ts = excluded.last_trade_ts,
+        meta_json = excluded.meta_json, synced_at = excluded.synced_at, updated_at = excluded.updated_at
+    `).run(
+      String(row.code),
+      row.name ? String(row.name).slice(0, 120) : null,
+      String(row.style || 'unknown'),
+      row.styleReason ? String(row.styleReason).slice(0, 400) : null,
+      Number(row.score) || 0,
+      Number(row.roiPct) || 0,
+      Number(row.winRatePct) || 0,
+      Number(row.pnlUsd) || 0,
+      Number(row.aumUsd) || 0,
+      Number(row.copiers) || 0,
+      Number(row.leadDays) || 0,
+      Number(row.tradesAnalyzed) || 0,
+      Number(row.histWinRate) || 0,
+      Number(row.histAvgPnlPct) || 0,
+      Number(row.histProfitFactor) || 0,
+      Number(row.histAvgHoldMinutes) || 0,
+      Number(row.histMedianHoldMinutes) || 0,
+      Number(row.daySharePct) || 0,
+      Number(row.histAvgLever) || 0,
+      Number(row.histMedianLever) || 0,
+      Number(row.histLongBiasPct) || 0,
+      row.firstTradeTs ? Number(row.firstTradeTs) : null,
+      row.lastTradeTs ? Number(row.lastTradeTs) : null,
+      row.meta ? JSON.stringify(row.meta) : null,
+      now,
+      now,
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listCopyTraders({ style = null, limit = 50 } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const lim = Math.max(1, Math.min(200, Number(limit) || 50));
+    const rows = style
+      ? db.prepare('SELECT * FROM copy_traders WHERE style = ? ORDER BY hist_avg_pnl_pct DESC, score DESC LIMIT ?').all(String(style), lim)
+      : db.prepare('SELECT * FROM copy_traders ORDER BY score DESC, roi_pct DESC LIMIT ?').all(lim);
+    return rows.map((r) => ({
+      code: r.code,
+      name: r.name,
+      style: r.style,
+      styleReason: r.style_reason,
+      score: r.score,
+      roiPct: r.roi_pct,
+      winRatePct: r.win_rate_pct,
+      pnlUsd: r.pnl_usd,
+      aumUsd: r.aum_usd,
+      copiers: r.copiers,
+      leadDays: r.lead_days,
+      tradesAnalyzed: r.trades_analyzed,
+      histWinRate: r.hist_win_rate,
+      histAvgPnlPct: r.hist_avg_pnl_pct,
+      histProfitFactor: r.hist_profit_factor,
+      histAvgHoldMinutes: r.hist_avg_hold_minutes,
+      histMedianHoldMinutes: r.hist_median_hold_minutes,
+      daySharePct: r.day_share_pct,
+      histAvgLever: r.hist_avg_lever,
+      histMedianLever: r.hist_median_lever,
+      histLongBiasPct: r.hist_long_bias_pct,
+      firstTradeTs: r.first_trade_ts,
+      lastTradeTs: r.last_trade_ts,
+      meta: parseJsonSafe(r.meta_json, {}),
+      syncedAt: r.synced_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function replaceCopyTraderTrades(traderCode, trades = []) {
+  const db = getBrainDb();
+  if (!db || !traderCode) return 0;
+  try {
+    const now = new Date().toISOString();
+    const stmt = db.prepare(`
+      INSERT INTO copy_trader_trades (
+        trader_code, trade_key, inst_id, symbol, side, entry, exit, pnl_usd, pnl_pct, lever, margin_usd,
+        open_ts, close_ts, hold_minutes, open_hour_utc, weekday, synced_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(trader_code, trade_key) DO UPDATE SET
+        entry = excluded.entry, exit = excluded.exit, pnl_usd = excluded.pnl_usd, pnl_pct = excluded.pnl_pct,
+        close_ts = excluded.close_ts, hold_minutes = excluded.hold_minutes, synced_at = excluded.synced_at
+    `);
+    let n = 0;
+    db.exec('BEGIN IMMEDIATE');
+    for (const t of trades) {
+      if (!t?.instId || !(Number(t.closedAt) > 0)) continue;
+      const key = String(t.subPosId || `${t.instId}|${t.openTime || 0}|${t.closedAt}|${t.side}`);
+      const openTs = Number(t.openTime) || (Number(t.closedAt) - (Number(t.holdMinutes) || 0) * 60000) || null;
+      const dt = openTs ? new Date(openTs) : null;
+      stmt.run(
+        String(traderCode),
+        key,
+        String(t.instId),
+        String(t.symbol || ''),
+        t.side === 'short' ? 'short' : 'long',
+        Number(t.entry) || 0,
+        Number(t.exit) || 0,
+        Number(t.pnlUsd) || 0,
+        Number(t.pnlPct) || 0,
+        Number(t.lever) || 0,
+        Number(t.marginUsd) || 0,
+        openTs,
+        Number(t.closedAt) || 0,
+        Number(t.holdMinutes) || 0,
+        dt ? dt.getUTCHours() : null,
+        dt ? dt.getUTCDay() : null,
+        now,
+      );
+      n += 1;
+    }
+    db.exec('COMMIT');
+    return n;
+  } catch {
+    try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+    return 0;
+  }
+}
+
+export function listCopyTraderTrades(traderCode, limit = 500) {
+  const db = getBrainDb();
+  if (!db || !traderCode) return [];
+  try {
+    return db.prepare('SELECT * FROM copy_trader_trades WHERE trader_code = ? ORDER BY close_ts ASC LIMIT ?')
+      .all(String(traderCode), Math.max(1, Math.min(2000, Number(limit) || 500)))
+      .map((r) => ({
+        tradeKey: r.trade_key,
+        instId: r.inst_id,
+        symbol: r.symbol,
+        side: r.side,
+        entry: r.entry,
+        exit: r.exit,
+        pnlUsd: r.pnl_usd,
+        pnlPct: r.pnl_pct,
+        lever: r.lever,
+        marginUsd: r.margin_usd,
+        openTs: r.open_ts,
+        closeTs: r.close_ts,
+        holdMinutes: r.hold_minutes,
+        openHourUtc: r.open_hour_utc,
+        weekday: r.weekday,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function replaceCopyPatterns(traderCode, rows = []) {
+  const db = getBrainDb();
+  if (!db || !traderCode) return 0;
+  try {
+    const now = new Date().toISOString();
+    const stmt = db.prepare(`
+      INSERT INTO copy_trader_patterns (
+        trader_code, pattern_key, kind, label, conditions_json, samples_train, win_rate_train, avg_pnl_train, pf_train,
+        samples_test, win_rate_test, avg_pnl_test, pf_test, lift, verdict, tested_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(trader_code, pattern_key) DO UPDATE SET
+        kind = excluded.kind, label = excluded.label, conditions_json = excluded.conditions_json,
+        samples_train = excluded.samples_train, win_rate_train = excluded.win_rate_train,
+        avg_pnl_train = excluded.avg_pnl_train, pf_train = excluded.pf_train, samples_test = excluded.samples_test,
+        win_rate_test = excluded.win_rate_test, avg_pnl_test = excluded.avg_pnl_test, pf_test = excluded.pf_test,
+        lift = excluded.lift, verdict = excluded.verdict, tested_at = excluded.tested_at
+    `);
+    db.exec('BEGIN IMMEDIATE');
+    db.prepare('DELETE FROM copy_trader_patterns WHERE trader_code = ?').run(String(traderCode));
+    let n = 0;
+    for (const p of rows) {
+      if (!p?.patternKey) continue;
+      stmt.run(
+        String(traderCode),
+        String(p.patternKey),
+        p.kind ? String(p.kind) : null,
+        p.label ? String(p.label).slice(0, 200) : null,
+        JSON.stringify(p.conditions || {}),
+        Number(p.samplesTrain) || 0,
+        Number(p.winRateTrain) || 0,
+        Number(p.avgPnlTrain) || 0,
+        Number(p.pfTrain) || 0,
+        Number(p.samplesTest) || 0,
+        Number(p.winRateTest) || 0,
+        Number(p.avgPnlTest) || 0,
+        Number(p.pfTest) || 0,
+        Number(p.lift) || 0,
+        String(p.verdict || 'failed'),
+        now,
+      );
+      n += 1;
+    }
+    db.exec('COMMIT');
+    return n;
+  } catch {
+    try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+    return 0;
+  }
+}
+
+export function listCopyPatterns({ traderCode = null, provenOnly = false, limit = 80 } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const where = [];
+    const args = [];
+    if (traderCode) { where.push('trader_code = ?'); args.push(String(traderCode)); }
+    if (provenOnly) where.push("verdict = 'proven'");
+    const rows = db.prepare(`SELECT * FROM copy_trader_patterns ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+      ORDER BY CASE verdict WHEN 'proven' THEN 0 WHEN 'failed' THEN 1 ELSE 2 END, pf_test DESC, samples_test DESC
+      LIMIT ?`).all(...args, Math.max(1, Math.min(600, Number(limit) || 80)));
+    return rows.map((r) => ({
+      traderCode: r.trader_code,
+      patternKey: r.pattern_key,
+      kind: r.kind,
+      label: r.label,
+      conditions: parseJsonSafe(r.conditions_json, {}),
+      samplesTrain: r.samples_train,
+      winRateTrain: r.win_rate_train,
+      avgPnlTrain: r.avg_pnl_train,
+      pfTrain: r.pf_train,
+      samplesTest: r.samples_test,
+      winRateTest: r.win_rate_test,
+      avgPnlTest: r.avg_pnl_test,
+      pfTest: r.pf_test,
+      lift: r.lift,
+      verdict: r.verdict,
+      testedAt: r.tested_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function upsertCopyBot(row = {}) {
+  const db = getBrainDb();
+  if (!db || !row?.traderCode) return false;
+  try {
+    const now = new Date().toISOString();
+    const id = String(row.id || `cb_${row.traderCode}`);
+    db.prepare(`
+      INSERT INTO copy_trader_bots (
+        id, trader_code, trader_name, style, stage, rules_json, backtest_json, trader_metrics_json, bot_metrics_json,
+        fidelity, coverage, live_follows, live_open, live_closed, live_wins, live_win_rate, live_avg_pnl, live_pnl_sum,
+        note, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(trader_code) DO UPDATE SET
+        trader_name = excluded.trader_name, style = excluded.style, stage = excluded.stage,
+        rules_json = excluded.rules_json, backtest_json = excluded.backtest_json,
+        trader_metrics_json = excluded.trader_metrics_json, bot_metrics_json = excluded.bot_metrics_json,
+        fidelity = excluded.fidelity, coverage = excluded.coverage, live_follows = excluded.live_follows,
+        live_open = excluded.live_open, live_closed = excluded.live_closed, live_wins = excluded.live_wins,
+        live_win_rate = excluded.live_win_rate, live_avg_pnl = excluded.live_avg_pnl, live_pnl_sum = excluded.live_pnl_sum,
+        note = excluded.note, updated_at = excluded.updated_at
+    `).run(
+      id,
+      String(row.traderCode),
+      row.traderName ? String(row.traderName).slice(0, 120) : null,
+      String(row.style || 'unknown'),
+      String(row.stage || 'collecting'),
+      JSON.stringify(row.rules || {}),
+      JSON.stringify(row.backtest || {}),
+      JSON.stringify(row.traderMetrics || {}),
+      JSON.stringify(row.botMetrics || {}),
+      Number(row.fidelity) || 0,
+      Number(row.coverage) || 0,
+      Number(row.liveFollows) || 0,
+      Number(row.liveOpen) || 0,
+      Number(row.liveClosed) || 0,
+      Number(row.liveWins) || 0,
+      Number(row.liveWinRate) || 0,
+      Number(row.liveAvgPnl) || 0,
+      Number(row.livePnlSum) || 0,
+      row.note ? String(row.note).slice(0, 600) : null,
+      now,
+      now,
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function mapCopyBot(r) {
+  return {
+    id: r.id,
+    traderCode: r.trader_code,
+    traderName: r.trader_name,
+    style: r.style,
+    stage: r.stage,
+    rules: parseJsonSafe(r.rules_json, {}),
+    backtest: parseJsonSafe(r.backtest_json, {}),
+    traderMetrics: parseJsonSafe(r.trader_metrics_json, {}),
+    botMetrics: parseJsonSafe(r.bot_metrics_json, {}),
+    fidelity: r.fidelity,
+    coverage: r.coverage,
+    liveFollows: r.live_follows,
+    liveOpen: r.live_open,
+    liveClosed: r.live_closed,
+    liveWins: r.live_wins,
+    liveWinRate: r.live_win_rate,
+    liveAvgPnl: r.live_avg_pnl,
+    livePnlSum: r.live_pnl_sum,
+    note: r.note,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export function listCopyBots({ limit = 60, stage = null, style = null } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const where = [];
+    const args = [];
+    if (stage) { where.push('stage = ?'); args.push(String(stage)); }
+    if (style) { where.push('style = ?'); args.push(String(style)); }
+    const rows = db.prepare(`SELECT * FROM copy_trader_bots ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+      ORDER BY CASE stage WHEN 'proven' THEN 0 WHEN 'live_testing' THEN 1 WHEN 'backtested' THEN 2 WHEN 'researching' THEN 3 ELSE 4 END,
+        fidelity DESC, updated_at DESC LIMIT ?`).all(...args, Math.max(1, Math.min(300, Number(limit) || 60)));
+    return rows.map(mapCopyBot);
+  } catch {
+    return [];
+  }
+}
+
+export function getCopyBotByTrader(traderCode) {
+  const db = getBrainDb();
+  if (!db || !traderCode) return null;
+  try {
+    const r = db.prepare('SELECT * FROM copy_trader_bots WHERE trader_code = ?').get(String(traderCode));
+    return r ? mapCopyBot(r) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function upsertCopyFollow(row = {}) {
+  const db = getBrainDb();
+  if (!db || !row?.id || !row?.traderCode) return false;
+  try {
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO copy_trader_follows (
+        id, trader_code, bot_id, inst_id, symbol, side, entry, exit, mark, opened_at, closed_at,
+        status, pnl_pct, trader_pnl_pct, rule_note, note, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        mark = excluded.mark, trader_pnl_pct = excluded.trader_pnl_pct, updated_at = excluded.updated_at
+    `).run(
+      String(row.id),
+      String(row.traderCode),
+      row.botId ? String(row.botId) : null,
+      row.instId ? String(row.instId) : null,
+      row.symbol ? String(row.symbol).toUpperCase() : null,
+      row.side === 'short' ? 'short' : 'long',
+      Number(row.entry) || 0,
+      row.exit == null ? null : Number(row.exit),
+      Number(row.mark) || Number(row.entry) || 0,
+      row.openedAt ? Number(row.openedAt) : null,
+      row.closedAt ? Number(row.closedAt) : null,
+      String(row.status || 'open'),
+      row.pnlPct == null ? null : Number(row.pnlPct),
+      row.traderPnlPct == null ? null : Number(row.traderPnlPct),
+      row.ruleNote ? String(row.ruleNote).slice(0, 300) : null,
+      row.note ? String(row.note).slice(0, 300) : null,
+      now,
+      now,
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function closeCopyFollow(id, { exit = null, pnlPct = null, closedAt = Date.now(), note = null } = {}) {
+  const db = getBrainDb();
+  if (!db || !id) return false;
+  try {
+    db.prepare(`
+      UPDATE copy_trader_follows SET status = 'closed', exit = ?, pnl_pct = ?, closed_at = ?, note = COALESCE(?, note), updated_at = ?
+      WHERE id = ? AND status = 'open'
+    `).run(
+      exit == null ? null : Number(exit),
+      pnlPct == null ? null : Number(pnlPct),
+      Number(closedAt) || Date.now(),
+      note ? String(note).slice(0, 300) : null,
+      new Date().toISOString(),
+      String(id),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function mapCopyFollow(r) {
+  return {
+    id: r.id,
+    traderCode: r.trader_code,
+    botId: r.bot_id,
+    instId: r.inst_id,
+    symbol: r.symbol,
+    side: r.side,
+    entry: r.entry,
+    exit: r.exit,
+    mark: r.mark,
+    openedAt: r.opened_at,
+    closedAt: r.closed_at,
+    status: r.status,
+    pnlPct: r.pnl_pct,
+    traderPnlPct: r.trader_pnl_pct,
+    ruleNote: r.rule_note,
+    note: r.note,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export function listOpenCopyFollows(traderCode = null) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const rows = traderCode
+      ? db.prepare("SELECT * FROM copy_trader_follows WHERE trader_code = ? AND status = 'open' ORDER BY opened_at DESC").all(String(traderCode))
+      : db.prepare("SELECT * FROM copy_trader_follows WHERE status = 'open' ORDER BY opened_at DESC").all();
+    return rows.map(mapCopyFollow);
+  } catch {
+    return [];
+  }
+}
+
+export function listCopyFollows({ traderCode = null, limit = 80, status = null } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const where = [];
+    const args = [];
+    if (traderCode) { where.push('trader_code = ?'); args.push(String(traderCode)); }
+    if (status) { where.push('status = ?'); args.push(String(status)); }
+    else where.push("status != 'seen'");
+    const rows = db.prepare(`SELECT * FROM copy_trader_follows ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+      ORDER BY COALESCE(closed_at, opened_at) DESC LIMIT ?`).all(...args, Math.max(1, Math.min(1000, Number(limit) || 80)));
+    return rows.map(mapCopyFollow);
+  } catch {
+    return [];
+  }
+}
+
+export function getCopyBrainStats() {
+  const db = getBrainDb();
+  const empty = { traders: 0, day: 0, swing: 0, trades: 0, patterns: 0, provenPatterns: 0, bots: 0, liveTesting: 0, proven: 0, follows: 0, followsOpen: 0 };
+  if (!db) return empty;
+  try {
+    const t = db.prepare('SELECT COUNT(*) AS n, SUM(CASE WHEN style = \'day\' THEN 1 ELSE 0 END) AS day, SUM(CASE WHEN style = \'swing\' THEN 1 ELSE 0 END) AS swing FROM copy_traders').get();
+    const tr = db.prepare('SELECT COUNT(*) AS n FROM copy_trader_trades').get();
+    const p = db.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN verdict = 'proven' THEN 1 ELSE 0 END) AS proven FROM copy_trader_patterns").get();
+    const b = db.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN stage = 'live_testing' THEN 1 ELSE 0 END) AS live, SUM(CASE WHEN stage = 'proven' THEN 1 ELSE 0 END) AS proven FROM copy_trader_bots").get();
+    const f = db.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS open FROM copy_trader_follows WHERE status != 'seen'").get();
+    return {
+      traders: Number(t?.n || 0),
+      day: Number(t?.day || 0),
+      swing: Number(t?.swing || 0),
+      trades: Number(tr?.n || 0),
+      patterns: Number(p?.n || 0),
+      provenPatterns: Number(p?.proven || 0),
+      bots: Number(b?.n || 0),
+      liveTesting: Number(b?.live || 0),
+      proven: Number(b?.proven || 0),
+      follows: Number(f?.n || 0),
+      followsOpen: Number(f?.open || 0),
     };
   } catch {
     return empty;
