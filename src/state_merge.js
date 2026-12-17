@@ -832,6 +832,13 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
     const tb = toTs(b.lastRunAt) || 0;
     shell.innerBrainLab = clone(tb >= ta ? b : a);
   }
+  if (base.gannBrain || incoming.gannBrain) {
+    const a = base.gannBrain || {};
+    const b = incoming.gannBrain || {};
+    const ta = toTs(a.updatedAt) || Number(a.lastProofAt) || 0;
+    const tb = toTs(b.updatedAt) || Number(b.lastProofAt) || 0;
+    shell.gannBrain = clone(tb >= ta ? b : a);
+  }
 
   const maxRev = Math.max(baseRev, incRev);
   shell.stateRevision = bumpRevision ? maxRev + 1 : maxRev;

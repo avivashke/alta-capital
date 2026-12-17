@@ -64,6 +64,25 @@ export const GANN_LAB_CONFIGS = [
 
   // --- Gann box -------------------------------------------------------------
   { id: 'box_50', family: 'box', pct: 0.5, label: 'תיבת גאן · 50%', origin: 'שיווי משקל זמן/מחיר', rule: 'אחזור 50% של הטווח מחזיק?' },
+
+  // --- Michael Jenkins: Square Root harmonics (sqrt(P) ± deg/360)^2 ---------
+  { id: 'jenkins_sqrt_45', family: 'jenkinsSqrt', degree: 45, label: 'ג׳נקינס · שורש ±45°', origin: 'Michael Jenkins · Square Root Calculator', rule: 'עוגן ± 45° בשורש הריבועי' },
+  { id: 'jenkins_sqrt_90', family: 'jenkinsSqrt', degree: 90, label: 'ג׳נקינס · שורש ±90°', origin: 'Michael Jenkins · Square Root Calculator', rule: 'עוגן ± 90° בשורש הריבועי' },
+  { id: 'jenkins_sqrt_180', family: 'jenkinsSqrt', degree: 180, label: 'ג׳נקינס · שורש ±180°', origin: 'Michael Jenkins · Square Root Calculator', rule: 'עוגן ± 180° בשורש הריבועי' },
+  { id: 'jenkins_sqrt_360', family: 'jenkinsSqrt', degree: 360, label: 'ג׳נקינס · שורש ±360°', origin: 'Michael Jenkins · Square Root Calculator', rule: 'עוגן ± 360° (ריבוע שלם)' },
+
+  // --- Michael Jenkins: Master Time Calculator natural squares (in bars) ----
+  { id: 'jenkins_sq_16', family: 'jenkinsTime', square: 16, label: 'ג׳נקינס · ריבוע 16', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 16 נרות (4²)' },
+  { id: 'jenkins_sq_25', family: 'jenkinsTime', square: 25, label: 'ג׳נקינס · ריבוע 25', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 25 נרות (5²)' },
+  { id: 'jenkins_sq_36', family: 'jenkinsTime', square: 36, label: 'ג׳נקינס · ריבוע 36', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 36 נרות (6²)' },
+  { id: 'jenkins_sq_49', family: 'jenkinsTime', square: 49, label: 'ג׳נקינס · ריבוע 49', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 49 נרות (7²)' },
+  { id: 'jenkins_sq_64', family: 'jenkinsTime', square: 64, label: 'ג׳נקינס · ריבוע 64', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 64 נרות (8²)' },
+  { id: 'jenkins_sq_81', family: 'jenkinsTime', square: 81, label: 'ג׳נקינס · ריבוע 81', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 81 נרות (9²)' },
+  { id: 'jenkins_sq_100', family: 'jenkinsTime', square: 100, label: 'ג׳נקינס · ריבוע 100', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 100 נרות (10²)' },
+  { id: 'jenkins_sq_144', family: 'jenkinsTime', square: 144, label: 'ג׳נקינס · ריבוע 144', origin: 'Michael Jenkins · Master Time Calculator', rule: 'פיבוט + 144 נרות (12²)' },
+
+  // --- Michael Jenkins: 45° wave angle from Point C (A→B slope) -------------
+  { id: 'jenkins_wave_45', family: 'jenkinsWave', label: 'ג׳נקינס · זווית גל 45° (A→B→C)', origin: 'Michael Jenkins · The Past as the Foundation of the Future', rule: 'קו 45° מנקודה C בשיפוע גל A→B' },
 ];
 
 // Thresholds that decide whether a configuration earned the right to forecast.
@@ -142,7 +161,7 @@ function evalTimeCycle(candles, pivots, days, { orb = false, typeMatch = false }
   };
 }
 
-function evalSq9Level(candles, pivots, degree) {
+function evalSq9Level(candles, pivots, degree, formula = 'sq9') {
   const atr = atrSeries(candles);
   const last = candles.length - 1;
   let events = 0;
@@ -153,7 +172,15 @@ function evalSq9Level(candles, pivots, degree) {
     const start = p.idx + 2;
     if (start >= last - 6) continue;
     for (const dir of [1, -1]) {
-      const level = gannSq9Price(p.price, degree, dir);
+      // Gann Sq9: (sqrt(P) ± deg/45)^2. Jenkins Square Root Calculator: (sqrt(P) ± deg/360)^2.
+      let level;
+      if (formula === 'jenkins') {
+        const root = Math.sqrt(p.price) + dir * (degree / 360);
+        if (root <= 0) continue;
+        level = root * root;
+      } else {
+        level = gannSq9Price(p.price, degree, dir);
+      }
       if (!level) continue;
       let touched = -1;
       for (let i = start; i < Math.min(last - 5, start + 160); i++) {
@@ -309,6 +336,82 @@ function evalCycleConfluence(candles, pivots, daysList) {
   };
 }
 
+/** Michael Jenkins Master Time Calculator: natural square cycles counted in BARS from a pivot. */
+function evalJenkinsTime(candles, pivots, square) {
+  const lastIdx = candles.length - 1;
+  const tolBars = 2;
+  let projections = 0;
+  let hits = 0;
+  const windows = [];
+  for (const p of pivots.slice(-60)) {
+    for (let k = 1; k <= 12; k++) {
+      const targetIdx = p.idx + square * k;
+      if (targetIdx > lastIdx) break;
+      projections += 1;
+      const near = pivots.find((q) => Math.abs(q.idx - targetIdx) <= tolBars);
+      if (near) {
+        hits += 1;
+        const c = candles[Math.min(lastIdx, targetIdx)];
+        if (c) windows.push(new Date(c.t).toISOString().slice(0, 10));
+      }
+    }
+  }
+  const baseline = Math.min(0.95, (pivots.length * (2 * tolBars + 1)) / Math.max(1, candles.length));
+  const hitRate = projections ? hits / projections : 0;
+  return {
+    samples: projections,
+    hits,
+    hitRate: +hitRate.toFixed(3),
+    baseline: +baseline.toFixed(3),
+    lift: baseline > 0 ? +(hitRate / baseline).toFixed(2) : 0,
+    toleranceBars: tolBars,
+    examples: windows.slice(-3),
+  };
+}
+
+/** Michael Jenkins 45° wave angle: line from Point C at the slope of wave A→B. */
+function evalJenkinsWave(candles, pivots) {
+  const atr = atrSeries(candles);
+  const last = candles.length - 1;
+  let tests = 0;
+  let holds = 0;
+  for (let k = 0; k + 2 < pivots.length; k++) {
+    const A = pivots[k];
+    const B = pivots[k + 1];
+    const C = pivots[k + 2];
+    if (!A || !B || !C) continue;
+    const barsAB = Math.max(1, Math.abs(B.idx - A.idx));
+    const slope = Math.abs(B.price - A.price) / barsAB;
+    if (!(slope > 0)) continue;
+    const dir = B.price >= A.price ? 1 : -1;
+    const start = C.idx + 1;
+    const end = Math.min(last - 6, C.idx + 80);
+    for (let i = start; i < end; i++) {
+      const line = C.price + dir * slope * (i - C.idx);
+      if (Math.abs(candles[i].c - line) > 0.35 * atr[i]) continue;
+      tests += 1;
+      const fromAbove = candles[i].c >= line;
+      let best = 0;
+      let worst = 0;
+      for (let j = i + 1; j <= Math.min(last, i + 6); j++) {
+        const mv = candles[j].c - line;
+        if (mv > best) best = mv;
+        if (mv < worst) worst = mv;
+      }
+      const held = fromAbove ? -worst >= atr[i] : best >= atr[i];
+      if (held) holds += 1;
+    }
+  }
+  const hitRate = tests ? holds / tests : 0;
+  return {
+    samples: tests,
+    hits: holds,
+    hitRate: +hitRate.toFixed(3),
+    baseline: 0.5,
+    lift: +(hitRate / 0.5).toFixed(2),
+  };
+}
+
 function evalBoxHold(candles, pct) {
   const atr = atrSeries(candles);
   const window = 60;
@@ -343,15 +446,15 @@ function verdictFor(cfg, r) {
   const g = GANN_LAB_GATES;
   const reasons = [];
   if (r.samples < g.minSamples) reasons.push(`מדגם קטן (${r.samples} < ${g.minSamples})`);
-  if (cfg.family === 'time') {
+  if (cfg.family === 'time' || cfg.family === 'jenkinsTime') {
     if (r.hitRate < g.minHitRate) reasons.push(`פגיעה ${Math.round(r.hitRate * 100)}% < ${Math.round(g.minHitRate * 100)}%`);
     if (r.lift < g.minLift) reasons.push(`ליפט ${r.lift} < ${g.minLift}`);
   } else if (cfg.family === 'confluence') {
     if (r.hitRate < g.minHitRate) reasons.push(`פגיעה ${Math.round(r.hitRate * 100)}% < ${Math.round(g.minHitRate * 100)}%`);
     if (r.lift < g.minLift) reasons.push(`ליפט ${r.lift} < ${g.minLift}`);
-  } else if (cfg.family === 'angleBounce') {
+  } else if (cfg.family === 'angleBounce' || cfg.family === 'jenkinsWave') {
     if (r.hitRate < g.minPriceBounce) reasons.push(`החזקה ${Math.round(r.hitRate * 100)}% < ${Math.round(g.minPriceBounce * 100)}%`);
-  } else if (cfg.family === 'price') {
+  } else if (cfg.family === 'price' || cfg.family === 'jenkinsSqrt') {
     if (r.hitRate < g.minPriceBounce) reasons.push(`החזקה ${Math.round(r.hitRate * 100)}% < ${Math.round(g.minPriceBounce * 100)}%`);
   } else if (cfg.family === 'angle') {
     if (r.hitRate < g.minHitRate) reasons.push(`כיוון נכון ${Math.round(r.hitRate * 100)}% < ${Math.round(g.minHitRate * 100)}%`);
@@ -380,6 +483,17 @@ function buildForecast(candles, pivots, rows) {
         if (t <= lastT) continue;
         if (t - lastT > 120 * DAY) break;
         votes.push({ t, days: r.days, config: r.label, hitRate: r.hitRate, lift: r.lift });
+      }
+    }
+  }
+  // Jenkins natural-square cycles are counted in bars: project them with the bar length.
+  for (const r of passing.filter((x) => x.family === 'jenkinsTime')) {
+    for (const p of pivots.slice(-3)) {
+      for (let k = 1; k <= 8; k++) {
+        const t = p.t + k * r.square * ms;
+        if (t <= lastT) continue;
+        if (t - lastT > 120 * DAY) break;
+        votes.push({ t, days: Math.max(1, Math.round((t - lastT) / DAY)), config: r.label, hitRate: r.hitRate, lift: r.lift });
       }
     }
   }
@@ -439,10 +553,17 @@ function buildForecast(candles, pivots, rows) {
   // Levels: nearest proven Sq9 levels around the current price with their measured hold rate.
   const atr = atrSeries(candles)[candles.length - 1] || lastPrice * 0.01;
   const levels = [];
-  for (const r of passing.filter((x) => x.family === 'price')) {
+  for (const r of passing.filter((x) => x.family === 'price' || x.family === 'jenkinsSqrt')) {
     for (const p of pivots.slice(-10)) {
       for (const dir of [1, -1]) {
-        const price = gannSq9Price(p.price, r.degree, dir);
+        let price;
+        if (r.family === 'jenkinsSqrt') {
+          const root = Math.sqrt(p.price) + dir * (r.degree / 360);
+          if (root <= 0) continue;
+          price = root * root;
+        } else {
+          price = gannSq9Price(p.price, r.degree, dir);
+        }
         if (!price) continue;
         const distPct = ((price - lastPrice) / lastPrice) * 100;
         if (Math.abs(distPct) > 30 || Math.abs(distPct) < 0.15) continue;
@@ -502,16 +623,19 @@ export function runGannLab(candles, { lookback = 12, configs = GANN_LAB_CONFIGS 
   const rows = configs.map((cfg) => {
     let r;
     if (cfg.family === 'time') r = evalTimeCycle(candles, pivots, cfg.days, { orb: !!cfg.orb, typeMatch: !!cfg.typeMatch });
+    else if (cfg.family === 'jenkinsTime') r = evalJenkinsTime(candles, pivots, cfg.square);
     else if (cfg.family === 'confluence') r = evalCycleConfluence(candles, pivots, cfg.days);
-    else if (cfg.family === 'price') r = evalSq9Level(candles, pivots, cfg.degree);
+    else if (cfg.family === 'price') r = evalSq9Level(candles, pivots, cfg.degree, 'sq9');
+    else if (cfg.family === 'jenkinsSqrt') r = evalSq9Level(candles, pivots, cfg.degree, 'jenkins');
     else if (cfg.family === 'angle') r = evalFanAngle(candles, pivots, cfg.ratio);
     else if (cfg.family === 'angleBounce') r = evalAngleBounce(candles, pivots, cfg.ratio);
+    else if (cfg.family === 'jenkinsWave') r = evalJenkinsWave(candles, pivots);
     else r = evalBoxHold(candles, cfg.pct);
     const verdict = verdictFor(cfg, r);
     const row = { ...cfg, ...r, ...verdict };
-    if (cfg.family === 'angleBounce' || cfg.family === 'box' || cfg.family === 'price') {
+    if (cfg.family === 'angleBounce' || cfg.family === 'box' || cfg.family === 'price' || cfg.family === 'jenkinsSqrt' || cfg.family === 'jenkinsWave') {
       row.complement = {
-        label: cfg.family === 'price' ? 'פריצת הרמה' : 'פריצת הקו',
+        label: (cfg.family === 'price' || cfg.family === 'jenkinsSqrt') ? 'פריצת הרמה' : 'פריצת הקו',
         hitRate: +(1 - r.hitRate).toFixed(3),
       };
     }

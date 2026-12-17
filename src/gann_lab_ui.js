@@ -36,6 +36,9 @@ const FAMILY_LABEL = {
   angle: 'זווית מגמה',
   angleBounce: 'זווית כנגיעה',
   box: 'תיבת גאן',
+  jenkinsSqrt: 'שורש ג׳נקינס',
+  jenkinsTime: 'ריבוע זמן ג׳נקינס',
+  jenkinsWave: 'זווית גל ג׳נקינס',
 };
 
 /** Card 1 — "מה רואים כאן": every tool explained in plain Hebrew, with the live numbers. */

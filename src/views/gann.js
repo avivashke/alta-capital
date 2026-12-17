@@ -36,6 +36,7 @@ import { openGannProofExampleModal } from '../gann_proof_example.js';
 import { renderGannModuleMapCard, renderGannProofLabCard, getGannLabFor } from '../gann_lab_ui.js';
 import { gateForSymbol, buildGannGate, gateSummaryLine } from '../gann_gate.js';
 import { renderGannProWorkstation } from './gann_pro_view.js';
+import { renderGannBrainView } from './gann_brain_view.js';
 
 let gannViewState = {
   symbol: 'BTCUSDT',
@@ -2351,6 +2352,7 @@ export function renderGann(root, ui) {
   if (typeof window !== 'undefined') {
     const tabLabels = {
       pro: '🔯 Gann Pro (Optuma+)',
+      brain: '🧠 מוח גאן',
       chart: '🕯️ גרף ומניפות',
       calc: '🧮 חישובים (Sq9/MSJ/ג׳נקינס)',
       radar: '🔮 רדר ותחזיות',
@@ -2483,6 +2485,7 @@ export function renderGann(root, ui) {
       h('div', { class: 'row wrap', style: { gap: '6px' } },
         [
           ['pro', '🔯 Gann Pro (Optuma+)'],
+          ['brain', '🧠 מוח גאן'],
           ['chart', '🕯️ גרף ומניפות'],
           ['calc', '🧮 חישובים (Sq9/MSJ/ג׳נקינס)'],
           ['radar', '🔮 רדר ותחזיות'],
@@ -2501,6 +2504,12 @@ export function renderGann(root, ui) {
       ),
     ),
   );
+
+  // Gann Brain tab: its own research, cumulative proof ledger and bot pipeline.
+  if (gannViewState.mainTab === 'brain') {
+    mount(root, renderGannBrainView({ ui }));
+    return;
+  }
 
   // New Optuma-grade+ Gann Pro Workstation tab (default)
   if (gannViewState.mainTab === 'pro') {

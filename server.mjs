@@ -1155,6 +1155,49 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === '/api/gann-brain') {
+    if (req.method === 'POST') {
+      // Manual trigger from the Gann module (research now / proof now / full step).
+      try {
+        const raw = await readBody(req);
+        const body = raw ? JSON.parse(raw) : {};
+        const action = String(body.action || 'research');
+        const st = readCanonicalLocalState() || {};
+        const mod = await import('./src/gann_brain.mjs');
+        const brain = await import('./brain_db.mjs');
+        let result = null;
+        if (action === 'research') {
+          result = await mod.runGannResearchStep(st, { brain, force: true, budgetMs: 40000, log: (m) => console.log(m) });
+        } else if (action === 'proof') {
+          result = await mod.runGannProofStep(st, { brain, maxSeries: 6, budgetMs: 40000, log: (m) => console.log(m) });
+        } else {
+          result = await mod.runGannBrainStep(st, { budgetMs: 60000, forceResearch: action === 'all', log: (m) => console.log(m) });
+        }
+        if (st.gannBrain) {
+          try { await handleDbRequest('POST', { action: 'push_state', state: st }); } catch { /* sync loop will carry it */ }
+        }
+        const report = await mod.getGannBrainReport({ state: st });
+        res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, action, result, report }));
+      } catch (err) {
+        res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+      return;
+    }
+    try {
+      const { getGannBrainReport } = await import('./src/gann_brain.mjs');
+      const st = readCanonicalLocalState() || {};
+      const report = await getGannBrainReport({ state: st });
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(report));
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   if (pathname === '/api/local-ai/status') {
     const info = await probeLocalAiEngines();
     res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });

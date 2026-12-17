@@ -486,6 +486,10 @@ const YOUTUBE_STRATEGY_CHANNELS = [
 const DEFAULT_YT_SCOUT_QUERIES = [
   { q: 'W.D. Gann Square of 9 trading strategy', track: 'gann', tag: 'Gann Square of 9' },
   { q: 'Michael Jenkins Gann square of 9 time cycles', track: 'gann', tag: 'Michael Jenkins Gann' },
+  { q: 'Michael Jenkins Gann time price analysis', track: 'gann', tag: 'Michael Jenkins · Time & Price' },
+  { q: 'Michael Jenkins Gann square root calculator', track: 'gann', tag: 'Michael Jenkins · Square Root' },
+  { q: 'Michael Jenkins 45 degree wave angles A B C', track: 'gann', tag: 'Michael Jenkins · Wave Angles' },
+  { q: 'W.D. Gann master time factor natural squares', track: 'gann', tag: 'Gann Master Time Factor' },
   { q: 'Gann Fan 1x1 angle swing chart trading', track: 'gann', tag: 'Gann Fan 1x1 & Swing' },
   { q: 'Doug and Silvia Rumer trading strategy', track: 'creator', tag: 'Doug & Silvia Rumer' },
   { q: 'TradingLab tested 100 times trading strategy', track: 'creator', tag: 'TradingLab 100x' },

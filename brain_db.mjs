@@ -161,6 +161,101 @@ export function getBrainDb() {
         value TEXT,
         updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       );
+
+      -- Gann Brain: cumulative proof of every Gann/Jenkins configuration on real data
+      CREATE TABLE IF NOT EXISTS gann_proofs (
+        config_id TEXT NOT NULL,
+        family TEXT NOT NULL,
+        symbol TEXT NOT NULL,
+        tf TEXT NOT NULL,
+        samples INTEGER DEFAULT 0,
+        hits INTEGER DEFAULT 0,
+        hit_rate REAL DEFAULT 0,
+        baseline REAL DEFAULT 0,
+        lift REAL DEFAULT 0,
+        pass INTEGER DEFAULT 0,
+        bars INTEGER DEFAULT 0,
+        from_ts INTEGER,
+        to_ts INTEGER,
+        reasons_json TEXT,
+        measured_at TEXT NOT NULL,
+        PRIMARY KEY (config_id, symbol, tf)
+      );
+      CREATE INDEX IF NOT EXISTS idx_gann_proofs_family ON gann_proofs (family, pass DESC, lift DESC);
+      CREATE INDEX IF NOT EXISTS idx_gann_proofs_sym ON gann_proofs (symbol, tf, pass DESC);
+
+      -- Gann Brain: proof evolution over time (aggregate per config per run)
+      CREATE TABLE IF NOT EXISTS gann_proof_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        config_id TEXT NOT NULL,
+        family TEXT NOT NULL,
+        measured_at TEXT NOT NULL,
+        series_count INTEGER DEFAULT 0,
+        pass_count INTEGER DEFAULT 0,
+        avg_hit_rate REAL DEFAULT 0,
+        avg_lift REAL DEFAULT 0,
+        samples INTEGER DEFAULT 0
+      );
+      CREATE INDEX IF NOT EXISTS idx_gann_hist_config ON gann_proof_history (config_id, measured_at DESC);
+
+      -- Gann Brain: real dated events (cycle hits, level holds) used as evidence
+      CREATE TABLE IF NOT EXISTS gann_events (
+        id TEXT PRIMARY KEY,
+        config_id TEXT,
+        family TEXT,
+        symbol TEXT,
+        tf TEXT,
+        event_date TEXT,
+        kind TEXT,
+        title TEXT,
+        detail TEXT,
+        hit_rate REAL,
+        lift REAL,
+        created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_gann_events_date ON gann_events (event_date DESC);
+
+      -- Gann Brain: continuous research from web + YouTube (Michael Jenkins & other sources)
+      CREATE TABLE IF NOT EXISTS gann_research (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        source TEXT,
+        title TEXT NOT NULL,
+        url TEXT,
+        channel TEXT,
+        published_at TEXT,
+        summary TEXT,
+        tags_json TEXT,
+        relevance REAL DEFAULT 0,
+        found_at TEXT NOT NULL,
+        used INTEGER DEFAULT 0
+      );
+      CREATE INDEX IF NOT EXISTS idx_gann_research_found ON gann_research (found_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_gann_research_kind ON gann_research (kind, relevance DESC);
+
+      -- Gann Brain: research -> backtest -> entity -> live pipeline for Gann bots
+      CREATE TABLE IF NOT EXISTS gann_bots (
+        id TEXT PRIMARY KEY,
+        config_id TEXT,
+        family TEXT,
+        strategy_id TEXT NOT NULL,
+        symbol TEXT NOT NULL,
+        tf TEXT NOT NULL,
+        stage TEXT NOT NULL DEFAULT 'queued',
+        entity_id TEXT,
+        desk_id TEXT,
+        oos_return REAL,
+        profit_factor REAL,
+        holdout_pct REAL,
+        readiness REAL,
+        live_return REAL,
+        live_trades INTEGER DEFAULT 0,
+        note TEXT,
+        created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_gann_bots_stage ON gann_bots (stage, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_gann_bots_ident ON gann_bots (strategy_id, symbol, tf);
     `);
     brainSchemaReady = true;
   }
@@ -880,6 +975,370 @@ export function optimizeBrainDb({ aggressive = false } = {}) {
     return { ok: true, at: new Date().toISOString(), aggressive };
   } catch (err) {
     return { ok: false, error: err.message };
+  }
+}
+
+// ---------- 6. Gann Brain: cumulative proofs, history, events, research, bot pipeline ----------
+
+export function upsertGannProof(row = {}) {
+  const db = getBrainDb();
+  if (!db || !row?.configId || !row?.symbol || !row?.tf) return false;
+  try {
+    db.prepare(`
+      INSERT INTO gann_proofs (
+        config_id, family, symbol, tf, samples, hits, hit_rate, baseline, lift, pass,
+        bars, from_ts, to_ts, reasons_json, measured_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(config_id, symbol, tf) DO UPDATE SET
+        family = excluded.family, samples = excluded.samples, hits = excluded.hits,
+        hit_rate = excluded.hit_rate, baseline = excluded.baseline, lift = excluded.lift,
+        pass = excluded.pass, bars = excluded.bars, from_ts = excluded.from_ts, to_ts = excluded.to_ts,
+        reasons_json = excluded.reasons_json, measured_at = excluded.measured_at
+    `).run(
+      String(row.configId),
+      String(row.family || 'unknown'),
+      String(row.symbol).toUpperCase(),
+      String(row.tf || '1d').toLowerCase(),
+      Number(row.samples) || 0,
+      Number(row.hits) || 0,
+      Number(row.hitRate) || 0,
+      Number(row.baseline) || 0,
+      Number(row.lift) || 0,
+      row.pass ? 1 : 0,
+      Number(row.bars) || 0,
+      Number.isFinite(Number(row.fromTs)) ? Number(row.fromTs) : null,
+      Number.isFinite(Number(row.toTs)) ? Number(row.toTs) : null,
+      Array.isArray(row.reasons) ? JSON.stringify(row.reasons.slice(0, 4)) : null,
+      String(row.measuredAt || new Date().toISOString()),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listGannProofs({ limit = 200, family = null, passOnly = false, symbol = null, tf = null } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const where = [];
+    const args = [];
+    if (family) { where.push('family = ?'); args.push(String(family)); }
+    if (passOnly) where.push('pass = 1');
+    if (symbol) { where.push('symbol = ?'); args.push(String(symbol).toUpperCase()); }
+    if (tf) { where.push('tf = ?'); args.push(String(tf).toLowerCase()); }
+    const sql = `SELECT * FROM gann_proofs ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+      ORDER BY pass DESC, lift DESC, hit_rate DESC LIMIT ?`;
+    const rows = db.prepare(sql).all(...args, Math.max(1, Math.min(2000, Number(limit) || 200)));
+    return rows.map((r) => ({
+      configId: r.config_id,
+      family: r.family,
+      symbol: r.symbol,
+      tf: r.tf,
+      samples: Number(r.samples) || 0,
+      hits: Number(r.hits) || 0,
+      hitRate: Number(r.hit_rate) || 0,
+      baseline: Number(r.baseline) || 0,
+      lift: Number(r.lift) || 0,
+      pass: !!r.pass,
+      bars: Number(r.bars) || 0,
+      fromTs: r.from_ts,
+      toTs: r.to_ts,
+      reasons: r.reasons_json ? (() => { try { return JSON.parse(r.reasons_json); } catch { return []; } })() : [],
+      measuredAt: r.measured_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function insertGannProofHistory(rows = []) {
+  const db = getBrainDb();
+  if (!db || !Array.isArray(rows) || !rows.length) return 0;
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO gann_proof_history (config_id, family, measured_at, series_count, pass_count, avg_hit_rate, avg_lift, samples)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    let n = 0;
+    for (const r of rows) {
+      if (!r?.configId) continue;
+      stmt.run(
+        String(r.configId),
+        String(r.family || 'unknown'),
+        String(r.measuredAt || new Date().toISOString()),
+        Number(r.seriesCount) || 0,
+        Number(r.passCount) || 0,
+        Number(r.avgHitRate) || 0,
+        Number(r.avgLift) || 0,
+        Number(r.samples) || 0,
+      );
+      n += 1;
+    }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+export function listGannProofHistory({ configId = null, limit = 120 } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const lim = Math.max(1, Math.min(1000, Number(limit) || 120));
+    const rows = configId
+      ? db.prepare('SELECT * FROM gann_proof_history WHERE config_id = ? ORDER BY measured_at DESC, id DESC LIMIT ?').all(String(configId), lim)
+      : db.prepare('SELECT * FROM gann_proof_history ORDER BY id DESC LIMIT ?').all(lim);
+    return rows.map((r) => ({
+      id: r.id,
+      configId: r.config_id,
+      family: r.family,
+      measuredAt: r.measured_at,
+      seriesCount: Number(r.series_count) || 0,
+      passCount: Number(r.pass_count) || 0,
+      avgHitRate: Number(r.avg_hit_rate) || 0,
+      avgLift: Number(r.avg_lift) || 0,
+      samples: Number(r.samples) || 0,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function upsertGannEvents(rows = []) {
+  const db = getBrainDb();
+  if (!db || !Array.isArray(rows) || !rows.length) return 0;
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO gann_events (id, config_id, family, symbol, tf, event_date, kind, title, detail, hit_rate, lift)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, hit_rate = excluded.hit_rate, lift = excluded.lift
+    `);
+    let n = 0;
+    for (const r of rows) {
+      if (!r?.id) continue;
+      stmt.run(
+        String(r.id),
+        r.configId ? String(r.configId) : null,
+        r.family ? String(r.family) : null,
+        r.symbol ? String(r.symbol).toUpperCase() : null,
+        r.tf ? String(r.tf).toLowerCase() : null,
+        r.date ? String(r.date) : null,
+        r.kind ? String(r.kind) : 'evidence',
+        r.title ? String(r.title).slice(0, 240) : null,
+        r.detail ? String(r.detail).slice(0, 600) : null,
+        Number(r.hitRate) || 0,
+        Number(r.lift) || 0,
+      );
+      n += 1;
+    }
+    // Keep the ledger bounded: drop events older than the newest 400.
+    try {
+      db.prepare(`DELETE FROM gann_events WHERE id NOT IN (SELECT id FROM gann_events ORDER BY created_at DESC, id DESC LIMIT 400)`).run();
+    } catch { /* ignore */ }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+export function listGannEvents({ limit = 30, symbol = null } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const lim = Math.max(1, Math.min(400, Number(limit) || 30));
+    const rows = symbol
+      ? db.prepare('SELECT * FROM gann_events WHERE symbol = ? ORDER BY event_date DESC, created_at DESC LIMIT ?').all(String(symbol).toUpperCase(), lim)
+      : db.prepare('SELECT * FROM gann_events ORDER BY event_date DESC, created_at DESC LIMIT ?').all(lim);
+    return rows.map((r) => ({
+      id: r.id,
+      configId: r.config_id,
+      family: r.family,
+      symbol: r.symbol,
+      tf: r.tf,
+      date: r.event_date,
+      kind: r.kind,
+      title: r.title,
+      detail: r.detail,
+      hitRate: Number(r.hit_rate) || 0,
+      lift: Number(r.lift) || 0,
+      createdAt: r.created_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function upsertGannResearch(rows = []) {
+  const db = getBrainDb();
+  if (!db || !Array.isArray(rows) || !rows.length) return 0;
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO gann_research (id, kind, source, title, url, channel, published_at, summary, tags_json, relevance, found_at, used)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        summary = excluded.summary, tags_json = excluded.tags_json, relevance = excluded.relevance, found_at = excluded.found_at
+    `);
+    let n = 0;
+    for (const r of rows) {
+      if (!r?.id || !r?.title) continue;
+      stmt.run(
+        String(r.id),
+        String(r.kind || 'web'),
+        r.source ? String(r.source).slice(0, 120) : null,
+        String(r.title).slice(0, 260),
+        r.url ? String(r.url).slice(0, 500) : null,
+        r.channel ? String(r.channel).slice(0, 120) : null,
+        r.publishedAt ? String(r.publishedAt).slice(0, 40) : null,
+        r.summary ? String(r.summary).slice(0, 500) : null,
+        Array.isArray(r.tags) ? JSON.stringify(r.tags.slice(0, 8)) : null,
+        Number(r.relevance) || 0,
+        String(r.foundAt || new Date().toISOString()),
+        r.used ? 1 : 0,
+      );
+      n += 1;
+    }
+    try {
+      db.prepare(`DELETE FROM gann_research WHERE id NOT IN (SELECT id FROM gann_research ORDER BY found_at DESC, id DESC LIMIT 600)`).run();
+    } catch { /* ignore */ }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
+export function listGannResearch({ limit = 30, kind = null } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const lim = Math.max(1, Math.min(600, Number(limit) || 30));
+    const rows = kind
+      ? db.prepare('SELECT * FROM gann_research WHERE kind = ? ORDER BY found_at DESC, relevance DESC LIMIT ?').all(String(kind), lim)
+      : db.prepare('SELECT * FROM gann_research ORDER BY found_at DESC, relevance DESC LIMIT ?').all(lim);
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      source: r.source,
+      title: r.title,
+      url: r.url,
+      channel: r.channel,
+      publishedAt: r.published_at,
+      summary: r.summary,
+      tags: r.tags_json ? (() => { try { return JSON.parse(r.tags_json); } catch { return []; } })() : [],
+      relevance: Number(r.relevance) || 0,
+      foundAt: r.found_at,
+      used: !!r.used,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function upsertGannBot(row = {}) {
+  const db = getBrainDb();
+  if (!db || !row?.id || !row?.strategyId || !row?.symbol || !row?.tf) return false;
+  try {
+    db.prepare(`
+      INSERT INTO gann_bots (
+        id, config_id, family, strategy_id, symbol, tf, stage, entity_id, desk_id,
+        oos_return, profit_factor, holdout_pct, readiness, live_return, live_trades, note, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        config_id = excluded.config_id, family = excluded.family, strategy_id = excluded.strategy_id,
+        stage = excluded.stage, entity_id = COALESCE(excluded.entity_id, gann_bots.entity_id),
+        desk_id = COALESCE(excluded.desk_id, gann_bots.desk_id),
+        oos_return = COALESCE(excluded.oos_return, gann_bots.oos_return),
+        profit_factor = COALESCE(excluded.profit_factor, gann_bots.profit_factor),
+        holdout_pct = COALESCE(excluded.holdout_pct, gann_bots.holdout_pct),
+        readiness = COALESCE(excluded.readiness, gann_bots.readiness),
+        live_return = COALESCE(excluded.live_return, gann_bots.live_return),
+        live_trades = COALESCE(excluded.live_trades, gann_bots.live_trades),
+        note = excluded.note, updated_at = excluded.updated_at
+    `).run(
+      String(row.id),
+      row.configId ? String(row.configId) : null,
+      row.family ? String(row.family) : null,
+      String(row.strategyId),
+      String(row.symbol).toUpperCase(),
+      String(row.tf || '1d').toLowerCase(),
+      String(row.stage || 'queued'),
+      row.entityId ? String(row.entityId) : null,
+      row.deskId ? String(row.deskId) : null,
+      row.oosReturn == null ? null : Number(row.oosReturn),
+      row.profitFactor == null ? null : Number(row.profitFactor),
+      row.holdoutPct == null ? null : Number(row.holdoutPct),
+      row.readiness == null ? null : Number(row.readiness),
+      row.liveReturn == null ? null : Number(row.liveReturn),
+      row.liveTrades == null ? null : Number(row.liveTrades),
+      row.note ? String(row.note).slice(0, 500) : null,
+      String(row.updatedAt || new Date().toISOString()),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function listGannBots({ limit = 60, stage = null, strategyId = null, symbol = null, tf = null } = {}) {
+  const db = getBrainDb();
+  if (!db) return [];
+  try {
+    const where = [];
+    const args = [];
+    if (stage) { where.push('stage = ?'); args.push(String(stage)); }
+    if (strategyId) { where.push('strategy_id = ?'); args.push(String(strategyId)); }
+    if (symbol) { where.push('symbol = ?'); args.push(String(symbol).toUpperCase()); }
+    if (tf) { where.push('tf = ?'); args.push(String(tf).toLowerCase()); }
+    const rows = db.prepare(`SELECT * FROM gann_bots ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+      ORDER BY updated_at DESC, id DESC LIMIT ?`).all(...args, Math.max(1, Math.min(500, Number(limit) || 60)));
+    return rows.map((r) => ({
+      id: r.id,
+      configId: r.config_id,
+      family: r.family,
+      strategyId: r.strategy_id,
+      symbol: r.symbol,
+      tf: r.tf,
+      stage: r.stage,
+      entityId: r.entity_id,
+      deskId: r.desk_id,
+      oosReturn: r.oos_return,
+      profitFactor: r.profit_factor,
+      holdoutPct: r.holdout_pct,
+      readiness: r.readiness,
+      liveReturn: r.live_return,
+      liveTrades: Number(r.live_trades) || 0,
+      note: r.note,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function getGannBrainStats() {
+  const db = getBrainDb();
+  const empty = { proofs: 0, proven: 0, series: 0, configs: 0, events: 0, research: 0, bots: 0, live: 0 };
+  if (!db) return empty;
+  try {
+    const p = db.prepare(`SELECT COUNT(*) AS total, SUM(CASE WHEN pass = 1 THEN 1 ELSE 0 END) AS proven,
+        COUNT(DISTINCT symbol || '|' || tf) AS series FROM gann_proofs`).get();
+    const c = db.prepare(`SELECT COUNT(DISTINCT config_id) AS n FROM gann_proofs WHERE pass = 1`).get();
+    const e = db.prepare('SELECT COUNT(*) AS n FROM gann_events').get();
+    const r = db.prepare('SELECT COUNT(*) AS n FROM gann_research').get();
+    const b = db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN stage = 'live' THEN 1 ELSE 0 END) AS live FROM gann_bots").get();
+    return {
+      proofs: Number(p?.total || 0),
+      proven: Number(p?.proven || 0),
+      series: Number(p?.series || 0),
+      configs: Number(c?.n || 0),
+      events: Number(e?.n || 0),
+      research: Number(r?.n || 0),
+      bots: Number(b?.total || 0),
+      live: Number(b?.live || 0),
+    };
+  } catch {
+    return empty;
   }
 }
 

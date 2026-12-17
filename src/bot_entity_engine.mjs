@@ -178,7 +178,7 @@ export async function warmCandleWarehouse({ maxSeries = 6, budgetMs = 30000, log
  * Create (or update) a Bot Entity in state + SQLite. A Bot Entity is a proven strategy uploaded
  * to the system with its own $10,000 case and a goal of $100,000.
  */
-async function uploadBotEntity(state, { ev, symbol, tf, brain, log }) {
+export async function uploadBotEntity(state, { ev, symbol, tf, brain, log = () => {}, source = 'inner_brain', reasonPrefix = null }) {
   const audit = ev.strictAudit || null;
   const oos = audit?.regular?.oos || {};
   const id = `ent_${ev.strategyId}_${symbol}_${tf}_${Date.now().toString(36)}`;
@@ -203,10 +203,10 @@ async function uploadBotEntity(state, { ev, symbol, tf, brain, log }) {
     createdAt: nowIso(),
     updatedAt: nowIso(),
     status: 'active',
-    reason: `אומת בהוכחה קשיחה (${ev.status}) · Holdout ${ev.evolutionSummary?.finalHoldoutPct ?? 0}% · Stability ${ev.evolutionSummary?.stabilityPct ?? 0}%`,
+    reason: `${reasonPrefix || 'אומת בהוכחה קשיחה'} (${ev.status}) · Holdout ${ev.evolutionSummary?.finalHoldoutPct ?? 0}% · Stability ${ev.evolutionSummary?.stabilityPct ?? 0}%`,
     evidenceHash: ev.evolutionSummary?.evidenceHash || null,
     oosReturn: Number(oos.totalReturnPct) || 0,
-    source: 'inner_brain',
+    source,
   });
   if (brain?.isBrainDbAvailable?.()) {
     try { brain.upsertBotEntity(entity); } catch (err) { log(`[brain-engine] entity db save failed: ${err.message}`); }

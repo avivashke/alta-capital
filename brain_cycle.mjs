@@ -17,6 +17,10 @@ export async function runBrainLearningStep(state, { spawnBot = null, log = () =>
     generation: null,
     observations: 0,
     laws: 0,
+    gannBrain: null,
+    gannProven: 0,
+    gannResearch: 0,
+    gannBots: 0,
   };
   if (!state || typeof state !== 'object') return out;
 
@@ -155,6 +159,26 @@ export async function runBrainLearningStep(state, { spawnBot = null, log = () =>
       log(`[brain] Inner-Brain Lab: tested=${brainLabStep.tested} promoted=${brainLabStep.promoted} trashed=${brainLabStep.trashed} entities=${brainLabStep.entitiesActive}(${brainLabStep.entitiesGoal}🎯) healed=${brainLabStep.healed} provedUnprofitable=${brainLabStep.provedUnprofitable} warehouse+${brainLabStep.warehouseRefreshed}`);
     } catch (err) {
       log(`[brain] inner-brain lab skipped: ${err.message}`);
+    }
+
+    // Gann Brain: prove Gann/Jenkins theories on real data, research web + YouTube (Michael
+    // Jenkins first) and turn proven configurations into Gann bots that go on air.
+    try {
+      const { runGannBrainStep } = await import('./src/gann_brain.mjs');
+      const gannStep = await runGannBrainStep(state, {
+        spawnBot,
+        budgetMs: Number(process.env.GANN_BRAIN_BUDGET_MS) || 90000,
+        maxProofSeries: Number(process.env.GANN_BRAIN_MAX_SERIES) || 4,
+        maxBotTests: Number(process.env.GANN_BRAIN_MAX_TESTS) || 2,
+        log,
+      });
+      out.gannBrain = gannStep.summary?.totals || null;
+      out.gannProven = gannStep.proof?.proven || 0;
+      out.gannResearch = gannStep.research?.items || 0;
+      out.gannBots = gannStep.bots?.graduated || 0;
+      log(`[brain] Gann Brain: proof series+${gannStep.proof?.series || 0} proven+${gannStep.proof?.proven || 0} · research items ${gannStep.research?.items || 0} · bots queued+${gannStep.bots?.queued || 0} tested ${gannStep.bots?.tested || 0} graduated ${gannStep.bots?.graduated || 0} live ${gannStep.bots?.live || 0}`);
+    } catch (err) {
+      log(`[brain] gann brain skipped: ${err.message}`);
     }
 
     // Always update cumulative Brain Memory from live/paper trades + new evolutions
