@@ -30,6 +30,7 @@ const DEFAULT_COPY_STATE = {
     lastSummary: null,
     connectToRealPortfolio: false,
   },
+  updatedAt: null,
 };
 
 function clone(value) {
@@ -86,7 +87,7 @@ export function getInvoState() {
 
 export function updateInvoState(patch) {
   const current = getInvoState();
-  store.state.invoState = { ...current, ...patch };
+  store.state.invoState = { ...current, ...patch, updatedAt: Date.now() };
   store.save(true);
   return store.state.invoState;
 }

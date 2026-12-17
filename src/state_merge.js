@@ -515,6 +515,48 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   if (base.portfolioHub || incoming.portfolioHub) {
     shell.portfolioHub = mergePortfolioHubs(base.portfolioHub, incoming.portfolioHub);
   }
+  // Consensus + copy portfolios (top10Mirrors) and OKX copy-trading state (invoState) track
+  // activations/deactivations only by timestamp. Without this, a cloud pull whose shell is
+  // older reset every activated portfolio back to the "הפעל" button seconds after the click.
+  if (base.top10Mirrors || incoming.top10Mirrors) {
+    const mTs = (m) => {
+      const active = Object.values(m?.active || {});
+      const latest = active.reduce((mx, e) => Math.max(mx, Number(e?.activatedAt) || 0, Number(e?.lastRebalancedAt) || 0), 0);
+      return Math.max(Number(m?.updatedAt) || 0, latest);
+    };
+    const a = base.top10Mirrors;
+    const b = incoming.top10Mirrors;
+    if (!a) shell.top10Mirrors = clone(b);
+    else if (!b) shell.top10Mirrors = clone(a);
+    else {
+      const ta = mTs(a);
+      const tb = mTs(b);
+      if (tb !== ta) shell.top10Mirrors = clone(tb > ta ? b : a);
+      else {
+        const ca = Object.keys(a?.active || {}).length;
+        const cb = Object.keys(b?.active || {}).length;
+        shell.top10Mirrors = clone(cb >= ca ? b : a);
+      }
+    }
+  }
+  if (base.invoState || incoming.invoState) {
+    const invoScore = (s) => {
+      const ts = Number(s?.updatedAt) || 0;
+      const mirrored = Object.keys(s?.mirrors || {}).length;
+      const subs = (s?.activeSubscriptions || []).length;
+      return { ts: ts || Number(s?.lastMirrorAt) || 0, rich: mirrored + subs };
+    };
+    const a = base.invoState;
+    const b = incoming.invoState;
+    if (!a) shell.invoState = clone(b);
+    else if (!b) shell.invoState = clone(a);
+    else {
+      const sa = invoScore(a);
+      const sb = invoScore(b);
+      if (sb.ts !== sa.ts) shell.invoState = clone(sb.ts > sa.ts ? b : a);
+      else shell.invoState = clone(sb.rich >= sa.rich ? b : a);
+    }
+  }
   if (base.traderSkillAccount || incoming.traderSkillAccount) {
     const tsScore = (a) => (a.orderHistory?.length || 0) * 10 + (a.positions?.length || 0) * 5 + (a.realizedLog?.length || 0) * 15;
     shell.traderSkillAccount = pickFresherRicher(base.traderSkillAccount, incoming.traderSkillAccount, tsScore);

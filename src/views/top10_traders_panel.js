@@ -620,6 +620,7 @@ export function renderTop10TradersPanel(ui) {
                           title: 'הפסק חיקוי לתיק זה',
                           onclick: () => {
                             delete state.top10Mirrors.active[trader.id];
+                            state.top10Mirrors.updatedAt = Date.now();
                             store.save(true);
                             toast(`תיק החיקוי של ${trader.heName} נסגר`, 'warn');
                             scheduleRerender(ui);
