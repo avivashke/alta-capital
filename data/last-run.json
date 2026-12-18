@@ -1,6 +1,24 @@
 {
- "at": "2026-12-18T00:41:50.315Z",
+ "at": "2026-12-18T06:00:12.569Z",
  "summary": [
+  {
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 4.82,
+   "robustness": 64
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -13.63,
+   "robustness": 24
+  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -8,7 +26,16 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 31
+   "robustness": 30
+  },
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -17.06,
+   "robustness": 22
   },
   {
    "desk": "factory_idea_breakout_ETHUSDT_1d",
@@ -20,55 +47,36 @@
    "robustness": 66
   },
   {
-   "desk": "desk_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 12.82,
-   "robustness": 67
-  },
-  {
-   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.4",
-   "oos": 17.16,
-   "robustness": 63
-  },
-  {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 0.54,
-   "robustness": 61
-  },
-  {
    "lifecycle": true,
-   "champions": 10,
-   "retuning": 22,
-   "retired": 21,
+   "champions": 12,
+   "retuning": 19,
+   "retired": 22,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 41001,
-  "backtests": 12930207,
+  "cycles": 41006,
+  "backtests": 12931217,
   "deployments": 6403,
-  "scans": 216965,
+  "scans": 216973,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 64661,
+  "durationMs": 111880,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
+  "strategyId": "ema_trend",
+  "rationale": "השולחן מציג תוצאות שליליות ב-OOS וחוסן נמוך, ויש להתמקד במעקב מגמה עקב מבנה האינדקס",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "accountId": null,
+  "fallbacks": [
+   "Z.ai (GLM)"
+  ]
  }
 }
