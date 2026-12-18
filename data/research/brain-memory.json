@@ -1,8 +1,8 @@
 {
   "version": "3.0-cumulative-learning",
-  "generation": 40,
+  "generation": 41,
   "createdAt": "2026-12-02T14:51:12.114Z",
-  "updatedAt": "2026-12-18T17:54:07.615Z",
+  "updatedAt": "2026-12-18T21:52:13.922Z",
   "totalObservations": 275,
   "totalFactoryExperiments": 149,
   "seenEvidenceHashes": {
@@ -1433,14 +1433,14 @@
       "strategyLabel": "פריצת תנודתיות (ATR/ER)",
       "assetClass": "crypto",
       "alpha": 8.478,
-      "beta": 16.595,
+      "beta": 17.095,
       "observations": 15,
       "graduated": 7,
       "rejected": 8,
       "emaHoldoutPct": -0.606,
       "ema2xPf": 1.48,
       "emaStabilityPct": 89.291,
-      "posteriorProb": 0.338,
+      "posteriorProb": 0.332,
       "lastSeenAt": "2026-12-12T19:45:20.393Z"
     },
     "macd_swing:crypto": {
@@ -1448,14 +1448,14 @@
       "strategyLabel": "MACD + פילטר מגמה",
       "assetClass": "crypto",
       "alpha": 6.97,
-      "beta": 16.274,
+      "beta": 16.774,
       "observations": 12,
       "graduated": 5,
       "rejected": 7,
       "emaHoldoutPct": -0.679,
       "ema2xPf": 1.867,
       "emaStabilityPct": 94.649,
-      "posteriorProb": 0.3,
+      "posteriorProb": 0.294,
       "lastSeenAt": "2026-12-12T19:45:20.393Z"
     },
     "supertrend_adx:crypto": {
@@ -1463,14 +1463,14 @@
       "strategyLabel": "Supertrend + ADX",
       "assetClass": "crypto",
       "alpha": 2.605,
-      "beta": 16.599,
+      "beta": 17.099,
       "observations": 10,
       "graduated": 1,
       "rejected": 9,
       "emaHoldoutPct": 0.007,
       "ema2xPf": 1.028,
       "emaStabilityPct": 25.891,
-      "posteriorProb": 0.136,
+      "posteriorProb": 0.132,
       "lastSeenAt": "2026-12-13T08:15:50.107Z"
     },
     "ignition_continuation:equity": {
@@ -1523,14 +1523,14 @@
       "strategyLabel": "פריצת תנודתיות (ATR/ER)",
       "assetClass": "equity",
       "alpha": 6.703,
-      "beta": 22.215,
+      "beta": 23.215,
       "observations": 11,
       "graduated": 4,
       "rejected": 7,
       "emaHoldoutPct": 0.195,
       "ema2xPf": 1.32,
       "emaStabilityPct": 85.054,
-      "posteriorProb": 0.232,
+      "posteriorProb": 0.224,
       "lastSeenAt": "2026-12-09T01:49:43.668Z"
     },
     "regime_trend:crypto": {
@@ -1673,14 +1673,14 @@
       "strategyLabel": "משיכה למבנה מגמה (Price Action · Pullback)",
       "assetClass": "crypto",
       "alpha": 3.478,
-      "beta": 20.684,
+      "beta": 21.684,
       "observations": 10,
       "graduated": 2,
       "rejected": 8,
       "emaHoldoutPct": -0.276,
       "ema2xPf": 0.89,
       "emaStabilityPct": 9.832,
-      "posteriorProb": 0.144,
+      "posteriorProb": 0.138,
       "lastSeenAt": "2026-12-18T06:00:12.510Z"
     },
     "ignition_continuation:crypto": {
@@ -1868,14 +1868,14 @@
       "strategyLabel": "חזרה לממוצע (RSI)",
       "assetClass": "equity",
       "alpha": 1.854,
-      "beta": 15.058,
+      "beta": 15.558,
       "observations": 5,
       "graduated": 0,
       "rejected": 5,
       "emaHoldoutPct": 0,
       "ema2xPf": 0.451,
       "emaStabilityPct": 0,
-      "posteriorProb": 0.11,
+      "posteriorProb": 0.106,
       "lastSeenAt": "2026-12-18T12:31:44.478Z"
     }
   },
@@ -2884,7 +2884,7 @@
       "⚠️ סטיית Live-vs-Backtest ב-vol_breakout: 101 עסקאות חיות עם ממוצע -0.49% ו-WR 20.8% — המוח הוריד אמון והעביר לכיול מחדש.",
       "⚠️ סטיית Live-vs-Backtest ב-rsi_reversion: 61 עסקאות חיות עם ממוצע -0.03% ו-WR 0% — המוח הוריד אמון והעביר לכיול מחדש."
     ],
-    "updatedAt": "2026-12-18T17:54:07.615Z"
+    "updatedAt": "2026-12-18T21:52:13.922Z"
   },
   "autoDiscoveredLaws": [
     {
@@ -2908,8 +2908,8 @@
     {
       "id": "law_avoid_weak",
       "kind": "avoidance",
-      "title": "משפחה חלשה שזוהתה אוטומטית (קריפטו): חזרה לממוצע (RSI) (11%)",
-      "detail": "נכשלה ב-9/9 מבחני מציאות (2x PF 1.152) — המוח הוריד את משקל הסריקה שלה לטובת משפחות חזקות יותר."
+      "title": "משפחה חלשה שזוהתה אוטומטית (מניות): חזרה לממוצע (RSI) (11%)",
+      "detail": "נכשלה ב-5/5 מבחני מציאות (2x PF 0.451) — המוח הוריד את משקל הסריקה שלה לטובת משפחות חזקות יותר."
     },
     {
       "id": "law_cooldown_efficiency",
@@ -2919,20 +2919,6 @@
     }
   ],
   "history": [
-    {
-      "gen": 1,
-      "at": "2026-12-02T14:51:35.833Z",
-      "newObservations": 142,
-      "totalObservations": 142,
-      "totalAudited": 133,
-      "qualifiedRegular": 51,
-      "stress2xRatePct": 48,
-      "factoryGraduatedThisRun": 6,
-      "avgGraduatedHoldoutPct": 5.79,
-      "activeCooldowns": 10,
-      "livePaperTrades": 13,
-      "livePaperWinRatePct": 38.5
-    },
     {
       "gen": 2,
       "at": "2026-12-02T14:52:20.088Z",
@@ -3475,6 +3461,20 @@
       "stress2xRatePct": 0,
       "factoryGraduatedThisRun": 2,
       "avgGraduatedHoldoutPct": 2.15,
+      "activeCooldowns": 16,
+      "livePaperTrades": 396,
+      "livePaperWinRatePct": 24
+    },
+    {
+      "gen": 41,
+      "at": "2026-12-18T21:52:13.922Z",
+      "newObservations": 0,
+      "totalObservations": 275,
+      "totalAudited": 0,
+      "qualifiedRegular": 0,
+      "stress2xRatePct": 0,
+      "factoryGraduatedThisRun": 0,
+      "avgGraduatedHoldoutPct": 0,
       "activeCooldowns": 16,
       "livePaperTrades": 396,
       "livePaperWinRatePct": 24

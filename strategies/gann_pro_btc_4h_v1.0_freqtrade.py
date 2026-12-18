@@ -1,12 +1,12 @@
 # ============================================================
 # Alta Capital — auto-generated strategy artifact
 # Desk: 🔯 גאן Pro · BTC (4 שעות) (BTCUSDT 4h) · BTCUSDT · 4h
-# Version: v1.0 · Strategy family: vol_breakout
-# Backtest: return 40.38% · PF 1.14 · DD 21.37% · trades 337
-# OOS: 20.21% · Sharpe 0.43
-# Params: {"emaP":28,"atrP":20,"mult":2.8,"erP":13,"erMin":0.2,"atrStop":1.4,"rr":2.3}
+# Version: v1.0 · Strategy family: supertrend_adx
+# Backtest: return 7.15% · PF 2.58 · DD 3.7% · trades 14
+# OOS: 5.57% · Sharpe —
+# Params: {"period":12,"mult":4.5,"adxPeriod":19,"adxMin":31,"atrStop":2.7,"rr":2.2}
 # Target platform: Freqtrade
-# Generated: 2026-12-16T16:02:46.110Z
+# Generated: 2026-12-18T21:52:13.934Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
@@ -25,8 +25,8 @@ class Altagann_pro_btc_4h(IStrategy):
     can_short = True
     startup_candle_count = 210
 
-    stoploss = -0.017
-    minimal_roi = {"0": 2.07, "240": 0.01, "720": 0}
+    stoploss = -0.032
+    minimal_roi = {"0": 1.98, "240": 0.01, "720": 0}
 
     trailing_stop = False
     process_only_new_candles = True

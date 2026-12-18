@@ -1,15 +1,6 @@
 {
- "at": "2026-12-18T17:54:07.719Z",
+ "at": "2026-12-18T21:52:14.003Z",
  "summary": [
-  {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": null,
-   "robustness": 27
-  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -20,55 +11,72 @@
    "robustness": 30
   },
   {
-   "desk": "factory_macd_swing_QQQ_1d",
-   "timeframe": "1d",
+   "desk": "gann_pro_btc_4h",
+   "timeframe": "4h",
    "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -9.8,
-   "robustness": 25
+   "published": true,
+   "version": "v1.0",
+   "oos": 1.35,
+   "robustness": 58
   },
   {
-   "desk": "factory_gann_time_cycle_NVDA_1d",
-   "timeframe": "1d",
-   "ok": false,
-   "published": false,
-   "version": null,
-   "oos": -8.08,
-   "robustness": null
-  },
-  {
-   "desk": "gann_pro_btc_1d",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": "v1.0",
-   "oos": 8.21,
-   "robustness": 72
+   "oos": null,
+   "robustness": 28
+  },
+  {
+   "desk": "gann_pro_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 3.9,
+   "robustness": 84
+  },
+  {
+   "desk": "yt_bot_wd_gann_trader_gann_swing_sq9_BTCUSDT",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.9",
+   "oos": 17.16,
+   "robustness": 77
   },
   {
    "lifecycle": true,
    "champions": 11,
-   "retuning": 21,
-   "retired": 22,
+   "retuning": 23,
+   "retired": 20,
    "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 41016,
-  "backtests": 12932292,
-  "deployments": 6403,
-  "scans": 216989,
+  "cycles": 41021,
+  "backtests": 12933782,
+  "deployments": 6404,
+  "scans": 216997,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 89074,
+  "durationMs": 139490,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "gann_pro_btc_4h",
+  "strategyId": "supertrend_adx",
+  "rationale": "השולחן נמצא ב-OOS שלילי עם חוסן נמוך (38) באסטרטגיית mean_reversion; מעבר ל-supertrend_adx עם סטופים רחבים ומסנן ADX גבוה יתאים טוב יותר לתנודתיות ה-4h ויפחית רעש.",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "accountId": null,
+  "fallbacks": [
+   "Z.ai (GLM)"
+  ]
  }
 }
