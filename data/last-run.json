@@ -1,6 +1,15 @@
 {
- "at": "2026-12-19T01:09:32.815Z",
+ "at": "2026-12-19T06:22:18.693Z",
  "summary": [
+  {
+   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -14.81,
+   "robustness": 24
+  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -11,22 +20,13 @@
    "robustness": 30
   },
   {
-   "desk": "factory_vol_breakout_QQQ_1d",
+   "desk": "factory_idea_ema_trend_QQQ_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -8.67,
-   "robustness": 26
-  },
-  {
-   "desk": "gann_pro_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 3.9,
-   "robustness": 75
+   "oos": -12.21,
+   "robustness": 23
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -35,45 +35,45 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 26
+   "robustness": 29
   },
   {
-   "desk": "factory_vol_breakout_QQQ_1d",
-   "timeframe": "1d",
+   "desk": "nostro_live_nostro_clone_gann_pro_btc_4h",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": -9.65,
-   "robustness": 27
+   "version": "v1.3",
+   "oos": 11.89,
+   "robustness": 71
   },
   {
    "lifecycle": true,
    "champions": 12,
-   "retuning": 21,
-   "retired": 21,
-   "aiProvider": "openrouter"
+   "retuning": 22,
+   "retired": 20,
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 41026,
-  "backtests": 12935237,
+  "cycles": 41031,
+  "backtests": 12936287,
   "deployments": 6404,
-  "scans": 217005,
+  "scans": 217013,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 85499,
+  "durationMs": 142607,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "factory_vol_breakout_QQQ_1d",
-  "strategyId": "vol_breakout",
-  "rationale": "שולחן חיובי OOS (+10.72) אבל IS נמוך (-45.42); נרצה לצמצם פרמטרים כדי להגביר את ה-IS ולשמור על יציבות OOS. ניתוח טכני + פונדמנטליסטי (QQQ) מצדיק מעקב מגמה בצמצום פרמטרים.",
-  "provider": "nvidia",
-  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
+  "strategyId": "ema_trend",
+  "rationale": "השולחן מציג תוצאות חלשות עם OOS שלילי ו-DD גבוה. בהינתן נכס בסיס כמו QQQ, משפחת ema_trend עם פרמטרים מבוקרים תסייע ללכוד מגמות רוחביות תוך ניהול סיכון הדוק.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
   "accountId": null,
   "fallbacks": []
  }
