@@ -57,10 +57,24 @@ export function portfolioActivityScore(pf) {
   return tradeCount * 1000 + openPositions * 100 + cashMoved * 50 + taxMoved * 25 + Math.min(eqPts, 50) + (pf.isActive ? 5 : 0);
 }
 
+// Legacy bare-symbol positions migrate to symbol@deskId on every merge so the key
+// never resurrects from a cloud mirror or an older process's save.
+function rekeyLegacyPositions(pf) {
+  if (!pf || typeof pf !== 'object' || !pf.positions || typeof pf.positions !== 'object') return pf;
+  for (const [key, pos] of Object.entries(pf.positions)) {
+    const sym = pos?.symbol || String(key).split('@')[0];
+    if (String(key) === sym && pos?.deskId) {
+      delete pf.positions[key];
+      pf.positions[`${sym}@${pos.deskId}`] = pos;
+    }
+  }
+  return pf;
+}
+
 export function mergePaperPortfolios(basePf, incPf) {
   if (!basePf && !incPf) return null;
-  if (!basePf) return clone(incPf);
-  if (!incPf) return clone(basePf);
+  if (!basePf) return rekeyLegacyPositions(clone(incPf));
+  if (!incPf) return rekeyLegacyPositions(clone(basePf));
 
   const baseScore = portfolioActivityScore(basePf);
   const incScore = portfolioActivityScore(incPf);
@@ -113,7 +127,7 @@ export function mergePaperPortfolios(basePf, incPf) {
     .sort((a, b) => a.t - b.t)
     .slice(-300);
 
-  const out = clone(winner);
+  const out = rekeyLegacyPositions(clone(winner));
   out.trades = mergedTrades;
   out.totalTradesCount = Math.max(baseTrades, incTrades, mergedTrades.length);
   out.totalFeesAccumulated = Math.max(
