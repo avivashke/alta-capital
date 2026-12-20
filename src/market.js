@@ -359,7 +359,8 @@ function startPolling() {
         const rows = await fetchJson(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`, 6000);
         quotes[symbol] = { price: +rows.lastPrice, changePct: +rows.priceChangePercent, at: Date.now() };
       } catch {
-        const prev = quotes[symbol]?.price || SYMBOLS[symbol]?.base || 100;
+        const prev = quotes[symbol]?.price;
+        if (!(prev > 0)) continue;
         quotes[symbol] = { price: prev * (1 + (Math.random() - 0.5) * 0.0008), changePct: 0, at: Date.now(), synthetic: true };
       }
     }
@@ -426,6 +427,20 @@ export function onQuotes(fn) {
 
 export function lastPrice(symbol) {
   return quotes[symbol]?.price || SYMBOLS[symbol]?.base || 100;
+}
+
+/**
+ * Real, fresh market price only — never a synthetic quote, never the placeholder
+ * base price. Anything that opens, closes or settles a position must use this and
+ * must skip the action when it returns 0.
+ */
+export function realLastPrice(symbol, { maxAgeMs = 15 * 60 * 1000 } = {}) {
+  const q = quotes[symbol];
+  if (!q || q.synthetic) return 0;
+  const px = Number(q.price);
+  if (!(px > 0)) return 0;
+  if (q.at && Date.now() - Number(q.at) > maxAgeMs) return 0;
+  return px;
 }
 
 async function fromBybit(symbol, tf, limit, endTime = null) {

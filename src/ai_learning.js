@@ -46,19 +46,29 @@ export function getApplicableAiLessons(desk, state = store.state) {
     (l) => l.deskId === desk.id || l.symbol === desk.symbol || l.strategyId === desk.strategyId
   );
 
+  // Evidence gate: a lesson changes parameter search decisions only after its own
+  // out-of-sample outcome was measured and improved (outcome.improved && delta > 0).
+  // Unproven lessons stay as context text for the analyst, never as a bias.
+  const proven = relevant.filter((l) => l.outcome && l.outcome.improved === true && Number(l.outcome.oosDelta) > 0);
   const combinedBias = {};
-  for (const l of relevant) {
+  const appliedLessonIds = [];
+  for (const l of proven) {
     if (l.paramBias && typeof l.paramBias === 'object') {
+      let used = false;
       for (const [k, v] of Object.entries(l.paramBias)) {
         if (Array.isArray(v) && v.length === 2) {
           combinedBias[k] = v;
+          used = true;
         }
       }
+      if (used) appliedLessonIds.push(l.id);
     }
   }
 
   return {
     relevantLessons: relevant,
+    provenLessons: proven,
+    appliedLessonIds,
     paramBias: combinedBias,
     latestLessonText: relevant[0]?.lessonLearned || null,
   };
@@ -143,7 +153,7 @@ ${brainContextLines.length ? `\nזיכרון המוח הפנימי (חוקי מ�
       messages: [{ role: 'user', content: userPrompt }],
       maxTokens: 850,
       preferWeb: true,
-      preferLocal: false,
+      preferLocal: true,
       preferColibri: false,
     });
 

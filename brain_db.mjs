@@ -590,6 +590,8 @@ export function syncAiLessonsToBrain(lessons = []) {
       oos_before, oos_after, oos_delta, improved, provider, model, created_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
+      suggested_params_json = COALESCE(excluded.suggested_params_json, suggested_params_json),
+      oos_before = COALESCE(excluded.oos_before, oos_before),
       oos_after = excluded.oos_after,
       oos_delta = excluded.oos_delta,
       improved = excluded.improved
@@ -609,12 +611,19 @@ export function syncAiLessonsToBrain(lessons = []) {
       ).trim();
       if (!text) continue;
       const id = String(l?.id || `lsn_${crypto.createHash('sha1').update(`${l?.deskId || ''}|${text}`).digest('hex').slice(0, 12)}`);
-      const before = l?.oosBefore != null ? Number(l.oosBefore) : null;
-      const after = l?.oosAfter != null ? Number(l.oosAfter) : null;
+      const oc = l?.outcome || {};
+      const beforeRaw = l?.oosBefore ?? oc.oosBefore;
+      const afterRaw = l?.oosAfter ?? oc.oosAfter;
+      const before = beforeRaw != null ? Number(beforeRaw) : null;
+      const after = afterRaw != null ? Number(afterRaw) : null;
       const delta = (before != null && after != null && Number.isFinite(before) && Number.isFinite(after))
         ? +(after - before).toFixed(2)
-        : (l?.oosDelta != null ? Number(l.oosDelta) : null);
-      const improved = l?.improved || (delta != null && delta > 0) ? 1 : 0;
+        : (l?.oosDelta ?? oc.oosDelta) != null ? Number(l.oosDelta ?? oc.oosDelta) : null;
+      const improved = l?.improved || oc.improved || (delta != null && delta > 0) ? 1 : 0;
+      // State lessons carry their parameter suggestion as `paramBias`; persist it so the
+      // evidence trail (what was suggested vs what it achieved in OOS) survives in SQL.
+      const suggestedRaw = l?.suggestedParams ?? l?.paramBias;
+      const suggested = suggestedRaw && typeof suggestedRaw === 'object' && Object.keys(suggestedRaw).length ? suggestedRaw : null;
       stmt.run(
         id,
         l?.deskId ? String(l.deskId) : null,
@@ -622,7 +631,7 @@ export function syncAiLessonsToBrain(lessons = []) {
         l?.tf ? String(l.tf) : null,
         l?.strategyId ? String(l.strategyId) : null,
         text.slice(0, 1200),
-        l?.suggestedParams ? JSON.stringify(l.suggestedParams) : null,
+        suggested ? JSON.stringify(suggested) : null,
         before,
         after,
         delta,

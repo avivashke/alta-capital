@@ -2,7 +2,7 @@
 
 import { BARS_PER_YEAR, BACKTEST_HISTORY, DESKS, BINANCE_TESTNET, PAPER_TRADING, proofMinBarsFor, scanUniverseFor, safeTf } from './config.js';
 import { store } from './store.js';
-import { getCandles, lastPrice, startQuotes, marketState } from './market.js';
+import { getCandles, realLastPrice, startQuotes, marketState } from './market.js';
 import { STRATEGIES } from './strategies.js';
 import { buildSignals, resolveFilters } from './signals.js';
 import { optimize, detectMarketRegime } from './optimizer.js';
@@ -21,15 +21,17 @@ import { runAutonomousGannLibraryAuditIfDue } from './gann.js';
 import { gateForDesk, strategyGate, gateForSymbol } from './gann_gate.js';
 import { runYonatanYouTubeScoutIfDue } from './youtube_scout.js';
 import { createBinanceClient } from './binance_testnet.js';
-import { createPaperPortfolio } from './paper_portfolio.js';
+import { createPaperPortfolio, positionSymbol } from './paper_portfolio.js';
 import { recordVersionInDb, recordTradeInDb, recordCycleInDb, scheduleDatabasePush, pushStateToDatabase } from './db.js';
 import { runAiDirector } from './ai.js';
-import { getApplicableAiLessons, analyzeDeskWithFreeAi } from './ai_learning.js';
+import { migrateRetiredModels, reviveEntries } from './keypool.js';
+import { getApplicableAiLessons, analyzeDeskWithFreeAi, runFullTeamLearningCycle, runUnderperformingBotsAiImprovementLoop } from './ai_learning.js';
 import { runBotLifecycle } from './bot_lifecycle.js';
 import { adoptResearchParams, syncLiveLabel } from './research_book.js';
 import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark } from './portfolio_hub.js';
 import { promotionGate, buyHoldReturn } from './promotion_gate.js';
 import { shouldHaltOnExpectancy } from './growth_policy.js';
+import { evaluateTradeRisk, applyConsistentLoserRule } from './risk_engine.js';
 import { trainCandlesFor, splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
@@ -41,6 +43,15 @@ const ROUNDS = { intraday: { rounds: 26, climb: 12 }, swing: { rounds: 30, climb
 // The live book once ran until it was gone. These are the limits the risk desk
 // now enforces by itself on every tick: a bot has to keep earning to stay live,
 // and the whole paper book has a hard circuit breaker.
+// Stage 4: write signal/risk/order rows to the layered DB tables (data/alta.db).
+// Node only, fire-and-forget: logging must never block or break trading.
+function layerLog(fn, payload) {
+  try {
+    if (typeof process === 'undefined' || !process.versions?.node) return;
+    import('./layers.js').then((m) => m[fn]?.(payload)).catch(() => {});
+  } catch { /* ignore */ }
+}
+
 export const LIVE_RISK = {
   deskMaxLossPct: 6,               // live drop from the desk's own high-water mark
   deskVerdictTrades: 8,            // ...or this many live trades with a losing, low-hit-rate run
@@ -82,6 +93,7 @@ let ticking = false;
 // מנוע תיק דמה גלובלי — מסונכרן אוטומטית עם store._revision כדי שלעולם לא יתאפס אחרי סנכרון ענן
 let paperPortfolio = null;
 let paperPortfolioRev = -1;
+let paperPortfolioRawRef = null;
 // לקוח Binance Testnet — מוגדר רק אם יש מפתחות API בהגדרות
 let binanceClient = null;
 
@@ -89,16 +101,18 @@ export function rehydratePaperPortfolio() {
   const s = store.state.settings || {};
   const pf = createPaperPortfolio(s);
   if (store.state.paperPortfolio && typeof store.state.paperPortfolio === 'object') {
-    pf.fromJSON(store.state.paperPortfolio);
+    pf.fromJSON(store.state.paperPortfolio, { migrateDeskKeys: true });
   }
   paperPortfolio = pf;
   paperPortfolioRev = store._revision;
+  paperPortfolioRawRef = store.state.paperPortfolio || null;
   binanceClient = createBinanceClient(s);
   return paperPortfolio;
 }
 
 export function ensurePaperPortfolio() {
-  if (!paperPortfolio || paperPortfolioRev !== store._revision) {
+  if (!paperPortfolio || paperPortfolioRev !== store._revision
+    || (store.state.paperPortfolio && store.state.paperPortfolio !== paperPortfolioRawRef)) {
     rehydratePaperPortfolio();
     if (binanceClient?.apiKey && binanceClient?.apiSecret) {
       console.log('[firm] Binance Testnet client initialized');
@@ -111,6 +125,7 @@ export function savePaperPortfolio() {
   const pf = ensurePaperPortfolio();
   if (pf) {
     store.state.paperPortfolio = pf.toJSON();
+    paperPortfolioRawRef = store.state.paperPortfolio;
   }
 }
 
@@ -515,6 +530,8 @@ export async function runDeskCycle(desk, opts = {}) {
 
     const baseRounds = ROUNDS[desk.kind] || ROUNDS.intraday;
     const aiLessonsData = getApplicableAiLessons(desk, state);
+    const prevOosForLesson = desk.oosMetrics?.returnPct ?? null;
+    const appliedLessonIds = aiLessonsData.appliedLessonIds || [];
     const combinedSpaceOverride = {
       ...(aiLessonsData.paramBias || {}),
       ...(aiPlan?.paramBias || {}),
@@ -945,6 +962,21 @@ export async function runDeskCycle(desk, opts = {}) {
       }
     }
 
+    // Stage 5 — measure the lesson: when a proven lesson's bias shaped this search,
+    // compare the new OOS result with the desk's previous one and persist the outcome
+    // (state + ai_lessons_db). Only a positive delta keeps the lesson's bias active.
+    if (appliedLessonIds.length && prevOosForLesson != null && ev?.oos?.returnPct != null) {
+      const afterOos = +Number(ev.oos.returnPct).toFixed(2);
+      const beforeOos = +Number(prevOosForLesson).toFixed(2);
+      for (const lessonId of appliedLessonIds) {
+        const lesson = (state.aiLessons || []).find((l) => l.id === lessonId);
+        if (!lesson) continue;
+        const delta = +(afterOos - beforeOos).toFixed(2);
+        lesson.outcome = { oosBefore: beforeOos, oosAfter: afterOos, oosDelta: delta, improved: delta > 0, at: Date.now() };
+        layerLog('recordLessonOutcome', { lessonId, lesson, oosBefore: beforeOos, oosAfter: afterOos });
+      }
+    }
+
     // Every published or working measurement carries the three numbers the gate
     // reads: the execution model, buy-and-hold of the same asset, and the frozen
     // holdout. Without them a desk is blocked for a missing field, not for a bad edge.
@@ -1052,7 +1084,21 @@ export async function runDeskCycle(desk, opts = {}) {
 
 // --- live paper execution -------------------------------------------------
 
-async function closePaperTrade(desk, price, reason, marketPrice = price) {
+// Paper close guard: only a positive real price can settle. Callers pass prices
+// derived from realClosePrice/realLastPrice or a fresh real candle; this guard
+// is the last defense so no placeholder ever reaches the book.
+function guardClosePrice(price) {
+  const p = Number(price);
+  return Number.isFinite(p) && p > 0 ? p : 0;
+}
+
+export async function closePaperTrade(desk, price, reason, marketPrice = price) {
+  const guarded = guardClosePrice(price);
+  if (!(guarded > 0)) {
+    store.log('warn', 'תמר · ביצוע', `${desk.label}: סגירה בוטלה — אין מחיר שוק אמיתי (לא סוגרים ב-placeholder)`);
+    return null;
+  }
+  price = guarded;
   const t = desk.openTrade;
   if (!t) return;
   const pct = t.dir > 0 ? ((price - t.entry) / t.entry) * 100 : ((t.entry - price) / t.entry) * 100;
@@ -1069,16 +1115,21 @@ async function closePaperTrade(desk, price, reason, marketPrice = price) {
   if (!pf.isActive) pf.activate({ reason: 'מסחר נייר פעיל' });
   const qty = t.binanceQuantity || t.quantity || 0;
   let sellRes = null;
-  if (qty > 0 && pf.positions[desk.symbol]) {
-    sellRes = pf.sell({
-      symbol: desk.symbol,
-      price,
-      quantity: Math.min(qty, pf.positions[desk.symbol].quantity),
-      timestamp: Date.now(),
-      isTaker: true,
-      deskId: desk.id,
-      reason,
-    });
+  if (qty > 0) {
+    // Close only this desk's own position — never another desk's quantity on the same symbol.
+    const own = pf.findPosition(desk.symbol, { deskId: desk.id });
+    if (own.pos && Math.abs(Number(own.pos.quantity)) > 0) {
+      sellRes = pf.sell({
+        symbol: desk.symbol,
+        price,
+        quantity: Math.min(qty, Math.abs(Number(own.pos.quantity))),
+        timestamp: Date.now(),
+        isTaker: true,
+        deskId: desk.id,
+        reason,
+        key: own.key,
+      });
+    }
   }
   desk.openTrade = null;
   try { hubOnDeskClose(store.state, desk, price, reason, marketPrice); } catch {}
@@ -1129,11 +1180,11 @@ async function closePaperTrade(desk, price, reason, marketPrice = price) {
 export async function analyzeManualClose(deskId) {
   const desk = store.state.desks.find((d) => d.id === deskId);
   if (!desk || !desk.openTrade) return { ok: false, error: 'אין פוזיציה פתוחה' };
-  let price = lastPrice(desk.symbol);
+  let price = realLastPrice(desk.symbol);
   try {
     const candles = await getCandles(desk.symbol, desk.tf, { limit: 120 });
-    if (!price && candles.length) price = candles[candles.length - 1].c;
-    if (!price) price = desk.openTrade.entry;
+    if (!price && candles && !candles.__synthetic && candles.length) price = candles[candles.length - 1].c;
+    if (!price) return { ok: false, error: 'אין מחיר שוק אמיתי — לא מוצע מחיר placeholder לניתוח הסגירה' };
     let desired = 0;
     if (desk.strategyId && desk.params && STRATEGIES[desk.strategyId]) {
       const pos = buildSignals(desk.strategyId, candles, desk.params);
@@ -1163,17 +1214,29 @@ export async function analyzeManualClose(deskId) {
   }
 }
 
+// Real close price only: a fresh non-synthetic quote, or the close of a fresh real candle.
+// A placeholder base price (68000 / 3400 / 225 / 100 ...) must never settle a trade.
+export async function realClosePrice(symbol, tf = '1h', { fetchCandles = getCandles } = {}) {
+  const q = realLastPrice(symbol);
+  if (q > 0) return q;
+  try {
+    const span = tfToMs(tf || '1h');
+    const candles = await fetchCandles(symbol, tf || '1h', { limit: 5 });
+    if (Array.isArray(candles) && !candles.__synthetic && candles.length) {
+      const last = candles[candles.length - 1];
+      const px = Number(last?.c);
+      const age = Date.now() - Number(last?.t || 0);
+      if (px > 0 && age >= 0 && age <= span * 3) return px;
+    }
+  } catch { /* no real price available */ }
+  return 0;
+}
+
 export async function manualCloseDesk(deskId, reason = 'manual') {
   const desk = store.state.desks.find((d) => d.id === deskId);
   if (!desk || !desk.openTrade) return { ok: false, error: 'אין פוזיציה פתוחה' };
-  let price = lastPrice(desk.symbol);
-  if (!price) {
-    try {
-      const candles = await getCandles(desk.symbol, desk.tf, { limit: 5 });
-      if (candles.length) price = candles[candles.length - 1].c;
-    } catch {}
-  }
-  if (!price) price = desk.openTrade.entry;
+  const price = await realClosePrice(desk.symbol, desk.tf);
+  if (!(price > 0)) return { ok: false, error: 'אין מחיר שוק אמיתי זמין — הסגירה בוטלה (לא סוגרים במחיר placeholder)' };
   await closePaperTrade(desk, price, reason);
   store.save(true);
   store.emit();
@@ -1202,56 +1265,98 @@ export async function refreshTechnicals({ force = false } = {}) {
  * filled up and stopped opening trades. This closes those orphan positions at the
  * last real price and releases the cash.
  */
-export function reconcilePaperBook() {
-  const pf = ensurePaperPortfolio();
-  if (!pf || !pf.isActive) return { closed: 0, cleared: 0 };
-  const state = store.state;
-  let closed = 0;
-  let cleared = 0;
+let reconcileRunning = false;
 
-  for (const [symbol, pos] of Object.entries(pf.positions || {})) {
-    const qty = Math.abs(Number(pos?.quantity) || 0);
-    if (!(qty > 0)) continue;
-    const owner = (state.desks || []).find((d) => d.openTrade
-      && d.symbol === symbol
-      && (!pos.deskId || d.id === pos.deskId));
-    if (owner) continue;
-    const price = lastPrice(symbol) || Number(pos.averageEntryPrice) || 0;
-    if (!(price > 0)) continue;
-    const res = pf.sell({
-      symbol,
-      price,
-      quantity: qty,
-      timestamp: Date.now(),
-      isTaker: true,
-      deskId: pos.deskId || null,
-      reason: 'orphan_reconcile',
-    });
-    if (res?.success) {
+export async function reconcilePaperBook() {
+  if (reconcileRunning) return { closed: 0, cleared: 0, skipped: 0, busy: true };
+  reconcileRunning = true;
+  try {
+    const pf = ensurePaperPortfolio();
+    if (!pf || !pf.isActive) return { closed: 0, cleared: 0, skipped: 0 };
+    const state = store.state;
+    let closed = 0;
+    let cleared = 0;
+    let skipped = 0;
+
+    for (const [posKey, pos] of Object.entries(pf.positions || {})) {
+      const qty = Math.abs(Number(pos?.quantity) || 0);
+      if (!(qty > 0)) continue;
+      const symbol = positionSymbol(posKey, pos);
+      const deskId = pos.deskId || null;
+      const desk = deskId ? (state.desks || []).find((d) => d.id === deskId) : null;
+      const owner = deskId
+        ? (desk && desk.openTrade && desk.symbol === symbol)
+        : (state.desks || []).some((d) => d.openTrade && d.symbol === symbol);
+      if (owner) continue;
+      // Real price only. With no fresh real quote/candle the position stays open
+      // until one exists — a placeholder price is never allowed to realise P&L.
+      const price = await realClosePrice(symbol, desk?.tf || '1h');
+      if (!(price > 0)) {
+        skipped += 1;
+        store.log('warn', 'דניאל · סיכונים',
+          `${symbol}: פוזיציית נייר ללא דסק מחזיק לא נסגרה — אין מחיר שוק אמיתי ועדכני`);
+        continue;
+      }
+      const dir = (Number(pos.dir) || 1) < 0 ? -1 : 1;
+      const res = pf.sell({
+        symbol,
+        price,
+        quantity: qty,
+        timestamp: Date.now(),
+        isTaker: true,
+        deskId,
+        reason: 'orphan_reconcile',
+        key: posKey,
+      });
+      if (!res?.success) continue;
       closed += 1;
+      if (desk) {
+        try { hubOnDeskClose(state, desk, price, 'orphan_reconcile', price); } catch {}
+      }
+      const t = res.trade || {};
+      const entryPx = Number(pos.averageEntryPrice) || 0;
+      const pct = entryPx > 0 ? +((dir * (price - entryPx) / entryPx) * 100).toFixed(3) : 0;
+      recordTradeInDb({
+        id: t.id,
+        deskId: deskId || desk?.id || null,
+        symbol,
+        side: dir > 0 ? 'SELL' : 'COVER',
+        dir,
+        price,
+        quantity: qty,
+        pct,
+        fee: t.fee || 0,
+        tax: t.tax || 0,
+        reason: 'orphan_reconcile',
+        at: Date.now(),
+      }).catch(() => {});
       store.log('warn', 'תמר · ביצוע',
-        `${symbol}: פוזיציית נייר ללא דסק מחזיק נסגרה ב-${price} ושחררה מזומן (${qty})`);
+        `${symbol}: פוזיציית נייר של ${deskId || 'ללא דסק'} ללא טרייד פתוח נסגרה במחיר אמיתי ${price} (${qty})`);
     }
-  }
 
-  for (const desk of state.desks || []) {
-    if (!desk.openTrade) continue;
-    if (!pf.positions?.[desk.symbol]) {
-      desk.openTrade = null;
-      cleared += 1;
+    for (const desk of state.desks || []) {
+      if (!desk.openTrade) continue;
+      const own = pf.findPosition(desk.symbol, { deskId: desk.id });
+      if (!own.pos || !(Math.abs(Number(own.pos.quantity)) > 0)) {
+        desk.openTrade = null;
+        cleared += 1;
+      }
     }
-  }
 
-  if (closed || cleared) {
-    savePaperPortfolio();
-    store.save(true);
+    if (closed || cleared) {
+      savePaperPortfolio();
+      store.save(true);
+      pushStateToDatabase(store.state).catch(() => {});
+    }
+    return { closed, cleared, skipped };
+  } finally {
+    reconcileRunning = false;
   }
-  return { closed, cleared };
 }
 
 export async function tickLive() {
   bootstrapBooks(store.state);
-  try { reconcilePaperBook(); } catch (err) { console.warn('[firm] paper reconcile', err?.message || err); }
+  try { await reconcilePaperBook(); } catch (err) { console.warn('[firm] paper reconcile', err?.message || err); }
   const live = store.state.desks.filter((d) => d.status === 'live');
   const s = store.state.settings;
   const livePrices = {};
@@ -1263,12 +1368,11 @@ export async function tickLive() {
       if (enforceTradableTf(desk)) continue;
       const candles = await getCandles(desk.symbol, desk.tf, { limit: 320 });
       if (candles.__synthetic) continue;
-      const candlePrice = candles[candles.length - 1]?.c;
-      const price = candlePrice > 0 ? candlePrice : lastPrice(desk.symbol);
-      if (price) {
-        livePrices[desk.symbol] = price;
-        try { hubMark(store.state, desk.symbol, price); } catch {}
-      }
+      const candlePrice = Number(candles[candles.length - 1]?.c);
+      const price = candlePrice > 0 ? candlePrice : realLastPrice(desk.symbol);
+      if (!(price > 0)) continue;
+      livePrices[desk.symbol] = price;
+      try { hubMark(store.state, desk.symbol, price); } catch {}
       if (!desk.strategyId || !desk.params) continue;
       const desired = buildSignals(desk.strategyId, candles, desk.params);
       const dir = desired[desired.length - 1] || 0;
@@ -1362,23 +1466,38 @@ export async function tickLive() {
         const maxStopDist = price * maxStopPct;
         const stopDist = Math.min(rawStopMult * a, maxStopDist);
 
-        // Size from equity, not from cash: a fully invested book still has equity,
-        // and the cash cap below already limits what one order may spend.
-        const capitalUsdt = Math.min(s.capital || 100000, pf.getEquity(livePrices));
-        // Per-desk risk wins: a promoted nostro bot trades at its hardened size
-        const riskAmount = capitalUsdt * Math.min(0.015, Number(desk.riskPerTrade || s.riskPerTrade || 0.015));
-        const stopDistance = Math.abs(stopDist);
-        const quantity = stopDistance > 0 ? riskAmount / stopDistance : 0;
+        // Layer log: one signal row per bar/direction (signals layer).
+        const sigKey = `${dir}|${candles[candles.length - 1]?.t || 0}`;
+        if (desk._lastSignalKey !== sigKey) {
+          desk._lastSignalKey = sigKey;
+          layerLog('logSignal', { deskId: desk.id, symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId, dir, price, ts: candles[candles.length - 1]?.t || Date.now(), context: { source: 'tickLive' } });
+        }
+
+        // Central risk engine (stage 3): kill switch, drawdown stop, daily loss,
+        // exposure caps and risk-based sizing all run before any paper entry.
+        const risk = evaluateTradeRisk({
+          state: store.state, pf, symbol: desk.symbol, dir, price,
+          stopDist, riskPerTrade: desk.riskPerTrade || s.riskPerTrade, livePrices,
+        });
+        if (!risk.allow) {
+          if (desk.lastRiskBlock?.code !== risk.code) {
+            desk.lastRiskBlock = { at: Date.now(), code: risk.code, reason: risk.reason };
+            store.log('info', 'דניאל · סיכונים', `${desk.label}: כניסה נחסמה — ${risk.reason}`);
+            layerLog('logRisk', { deskId: desk.id, symbol: desk.symbol, decision: risk });
+          }
+          continue;
+        }
+        desk.lastRiskBlock = null;
+        layerLog('logRisk', { deskId: desk.id, symbol: desk.symbol, decision: risk });
 
         let binanceOrderId = null;
-        let binanceQuantity = Number(quantity.toFixed(6));
+        let binanceQuantity = Number(risk.quantity.toFixed(6));
         if (!pf.isActive) pf.activate({ reason: `פתיחת עסקת נייר על ${desk.label}` });
 
         // ביצוע פקודה בתיק הנייר המשותף (עמלות + מעקב יתרה)
         let buyRes = null;
         if (binanceQuantity > 0 && price > 0) {
-          const maxQtyByCash = (pf.cash * 0.25) / price;
-          const paperQty = Math.min(binanceQuantity, maxQtyByCash);
+          const paperQty = binanceQuantity;
           if (paperQty > 0) {
             buyRes = pf.buy({
               symbol: desk.symbol,
@@ -1393,6 +1512,7 @@ export async function tickLive() {
             binanceQuantity = +paperQty.toFixed(6);
             savePaperPortfolio();
             tradeChanged = true;
+            layerLog('logOrder', { intentId: `open:${desk.id}:${candles[candles.length - 1]?.t || Date.now()}:${dir}`, deskId: desk.id, symbol: desk.symbol, side: dir > 0 ? 'buy' : 'sell', qty: paperQty, price, status: buyRes?.success === false ? 'rejected' : 'filled', broker: 'paper', payload: { dir, strategyId: desk.strategyId } });
           }
         }
 
@@ -1490,8 +1610,15 @@ export function enforceLiveRiskControls() {
     const recent = (desk.liveTrades || []).slice(0, LIVE_RISK.deskVerdictTrades);
     const recentSum = recent.reduce((sum, t) => sum + (Number(t.pct) || 0), 0);
     const winRate = recent.length ? recent.filter((t) => (Number(t.pct) || 0) > 0).length / recent.length : null;
-    let reason = null;
-    if (liveDd >= LIVE_RISK.deskMaxLossPct) {
+    // Fixed rule for consistent losers: shrink risk first, pause if it keeps bleeding.
+    const loser = applyConsistentLoserRule(desk, now);
+    if (loser.action === 'shrink' && Number(desk.riskPerTrade) !== loser.riskPerTrade) {
+      desk.riskPerTrade = loser.riskPerTrade;
+      desk.riskShrunkAt = now;
+      store.log('warn', 'דניאל · סיכונים', `${desk.label}: ${loser.reason}`);
+    }
+    let reason = loser.action === 'pause' ? loser.reason : null;
+    if (!reason && liveDd >= LIVE_RISK.deskMaxLossPct) {
       reason = `ירדה ${liveDd.toFixed(1)}% מהשיא החי שלה`;
     } else if (recent.length >= LIVE_RISK.deskVerdictTrades && recentSum < 0 && winRate < LIVE_RISK.deskMinWinRate) {
       reason = `${recent.length} העסקאות האחרונות הפסידו ${recentSum.toFixed(1)}% (${Math.round(winRate * 100)}% הצלחה)`;
@@ -1869,9 +1996,29 @@ export async function tick({ reason = 'auto' } = {}) {
   try {
     const state = store.state;
     if (reason === 'auto' && !state.settings.autopilot) return { skipped: true };
+    // Maintain model continuity: migrate retired models and revive cooled entries on every tick.
+    try { migrateRetiredModels(state); reviveEntries(state); } catch { /* non-fatal */ }
+    // Safety net: if ALL pool entries are on cooldown, reset cooldowns so the system never stalls.
+    try {
+      const { poolEntries, entryStatus, resetCooldowns } = await import('./keypool.js');
+      const entries = poolEntries(state);
+      if (entries.length > 0 && entries.every((e) => entryStatus(e) !== 'ready')) {
+        resetCooldowns(state);
+        console.warn('[ai-pool] All entries on cooldown — reset cooldowns to maintain 24/7 service');
+      }
+    } catch { /* non-fatal */ }
     ensureDeskFields();
     if (state.settings.autoOptimize !== false && ((state.stats.cycles || 0) % 3 === 0)) {
       runAiDirector({ useFallback: true }).catch((e) => console.warn('[ai-director]', e));
+    }
+    // Constant AI research & optimization: run full team learning cycle every 3 cycles
+    // to deeply analyze desks, produce lessons, and optimize strategy/bot design.
+    if (state.settings.autoOptimize !== false && ((state.stats.cycles || 0) % 3 === 0) && (state.desks || []).length > 0) {
+      runFullTeamLearningCycle(state, { maxDesks: 2 }).catch((e) => console.warn('[ai-learning-cycle]', e));
+    }
+    // Constant AI improvement loop for underperforming bots every 6 cycles.
+    if (state.settings.autoOptimize !== false && ((state.stats.cycles || 0) % 6 === 0) && (state.desks || []).length > 0) {
+      runUnderperformingBotsAiImprovementLoop(state, { maxBots: 2 }).catch((e) => console.warn('[ai-improvement-loop]', e));
     }
     const desk = nextDesk(state);
     state.stats.cycles = (state.stats.cycles || 0) + 1;

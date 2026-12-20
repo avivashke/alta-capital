@@ -8,6 +8,19 @@ function makeTradeId(ts = Date.now()) {
   return `tr_${ts}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/**
+ * One position per (symbol, desk). Two desks trading BTCUSDT used to merge into a
+ * single net position, so one desk's exit closed the other desk's quantity too.
+ */
+export function positionKey(symbol, deskId = null) {
+  return deskId ? `${symbol}@${deskId}` : String(symbol);
+}
+
+/** Symbol of a position entry, also for legacy entries keyed by bare symbol. */
+export function positionSymbol(key, pos) {
+  return pos?.symbol || String(key || '').split('@')[0];
+}
+
 export class PaperPortfolio {
   constructor({
     initialBalance = 100000,
@@ -104,9 +117,31 @@ export class PaperPortfolio {
     }
   }
 
-  buy({ symbol, price, quantity, timestamp = Date.now(), isTaker = true, dir = 1, deskId = null, reason = '' }) {
+  /** Resolve the position entry for a symbol (and desk / explicit key), including legacy bare-symbol entries. */
+  findPosition(symbol, { deskId = null, key = null } = {}) {
+    const positions = this.positions || {};
+    if (key && positions[key]) return { key, pos: positions[key] };
+    const k = positionKey(symbol, deskId);
+    if (positions[k]) return { key: k, pos: positions[k] };
+    const legacy = positions[symbol];
+    if (legacy && (!deskId || !legacy.deskId || legacy.deskId === deskId)) return { key: symbol, pos: legacy };
+    return { key: k, pos: null };
+  }
+
+  buy({ symbol, price, quantity, timestamp = Date.now(), isTaker = true, dir = 1, deskId = null, reason = '', key = null }) {
     if (!this.isActive) {
       return { success: false, error: 'תיק הדמה לא פעיל — יש לעבור בדיקת עבר רווחית קודם' };
+    }
+    if (!(Number(price) > 0) || !(Number(quantity) > 0)) {
+      return { success: false, error: 'מחיר או כמות לא תקינים' };
+    }
+
+    const pKey = key || positionKey(symbol, deskId);
+    const existing = this.positions[pKey];
+    const direction = dir < 0 ? -1 : 1;
+    if (existing && (existing.dir || 1) !== direction) {
+      // Never overwrite an opposite position: that silently drops its cost basis.
+      return { success: false, error: 'opposite-position-open' };
     }
 
     const notional = price * quantity;
@@ -120,23 +155,24 @@ export class PaperPortfolio {
     this.cash -= totalCost;
     this.totalFeesAccumulated += fee;
 
-    const existing = this.positions[symbol];
-    const direction = dir < 0 ? -1 : 1;
-    if (existing && (existing.dir || 1) === direction) {
+    if (existing) {
       const totalNotionalBefore = existing.quantity * existing.averageEntryPrice;
       const newQuantity = existing.quantity + quantity;
       existing.averageEntryPrice = (totalNotionalBefore + notional) / newQuantity;
       existing.quantity = newQuantity;
       existing.feePaid = (existing.feePaid || 0) + fee;
       existing.dir = direction;
+      existing.deskId = existing.deskId || deskId || null;
+      existing.symbol = symbol;
     } else {
-      this.positions[symbol] = {
+      this.positions[pKey] = {
+        symbol,
         quantity,
         averageEntryPrice: price,
         feePaid: fee,
         dir: direction,
         openedAt: timestamp,
-        deskId,
+        deskId: deskId || null,
       };
     }
 
@@ -146,6 +182,7 @@ export class PaperPortfolio {
       timestamp,
       symbol,
       deskId,
+      positionKey: pKey,
       dir: direction,
       side: direction > 0 ? 'BUY' : 'SHORT',
       price,
@@ -164,12 +201,17 @@ export class PaperPortfolio {
     return { success: true, trade };
   }
 
-  sell({ symbol, price, quantity, timestamp = Date.now(), isTaker = true, deskId = null, reason = '' }) {
+  sell({ symbol, price, quantity, timestamp = Date.now(), isTaker = true, deskId = null, reason = '', key = null }) {
     if (!this.isActive) {
       return { success: false, error: 'תיק הדמה לא פעיל — יש לעבור בדיקת עבר רווחית קודם' };
     }
+    if (!(Number(price) > 0) || !(Number(quantity) > 0)) {
+      return { success: false, error: 'מחיר או כמות לא תקינים' };
+    }
 
-    const existing = this.positions[symbol];
+    const found = this.findPosition(symbol, { deskId, key });
+    const pKey = found.key;
+    const existing = found.pos;
     if (!existing || existing.quantity < quantity - 1e-12) {
       return { success: false, error: 'אין כמות מספיקה למכירה בתיק הדמה' };
     }
@@ -212,7 +254,7 @@ export class PaperPortfolio {
     existing.quantity -= qty;
     if (existing.feePaid) existing.feePaid = Math.max(0, existing.feePaid - entryFeeShare);
     if (existing.quantity <= 1e-9) {
-      delete this.positions[symbol];
+      delete this.positions[pKey];
     }
 
     const equityAfter = this.getEquity({ [symbol]: price });
@@ -221,6 +263,7 @@ export class PaperPortfolio {
       timestamp,
       symbol,
       deskId: deskId || existing.deskId || null,
+      positionKey: pKey,
       dir: direction,
       side: direction > 0 ? 'SELL' : 'COVER',
       price,
@@ -243,7 +286,8 @@ export class PaperPortfolio {
 
   getEquity(currentPrices = {}) {
     let positionsValue = 0;
-    for (const [symbol, pos] of Object.entries(this.positions)) {
+    for (const [key, pos] of Object.entries(this.positions)) {
+      const symbol = positionSymbol(key, pos);
       const raw = currentPrices[symbol];
       const currentPrice = (typeof raw === 'object' && raw !== null ? raw.price : raw) ?? pos.averageEntryPrice;
       const direction = pos.dir || 1;
@@ -317,13 +361,34 @@ export class PaperPortfolio {
     };
   }
 
-  fromJSON(data) {
+  fromJSON(data, { migrateDeskKeys = false } = {}) {
     if (!data || typeof data !== 'object') return this;
     if (Number.isFinite(Number(data.initialBalance))) this.initialBalance = Number(data.initialBalance);
     if (Number.isFinite(Number(data.cash))) this.cash = Number(data.cash);
-    this.positions = (data.positions && typeof data.positions === 'object')
-      ? JSON.parse(JSON.stringify(data.positions))
-      : {};
+    this.positions = {};
+    if (data.positions && typeof data.positions === 'object') {
+      for (const [key, rawPos] of Object.entries(JSON.parse(JSON.stringify(data.positions)))) {
+        if (!rawPos || typeof rawPos !== 'object') continue;
+        const symbol = rawPos.symbol || String(key).split('@')[0];
+        rawPos.symbol = symbol;
+        // Legacy firm-book entries were keyed by bare symbol; a desk position moves to its
+        // own key so two desks on the same symbol never share one net position again.
+        // Hub books opt out: their lots are keyed by trackKey and legacy entries close by symbol.
+        const targetKey = (migrateDeskKeys && String(key) === symbol && rawPos.deskId)
+          ? positionKey(symbol, rawPos.deskId) : key;
+        if (this.positions[targetKey] && targetKey !== key) {
+          const cur = this.positions[targetKey];
+          if ((cur.dir || 1) === (rawPos.dir || 1)) {
+            const totalQty = cur.quantity + rawPos.quantity;
+            cur.averageEntryPrice = ((cur.quantity * cur.averageEntryPrice) + (rawPos.quantity * rawPos.averageEntryPrice)) / totalQty;
+            cur.quantity = totalQty;
+            cur.feePaid = (cur.feePaid || 0) + (rawPos.feePaid || 0);
+          }
+          continue;
+        }
+        this.positions[targetKey] = rawPos;
+      }
+    }
     this.trades = Array.isArray(data.trades) ? JSON.parse(JSON.stringify(data.trades)) : [];
     this.equityHistory = Array.isArray(data.equityHistory) ? JSON.parse(JSON.stringify(data.equityHistory)) : [];
     if (Number.isFinite(Number(data.makerFee))) this.makerFee = Number(data.makerFee);

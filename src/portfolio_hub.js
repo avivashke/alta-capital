@@ -9,7 +9,7 @@
 //                 positions with a small fixed share of its own equity and never copies his leverage.
 //
 // Pure state functions (no store import): they run in the browser, on the Base Server and in Cloudflare Workers.
-import { PaperPortfolio } from './paper_portfolio.js';
+import { PaperPortfolio, positionSymbol } from './paper_portfolio.js';
 
 export const MAIN_BOOK_ID = 'main_50k';
 export const GANN_PRO_BOOK_ID = 'gann_pro_bot';
@@ -156,14 +156,28 @@ function exposureOf(book, pf) {
   const bySym = {};
   let crypto = 0;
   let total = 0;
-  for (const [sym, p] of Object.entries(pf.positions || {})) {
+  let count = 0;
+  for (const [key, p] of Object.entries(pf.positions || {})) {
+    const sym = positionSymbol(key, p);
     const mark = num(book.marks?.[sym], p.averageEntryPrice);
     const notional = Math.abs(p.quantity * mark);
-    bySym[sym] = notional;
+    bySym[sym] = (bySym[sym] || 0) + notional;
     total += notional;
+    count += 1;
     if (assetClass(sym) === 'crypto') crypto += notional;
   }
-  return { bySym, crypto, total, count: Object.keys(bySym).length };
+  return { bySym, crypto, total, count };
+}
+
+/** Positions holding a symbol (lots are keyed by trackKey, legacy entries by symbol). */
+export function positionsForSymbol(book, symbol) {
+  return Object.entries(book?.pf?.positions || {})
+    .filter(([key, p]) => positionSymbol(key, p) === symbol && Math.abs(num(p?.quantity)) > 0);
+}
+
+function hasOppositePosition(pf, symbol, dir) {
+  return Object.entries(pf.positions || {}).some(([key, p]) => positionSymbol(key, p) === symbol
+    && Math.abs(num(p?.quantity)) > 0 && (num(p?.dir, 1) < 0 ? -1 : 1) !== dir);
 }
 
 // ---------- order primitives (with slippage) ----------
@@ -174,8 +188,9 @@ function openOnBook(book, hubCfg, o) {
   const dir = o.dir < 0 ? -1 : 1;
   const slip = slipOf(assetClass(o.symbol), o.slipBps);
   const fill = dir > 0 ? o.price * (1 + slip) : o.price * (1 - slip);
-  const existing = pf.positions[o.symbol];
-  if (existing && (existing.dir || 1) !== dir) return { ok: false, reason: 'opposite-position' };
+  const pKey = o.trackKey || o.symbol;
+  const existing = pf.positions[pKey];
+  if (hasOppositePosition(pf, o.symbol, dir)) return { ok: false, reason: 'opposite-position' };
   if (o.trackKey && book.track?.[o.trackKey]) return { ok: false, reason: 'already-open' };
 
   const exp = exposureOf(book, pf);
@@ -193,10 +208,10 @@ function openOnBook(book, hubCfg, o) {
   if (!(notional >= 25)) return { ok: false, reason: 'too-small' };
 
   const qty = notional / fill;
-  const res = pf.buy({ symbol: o.symbol, price: fill, quantity: qty, dir, deskId: o.deskId || null, reason: o.reason || 'open', timestamp: o.ts || Date.now() });
+  const res = pf.buy({ symbol: o.symbol, price: fill, quantity: qty, dir, deskId: o.deskId || null, key: pKey, reason: o.reason || 'open', timestamp: o.ts || Date.now() });
   if (!res?.success) return { ok: false, reason: res?.error || 'rejected' };
   book.marks[o.symbol] = o.price;
-  book.track[o.trackKey || o.symbol] = { symbol: o.symbol, dir, entry: fill, qty, at: o.ts || Date.now(), stopDist: o.stopDist || 0 };
+  book.track[pKey] = { symbol: o.symbol, dir, entry: fill, qty, at: o.ts || Date.now(), stopDist: o.stopDist || 0, deskId: o.deskId || null };
   book.stats.fees += res.trade.fee || 0;
   book.stats.slip += Math.abs(fill - o.price) * qty;
   touchStats(book, pf.getEquity(book.marks));
@@ -209,7 +224,9 @@ function closeOnBook(book, hubCfg, o) {
   const tr = book.track?.[key];
   if (!tr) return { ok: false, reason: 'not-tracked' };
   const pf = load(book);
-  const pos = pf.positions[tr.symbol];
+  let entry = pf.findPosition(tr.symbol, { key, deskId: o.deskId || tr.deskId || null });
+  if (!entry.pos && pf.positions[tr.symbol]) entry = { key: tr.symbol, pos: pf.positions[tr.symbol] };
+  const pos = entry.pos;
   if (!pos) { delete book.track[key]; return { ok: false, reason: 'no-position' }; }
   const slip = slipOf(assetClass(tr.symbol), o.slipBps);
   let px = o.price;
@@ -218,8 +235,8 @@ function closeOnBook(book, hubCfg, o) {
     px = tr.dir > 0 ? Math.min(o.price, o.marketPrice) : Math.max(o.price, o.marketPrice);
   }
   const fill = tr.dir > 0 ? px * (1 - slip) : px * (1 + slip);
-  const qty = Math.min(tr.qty, pos.quantity);
-  const res = pf.sell({ symbol: tr.symbol, price: fill, quantity: qty, deskId: o.deskId || null, reason: o.reason || 'close', timestamp: o.ts || Date.now() });
+  const qty = Math.min(tr.qty, Math.abs(num(pos.quantity)));
+  const res = pf.sell({ symbol: tr.symbol, price: fill, quantity: qty, deskId: o.deskId || tr.deskId || null, key: entry.key, reason: o.reason || 'close', timestamp: o.ts || Date.now() });
   delete book.track[key];
   if (!res?.success) { save(book, pf, hubCfg); return { ok: false, reason: res?.error || 'rejected' }; }
   const pnl = num(res.realizedPnL ?? res.trade?.realizedPnL);
@@ -256,27 +273,29 @@ export function closeBookPosition(state, bookId, { symbol, price, reason = 'manu
     if (res.ok) { closed += 1; pnl += num(res.pnl); }
   }
   const pf = load(book);
-  const pos = pf.positions?.[sym];
-  if (closed === 0 && pos && Math.abs(num(pos.quantity)) > 0) {
-    const dir = num(pos.dir, 1) < 0 ? -1 : 1;
-    const slip = slipOf(assetClass(sym), slipBps);
-    const fill = dir > 0 ? px * (1 - slip) : px * (1 + slip);
-    const qty = Math.abs(num(pos.quantity));
-    const res = pf.sell({ symbol: sym, price: fill, quantity: qty, deskId: pos.deskId || book.meta?.deskId || null, reason, timestamp: Date.now() });
-    if (res?.success) {
-      const p = num(res.realizedPnL ?? res.trade?.realizedPnL);
-      const st = book.stats;
-      st.closed += 1;
-      if (p > 0) { st.wins += 1; st.grossWin += p; } else { st.grossLoss += -p; }
-      st.sumPnl += p;
-      st.fees += res.trade?.fee || 0;
-      st.slip += Math.abs(fill - px) * qty;
-      book.marks[sym] = px;
-      touchStats(book, pf.getEquity(book.marks));
-      save(book, pf, cfg);
-      closed += 1;
-      pnl += p;
+  const rest = positionsForSymbol(book, sym).length ? Object.entries(pf.positions || {}).filter(([k, p]) => positionSymbol(k, p) === sym && Math.abs(num(p?.quantity)) > 0) : [];
+  if (closed === 0) {
+    for (const [entryKey, pos] of rest) {
+      const dir = num(pos.dir, 1) < 0 ? -1 : 1;
+      const slip = slipOf(assetClass(sym), slipBps);
+      const fill = dir > 0 ? px * (1 - slip) : px * (1 + slip);
+      const qty = Math.abs(num(pos.quantity));
+      const res = pf.sell({ symbol: sym, price: fill, quantity: qty, deskId: pos.deskId || book.meta?.deskId || null, key: entryKey, reason, timestamp: Date.now() });
+      if (res?.success) {
+        const p = num(res.realizedPnL ?? res.trade?.realizedPnL);
+        const st = book.stats;
+        st.closed += 1;
+        if (p > 0) { st.wins += 1; st.grossWin += p; } else { st.grossLoss += -p; }
+        st.sumPnl += p;
+        st.fees += res.trade?.fee || 0;
+        st.slip += Math.abs(fill - px) * qty;
+        book.marks[sym] = px;
+        touchStats(book, pf.getEquity(book.marks));
+        closed += 1;
+        pnl += p;
+      }
     }
+    if (closed > 0) save(book, pf, cfg);
   }
   if (!closed) return { ok: false, reason: 'no-position' };
   return { ok: true, closed, pnl: Math.round(pnl * 100) / 100 };
@@ -486,7 +505,7 @@ export function hubMark(state, symbol, price, ts = Date.now()) {
   if (!hub || !(price > 0)) return;
   const cfg = cfgOf(hub);
   for (const book of Object.values(hub.books || {})) {
-    if (book.marks?.[symbol] === undefined && !book.pf?.positions?.[symbol]) continue;
+    if (book.marks?.[symbol] === undefined && !positionsForSymbol(book, symbol).length) continue;
     book.marks[symbol] = price;
     const pf = load(book);
     const eq = pf.getEquity(book.marks);
