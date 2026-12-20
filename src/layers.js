@@ -130,7 +130,21 @@ async function brain() {
 export async function ensureLayerSchema() {
   const b = await brain();
   const db = b.getBrainDb();
-  if (!db) return null;
+  if (!db) {
+    // Base server without DB_MODE=local: open the canonical ASUS checkout DB directly,
+    // since layer tables live in the same data/alta.db that firm_state does.
+    try {
+      const { DatabaseSync } = await import('node:sqlite');
+      const pathMod = await import('node:path');
+      const localDb = new DatabaseSync(pathMod.join(process.cwd(), 'data', 'alta.db'));
+      if (!schemaReady) {
+        localDb.exec(SCHEMA_SQL);
+        try { localDb.exec(LEDGER_VIEW_SQL); } catch { /* firm_trades may not exist yet */ }
+        schemaReady = true;
+      }
+      return localDb;
+    } catch { return null; }
+  }
   if (!schemaReady) {
     db.exec(SCHEMA_SQL);
     try { db.exec(LEDGER_VIEW_SQL); } catch { /* firm_trades may not exist yet; view is retried */ }
