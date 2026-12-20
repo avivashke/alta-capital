@@ -44,6 +44,23 @@ await check('fresh real quote is accepted', async () => {
   delete quotes.NVDA;
 });
 
+await check('reconcilePaperBook migrates a legacy bare-symbol key to symbol@deskId (close stays priceless)', async () => {
+  delete quotes.ZZZZZ;
+  const pf = new PaperPortfolio({ initialBalance: 10000 });
+  pf.isActive = true;
+  pf.positions['ZZZZZ'] = { symbol: 'ZZZZZ', quantity: 1, averageEntryPrice: 44038, feePaid: 0, dir: -1, openedAt: Date.now(), deskId: 'yt_bot_legacy' };
+  store.state.desks = [];
+  store.state.paperPortfolio = pf.toJSON();
+  store._revision = (store._revision || 0) + 1;
+  ensurePaperPortfolio();
+  const res = await reconcilePaperBook();
+  const keys = Object.keys(ensurePaperPortfolio().positions);
+  assert.equal(keys.includes('ZZZZZ@yt_bot_legacy'), true, 'legacy key migrated');
+  assert.equal(keys.includes('ZZZZZ'), false, 'bare key gone');
+  assert.ok(Number(res.migratedKeys) >= 0, 'migration counted');
+  assert.equal(res.closed, 0, 'still not closed without a real price');
+});
+
 await check('reconcilePaperBook never closes an orphan without a real price (no phantom P/L)', async () => {
   delete quotes.STABLEYYY;
   const pf = new PaperPortfolio({ initialBalance: 10000 });

@@ -21,7 +21,7 @@ import { runAutonomousGannLibraryAuditIfDue } from './gann.js';
 import { gateForDesk, strategyGate, gateForSymbol } from './gann_gate.js';
 import { runYonatanYouTubeScoutIfDue } from './youtube_scout.js';
 import { createBinanceClient } from './binance_testnet.js';
-import { createPaperPortfolio, positionSymbol } from './paper_portfolio.js';
+import { createPaperPortfolio, positionSymbol, positionKey } from './paper_portfolio.js';
 import { recordVersionInDb, recordTradeInDb, recordCycleInDb, scheduleDatabasePush, pushStateToDatabase } from './db.js';
 import { runAiDirector } from './ai.js';
 import { migrateRetiredModels, reviveEntries } from './keypool.js';
@@ -1282,6 +1282,19 @@ export async function reconcilePaperBook() {
     let closed = 0;
     let cleared = 0;
     let skipped = 0;
+    let migratedKeys = 0;
+    // Legacy bare-symbol keys migrate to symbol@deskId here, not only at rehydrate:
+    // state can arrive from the cloud mirror, which may carry the bare form.
+    for (const [key, pos] of Object.entries(pf.positions || {})) {
+      const sym = pos?.symbol || String(key).split('@')[0];
+      if (String(key) === sym && pos?.deskId) {
+        const target = positionKey(sym, pos.deskId);
+        delete pf.positions[key];
+        pf.positions[target] = pos;
+        migratedKeys += 1;
+      }
+    }
+    if (migratedKeys) { savePaperPortfolio(); store.save(true); }
 
     for (const [posKey, pos] of Object.entries(pf.positions || {})) {
       const qty = Math.abs(Number(pos?.quantity) || 0);
@@ -1353,7 +1366,7 @@ export async function reconcilePaperBook() {
       store.save(true);
       pushStateToDatabase(store.state).catch(() => {});
     }
-    return { closed, cleared, skipped };
+    return { closed, cleared, skipped, migratedKeys };
   } finally {
     reconcileRunning = false;
   }
@@ -1393,6 +1406,14 @@ export async function tickLive() {
       const a = atrSeries[atrSeries.length - 1] || price * 0.01;
       const stopMult = Number(desk.params.atrStop) || 2;
       const rr = Number(desk.params.rr) || 2;
+
+      // Layer log: one signal row per bar/direction for every desk that gets checked
+      // (signals layer) — independent of whether an entry branch later runs.
+      const sigKey = `${dir}|${candles[candles.length - 1]?.t || 0}`;
+      if (desk._lastSignalKey !== sigKey) {
+        desk._lastSignalKey = sigKey;
+        layerLog('logSignal', { deskId: desk.id, symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId, dir, price, ts: candles[candles.length - 1]?.t || Date.now(), context: { source: 'tickLive' } });
+      }
 
       if (desk.openTrade) {
         const t = desk.openTrade;
@@ -1479,12 +1500,7 @@ export async function tickLive() {
         const maxStopDist = price * maxStopPct;
         const stopDist = Math.min(rawStopMult * a, maxStopDist);
 
-        // Layer log: one signal row per bar/direction (signals layer).
-        const sigKey = `${dir}|${candles[candles.length - 1]?.t || 0}`;
-        if (desk._lastSignalKey !== sigKey) {
-          desk._lastSignalKey = sigKey;
-          layerLog('logSignal', { deskId: desk.id, symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId, dir, price, ts: candles[candles.length - 1]?.t || Date.now(), context: { source: 'tickLive' } });
-        }
+        // Signal already logged above (one row per bar/direction).
 
         // Central risk engine (stage 3): kill switch, drawdown stop, daily loss,
         // exposure caps and risk-based sizing all run before any paper entry.
