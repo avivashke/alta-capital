@@ -1,14 +1,14 @@
 {
- "at": "2026-12-20T19:15:40.476Z",
+ "at": "2026-12-20T22:36:16.984Z",
  "summary": [
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
    "timeframe": "4h",
    "ok": true,
    "published": true,
-   "version": "v1.0",
-   "oos": 2.72,
-   "robustness": 67
+   "version": "v1.1",
+   "oos": 3.17,
+   "robustness": 70
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -17,16 +17,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 42
-  },
-  {
-   "desk": "gann_pro_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 3.9,
-   "robustness": 77
+   "robustness": 33
   },
   {
    "desk": "yt_bot_wd_gann_trader_gann_swing_sq9_BTCUSDT",
@@ -35,15 +26,24 @@
    "published": false,
    "version": "v1.9",
    "oos": 17.16,
-   "robustness": 71
+   "robustness": 77
   },
   {
-   "desk": "yt_bot_wd_gann_trader_gann_time_cycle_BTCUSD",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.25",
-   "oos": 17.16,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 31
+  },
+  {
+   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_trading_vs_investing_gann_swing_sq9_B",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.4",
+   "oos": 0.96,
    "robustness": 75
   },
   {
@@ -51,24 +51,32 @@
    "champions": 9,
    "retuning": 26,
    "retired": 20,
-   "aiProvider": "gemini"
+   "aiProvider": "groq"
   }
  ],
  "stats": {
-  "cycles": 41071,
-  "backtests": 12945452,
-  "deployments": 6406,
-  "scans": 217077,
+  "cycles": 41076,
+  "backtests": 12946457,
+  "deployments": 6407,
+  "scans": 217085,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 81414,
+  "durationMs": 102452,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "desk_spy",
+  "strategyId": "breakout",
+  "rationale": "ה‑OOS שלילי וחוסן נמוך, ולכן מעבירים לאסטרטגיית breakout עם פרמטרים מצומצמים כדי לשפר יציבות.",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "accountId": null,
+  "fallbacks": [
+   "Z.ai (GLM)"
+  ]
  }
 }
