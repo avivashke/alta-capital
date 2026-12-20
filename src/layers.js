@@ -200,14 +200,19 @@ export async function logReport({ name, kind, path, summary, ts = Date.now() } =
 }
 
 /** Record the measured out-of-sample outcome of a lesson (evidence-backed learning). */
-export async function recordLessonOutcome({ lessonId, lesson = null, oosBefore, oosAfter } = {}) {
+export async function recordLessonOutcome({ lessonId, lesson = null, oosBefore, oosAfter, oosTrades = null, measurements = null } = {}) {
   try {
     const id = lessonId || lesson?.id;
     const before = Number(oosBefore);
     const after = Number(oosAfter);
     if (!id || !Number.isFinite(before) || !Number.isFinite(after)) return false;
     const delta = +(after - before).toFixed(2);
-    const improved = delta > 0 ? 1 : 0;
+    // Hardened proven bar (same as isLessonProven in ai_learning.js).
+    // Before: improved = delta > 0. After: after>=1.5, delta>=1.0, trades>=12, measurements>=2.
+    const tradesNum = oosTrades != null ? Number(oosTrades) : Number(lesson?.outcome?.oosTrades ?? lesson?.outcome?.trades);
+    const measNum = measurements != null ? Number(measurements) : Number(lesson?.outcome?.measurements);
+    const provenNow = Number.isFinite(after) && after >= 1.5 && delta >= 1.0 && Number.isFinite(tradesNum) && tradesNum >= 12 && Number.isFinite(measNum) && measNum >= 2;
+    const improved = provenNow ? 1 : 0;
     const db = await ensureLayerSchema();
     if (!db) return false;
     const res = db.prepare(`UPDATE ai_lessons_db SET oos_before=?, oos_after=?, oos_delta=?, improved=? WHERE id=?`)
@@ -215,7 +220,7 @@ export async function recordLessonOutcome({ lessonId, lesson = null, oosBefore, 
     if (Number(res?.changes) === 0 && lesson) {
       const b = await brain();
       if (typeof b.syncAiLessonsToBrain === 'function') {
-        b.syncAiLessonsToBrain([{ ...lesson, outcome: { oosBefore: before, oosAfter: after, oosDelta: delta, improved: improved === 1 } }]);
+        b.syncAiLessonsToBrain([{ ...lesson, outcome: { oosBefore: before, oosAfter: after, oosDelta: delta, oosTrades: Number.isFinite(tradesNum) ? tradesNum : null, measurements: Number.isFinite(measNum) ? measNum : null, improved: improved === 1 } }]);
       }
     }
     return true;

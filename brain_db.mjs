@@ -619,7 +619,12 @@ export function syncAiLessonsToBrain(lessons = []) {
       const delta = (before != null && after != null && Number.isFinite(before) && Number.isFinite(after))
         ? +(after - before).toFixed(2)
         : (l?.oosDelta ?? oc.oosDelta) != null ? Number(l.oosDelta ?? oc.oosDelta) : null;
-      const improved = l?.improved || oc.improved || (delta != null && delta > 0) ? 1 : 0;
+      // Hardened: improved now means proven under the same bar as isLessonProven.
+      // Before: any delta > 0. After: after>=1.5, delta>=1.0, trades>=12, measurements>=2.
+      const tradesNum = Number(oc.oosTrades ?? oc.trades ?? l?.oosTrades ?? l?.trades);
+      const measNum = Number(oc.measurements ?? l?.measurements);
+      const provenSync = Number.isFinite(after) && after != null && delta != null && after >= 1.5 && delta >= 1.0 && Number.isFinite(tradesNum) && tradesNum >= 12 && Number.isFinite(measNum) && measNum >= 2;
+      const improved = provenSync ? 1 : 0;
       // State lessons carry their parameter suggestion as `paramBias`; persist it so the
       // evidence trail (what was suggested vs what it achieved in OOS) survives in SQL.
       const suggestedRaw = l?.suggestedParams ?? l?.paramBias;
@@ -657,13 +662,15 @@ export function getProvenAiLessons({ symbol = null, limit = 8 } = {}) {
       ? db.prepare(`
           SELECT symbol, tf, strategy_id, lesson_text, oos_delta, improved, provider, created_at
           FROM ai_lessons_db
-          WHERE symbol = ? OR symbol IS NULL
+          WHERE (symbol = ? OR symbol IS NULL)
+            AND improved = 1 AND oos_after >= 1.5 AND oos_delta >= 1.0
           ORDER BY improved DESC, COALESCE(oos_delta, -999) DESC, created_at DESC
           LIMIT ?
         `).all(String(symbol).toUpperCase(), limit)
       : db.prepare(`
           SELECT symbol, tf, strategy_id, lesson_text, oos_delta, improved, provider, created_at
           FROM ai_lessons_db
+          WHERE improved = 1 AND oos_after >= 1.5 AND oos_delta >= 1.0
           ORDER BY improved DESC, COALESCE(oos_delta, -999) DESC, created_at DESC
           LIMIT ?
         `).all(limit);

@@ -25,7 +25,7 @@ import { createPaperPortfolio, positionSymbol, positionKey } from './paper_portf
 import { recordVersionInDb, recordTradeInDb, recordCycleInDb, scheduleDatabasePush, pushStateToDatabase } from './db.js';
 import { runAiDirector } from './ai.js';
 import { migrateRetiredModels, reviveEntries } from './keypool.js';
-import { getApplicableAiLessons, analyzeDeskWithFreeAi, runFullTeamLearningCycle, runUnderperformingBotsAiImprovementLoop } from './ai_learning.js';
+import { getApplicableAiLessons, isLessonProven, analyzeDeskWithFreeAi, runFullTeamLearningCycle, runUnderperformingBotsAiImprovementLoop } from './ai_learning.js';
 import { runBotLifecycle } from './bot_lifecycle.js';
 import { adoptResearchParams, syncLiveLabel } from './research_book.js';
 import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark } from './portfolio_hub.js';
@@ -534,7 +534,10 @@ export async function runDeskCycle(desk, opts = {}) {
     const appliedLessonIds = aiLessonsData.appliedLessonIds || [];
     // Bootstrap: when no proven lesson exists, run one honest trial so the first
     // outcome row can be measured without claiming a lesson is proven.
-    const trialLessonIds = appliedLessonIds.length ? [] : (aiLessonsData.trialLessonIds || []);
+    // Trial is measurement-only: never on a live (paper-trading) desk, and it
+    // cannot publish parameters or replace desk.params (see trialUsed below).
+    const trialLessonIds = appliedLessonIds.length || desk.status === 'live' ? [] : (aiLessonsData.trialLessonIds || []);
+    const trialUsed = trialLessonIds.length > 0;
     const measuredLessonIds = appliedLessonIds.length ? appliedLessonIds : trialLessonIds;
     const combinedSpaceOverride = {
       ...(aiLessonsData.paramBias || {}),
@@ -808,7 +811,8 @@ export async function runDeskCycle(desk, opts = {}) {
     const beatsThreshold = desk.version == null
       || incumbentBroken
       || ev.oos.returnPct >= (prevReturn ?? ev.oos.returnPct) + threshold;
-    const publish = !audit.vetoed && ev.oos.returnPct > 0 && robustEnough && beatsThreshold && proofOk;
+    // Trial lessons never publish: the search only measures the trial OOS delta.
+    const publish = !trialUsed && !audit.vetoed && ev.oos.returnPct > 0 && robustEnough && beatsThreshold && proofOk;
 
     setAgent('risk', {
       status: 'busy',
@@ -908,9 +912,10 @@ export async function runDeskCycle(desk, opts = {}) {
       );
       recordVersionInDb(desk, ev, assessment).catch(() => {});
 
-    } else if (!hasVersion) {
+    } else if (!hasVersion && !trialUsed) {
       // Working hypothesis: keep the best candidate so the desk is measurable, but publish
       // nothing until out-of-sample turns positive AND Amir verifies truth.
+      // A trial-lesson search skips this: trial params never become desk.params.
       desk.params = winner.params;
       desk.paramsSource = 'local-search';
       desk.strategyId = candStrategyId;
@@ -967,18 +972,23 @@ export async function runDeskCycle(desk, opts = {}) {
       }
     }
 
-    // Stage 5 — measure the lesson: when a proven lesson's bias shaped this search,
-    // compare the new OOS result with the desk's previous one and persist the outcome
-    // (state + ai_lessons_db). Only a positive delta keeps the lesson's bias active.
+    // Stage 5 — measure the lesson: when a proven or trial lesson's bias shaped
+    // this search, compare the new OOS result with the desk's previous one and
+    // persist the outcome (state + ai_lessons_db). Only a hardened proven bar
+    // (isLessonProven) keeps the bias active. A +0.2 on a negative base does not.
     if (measuredLessonIds.length && prevOosForLesson != null && ev?.oos?.returnPct != null) {
       const afterOos = +Number(ev.oos.returnPct).toFixed(2);
       const beforeOos = +Number(prevOosForLesson).toFixed(2);
+      const oosTrades = Number(ev.oos?.trades ?? winner?.evaluation?.oosTrades ?? ev?.oosTrades ?? 0) || 0;
       for (const lessonId of measuredLessonIds) {
         const lesson = (state.aiLessons || []).find((l) => l.id === lessonId);
         if (!lesson) continue;
         const delta = +(afterOos - beforeOos).toFixed(2);
-        lesson.outcome = { oosBefore: beforeOos, oosAfter: afterOos, oosDelta: delta, improved: delta > 0, at: Date.now() };
-        layerLog('recordLessonOutcome', { lessonId, lesson, oosBefore: beforeOos, oosAfter: afterOos });
+        const measurements = Number(lesson.outcome?.measurements || 0) + 1;
+        const next = { oosBefore: beforeOos, oosAfter: afterOos, oosDelta: delta, oosTrades, measurements, at: Date.now() };
+        next.improved = isLessonProven(next);
+        lesson.outcome = next;
+        layerLog('recordLessonOutcome', { lessonId, lesson, oosBefore: beforeOos, oosAfter: afterOos, oosTrades, measurements });
       }
     }
 

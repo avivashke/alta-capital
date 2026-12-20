@@ -11,7 +11,7 @@ const check = (name, cond, extra = '') => {
   else { fail++; console.log(`  FAIL ${name}${extra ? ' — ' + extra : ''}`); }
 };
 
-const { getApplicableAiLessons } = await imp('src/ai_learning.js');
+const { getApplicableAiLessons, isLessonProven } = await imp('src/ai_learning.js');
 const brain = await imp('brain_db.mjs');
 const layers = await imp('src/layers.js');
 
@@ -32,11 +32,31 @@ state.aiLessons = [{ ...baseLesson, outcome: { oosBefore: 1.0, oosAfter: 0.2, oo
 const worse = getApplicableAiLessons(desk, state);
 check('lesson with negative delta gives no paramBias', Object.keys(worse.paramBias).length === 0);
 
-// 3. A lesson proven by positive OOS delta applies its bias and is recorded as applied.
-state.aiLessons = [{ ...baseLesson, outcome: { oosBefore: 1.0, oosAfter: 2.4, oosDelta: 1.4, improved: true } }];
+// 3. Hardened proven bar: after>=1.5, delta>=1.0, trades>=12, measurements>=2.
+const proveOutcome = { oosBefore: 1.0, oosAfter: 2.4, oosDelta: 1.4, oosTrades: 20, measurements: 2, improved: true };
+state.aiLessons = [{ ...baseLesson, outcome: proveOutcome }];
 const proven = getApplicableAiLessons(desk, state);
 check('proven lesson applies paramBias', proven.paramBias.atrStop?.[0] === 2.0 && proven.paramBias.rr?.[1] === 2.8, JSON.stringify(proven.paramBias));
 check('proven lesson id recorded as applied', proven.appliedLessonIds.includes('__test_lesson__'));
+
+// 3b. The exact desk_spy lesson (OOS -10.72 -> -10.52, delta +0.2, improved=1 from old rule)
+// must stay unproven and trial-only after the hardened bar.
+const spyLesson = {
+  ...baseLesson, id: '__spy_lesson__', deskId: 'desk_spy', symbol: 'SPY', tf: '1d', strategyId: 'vol_breakout',
+  outcome: { oosBefore: -10.72, oosAfter: -10.52, oosDelta: 0.2, improved: true, at: Date.now() },
+};
+check('desk_spy lesson is not proven', isLessonProven(spyLesson.outcome) === false);
+state.aiLessons = [spyLesson];
+const spyCase = getApplicableAiLessons({ id: 'desk_spy', symbol: 'SPY', tf: '1d', strategyId: 'vol_breakout' }, state);
+check('desk_spy lesson gives no paramBias', Object.keys(spyCase.paramBias).length === 0 && spyCase.appliedLessonIds.length === 0);
+check('desk_spy lesson gives no provenLessons', spyCase.provenLessons.length === 0);
+check('desk_spy lesson stays trial-only', spyCase.trialLessonIds.includes('__spy_lesson__'));
+// A weak-looking positive delta with no trades/measurements also fails.
+check('delta 5 on -2 base fails after>=1.5', isLessonProven({ oosBefore: -7, oosAfter: -2, oosDelta: 5, oosTrades: 20, measurements: 2 }) === false);
+check('good after+delta with 0 trades fails', isLessonProven({ oosBefore: 1, oosAfter: 4, oosDelta: 3, oosTrades: 0, measurements: 2 }) === false);
+check('good after+delta with 1 measurement fails', isLessonProven({ oosBefore: 1, oosAfter: 4, oosDelta: 3, oosTrades: 20, measurements: 1 }) === false);
+check('all four thresholds met is proven', isLessonProven({ oosBefore: 1, oosAfter: 4, oosDelta: 3, oosTrades: 20, measurements: 2 }) === true);
+check('delta 0.99 fails min delta 1.0', isLessonProven({ oosBefore: 3, oosAfter: 3.99, oosDelta: 0.99, oosTrades: 20, measurements: 2 }) === false);
 
 // 4. Persistence: sync saves paramBias as suggested params; outcome is stored in ai_lessons_db.
 const db = await layers.ensureLayerSchema();
@@ -46,16 +66,45 @@ check('syncAiLessonsToBrain stores a lesson', saved >= 1);
 let row = db.prepare('SELECT * FROM ai_lessons_db WHERE id = ?').get(syncId);
 check('suggested params persisted from paramBias', !!row && JSON.stringify(JSON.parse(row.suggested_params_json)) === JSON.stringify(baseLesson.paramBias), row?.suggested_params_json || 'null');
 check('unproven lesson starts with improved=0', row?.improved === 0);
-const rec = await layers.recordLessonOutcome({ lessonId: syncId, oosBefore: 1.0, oosAfter: 2.4 });
+const rec = await layers.recordLessonOutcome({ lessonId: syncId, oosBefore: 1.0, oosAfter: 2.4, oosTrades: 20, measurements: 2 });
 row = db.prepare('SELECT * FROM ai_lessons_db WHERE id = ?').get(syncId);
 check('recordLessonOutcome writes oos_before/after/delta/improved', rec && row.oos_before === 1 && row.oos_after === 2.4 && row.oos_delta === 1.4 && row.improved === 1, `delta=${row?.oos_delta} improved=${row?.improved}`);
-const neg = await layers.recordLessonOutcome({ lessonId: syncId, oosBefore: 2.4, oosAfter: 1.9 });
+const recWeak = await layers.recordLessonOutcome({ lessonId: syncId, oosBefore: -10.72, oosAfter: -10.52, oosTrades: 27, measurements: 2 });
+row = db.prepare('SELECT * FROM ai_lessons_db WHERE id = ?').get(syncId);
+check('desk_spy-style +0.2 on negative base stays improved=0', recWeak && row.improved === 0 && row.oos_delta === 0.2, `improved=${row?.improved}`);
+const recNoSample = await layers.recordLessonOutcome({ lessonId: syncId, oosBefore: 1.0, oosAfter: 4.0, oosTrades: 5, measurements: 3 });
+row = db.prepare('SELECT * FROM ai_lessons_db WHERE id = ?').get(syncId);
+check('recordLessonOutcome with <12 trades stays improved=0', recNoSample && row.improved === 0, `improved=${row?.improved}`);
+await layers.recordLessonOutcome({ lessonId: syncId, oosBefore: 1.0, oosAfter: 2.4, oosTrades: 20, measurements: 2 });
+const neg = await layers.recordLessonOutcome({ lessonId: syncId, oosBefore: 2.4, oosAfter: 1.9, oosTrades: 20, measurements: 2 });
 row = db.prepare('SELECT * FROM ai_lessons_db WHERE id = ?').get(syncId);
 check('negative outcome clears improved', neg && row.improved === 0 && row.oos_delta === -0.5);
 
 // 5. Learning is read back from the brain for decisions/context.
 const provenList = brain.getProvenAiLessons({ symbol: 'BTCUSDT', limit: 5 });
 check('getProvenAiLessons returns rows', Array.isArray(provenList));
+// The stale desk_spy row (improved=1 from the old rule, delta 0.2) must not be listed as proven.
+const spyRow = brain.getProvenAiLessons({ symbol: 'SPY', limit: 50 }).find((r) => r.lesson && r.lesson.includes('atrP=20'));
+check('getProvenAiLessons excludes weak desk_spy +0.2 row', !spyRow, JSON.stringify(spyRow || null));
+
+// 6. Trial-bias leak trace: trial data is separate from paramBias, and trials are
+// blocked from live desks and from publishing/params writes in src/firm.js.
+const trialState = { aiLessons: [{ ...baseLesson, outcome: { oosBefore: -10.72, oosAfter: -10.52, oosDelta: 0.2, improved: true } }], aiLearningMetrics: {} };
+const trialView = getApplicableAiLessons(desk, trialState);
+check('trial bias is not in paramBias', Object.keys(trialView.paramBias).length === 0 && trialView.appliedLessonIds.length === 0);
+check('trial bias is reported only under trialParamBias/trialLessonIds', trialView.trialLessonIds.includes('__test_lesson__') && Object.keys(trialView.trialParamBias).length > 0);
+const fsMod = await import('node:fs');
+const firmSrc = fsMod.readFileSync(path.join(root, 'src/firm.js'), 'utf8');
+check('trace: trial disabled on live desks', /desk\.status === 'live' \? \[\] : \(aiLessonsData\.trialLessonIds/.test(firmSrc));
+check('trace: trial cannot publish', /const publish = !trialUsed &&/.test(firmSrc));
+check('trace: trial cannot write desk.params as working hypothesis', /else if \(!hasVersion && !trialUsed\)/.test(firmSrc));
+const trialBiasUses = (firmSrc.match(/trialParamBias/g) || []).length;
+check('trace: trialParamBias used only in the optimizer search override', trialBiasUses === 1, `uses=${trialBiasUses}`);
+
+// 7. Signal dedup: the cycle signal key includes bar time, so the same bar never logs twice.
+const tickSrc = firmSrc.slice(firmSrc.indexOf('export async function tickLive'), firmSrc.indexOf('export async function tickLive') + 8000);
+check('trace: signal dedup key includes direction and bar time', /const sigKey = `\$\{dir\}\|\$\{candles\[candles\.length - 1\]\?\.t \|\| 0\}`/.test(tickSrc) && /desk\._lastSignalKey = sigKey/.test(tickSrc));
+check('trace: trial state not used in tickLive (signal/sizing/demotion)', !/trialLesson|trialParamBias|aiLessons/.test(tickSrc));
 
 db.prepare('DELETE FROM ai_lessons_db WHERE id = ?').run(syncId);
 console.log(`\n${pass} passed, ${fail} failed`);
