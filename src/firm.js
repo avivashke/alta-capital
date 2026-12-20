@@ -1273,6 +1273,11 @@ export async function reconcilePaperBook() {
   try {
     const pf = ensurePaperPortfolio();
     if (!pf || !pf.isActive) return { closed: 0, cleared: 0, skipped: 0 };
+    // On the server, quotes come from the REST loop started here; without them the
+    // quote-gated closes can never run and positions pile up as orphans.
+    try {
+      if (typeof process !== 'undefined' && process.versions?.node) startMarketFeed();
+    } catch { /* non-fatal */ }
     const state = store.state;
     let closed = 0;
     let cleared = 0;
@@ -2146,8 +2151,8 @@ export function setDeskStatus(deskId, status) {
 }
 
 export function startMarketFeed() {
-  const symbols = [...new Set(store.state.desks.map((d) => d.symbol))];
-  startQuotes(symbols);
+  // On the base server the quote loop must come from REST polling (no WebSocket on Node).
+  startQuotes([...new Set(store.state.desks.map((d) => d.symbol))]);
 }
 
 /**

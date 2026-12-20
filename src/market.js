@@ -392,7 +392,8 @@ export function startQuotes(symbols, onChange) {
   }
 
   if (!cryptoSyms.length) return;
-  if (typeof WebSocket === 'undefined') { startPolling(); return; }
+  const hasWs = typeof WebSocket !== 'undefined' && (typeof window !== 'undefined' || typeof WebSocket === 'function');
+  if (!hasWs) { startPolling(); return; }
   try {
     const streams = cryptoSyms.map((s) => s.toLowerCase() + '@miniTicker').join('/');
     ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
