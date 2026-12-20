@@ -532,8 +532,13 @@ export async function runDeskCycle(desk, opts = {}) {
     const aiLessonsData = getApplicableAiLessons(desk, state);
     const prevOosForLesson = desk.oosMetrics?.returnPct ?? null;
     const appliedLessonIds = aiLessonsData.appliedLessonIds || [];
+    // Bootstrap: when no proven lesson exists, run one honest trial so the first
+    // outcome row can be measured without claiming a lesson is proven.
+    const trialLessonIds = appliedLessonIds.length ? [] : (aiLessonsData.trialLessonIds || []);
+    const measuredLessonIds = appliedLessonIds.length ? appliedLessonIds : trialLessonIds;
     const combinedSpaceOverride = {
       ...(aiLessonsData.paramBias || {}),
+      ...(trialLessonIds.length ? (aiLessonsData.trialParamBias || {}) : {}),
       ...(aiPlan?.paramBias || {}),
     };
     const activeSpaceOverride = Object.keys(combinedSpaceOverride).length ? combinedSpaceOverride : null;
@@ -965,10 +970,10 @@ export async function runDeskCycle(desk, opts = {}) {
     // Stage 5 — measure the lesson: when a proven lesson's bias shaped this search,
     // compare the new OOS result with the desk's previous one and persist the outcome
     // (state + ai_lessons_db). Only a positive delta keeps the lesson's bias active.
-    if (appliedLessonIds.length && prevOosForLesson != null && ev?.oos?.returnPct != null) {
+    if (measuredLessonIds.length && prevOosForLesson != null && ev?.oos?.returnPct != null) {
       const afterOos = +Number(ev.oos.returnPct).toFixed(2);
       const beforeOos = +Number(prevOosForLesson).toFixed(2);
-      for (const lessonId of appliedLessonIds) {
+      for (const lessonId of measuredLessonIds) {
         const lesson = (state.aiLessons || []).find((l) => l.id === lessonId);
         if (!lesson) continue;
         const delta = +(afterOos - beforeOos).toFixed(2);

@@ -65,11 +65,30 @@ export function getApplicableAiLessons(desk, state = store.state) {
     }
   }
 
+  // Bootstrap: with zero proven lessons the gate above can never fire (chicken-and-egg).
+  // Allow ONE unmeasured trial per desk so its OOS delta can be recorded honestly.
+  // A trial bias is used only for that single measurement; it never becomes a paramBias.
+  const trial = relevant.filter((l) => !l.outcome && l.paramBias && typeof l.paramBias === 'object' && l.id);
+  const trialParamBias = {};
+  const trialLessonIds = [];
+  for (const l of trial.slice(0, 1)) {
+    let used = false;
+    for (const [k, v] of Object.entries(l.paramBias)) {
+      if (Array.isArray(v) && v.length === 2) {
+        trialParamBias[k] = v;
+        used = true;
+      }
+    }
+    if (used) trialLessonIds.push(l.id);
+  }
+
   return {
     relevantLessons: relevant,
     provenLessons: proven,
     appliedLessonIds,
     paramBias: combinedBias,
+    trialLessonIds,
+    trialParamBias,
     latestLessonText: relevant[0]?.lessonLearned || null,
   };
 }
