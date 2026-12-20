@@ -1369,8 +1369,16 @@ export async function tickLive() {
       const candles = await getCandles(desk.symbol, desk.tf, { limit: 320 });
       if (candles.__synthetic) continue;
       const candlePrice = Number(candles[candles.length - 1]?.c);
-      const price = candlePrice > 0 ? candlePrice : realLastPrice(desk.symbol);
-      if (!(price > 0)) continue;
+      // A live bench always prices from a fresh real quote first; a candle is used
+      // only when it agrees with the quote, otherwise this desk skips for the tick.
+      const quote = realLastPrice(desk.symbol, { maxAgeMs: 60 * 1000 });
+      const price = quote > 0 ? quote : candlePrice > 0 ? candlePrice : 0;
+      if (quote > 0 && candlePrice > 0 && Math.abs(quote / candlePrice - 1) > 0.05) continue;
+      if (!(price > 0)) {
+        desk.lastSkip = { at: Date.now(), reason: 'no-fresh-price' };
+        layerLog('logSignal', { deskId: desk.id, symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId, dir: 0, price, ts: 0, context: { source: 'tickLive', skipped: 'no-fresh-price' } });
+        continue;
+      }
       livePrices[desk.symbol] = price;
       try { hubMark(store.state, desk.symbol, price); } catch {}
       if (!desk.strategyId || !desk.params) continue;
