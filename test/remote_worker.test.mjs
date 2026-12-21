@@ -195,6 +195,17 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
       body: JSON.stringify({ host: 'WS2' }),
     });
     assert.equal(hb2Revoked.status, 401);
+
+    // Browser WebLLM completion endpoint (authenticated session)
+    const wTask = await (await remoteFetch('https://pool.test/api/tasks', {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: 'chat', prompt: 'Summarize', providerPref: 'webllm' }),
+    })).json();
+    const bDone = await remoteFetch(`https://pool.test/api/tasks/${wTask.task.id}/browser-complete`, {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', resultSummary: 'Summary ok', handoff: { nextStep: 'Done' } }),
+    });
+    assert.equal(bDone.status, 200);
   } finally {
     pool.close();
     d1.sqlite.close();

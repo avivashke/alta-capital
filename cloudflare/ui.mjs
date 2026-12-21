@@ -172,6 +172,40 @@ function appBody(user, title) {
       <h2>Smart Locks &amp; Continuity Handoffs <span class="muted">Lease locks, fencing tokens &amp; versioned handoff bundles</span></h2>
       <div id="locksHandoffs"></div>
     </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Browser WebLLM Worker <span id="webgpuBadge" class="pill warn">Checking WebGPU...</span></h2>
+        <div class="form-grid">
+          <div>
+            <label>WebLLM Model (Zero API Cost, local WebGPU)</label>
+            <select id="webllmModel">
+              <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama-3.2-1B-Instruct (~0.9 GB)</option>
+              <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5-1.5B-Instruct (~1.1 GB)</option>
+              <option value="Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC">Qwen2.5-Coder-3B-Instruct (~2.0 GB)</option>
+              <option value="Phi-3.5-mini-instruct-q4f16_1-MLC">Phi-3.5-mini-instruct (~2.2 GB)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <button class="primary" id="webllmLoadBtn" onclick="initWebLLM()">Load Browser Model</button>
+          <button id="webllmRunBtn" onclick="runPromptInWebLLM()" disabled>Run Prompt Locally in Browser</button>
+        </div>
+        <div id="webllmStatus" class="muted" style="margin-top:8px;">Idle. Falls back to ASUS/cloud workers if WebGPU is unavailable.</div>
+        <pre id="webllmOut" style="display:none;"></pre>
+      </section>
+
+      <section class="card">
+        <h2>Manual Web AI Handoff <span class="muted">Official user sign-in links only (no scraping)</span></h2>
+        <p class="muted" style="margin:0 0 8px;">Copy the prompt above and open in an official web AI using your own account:</p>
+        <div class="row">
+          <button onclick="copyHandoffPrompt('https://huggingface.co/chat/')">Hugging Face Chat</button>
+          <button onclick="copyHandoffPrompt('https://aistudio.google.com/')">Google AI Studio</button>
+          <button onclick="copyHandoffPrompt('https://github.com/marketplace/models')">GitHub Models</button>
+        </div>
+        <div id="handoffCopyMsg" class="muted" style="margin-top:8px;"></div>
+      </section>
+    </div>
   </main>
 
   <script>
@@ -385,6 +419,73 @@ function appBody(user, title) {
       if (!confirm('Force-release lock ' + lockKey + '?')) return;
       await api('/api/locks/' + encodeURIComponent(lockKey) + '/force-release', { method:'POST' });
       await loadAll();
+    }
+
+    let webllmEngine = null;
+    (function checkWebGpu() {
+      const b = document.getElementById('webgpuBadge');
+      if (navigator.gpu) {
+        b.className = 'pill ok';
+        b.textContent = 'WebGPU Available';
+      } else {
+        b.className = 'pill bad';
+        b.textContent = 'WebGPU Unavailable (fallback active)';
+        document.getElementById('webllmLoadBtn').disabled = true;
+      }
+    })();
+
+    async function initWebLLM() {
+      const st = document.getElementById('webllmStatus');
+      const modelId = document.getElementById('webllmModel').value;
+      if (!navigator.gpu) { st.textContent = 'WebGPU not supported in this browser; using ASUS/cloud workers.'; return; }
+      st.textContent = 'Loading MLC WebLLM (' + modelId + ')...';
+      try {
+        const webllm = await import('https://esm.run/@mlc-ai/web-llm');
+        webllmEngine = await webllm.CreateMLCEngine(modelId, {
+          initProgressCallback: (p) => { st.textContent = p.text || ('Loading: ' + Math.round((p.progress || 0) * 100) + '%'); },
+        });
+        st.textContent = 'WebLLM ready: ' + modelId + ' (running locally in browser)';
+        document.getElementById('webllmRunBtn').disabled = false;
+      } catch (err) {
+        st.textContent = 'WebLLM unavailable (' + err.message + '); falling back to ASUS/cloud workers.';
+      }
+    }
+
+    async function runPromptInWebLLM() {
+      if (!webllmEngine) return;
+      const prompt = document.getElementById('tPrompt').value.trim();
+      if (!prompt) { alert('Enter a prompt in the composer above first.'); return; }
+      const modelId = document.getElementById('webllmModel').value;
+      const st = document.getElementById('webllmStatus');
+      const out = document.getElementById('webllmOut');
+      st.textContent = 'Generating locally on WebGPU...';
+      const created = await api('/api/tasks', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ kind:'chat', projectName: document.getElementById('tProject').value || null, prompt, providerPref:'webllm', modelPref:modelId }),
+      });
+      const reply = await webllmEngine.chat.completions.create({ messages: [{ role:'user', content: prompt }], max_tokens: 512 });
+      const text = reply.choices?.[0]?.message?.content || '';
+      out.style.display = 'block';
+      out.textContent = text;
+      await api('/api/tasks/' + encodeURIComponent(created.task.id) + '/browser-complete', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          workerId: 'browser-webllm',
+          model: modelId,
+          projectName: document.getElementById('tProject').value || null,
+          resultSummary: text.slice(0, 2000),
+          handoff: { schema:'ai-pool.handoff.v1', taskId: created.task.id, goal: prompt, state:'done', nextStep:'Complete', routing:{ provider:'webllm', model:modelId } },
+        }),
+      });
+      st.textContent = 'Completed locally via ' + modelId;
+      await loadAll();
+    }
+
+    async function copyHandoffPrompt(url) {
+      const prompt = document.getElementById('tPrompt').value.trim() || '(no prompt entered)';
+      try { await navigator.clipboard.writeText(prompt); } catch { /* ignore */ }
+      document.getElementById('handoffCopyMsg').textContent = 'Prompt copied. Opening ' + url + ' (sign in with your own account).';
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     loadAll();

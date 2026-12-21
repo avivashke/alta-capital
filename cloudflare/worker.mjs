@@ -366,6 +366,30 @@ export async function handleRequest(request, env) {
     return json({ ok: true, logs });
   }
 
+  const browserCompleteMatch = p.match(/^\/api\/tasks\/([^/]+)\/browser-complete$/);
+  if (m === 'POST' && browserCompleteMatch) {
+    const taskId = decodeURIComponent(browserCompleteMatch[1]);
+    const b = await request.json().catch(() => ({}));
+    const now = Date.now();
+    const model = String(b.model || 'webllm');
+    const resultText = String(b.resultSummary || '').slice(0, 8000);
+    await db.prepare(
+      `UPDATE tasks SET status='done', worker_id=?, provider_used='webllm', model_used=?, result_summary=?, finished_at=?, updated_at=? WHERE id=?`,
+    ).bind(String(b.workerId || 'browser-webllm'), model, resultText, now, now, taskId).run();
+    await db.prepare('INSERT INTO task_logs(task_id, ts, level, message) VALUES (?,?,?,?)')
+      .bind(taskId, now, 'info', `Completed in-browser via WebLLM (${model})`).run();
+    if (b.handoff) {
+      const prev = await db.prepare('SELECT MAX(version) v FROM handoffs WHERE task_id=?').bind(taskId).first();
+      const version = (prev?.v || 0) + 1;
+      const id = newTaskId('ho');
+      await db.prepare(
+        'INSERT INTO handoffs(id, project_name, task_id, version, worker_id, bundle_json, created_at) VALUES (?,?,?,?,?,?,?)',
+      ).bind(id, b.projectName || null, taskId, version, String(b.workerId || 'browser-webllm'), JSON.stringify({ ...b.handoff, version, timestamp: now }), now).run();
+    }
+    await auditLog(db, { actor: sess.user, action: 'browser_webllm_complete', target: taskId, allowed: true, detail: model }, now);
+    return json({ ok: true, taskId });
+  }
+
   const diffMatch = p.match(/^\/api\/reviews\/([^/]+)\/diff$/);
   if (m === 'GET' && diffMatch) {
     const id = decodeURIComponent(diffMatch[1]);

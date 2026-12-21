@@ -1,5 +1,7 @@
 # AI Pool
 
+- **Live Remote URL**: `https://ai-pool.avivashke95.workers.dev` (protected by PBKDF2 admin auth; unauthenticated `/api/*` returns `401`)
+
 Aviv's internal **Freebuff / Antigravity-style dev environment** running on his ASUS (`aviv-ashkenazi-zero-mars`) with an optional authenticated **Cloudflare Workers + D1 remote UI** so Aviv can queue tasks, inspect live logs, review diffs, and approve/merge from anywhere.
 
 ## Stack Choice
@@ -88,6 +90,14 @@ Open `AI_POOL_REMOTE_URL` in any browser, sign in with your admin password, veri
 | **Cohere (Trial)** | 20 RPM / 1,000/month (~33 RPD) | `command-r-plus-08-2024` | `https://api.cohere.ai/compatibility/v1` | `COHERE_API_KEY` |
 | **Hugging Face Router** | BYO key / PRO ($2/mo credits) | `Qwen/Qwen2.5-72B-Instruct` | `https://router.huggingface.co/v1` | `HF_TOKEN` / `HUGGINGFACE_API_KEY` |
 | **Together AI / DeepSeek** | No ongoing free daily tier (existing credits only) | `Llama-3.3-70B-Instruct-Turbo`, `deepseek-chat` | `https://api.together.xyz/v1` / `https://api.deepseek.com/v1` | `TOGETHER_API_KEY` / `DEEPSEEK_API_KEY` |
+
+## WebLLM (In-Browser WebGPU) & Legitimate Web AI Services
+- **WebLLM (MLC WebGPU)**: Built into the remote UI (`Llama-3.2-1B` ~0.9 GB, `Qwen2.5-1.5B` ~1.1 GB, `Qwen2.5-Coder-3B` ~2.0 GB, `Phi-3.5-mini` ~2.2 GB). Requires a WebGPU-capable browser (Chrome/Edge 113+ with GPU). Zero API keys or cost; falls back gracefully to ASUS/cloud workers if WebGPU is unavailable.
+- **Legitimate Manual Web AI Handoffs (No Scraping / No UI Automation)**:
+  - **Hugging Face Chat** (`https://huggingface.co/chat/`): Free open-weight chat; manual copy-prompt + open link (HF account sign-in; terms prohibit automated UI scraping).
+  - **Google AI Studio** (`https://aistudio.google.com/`): Free Gemini web workbench; manual copy-prompt + open link (Google account sign-in; or use `GEMINI_API_KEY` for API).
+  - **GitHub Models Playground** (`https://github.com/marketplace/models`): Free model playground; manual copy-prompt + open link (GitHub sign-in; or use `GITHUB_MODELS_TOKEN` for API).
+  - **Excluded**: ChatGPT, Claude, Perplexity, and Poe web UIs are excluded from automation/embedding because their terms prohibit headless scraping/automation or unauthorized framing.
 
 ## Enrolling Additional Worker Machines
 In the remote UI under **Workers Pool & Enrolment**, enter a worker name (e.g. `desktop-win`) and click **Generate Worker Token**. Copy the generated `AI_POOL_REMOTE_URL`, `AI_POOL_WORKER_ID`, `AI_POOL_WORKER_TOKEN`, and `AI_POOL_ALLOWED_REPOS` into that machine's `.env` and run `npm run worker`.
