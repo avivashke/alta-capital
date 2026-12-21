@@ -1,7 +1,7 @@
 # Gann forward paper-test ledger — BTCUSDT 4h cycle_49_type
 
 Paper only. Forward-test-only candidate. No desk, no bot, no promotion, no queueing.
-Generated: 2026-12-21T12:42:13.286Z. Spec hash: be50fc8d8b401c11…
+Generated: 2026-12-21T13:00:39.578Z. Spec hash: be50fc8d8b401c11…
 Pre-registration: `reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json`.
 
 ## Verdict
@@ -32,26 +32,27 @@ Pre-registration: `reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type
 
 ## Data freshness (at run)
 
-- candles_cache: 16024 closed bars, latest closed bar open **2026-12-21T08:00:00.000Z**, cache updated 2026-12-21T12:39:24.853Z; fresh = **true** (ok).
+- candles_cache: 16024 closed bars, latest closed bar open **2026-12-21T08:00:00.000Z**, cache updated 2026-12-21T12:49:43.012Z; fresh = **true** (ok).
 - Continuity in forward window: expected 0, missing 0, ok = true.
-- raw_bars (not used by ledger): last bar 2026-12-20T16:00:00.000Z, last ingested 2026-12-20T19:57:28.244Z (~20.7h stale). Cause: raw ingestion is a manual CLI, not scheduled in server/cron.
+- raw_bars (not used by ledger): last bar 2026-12-20T16:00:00.000Z, last ingested 2026-12-20T19:57:28.244Z (~21.01h stale). Cause: raw ingestion is a manual CLI, not scheduled in server/cron.
 
 ## Baseline paper-book truth (main_50k)
 
-Measured from state updated 2026-12-21T12:17:45.248Z (source `reports/main50k-attribution-2026-12-21.json`).
+Measured from state updated 2026-12-21T12:50:32.957Z (source `reports/main50k-attribution-2026-12-21.json`).
 
-- Baseline $50000.00. Equity **$49410.12** at stored marks / **$48918.42** at latest raw marks (net -589.88 / -1081.58).
-- Realised after tax **+$464.78**; unrealised net of entry fees **$-1033.89** at stored marks ($-1525.58 at raw marks).
+- Baseline $50000.00. Equity **$49561.59** at stored marks / **$48919.40** at latest raw marks (net -438.41 / -1080.6).
+- Realised after tax **+$464.78**; unrealised net of entry fees **$-903.20** at stored marks ($-1545.39 at raw marks).
 - Fees $351.43, tax $154.93, modelled slippage $497.44. Closed trades 106, wins 30.
-- Reconciliation gap: **$20.77**. Retained trade events: last 25 only (14 closes kept).
+- Reconciliation gap: **$0.00** (merged position basis). Basis drift on BTCUSDT: $20.79 (lot-label allocation only, equity unaffected).
+- Retention: existing 26 events (14 closes kept); 92 earlier closes not recoverable. New caps: main 2000 / strategy 600 / mirror 500 events.
 
 ## Proof blockers to fix next
 
-- `reconciliation_gap`: main_50k accounting identity differs from stored equity by $20.77 at 2026-12-21T12:17:45.248Z. Fix before any profit claim from main_50k.
-- `trade_retention_limit`: src/portfolio_hub.js keeps only the last 25 trade events per book (14 closes retained, 92 earlier closes have no per-trade record). Fix before per-desk attribution can be complete.
+- `reconciliation_resolved`: main_50k identity reconciles to $0 at 2026-12-21T12:50:32.957Z on merged position basis. The earlier ~$20.78 gap was an attribution-script error (track-lot entries vs merged average-cost entry, BTCUSDT BTCUSDT basis drift $20.79); equity was always exact.
+- `trade_retention_history_lost`: New caps keep full history forward: main 2000 / strategy 600 / mirror 500 trade events. The current book keeps 26 events (14 closes); 92 earlier closes were trimmed under the old 25-event cap and are not backfilled.
 - `raw_bars_stale`: raw_bars BTCUSDT 4h last bar 2026-12-20T16:00:00.000Z, last ingested 2026-12-20T19:57:28.244Z. raw ingestion is manual, not scheduled. Ledger uses candles_cache and refuses stale bars.
 - `candidate_not_fdr_proven`: BTCUSDT 4h cycle_49_type q = 0.11254 > 0.05. Forward-test-only; no promotion, no queueing.
-- `live_drawdown_vs_peak`: main_50k drawdown 3.35% from $51124.99 peak.
+- `promotion_guard_not_restarted`: The fail-closed Gann strategy gate and promoteDryRuns proof/FDR guard take effect only after the next server restart (Antigravity lane). Server was not restarted.
 
 ## Forward trades
 

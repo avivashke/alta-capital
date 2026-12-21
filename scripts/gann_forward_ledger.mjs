@@ -103,18 +103,24 @@ if (fs.existsSync(BASE_JSON)) {
     retainedCloses: a.closedRetained.closesRetained,
     retentionLimitEvents: 25,
     reconciliationGapUsd: a.reconciliation.diffBook,
+    basisDriftUsd: a.reconciliation.basisDrift?.[0]?.costBasisDiffUsd ?? null,
+    basisDriftSymbol: a.reconciliation.basisDrift?.[0]?.symbol ?? null,
+    retentionHubCapsEvents: a.retention?.hubTradeLimitsEvents || null,
+    mainBookEventsRetained: a.retention?.mainBookEventsRetained ?? null,
+    mainBookClosesRetained: a.closedRetained?.closesRetained ?? null,
+    historyNotRecoverable: a.retention?.historyNotRecoverable ?? null,
     note: 'The forward ledger is standalone: it does not change or draw from main_50k.',
   };
 }
 
 const proofBlockers = [
   {
-    blocker: 'reconciliation_gap',
-    detail: `main_50k accounting identity differs from stored equity by $${baselineBook ? baselineBook.reconciliationGapUsd : 'unknown'} at ${baselineBook?.stateUpdatedAt || 'unknown'}. Fix before any profit claim from main_50k.`,
+    blocker: 'reconciliation_resolved',
+    detail: `main_50k identity reconciles to $${baselineBook ? baselineBook.reconciliationGapUsd : 'unknown'} at ${baselineBook?.stateUpdatedAt || 'unknown'} on merged position basis. The earlier ~$20.78 gap was an attribution-script error (track-lot entries vs merged average-cost entry, BTCUSDT ${baselineBook?.basisDriftSymbol || 'BTCUSDT'} basis drift $${baselineBook?.basisDriftUsd ?? 'unknown'}); equity was always exact.`,
   },
   {
-    blocker: 'trade_retention_limit',
-    detail: 'src/portfolio_hub.js keeps only the last 25 trade events per book (14 closes retained, 92 earlier closes have no per-trade record). Fix before per-desk attribution can be complete.',
+    blocker: 'trade_retention_history_lost',
+    detail: `New caps keep full history forward: main 2000 / strategy 600 / mirror 500 trade events. The current book keeps ${baselineBook?.mainBookEventsRetained ?? 26} events (${baselineBook?.retention?.mainBookClosesRetained ?? 14} closes); ${baselineBook?.historyNotRecoverable ?? 92} earlier closes were trimmed under the old 25-event cap and are not backfilled.`,
   },
   {
     blocker: 'raw_bars_stale',
@@ -125,15 +131,10 @@ const proofBlockers = [
     detail: 'BTCUSDT 4h cycle_49_type q = 0.11254 > 0.05. Forward-test-only; no promotion, no queueing.',
   },
   {
-    blocker: 'live_drawdown_vs_peak',
-    detail: baselineBook ? `main_50k drawdown ${a_dd(baselineBook)}.` : 'drawdown not recorded.',
+    blocker: 'promotion_guard_not_restarted',
+    detail: 'The fail-closed Gann strategy gate and promoteDryRuns proof/FDR guard take effect only after the next server restart (Antigravity lane). Server was not restarted.',
   },
 ];
-
-function a_dd(b) {
-  const peak = 51124.99; // stored peak from the attribution report
-  return `${(100 * (peak - b.equityStoredUsd) / peak).toFixed(2)}% from $${peak} peak`;
-}
 
 const ledger = {
   programme: 'Gann research programme - forward paper-test ledger',
@@ -210,7 +211,8 @@ const lines = [
     `- Baseline $${baselineBook.initialUsd.toFixed(2)}. Equity **$${baselineBook.equityStoredUsd.toFixed(2)}** at stored marks / **$${baselineBook.equityRawMarksUsd.toFixed(2)}** at latest raw marks (net ${baselineBook.netStoredUsd} / ${baselineBook.netRawMarksUsd}).`,
     `- Realised after tax **+$${baselineBook.realisedAfterTaxUsd.toFixed(2)}**; unrealised net of entry fees **$${baselineBook.openNetOfEntryFeeBookUsd.toFixed(2)}** at stored marks ($${baselineBook.openNetOfEntryFeeRawUsd.toFixed(2)} at raw marks).`,
     `- Fees $${baselineBook.feesTotalUsd.toFixed(2)}, tax $${baselineBook.taxUsd.toFixed(2)}, modelled slippage $${baselineBook.slippageModelledUsd.toFixed(2)}. Closed trades ${baselineBook.closedTrades}, wins ${baselineBook.wins}.`,
-    `- Reconciliation gap: **$${baselineBook.reconciliationGapUsd.toFixed(2)}**. Retained trade events: last 25 only (${baselineBook.retainedCloses} closes kept).`,
+    `- Reconciliation gap: **$${baselineBook.reconciliationGapUsd.toFixed(2)}** (merged position basis). Basis drift on ${baselineBook.basisDriftSymbol || 'n/a'}: $${Number(baselineBook.basisDriftUsd || 0).toFixed(2)} (lot-label allocation only, equity unaffected).`,
+    `- Retention: existing ${baselineBook.mainBookEventsRetained ?? 'unknown'} events (${baselineBook.retainedCloses} closes kept); ${baselineBook.historyNotRecoverable ?? 'unknown'} earlier closes not recoverable. New caps: main 2000 / strategy 600 / mirror 500 events.`,
   ].join('\n') : '- baseline not available.',
   '',
   '## Proof blockers to fix next',

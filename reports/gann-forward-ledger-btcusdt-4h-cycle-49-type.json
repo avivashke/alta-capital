@@ -2,7 +2,7 @@
   "programme": "Gann research programme - forward paper-test ledger",
   "ledgerVersion": "gann-forward-1.0.0",
   "candidateId": "BTCUSDT_4h_cycle_49_type",
-  "generatedAt": "2026-12-21T12:42:13.286Z",
+  "generatedAt": "2026-12-21T13:00:39.578Z",
   "preregistrationFile": "reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json",
   "specHash": "be50fc8d8b401c1111f86b7c2df2469358647b929efa3efa5529b59b345877ec",
   "spec": {
@@ -64,14 +64,14 @@
     "status": "open",
     "promotionAllowed": false,
     "queueAllowed": false,
-    "scoredAt": "2026-12-21T12:42:13.286Z",
+    "scoredAt": "2026-12-21T13:00:39.578Z",
     "freshness": {
       "fresh": true,
       "reason": "ok",
       "latestOpen": 1797840000000,
       "expectedLatestOpen": 1797840000000,
-      "latestAgeHours": 4.7,
-      "updatedAgeHours": 0.05
+      "latestAgeHours": 5.01,
+      "updatedAgeHours": 0.18
     },
     "continuity": {
       "ok": true,
@@ -104,14 +104,14 @@
     "firstBarAt": "2019-08-29T16:00:00.000Z",
     "latestBarOpenAt": "2026-12-21T08:00:00.000Z",
     "latestClosedBarOpenAt": "2026-12-21T08:00:00.000Z",
-    "cacheUpdatedAt": "2026-12-21T12:39:24.853Z",
+    "cacheUpdatedAt": "2026-12-21T12:49:43.012Z",
     "freshness": {
       "fresh": true,
       "reason": "ok",
       "latestOpen": 1797840000000,
       "expectedLatestOpen": 1797840000000,
-      "latestAgeHours": 4.7,
-      "updatedAgeHours": 0.05
+      "latestAgeHours": 5.01,
+      "updatedAgeHours": 0.18
     },
     "continuity": {
       "ok": true,
@@ -123,24 +123,24 @@
     "rawBars": {
       "lastBarOpenAt": "2026-12-20T16:00:00.000Z",
       "lastIngestedAt": "2026-12-20T19:57:28.244Z",
-      "ageHoursAtRun": 20.7,
+      "ageHoursAtRun": 21.01,
       "usedByLedger": false,
       "note": "Ledger reads candles_cache, not raw_bars. raw_bars is stale because scripts/layers/ingest_raw.mjs is a manual CLI and is not scheduled in server/cron."
     }
   },
   "baselineBook": {
     "source": "reports/main50k-attribution-2026-12-21.json",
-    "measuredAt": "2026-12-21T12:26:50.906Z",
-    "stateUpdatedAt": "2026-12-21T12:17:45.248Z",
+    "measuredAt": "2026-12-21T12:58:14.774Z",
+    "stateUpdatedAt": "2026-12-21T12:50:32.957Z",
     "book": "main_50k",
     "initialUsd": 50000,
-    "equityStoredUsd": 49410.12,
-    "equityRawMarksUsd": 48918.42,
-    "netStoredUsd": -589.88,
-    "netRawMarksUsd": -1081.58,
+    "equityStoredUsd": 49561.59,
+    "equityRawMarksUsd": 48919.4,
+    "netStoredUsd": -438.41,
+    "netRawMarksUsd": -1080.6,
     "realisedAfterTaxUsd": 464.78,
-    "openNetOfEntryFeeBookUsd": -1033.89,
-    "openNetOfEntryFeeRawUsd": -1525.58,
+    "openNetOfEntryFeeBookUsd": -903.2,
+    "openNetOfEntryFeeRawUsd": -1545.39,
     "feesTotalUsd": 351.43,
     "taxUsd": 154.93,
     "slippageModelledUsd": 497.44,
@@ -148,17 +148,27 @@
     "wins": 30,
     "retainedCloses": 14,
     "retentionLimitEvents": 25,
-    "reconciliationGapUsd": 20.77,
+    "reconciliationGapUsd": 0,
+    "basisDriftUsd": 20.79,
+    "basisDriftSymbol": "BTCUSDT",
+    "retentionHubCapsEvents": {
+      "main": 2000,
+      "strategy": 600,
+      "mirror": 500
+    },
+    "mainBookEventsRetained": 26,
+    "mainBookClosesRetained": 14,
+    "historyNotRecoverable": 92,
     "note": "The forward ledger is standalone: it does not change or draw from main_50k."
   },
   "proofBlockers": [
     {
-      "blocker": "reconciliation_gap",
-      "detail": "main_50k accounting identity differs from stored equity by $20.77 at 2026-12-21T12:17:45.248Z. Fix before any profit claim from main_50k."
+      "blocker": "reconciliation_resolved",
+      "detail": "main_50k identity reconciles to $0 at 2026-12-21T12:50:32.957Z on merged position basis. The earlier ~$20.78 gap was an attribution-script error (track-lot entries vs merged average-cost entry, BTCUSDT BTCUSDT basis drift $20.79); equity was always exact."
     },
     {
-      "blocker": "trade_retention_limit",
-      "detail": "src/portfolio_hub.js keeps only the last 25 trade events per book (14 closes retained, 92 earlier closes have no per-trade record). Fix before per-desk attribution can be complete."
+      "blocker": "trade_retention_history_lost",
+      "detail": "New caps keep full history forward: main 2000 / strategy 600 / mirror 500 trade events. The current book keeps 26 events (14 closes); 92 earlier closes were trimmed under the old 25-event cap and are not backfilled."
     },
     {
       "blocker": "raw_bars_stale",
@@ -169,8 +179,8 @@
       "detail": "BTCUSDT 4h cycle_49_type q = 0.11254 > 0.05. Forward-test-only; no promotion, no queueing."
     },
     {
-      "blocker": "live_drawdown_vs_peak",
-      "detail": "main_50k drawdown 3.35% from $51124.99 peak."
+      "blocker": "promotion_guard_not_restarted",
+      "detail": "The fail-closed Gann strategy gate and promoteDryRuns proof/FDR guard take effect only after the next server restart (Antigravity lane). Server was not restarted."
     }
   ],
   "trades": []

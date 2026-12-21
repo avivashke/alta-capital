@@ -27,8 +27,11 @@ export class PaperPortfolio {
     makerFee = 0.001,
     takerFee = 0.001,
     taxRate = TAX_RATE_IL,
+    tradeLimit = 500,
   } = {}) {
     this.initialBalance = initialBalance;
+    // Max trade events kept in memory/serialised. Hub books raise this via load()/save().
+    this.tradeLimit = Number.isFinite(Number(tradeLimit)) && Number(tradeLimit) > 0 ? Math.floor(Number(tradeLimit)) : 500;
     this.cash = initialBalance;
     this.positions = {};
     this.trades = [];
@@ -80,7 +83,7 @@ export class PaperPortfolio {
       equityAfter: Math.round(this.getEquity() * 100) / 100,
     };
     this.trades.push(trade);
-    if (this.trades.length > 500) this.trades = this.trades.slice(-500);
+    if (this.trades.length > this.tradeLimit) this.trades = this.trades.slice(-this.tradeLimit);
     this.totalTradesCount = Math.max(this.totalTradesCount + 1, this.trades.length);
     this.updatedAt = new Date().toISOString();
     this.recordEquitySnapshot({}, Date.now());
@@ -194,7 +197,7 @@ export class PaperPortfolio {
       equityAfter: Math.round(equityAfter * 100) / 100,
     };
     this.trades.push(trade);
-    if (this.trades.length > 500) this.trades = this.trades.slice(-500);
+    if (this.trades.length > this.tradeLimit) this.trades = this.trades.slice(-this.tradeLimit);
     this.totalTradesCount = Math.max(this.totalTradesCount + 1, this.trades.length);
     this.updatedAt = new Date(timestamp).toISOString();
     this.recordEquitySnapshot({ [symbol]: price }, timestamp);
@@ -277,7 +280,7 @@ export class PaperPortfolio {
       equityAfter: Math.round(equityAfter * 100) / 100,
     };
     this.trades.push(trade);
-    if (this.trades.length > 500) this.trades = this.trades.slice(-500);
+    if (this.trades.length > this.tradeLimit) this.trades = this.trades.slice(-this.tradeLimit);
     this.totalTradesCount = Math.max(this.totalTradesCount + 1, this.trades.length);
     this.updatedAt = new Date(timestamp).toISOString();
     this.recordEquitySnapshot({ [symbol]: price }, timestamp);
@@ -343,7 +346,8 @@ export class PaperPortfolio {
       initialBalance: this.initialBalance,
       cash: this.cash,
       positions: this.positions,
-      trades: this.trades.slice(-500),
+      trades: this.trades.slice(-this.tradeLimit),
+      tradeLimit: this.tradeLimit,
       equityHistory: this.equityHistory.slice(-300),
       makerFee: this.makerFee,
       takerFee: this.takerFee,
@@ -390,6 +394,9 @@ export class PaperPortfolio {
       }
     }
     this.trades = Array.isArray(data.trades) ? JSON.parse(JSON.stringify(data.trades)) : [];
+    if (Number.isFinite(Number(data.tradeLimit)) && Number(data.tradeLimit) > 0) {
+      this.tradeLimit = Math.floor(Number(data.tradeLimit));
+    }
     this.equityHistory = Array.isArray(data.equityHistory) ? JSON.parse(JSON.stringify(data.equityHistory)) : [];
     if (Number.isFinite(Number(data.makerFee))) this.makerFee = Number(data.makerFee);
     if (Number.isFinite(Number(data.takerFee))) this.takerFee = Number(data.takerFee);

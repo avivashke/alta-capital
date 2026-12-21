@@ -96,7 +96,7 @@ const closedRetained = {
 };
 const earlierClosed = {
   closesNotRetained: closedStats.closedTotal - closedRetained.closesRetained,
-  note: 'pf.trades is capped at 25 events by hub save(); earlier closes have no per-trade record in state or backups.',
+  note: 'Before 2026-12-21 the hub saved only 25 trade events; the 92 earlier closes have no per-trade record in state or backups and are NOT backfilled.',
   derivedWins: closedStats.winsTotal - closedRetained.visibleWins,
   derivedLosses: (closedStats.closedTotal - closedStats.winsTotal) - closedRetained.visibleLosses,
   derivedSumRealizedNetOfFees: +(closedStats.realizedPnLAccumulated - closedVisibleSum).toFixed(2),
@@ -165,10 +165,67 @@ for (const [trackKey, tr] of Object.entries(book.track || {})) {
   });
 }
 
-// ---------- reconciliation ----------
-const openFeeTotal = openLots.reduce((s, l) => s + l.entryFeePaid, 0);
-const openUnrealizedBook = openLots.reduce((s, l) => s + (l.unrealizedBook || 0), 0);
-const openUnrealizedRaw = openLots.reduce((s, l) => s + (l.unrealizedRaw || 0), 0);
+// ---------- reconciliation (truth = merged pf positions, average-cost accounting) ----------
+// Track lots keep their own fill entries for attribution. After a partial close on a merged
+// position (for example an orphan_reconcile close at the merged average entry), the merged
+// position's average entry can differ from the weighted track entries. Equity and cash use
+// the merged position. The difference is allocated to the lots of the same symbol and shown
+// as basisDrift, so per-lot sums equal the book without hiding the drift.
+const pfPositions = Object.entries(pf.positions || {}).map(([key, p]) => {
+  const sym = positionSymbol(key, p);
+  const dir = Number(p.dir) < 0 ? -1 : 1;
+  const qty = Math.abs(Number(p.quantity) || 0);
+  const entry = Number(p.averageEntryPrice) || 0;
+  const pmB = Number(marksBook[sym]);
+  const pmR = Number(marksRaw[sym]);
+  return {
+    key, sym, dir, qty, entry, feePaid: Number(p.feePaid) || 0,
+    unrealBook: pmB > 0 ? dir * (pmB - entry) * qty : null,
+    unrealRaw: pmR > 0 ? dir * (pmR - entry) * qty : null,
+  };
+});
+const basisDrift = [];
+for (const pos of pfPositions) {
+  const lots = openLots.filter((l) => l.symbol === pos.sym);
+  const lotQty = lots.reduce((s, l) => s + l.qty, 0);
+  const trackBook = lots.reduce((s, l) => s + (l.unrealizedBook || 0), 0);
+  const trackRaw = lots.reduce((s, l) => s + (l.unrealizedRaw || 0), 0);
+  const dB = pos.unrealBook == null ? 0 : pos.unrealBook - trackBook;
+  const dR = pos.unrealRaw == null ? 0 : pos.unrealRaw - trackRaw;
+  const trackAvg = lotQty > 0 ? lots.reduce((s, l) => s + l.qty * l.entry, 0) / lotQty : null;
+  if (Math.abs(dB) >= 0.005 || Math.abs(dR) >= 0.005) {
+    basisDrift.push({
+      symbol: pos.sym, positionKey: pos.key, qty: +pos.qty.toFixed(8),
+      pfAverageEntry: +pos.entry.toFixed(6),
+      trackWeightedEntry: trackAvg == null ? null : +trackAvg.toFixed(6),
+      entryDiffPerUnit: trackAvg == null ? null : +(trackAvg - pos.entry).toFixed(2),
+      costBasisDiffUsd: trackAvg == null ? null : +((trackAvg - pos.entry) * pos.qty).toFixed(2),
+      driftBookUsd: +dB.toFixed(2), driftRawUsd: +dR.toFixed(2),
+      note: 'Merged pf position uses average cost; track lots keep original fills. Equity is not affected; only per-lot allocation.',
+    });
+  }
+  for (const l of lots) {
+    const share = lotQty > 0 ? l.qty / lotQty : 0;
+    l.basisAdjustmentBook = +(dB * share).toFixed(2);
+    l.basisAdjustmentRaw = +(dR * share).toFixed(2);
+    l.unrealizedBook = l.unrealizedBook == null ? null : +(l.unrealizedBook + dB * share).toFixed(2);
+    l.unrealizedRaw = l.unrealizedRaw == null ? null : +(l.unrealizedRaw + dR * share).toFixed(2);
+    l.netBook = l.unrealizedBook == null ? null : +(l.unrealizedBook - l.entryFeePaid).toFixed(2);
+    l.netRaw = l.unrealizedRaw == null ? null : +(l.unrealizedRaw - l.entryFeePaid).toFixed(2);
+  }
+}
+const openFeeTotal = pfPositions.reduce((s, p) => s + p.feePaid, 0);
+const openUnrealizedBook = pfPositions.reduce((s, p) => s + (p.unrealBook || 0), 0);
+const openUnrealizedRaw = pfPositions.reduce((s, p) => s + (p.unrealRaw || 0), 0);
+const posCostTotal = pfPositions.reduce((s, p) => s + p.qty * p.entry, 0);
+const cashCheck = {
+  cash: +Number(pf.cash).toFixed(2),
+  openCostBasis: +posCostTotal.toFixed(2),
+  openEntryFees: +openFeeTotal.toFixed(2),
+  cashPlusCostPlusFees: +(Number(pf.cash) + posCostTotal + openFeeTotal).toFixed(2),
+  initialPlusRealizedMinusTax: +(initial + closedStats.realizedPnLAccumulated - closedStats.taxTotal).toFixed(2),
+  diff: +(Number(pf.cash) + posCostTotal + openFeeTotal - (initial + closedStats.realizedPnLAccumulated - closedStats.taxTotal)).toFixed(2),
+};
 const realizedAfterTax = closedStats.realizedPnLAccumulated - closedStats.taxTotal;
 const identityBook = initial + realizedAfterTax + openUnrealizedBook - openFeeTotal;
 const identityRaw = initial + realizedAfterTax + openUnrealizedRaw - openFeeTotal;
@@ -330,6 +387,17 @@ const report = {
   reconciliation: {
     identityBook: +identityBook.toFixed(2), equityBookMarks: +equityBookMarks.toFixed(2), diffBook: +(identityBook - equityBookMarks).toFixed(2),
     identityRaw: +identityRaw.toFixed(2), equityRawMarks: +equityRawMarks.toFixed(2), diffRaw: +(identityRaw - equityRawMarks).toFixed(2),
+    basis: 'merged pf positions (average cost) for identity; track lots adjusted by basisDrift',
+    cashCheck,
+    basisDrift,
+  },
+  retention: {
+    hubTradeLimitsEvents: { main: 2000, strategy: 600, mirror: 500 },
+    paperPortfolioDefaultEvents: 500,
+    mainBookEventsRetained: allEvents.length,
+    mainBookClosesRetained: closes.length,
+    historyNotRecoverable: earlierClosed.closesNotRetained,
+    note: 'New cap keeps full history forward (no invented backfill); old trimmed closes stay aggregate-only.',
   },
   closedStats,
   closedRetained,

@@ -40,6 +40,10 @@ export const HUB_DEFAULTS = {
   mirror: { posPct: 0.04, maxOpen: 12, slipBps: 15, minLeadDays: 30, maxTraders: 8, refreshHours: 6 },
   ladder: [{ dd: 20, f: 0 }, { dd: 15, f: 0.25 }, { dd: 10, f: 0.5 }],
   maxTrades: 5000,
+  // Per-book retention caps (trade events = opens + closes). Bounded so state stays small:
+  // main_50k 2000 events (~1000 closes), each desk strategy book 600 (~300 closes),
+  // each mirror book 500. Enough for proof-grade per-desk samples (>= 30 closes).
+  tradeLimits: { main: 2000, strategy: 600, mirror: 500 },
   maxEquityPoints: 80,
   snapshotEveryMs: 10 * 60 * 1000,
 };
@@ -88,16 +92,30 @@ const cfgOf = (hub) => ({
   mirror: { ...HUB_DEFAULTS.mirror, ...(hub.cfg.mirror || {}) },
 });
 
+/** Trade-event cap for a hub book, bounded by kind and by hubCfg.maxTrades. */
+export function hubTradeLimitFor(kind, hubCfg = {}) {
+  const limits = { ...HUB_DEFAULTS.tradeLimits, ...(hubCfg.tradeLimits || {}) };
+  const byKind = Number(limits[kind]) || limits.strategy;
+  const globalCap = Number(hubCfg.maxTrades) || HUB_DEFAULTS.maxTrades;
+  return Math.max(1, Math.min(byKind, globalCap));
+}
+
 function load(book) {
   const pf = new PaperPortfolio({ initialBalance: book.initialBalance });
+  pf.tradeLimit = hubTradeLimitFor(book.kind);
   pf.fromJSON(book.pf);
+  // The book's own kind cap wins over a stale tradeLimit saved earlier.
+  pf.tradeLimit = hubTradeLimitFor(book.kind);
   pf.isActive = true;
   return pf;
 }
 
 function save(book, pf, hubCfg) {
+  const cap = hubTradeLimitFor(book.kind, hubCfg);
+  pf.tradeLimit = cap;
   const data = pf.toJSON();
-  data.trades = data.trades.slice(-hubCfg.maxTrades);
+  data.trades = data.trades.slice(-cap);
+  data.tradeLimit = cap;
   data.equityHistory = data.equityHistory.slice(-hubCfg.maxEquityPoints);
   book.pf = data;
   book.updatedAt = Date.now();

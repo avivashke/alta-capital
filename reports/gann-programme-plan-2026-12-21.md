@@ -510,3 +510,31 @@ fix any promotion path that bypasses FDR. Details: `reports/gann-desk-promotion-
   $49,410.12 stored / $48,918.42 raw vs $50,000; realised after tax +$464.78; unrealised
   net -$1,033.89 (book); reconciliation gap $20.77 and 25-event retention limit flagged as
   proof blockers to fix next.
+
+## 18. main_50k proof blockers fixed (13:00Z)
+
+- Reconciliation gap root cause: attribution script valued open lots from `book.track`
+  lot entries; the book values merged `pf.positions` at average cost. BTCUSDT merged
+  average entry 45,938.296615 vs weighted track entry 46,025.046250 = $86.75/BTC ×
+  0.23964176 BTC = **$20.79**. Caused by the `orphan_reconcile` close at
+  2026-12-21T07:14:09Z (0.09408976 BTC @ 45,603.42 at average cost). Equity and cash were
+  always exact: position-level identity 50,000 + 619.71 − 154.93 − 884.05 − 19.14 =
+  49,561.59 = stored equity, diff **$0.00**; cash check diff **$0.00**.
+- Fix: `scripts/main50k_attribution.mjs` identity now uses merged positions; per-symbol
+  basis drift is allocated to lots and shown explicitly. Fresh read at 12:50Z state:
+  diffBook 0, diffRaw 0 (before: 20.78 / 20.79). No state write needed.
+- Retention: hub `maxTrades` was already 5000, but `PaperPortfolio` truncated at 500
+  events and the current book has 26 events (14 closes) after the old 25-event cap.
+  Added `tradeLimit` to `PaperPortfolio` (default 500, persisted in JSON) and
+  `hubTradeLimitFor()` in `portfolio_hub.js`: main 2000 events (~1000 closes), strategy
+  600, mirror 500, bounded by `hubCfg.maxTrades`. Existing 26 events load unchanged;
+  92 earlier closes are not recoverable and not backfilled.
+- Forward ledger rerun at 13:00Z: status **open**, 0/30 trades, `candles_cache` fresh
+  (latest closed 4h bar 2026-12-21T08:00Z); `raw_bars` still stale (last bar
+  2026-12-20T16:00Z, last ingested 19:57Z). Ledger blockers updated.
+- Tests: `scripts/test_hub_retention.mjs` 6 passed; `test_paper_book.mjs` 8;
+  `test_backtest_gate.mjs` 38; `test_gann_forward_ledger.mjs` 33.
+- Report: `reports/main50k-proof-blockers-2026-12-21.md`.
+- Open blockers: `raw_bars` ingestion handoff (server/cron lane), promotion guard not yet
+  active until next server restart (Antigravity lane), candidate not FDR-proven
+  (q 0.11254), 92 earlier closes unrecoverable.
