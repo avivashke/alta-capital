@@ -1,0 +1,12 @@
+name = "ai-pool"
+main = "worker.mjs"
+compatibility_date = "2025-12-01"
+
+[vars]
+AI_POOL_TITLE = "AI Pool Remote"
+
+# D1 database_id is populated after `wrangler d1 create ai-pool-db`
+[[d1_databases]]
+binding = "DB"
+database_name = "ai-pool-db"
+database_id = "fa091556-3942-4a73-ac92-593cf708d024"
