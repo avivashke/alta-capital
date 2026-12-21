@@ -2,7 +2,7 @@
   "programme": "Gann research programme - forward paper-test ledger",
   "ledgerVersion": "gann-forward-1.0.0",
   "candidateId": "BTCUSDT_4h_cycle_49_type",
-  "generatedAt": "2026-12-21T13:00:39.578Z",
+  "generatedAt": "2026-12-21T22:49:35.909Z",
   "preregistrationFile": "reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json",
   "specHash": "be50fc8d8b401c1111f86b7c2df2469358647b929efa3efa5529b59b345877ec",
   "spec": {
@@ -64,21 +64,21 @@
     "status": "open",
     "promotionAllowed": false,
     "queueAllowed": false,
-    "scoredAt": "2026-12-21T13:00:39.578Z",
+    "scoredAt": "2026-12-21T22:49:35.909Z",
     "freshness": {
       "fresh": true,
       "reason": "ok",
-      "latestOpen": 1797840000000,
-      "expectedLatestOpen": 1797840000000,
-      "latestAgeHours": 5.01,
-      "updatedAgeHours": 0.18
+      "latestOpen": 1797868800000,
+      "expectedLatestOpen": 1797868800000,
+      "latestAgeHours": 6.83,
+      "updatedAgeHours": 0.16
     },
     "continuity": {
       "ok": true,
-      "missing": 0,
-      "expected": 0,
-      "present": 0,
-      "reason": "window not started yet"
+      "missing": 1,
+      "expected": 2,
+      "present": 1,
+      "reason": "ok"
     },
     "scored": true,
     "reason": "forward window open; 0/30 closed trades recorded",
@@ -99,48 +99,48 @@
   },
   "data": {
     "source": "data/alta.db candles_cache BTCUSDT 4h (read-only)",
-    "barsTotal": 16024,
-    "barsClosed": 16024,
+    "barsTotal": 16026,
+    "barsClosed": 16026,
     "firstBarAt": "2019-08-29T16:00:00.000Z",
-    "latestBarOpenAt": "2026-12-21T08:00:00.000Z",
-    "latestClosedBarOpenAt": "2026-12-21T08:00:00.000Z",
-    "cacheUpdatedAt": "2026-12-21T12:49:43.012Z",
+    "latestBarOpenAt": "2026-12-21T16:00:00.000Z",
+    "latestClosedBarOpenAt": "2026-12-21T16:00:00.000Z",
+    "cacheUpdatedAt": "2026-12-21T22:40:17.599Z",
     "freshness": {
       "fresh": true,
       "reason": "ok",
-      "latestOpen": 1797840000000,
-      "expectedLatestOpen": 1797840000000,
-      "latestAgeHours": 5.01,
-      "updatedAgeHours": 0.18
+      "latestOpen": 1797868800000,
+      "expectedLatestOpen": 1797868800000,
+      "latestAgeHours": 6.83,
+      "updatedAgeHours": 0.16
     },
     "continuity": {
       "ok": true,
-      "missing": 0,
-      "expected": 0,
-      "present": 0,
-      "reason": "window not started yet"
+      "missing": 1,
+      "expected": 2,
+      "present": 1,
+      "reason": "ok"
     },
     "rawBars": {
       "lastBarOpenAt": "2026-12-20T16:00:00.000Z",
       "lastIngestedAt": "2026-12-20T19:57:28.244Z",
-      "ageHoursAtRun": 21.01,
+      "ageHoursAtRun": 30.83,
       "usedByLedger": false,
       "note": "Ledger reads candles_cache, not raw_bars. raw_bars is stale because scripts/layers/ingest_raw.mjs is a manual CLI and is not scheduled in server/cron."
     }
   },
   "baselineBook": {
     "source": "reports/main50k-attribution-2026-12-21.json",
-    "measuredAt": "2026-12-21T12:58:14.774Z",
-    "stateUpdatedAt": "2026-12-21T12:50:32.957Z",
+    "measuredAt": "2026-12-21T13:39:10.169Z",
+    "stateUpdatedAt": "2026-12-21T13:20:27.733Z",
     "book": "main_50k",
     "initialUsd": 50000,
-    "equityStoredUsd": 49561.59,
-    "equityRawMarksUsd": 48919.4,
-    "netStoredUsd": -438.41,
-    "netRawMarksUsd": -1080.6,
+    "equityStoredUsd": 49596.85,
+    "equityRawMarksUsd": 48920.12,
+    "netStoredUsd": -403.15,
+    "netRawMarksUsd": -1079.88,
     "realisedAfterTaxUsd": 464.78,
-    "openNetOfEntryFeeBookUsd": -903.2,
-    "openNetOfEntryFeeRawUsd": -1545.39,
+    "openNetOfEntryFeeBookUsd": -867.93,
+    "openNetOfEntryFeeRawUsd": -1544.67,
     "feesTotalUsd": 351.43,
     "taxUsd": 154.93,
     "slippageModelledUsd": 497.44,
@@ -164,7 +164,7 @@
   "proofBlockers": [
     {
       "blocker": "reconciliation_resolved",
-      "detail": "main_50k identity reconciles to $0 at 2026-12-21T12:50:32.957Z on merged position basis. The earlier ~$20.78 gap was an attribution-script error (track-lot entries vs merged average-cost entry, BTCUSDT BTCUSDT basis drift $20.79); equity was always exact."
+      "detail": "main_50k identity reconciles to $0 at 2026-12-21T13:20:27.733Z on merged position basis. The earlier ~$20.78 gap was an attribution-script error (track-lot entries vs merged average-cost entry, BTCUSDT BTCUSDT basis drift $20.79); equity was always exact."
     },
     {
       "blocker": "trade_retention_history_lost",

@@ -1,0 +1,159 @@
+{
+  "programme": "Gann research programme - forward paper-test ledger",
+  "ledgerVersion": "gtc-forward-1.0.0",
+  "candidateId": "gann_time_cycle_voltarget_5x1d",
+  "registeredAt": "2026-12-21T22:48:36.491Z",
+  "specHash": "bc0ac7adfa5cbcd0548add66cca8540aee9212d7940ee74b1684d86f43c14f91",
+  "spec": {
+    "version": "gtc-forward-1.0.0",
+    "candidateId": "gann_time_cycle_voltarget_5x1d",
+    "strategyId": "gann_time_cycle",
+    "tf": "1d",
+    "tfMs": 86400000,
+    "universe": [
+      "AVAXUSDT",
+      "BNBUSDT",
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+    },
+    "sizing": {
+      "type": "volTarget",
+      "capitalPerSymbolUsd": 25000,
+      "riskPerTrade": 0.015,
+      "atrPeriod": 14,
+      "medianWindowBars": 60,
+      "volScaleMin": 0.45,
+      "volScaleMax": 1.5
+    },
+    "execution": {
+      "signalBar": "closed bar close (causal)",
+      "fill": "nextBarOpen",
+      "stopBeforeTarget": true,
+      "gapStopFill": true,
+      "stopAtrMult": 2.4,
+      "targetRMultiple": 2.7,
+      "beAtR": 1.4,
+      "trailFromR": 2,
+      "trailAtr": 1.6,
+      "trailR": 0.9,
+      "timeStopBars": 0,
+      "sameBarSignalExitFill": "nextBarOpen",
+      "flipExitFill": "nextBarOpen",
+      "maxOpenPositionsPerSymbol": 1
+    },
+    "costs": {
+      "model": "realistic",
+      "venue": "crypto",
+      "costMultiplier": 1,
+      "takerFeePct": 0.055,
+      "halfSpreadBpsPerSide": 1,
+      "impactModel": "engine dollar-volume impact",
+      "entrySlippageBps": 4,
+      "stopSlippageBps": 10,
+      "fundingRatePerDayPct": 0.025,
+      "fundingChargedBothSides": true
+    },
+    "startTs": 1797897600000,
+    "windowEndTs": 1830211200000,
+    "minClosedTrades": 30,
+    "success": {
+      "minClosedTrades": 30,
+      "totalNetPnlGt": 0,
+      "meanNetPnlGt": 0,
+      "oneSidedTStatMin": 1.7
+    },
+    "failure": {
+      "totalNetPnlLe": 0,
+      "hardStopNetPnlPct": -10,
+      "hardStopCapitalUsd": 125000,
+      "hardStopNetPnlLe": -12500,
+      "hardStopMinClosed": 10
+    },
+    "scoring": {
+      "minTradesToScore": 30,
+      "inconclusiveIfWindowEndsBelowMin": true
+    },
+    "data": {
+      "source": "data/alta.db candles_cache (5 symbols 1d), read-only",
+      "staleAfterMs": 108000000,
+      "maxMissingBarsPerSymbol": 1
+    },
+    "paperOnly": true,
+    "status": "forward-test-only",
+    "promotionAllowed": false,
+    "queueAllowed": false
+  },
+  "candidateEvidence": {
+    "source": [
+      "reports/strategy-tournament-strengthen-2026-12-21.json",
+      "reports/strategy-tournament-2026-12-21.json"
+    ],
+    "strategyId": "gann_time_cycle",
+    "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+    },
+    "cfg": {
+      "volTarget": true
+    },
+    "oosBaseline": {
+      "netPnlUsd": 7296.62,
+      "returnPct": 5.84,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.87,
+      "profitFactor": 2.25,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+        0,
+        2.974,
+        -1.314,
+        -0.774,
+        1.108,
+        2.306,
+        0,
+        1.486
+      ],
+      "positiveBlocks8": 4
+    },
+    "oosWithVolTarget": {
+      "netPnlUsd": 8780.71,
+      "returnPct": 7.02,
+      "worstMaxDdPct": 6.53,
+      "avgSharpe": 0.99,
+      "profitFactor": 2.61,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+        0,
+        4.036,
+        -0.864,
+        -0.984,
+        0.948,
+        2.764,
+        0,
+        1.052
+      ],
+      "positiveBlocks8": 4
+    },
+    "pooledMinBhQ": 0.40356,
+    "maxDeflatedSharpe": 0.4219,
+    "note": "Tournament candidate config only. 0/100 tests pass BH FDR; not proven. Forward-test-only."
+  },
+  "noPromotion": "This ledger creates no bot, desk or queue item and promotes nothing."
+}

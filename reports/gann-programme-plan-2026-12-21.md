@@ -624,3 +624,57 @@ forward Gann ledger still 0/30 (window starts 16:00Z).
 `reports/strategy-tournament-strengthen-2026-12-21.{json,md}`.
 - Tests: `test_backtest_engine.mjs` 26 passed; `test_hardening.mjs` passed;
 `test_backtest_gate.mjs` passed. No DB writes, no server/cron edit, no restart.
+
+## 20. Forward ledger for gann_time_cycle + volTarget pre-registered (2026-12-21T22:48Z)
+
+- Pre-registered the forward paper-test ledger for the tournament candidate
+  `gann_time_cycle` (90486dd defaults: cycle 191, mom 18, emaFast 18, emaSlow 77,
+  atrStop 2.4, rr 2.7) with `volTarget: true`, 1d, 5 symbols (BTCUSDT, ETHUSDT,
+  SOLUSDT, BNBUSDT, AVAXUSDT), $25k per-symbol standalone shadow book. No desk,
+  no bot, no promotion, no queueing. This extends the dry-run pre-registration
+  guard work (97de9ae, 9ebb599, b1c23e0, d1d114a) with a full ledger that has
+  explicit PASS / FAIL / hard-stop / INCONCLUSIVE / REFUSED thresholds.
+- Registered spec: `reports/gann-time-cycle-forward-ledger-prereg-2026-12-21.json`,
+  SHA-256 `bc0ac7adfa5cbcd0548add66cca8540aee9212d7940ee74b1684d86f43c14f91`
+  (`gtc-forward-1.0.0`). Written once and never overwritten. Every run verifies the
+  live spec hash against the registered hash; a mismatch refuses scoring
+  (`refuse_spec_mismatch`).
+- Fixed rules: causal signal on the close of a closed 1d bar through the same
+  shared signal path as the tournament; fill at the next bar open (4bp entry
+  slippage); ATR stop (2.4 × ATR14) and 2.7R target, stop before target,
+  gap-through stops fill at the open; breakeven at 1.4R, Chandelier trail from
+  2.0R; flip/signal exits at the next bar open; no time stop. Sizing: risk 1.5%
+  of per-symbol cash × clamp(60-bar median ATR% / current ATR%, 0.45, 1.5).
+  Costs: taker fee 0.055%/side, half-spread 1bp/side, engine impact, stop
+  slippage 10bp, funding 0.025%/day charged on both long and short.
+- Start: entries only when the entry bar opens at/after 2026-12-22T00:00Z (no
+  backfill). Window end: 2027-12-31T00:00Z. Data: `candles_cache` 1d for all 5
+  symbols, closed bars only; refused if any symbol is stale (cache update older
+  than 30h or latest closed bar missing) or has more than 1 missing bar in the
+  forward window.
+- Criteria: PASS needs ≥30 closed trades, total net P&L > $0, mean net P&L > $0,
+  one-sided t ≥ 1.70. FAIL if ≥30 trades and total net ≤ $0; or hard stop at
+  net P&L ≤ −$12,500 (−10% of $125,000 deployed) after ≥10 closed trades.
+  INCONCLUSIVE if the window ends with <30 closed trades. REFUSED on stale data,
+  a data gap, or a spec hash mismatch.
+- First ledger run (22:48Z): status **open**, **0/30** closed trades; all 5
+  symbols fresh (latest closed 1d bar 2026-12-20T00:00Z, cache updated
+  21:34–22:31Z); continuity ok (window not started yet); spec hash MATCH.
+  `raw_bars` still stale (not used by this ledger). Cycle_49_type BTCUSDT 4h
+  ledger rerun 22:34Z: status **open**, **0/30**, fresh, continuity ok
+  (its window started 2026-12-21T16:00Z).
+- Files: `src/gann_time_cycle_ledger.js`,
+  `scripts/gann_time_cycle_forward_ledger.mjs`,
+  `scripts/test_gann_time_cycle_ledger.mjs`,
+  `reports/gann-time-cycle-forward-ledger-prereg-2026-12-21.json`,
+  `reports/gann-time-cycle-forward-ledger.{json,md}`, refreshed
+  `reports/gann-forward-ledger-btcusdt-4h-cycle-49-type.{json,md}`.
+- Tests: `test_gann_time_cycle_ledger.mjs` 47 passed / 0 failed (includes hash
+  tamper refusal after trades start, no backfill, no lookahead, next-bar-open
+  entry, stale/gap refusal, all verdict thresholds, volTarget bounds);
+  `test_forward_prereg.mjs` 5/5; `test_gann_time_cycle_prereg.mjs` 4/4;
+  `test_gann_time_cycle_amendment.mjs` 3/3; `test_audit_prereg_specs.mjs` 5/5;
+  `test_gann_forward_ledger.mjs` 33/33.
+- Waiting on Aviv: server restart for the `raw_bars` freshness hook
+  (`8d772f0`) and promotion guards; confirmation of the −10% / 10-trade hard
+  stop. No restart, no push, no queue resumed.

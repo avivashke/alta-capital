@@ -1,0 +1,419 @@
+{
+  "programme": "Gann research programme - forward paper-test ledger",
+  "ledgerVersion": "gtc-forward-1.0.0",
+  "candidateId": "gann_time_cycle_voltarget_5x1d",
+  "generatedAt": "2026-12-21T22:48:36.840Z",
+  "preregistrationFile": "reports/gann-time-cycle-forward-ledger-prereg-2026-12-21.json",
+  "specHash": "bc0ac7adfa5cbcd0548add66cca8540aee9212d7940ee74b1684d86f43c14f91",
+  "specCheck": {
+    "ok": true,
+    "code": "ok",
+    "expectedHash": "bc0ac7adfa5cbcd0548add66cca8540aee9212d7940ee74b1684d86f43c14f91",
+    "actualHash": "bc0ac7adfa5cbcd0548add66cca8540aee9212d7940ee74b1684d86f43c14f91"
+  },
+  "spec": {
+    "version": "gtc-forward-1.0.0",
+    "candidateId": "gann_time_cycle_voltarget_5x1d",
+    "strategyId": "gann_time_cycle",
+    "tf": "1d",
+    "tfMs": 86400000,
+    "universe": [
+      "AVAXUSDT",
+      "BNBUSDT",
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+    },
+    "sizing": {
+      "type": "volTarget",
+      "capitalPerSymbolUsd": 25000,
+      "riskPerTrade": 0.015,
+      "atrPeriod": 14,
+      "medianWindowBars": 60,
+      "volScaleMin": 0.45,
+      "volScaleMax": 1.5
+    },
+    "execution": {
+      "signalBar": "closed bar close (causal)",
+      "fill": "nextBarOpen",
+      "stopBeforeTarget": true,
+      "gapStopFill": true,
+      "stopAtrMult": 2.4,
+      "targetRMultiple": 2.7,
+      "beAtR": 1.4,
+      "trailFromR": 2,
+      "trailAtr": 1.6,
+      "trailR": 0.9,
+      "timeStopBars": 0,
+      "sameBarSignalExitFill": "nextBarOpen",
+      "flipExitFill": "nextBarOpen",
+      "maxOpenPositionsPerSymbol": 1
+    },
+    "costs": {
+      "model": "realistic",
+      "venue": "crypto",
+      "costMultiplier": 1,
+      "takerFeePct": 0.055,
+      "halfSpreadBpsPerSide": 1,
+      "impactModel": "engine dollar-volume impact",
+      "entrySlippageBps": 4,
+      "stopSlippageBps": 10,
+      "fundingRatePerDayPct": 0.025,
+      "fundingChargedBothSides": true
+    },
+    "startTs": 1797897600000,
+    "windowEndTs": 1830211200000,
+    "minClosedTrades": 30,
+    "success": {
+      "minClosedTrades": 30,
+      "totalNetPnlGt": 0,
+      "meanNetPnlGt": 0,
+      "oneSidedTStatMin": 1.7
+    },
+    "failure": {
+      "totalNetPnlLe": 0,
+      "hardStopNetPnlPct": -10,
+      "hardStopCapitalUsd": 125000,
+      "hardStopNetPnlLe": -12500,
+      "hardStopMinClosed": 10
+    },
+    "scoring": {
+      "minTradesToScore": 30,
+      "inconclusiveIfWindowEndsBelowMin": true
+    },
+    "data": {
+      "source": "data/alta.db candles_cache (5 symbols 1d), read-only",
+      "staleAfterMs": 108000000,
+      "maxMissingBarsPerSymbol": 1
+    },
+    "paperOnly": true,
+    "status": "forward-test-only",
+    "promotionAllowed": false,
+    "queueAllowed": false
+  },
+  "resolvedCosts": {
+    "venue": "crypto",
+    "takerFeePct": 0.055,
+    "spreadBps": 2,
+    "entrySlippageBps": 4,
+    "stopSlippageBps": 10,
+    "fundingRatePerDayPct": 0.025,
+    "fundingChargedBothSides": true
+  },
+  "verdict": {
+    "candidateId": "gann_time_cycle_voltarget_5x1d",
+    "version": "gtc-forward-1.0.0",
+    "status": "open",
+    "paperOnly": true,
+    "promotionAllowed": false,
+    "queueAllowed": false,
+    "scoredAt": "2026-12-21T22:48:36.840Z",
+    "freshness": {
+      "fresh": true,
+      "reason": "ok",
+      "perSymbol": {
+        "AVAXUSDT": {
+          "barsClosed": 2281,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T21:34:08.601Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BNBUSDT": {
+          "barsClosed": 3332,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:55.501Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BTCUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:19:42.118Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "ETHUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:39.278Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "SOLUSDT": {
+          "barsClosed": 2323,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:30:52.242Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        }
+      }
+    },
+    "continuity": {
+      "ok": true,
+      "reason": "ok",
+      "perSymbol": {
+        "AVAXUSDT": {
+          "barsClosed": 2281,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T21:34:08.601Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BNBUSDT": {
+          "barsClosed": 3332,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:55.501Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BTCUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:19:42.118Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "ETHUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:39.278Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "SOLUSDT": {
+          "barsClosed": 2323,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:30:52.242Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        }
+      }
+    },
+    "specCheck": {
+      "ok": true,
+      "code": "ok",
+      "expectedHash": "bc0ac7adfa5cbcd0548add66cca8540aee9212d7940ee74b1684d86f43c14f91",
+      "actualHash": "bc0ac7adfa5cbcd0548add66cca8540aee9212d7940ee74b1684d86f43c14f91"
+    },
+    "scored": true,
+    "reason": "forward window open; 0/30 closed trades recorded",
+    "metrics": {
+      "closedTrades": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRatePct": null,
+      "totalNetPnlUsd": 0,
+      "meanNetPnlUsd": null,
+      "stdNetPnlUsd": 0,
+      "oneSidedTStat": 0,
+      "profitFactor": null,
+      "maxDrawdownUsd": 0,
+      "perSymbol": {}
+    },
+    "trades": []
+  },
+  "data": {
+    "source": "data/alta.db candles_cache (5 symbols 1d), read-only",
+    "universe": [
+      "AVAXUSDT",
+      "BNBUSDT",
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "freshness": {
+      "fresh": true,
+      "reason": "ok",
+      "perSymbol": {
+        "AVAXUSDT": {
+          "barsClosed": 2281,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T21:34:08.601Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BNBUSDT": {
+          "barsClosed": 3332,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:55.501Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BTCUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:19:42.118Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "ETHUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:39.278Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "SOLUSDT": {
+          "barsClosed": 2323,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:30:52.242Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        }
+      }
+    },
+    "continuity": {
+      "ok": true,
+      "reason": "ok",
+      "perSymbol": {
+        "AVAXUSDT": {
+          "barsClosed": 2281,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T21:34:08.601Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BNBUSDT": {
+          "barsClosed": 3332,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:55.501Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "BTCUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:19:42.118Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "ETHUSDT": {
+          "barsClosed": 3413,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:46:39.278Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        },
+        "SOLUSDT": {
+          "barsClosed": 2323,
+          "latestClosedBarAt": "2026-12-20T00:00:00.000Z",
+          "cacheUpdatedAt": "2026-12-21T22:30:52.242Z",
+          "fresh": true,
+          "freshReason": "ok",
+          "continuityOk": true,
+          "continuityReason": "window not started yet",
+          "continuityExpected": 0,
+          "continuityMissing": 0
+        }
+      }
+    },
+    "rawBarsLastBar": {
+      "AVAXUSDT": "2026-12-20T00:00:00.000Z",
+      "BNBUSDT": "2026-12-20T00:00:00.000Z",
+      "BTCUSDT": "2026-12-20T00:00:00.000Z",
+      "ETHUSDT": "2026-12-20T00:00:00.000Z",
+      "SOLUSDT": "2026-12-20T00:00:00.000Z"
+    },
+    "rawBarsNote": "Ledger reads candles_cache, not raw_bars. raw_bars is stale until raw ingestion is scheduled in server/cron."
+  },
+  "baselineBook": {
+    "source": "reports/main50k-attribution-2026-12-21.json",
+    "measuredAt": "2026-12-21T13:39:10.169Z",
+    "stateUpdatedAt": "2026-12-21T13:20:27.733Z",
+    "book": "main_50k",
+    "initialUsd": 50000,
+    "equityStoredUsd": 49596.85,
+    "equityRawMarksUsd": 48920.12,
+    "reconciliationGapUsd": 0,
+    "closedTrades": 106,
+    "wins": 30,
+    "note": "The forward ledger is standalone: it does not change or draw from main_50k."
+  },
+  "noPromotion": "No desk, no bot, no promotion, no queueing. Paper only.",
+  "trades": []
+}
