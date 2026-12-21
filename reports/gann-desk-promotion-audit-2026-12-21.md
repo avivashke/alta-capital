@@ -74,3 +74,13 @@ server restart, no live trading.
   old-lab gate denial, null gate denial, non-Gann unaffected, engine-only and FDR-only
   denial, stamped pass allowed, and closed gate staying closed.
 - `scripts/test_gann_proof_engine.mjs`: unchanged (56 checks).
+
+## 6. Follow-up (14:24 check): promoteDryRuns bypass closed
+
+- Lane was free (`src/firm.js` last commit `3069987`, 09:41 +0200, no pending edit).
+- `src/firm.js` `promoteDryRuns` now calls `strategyGate(desk.strategyId,
+  gateForDesk(store.state, desk))`, passes `gannGateOk` / `gannGateReason` to
+  `promotionGate` (`src/promotion_gate.js`), stores them on `desk.promotion`, and requires
+  `gannPromo.allowed` in the live-promotion condition. Old-lab Gann desks therefore cannot
+  promote even if their own gates/metrics pass. Non-Gann desks are unchanged.
+- `scripts/test_gann_safety_stop.mjs`: 29 -> 34 checks (section 6).

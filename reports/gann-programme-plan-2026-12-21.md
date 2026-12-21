@@ -450,3 +450,28 @@ fix any promotion path that bypasses FDR. Details: `reports/gann-desk-promotion-
   that lane is free. Server was not restarted; the guard applies after the next restart.
 - Tests: `scripts/test_gann_safety_stop.mjs` 13 -> 29 passed (new gate-guard checks);
   `scripts/test_gann_proof_engine.mjs` 56 passed.
+
+## 16. Lane-free fix: promoteDryRuns Gann proof/FDR gate (14:24 check)
+
+- Lane check: `src/firm.js` last commit 09:41 +0200 (`3069987`), no uncommitted edit to
+  `src/firm.js` or `src/risk*`; lane taken without collision.
+- Fix: `src/firm.js` `promoteDryRuns` now reads `strategyGate(desk.strategyId,
+  gateForDesk(store.state, desk))`, passes `gannGateOk` / `gannGateReason` into
+  `promotionGate` (`src/promotion_gate.js`), records them on `desk.promotion`, and requires
+  `gannPromo.allowed` in the live-promotion condition. Non-Gann strategies are unchanged.
+- Fresh ASUS DB read (12:26 UTC, `firm_state` main updated 2026-12-21T12:17:45Z, book
+  `main_50k`): equity $49,410.12 stored -> net -$589.88 (-1.18%); latest raw marks
+  $48,918.42 -> net -$1,081.58 (-2.16%). Realised after tax +$464.78; open net
+  -$1,033.89 (book) / -$1,525.58 (raw). 106 closes, 30 wins (28.3%). Fees $351.43, tax
+  $154.93, slippage modelled $497.44. Reconciliation gap $20.77 (not zero). Retained
+  trades: 14 closes (4 wins); 92 earlier closes have no per-trade record. Best desk
+  `okx_Disti` +$481.28; worst `nostro_live_nostro_clone_gann_pro_eth_4h` -$942.47
+  (book) / -$1,084.29 (raw, open short). No Gann desk live. Verdict: profitable = not
+  yet provable.
+- Data freshness: latest `raw_bars` BTCUSDT/ETHUSDT bar 2026-12-20T19:45Z (~16.7h old at
+  12:26Z). Server `/api/health` ok at 12:25Z, uptime 6835s, last cron 12:17:45Z,
+  lastTickAgeMin 23.
+- Tests: `test_gann_safety_stop.mjs` 34 checks (new section 6: promotionGate blocker +
+  firm.js trace); `test_gann_proof_engine.mjs` 56; `test_live_risk_guardrails.mjs` 5.
+- Next: pre-register and record the forward paper-test ledger for BTCUSDT 4h
+  `cycle_49_type` (forward-test-only, q 0.11254 fails FDR, no promotion, no queue).

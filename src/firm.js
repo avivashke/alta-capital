@@ -2040,6 +2040,8 @@ export async function promoteDryRuns() {
     const profitableAfterFees = isBacktestProfitableAfterFeesAndTax(desk.metrics, desk);
     const auditOk = !desk.lastAudit?.vetoed && !marketState.synthetic;
     const dryGate = strictBacktestGateVerdict(await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId }));
+    // Gann desks need a proof-engine + BH FDR verdict in the stored gate; non-Gann is unaffected.
+    const gannPromo = strategyGate(desk.strategyId, gateForDesk(store.state, desk));
     desk.backtestGate = { ...dryGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf, recordedAt: Date.now() };
     const promotion = promotionGate({
       metrics: desk.metrics,
@@ -2051,9 +2053,11 @@ export async function promoteDryRuns() {
       gatesOk,
       backtestGateOk: dryGate.ok,
       backtestGateReason: dryGate.reason || null,
+      gannGateOk: gannPromo.allowed,
+      gannGateReason: gannPromo.allowed ? null : gannPromo.reason,
       reasons: [],
     });
-    desk.promotion = { ...promotion, at: Date.now() };
+    desk.promotion = { ...promotion, gannGateOk: gannPromo.allowed, gannGateReason: gannPromo.allowed ? null : gannPromo.reason, at: Date.now() };
 
     const liveCapReached = store.state.desks.filter((d) => d.status === 'live').length >= LIVE_RISK.maxLiveDesks;
     const emergencyStop = !!store.state.settings?.emergencyStop;
@@ -2062,7 +2066,7 @@ export async function promoteDryRuns() {
     }
     if (emergencyStop) continue;
 
-    if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && profitableAfterFees && auditOk && desk.deepProof?.pass && promotion.ok) {
+    if (desk.dryRunCycles >= PAPER_TRADING.dryRunCyclesBeforeLive && gatesOk && profitableAfterFees && auditOk && desk.deepProof?.pass && promotion.ok && gannPromo.allowed) {
       desk.status = 'live';
       desk.liveSince = Date.now();
       syncLiveLabel(desk);

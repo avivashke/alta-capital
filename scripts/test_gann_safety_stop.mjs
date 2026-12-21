@@ -5,6 +5,9 @@
 
 import { runGannBotStep } from '../src/gann_brain.mjs';
 import { strategyGate, stampProofEngineVerdict, proofEngineVerified, GANN_PROOF_ENGINE_REQUIRED } from '../src/gann_gate.js';
+import { promotionGate } from '../src/promotion_gate.js';
+import { EXECUTION_MODEL_STRICT } from '../src/execution_model.js';
+import fs from 'node:fs';
 
 let passed = 0;
 let failed = 0;
@@ -134,6 +137,24 @@ function makeFakeBrain() {
   assert(strategyGate('gann_time_cycle', noCycle).allowed === false, 'verified gate still needs cycleProven for gann_time_cycle');
   const closed = stampProofEngineVerdict({ ...base, ok: false }, { enginePass: true, fdrPass: true });
   assert(proofEngineVerified(closed) === false && strategyGate('gann_swing_sq9', closed).allowed === false, 'closed gate stays closed even if stamped');
+}
+
+// 6. promoteDryRuns requires the Gann proof-engine + FDR gate (no bypass).
+{
+  const metrics = { returnPct: 10 };
+  const benchmark = { ok: true, returnPct: 2 };
+  const okArgs = {
+    metrics, benchmark, executionModel: EXECUTION_MODEL_STRICT,
+    proofOk: true, auditOk: true, gatesOk: true, backtestGateOk: true,
+  };
+  const blocked = promotionGate({ ...okArgs, gannGateOk: false, gannGateReason: 'no proof' });
+  assert(blocked.ok === false && blocked.blockers.includes('no proof'), 'promotionGate blocks when gannGateOk is false');
+  const allowed = promotionGate({ ...okArgs, gannGateOk: true });
+  assert(allowed.ok === true, 'promotionGate passes non-Gann / verified Gann when gannGateOk is true');
+  const src = fs.readFileSync(new URL('../src/firm.js', import.meta.url), 'utf8');
+  assert(/const gannPromo = strategyGate\(desk\.strategyId, gateForDesk\(store\.state, desk\)\);/.test(src), 'promoteDryRuns reads strategyGate with the stored desk gate');
+  assert(/gannGateOk: gannPromo\.allowed/.test(src), 'promoteDryRuns passes gannGateOk into promotionGate');
+  assert(/promotion\.ok && gannPromo\.allowed/.test(src), 'promoteDryRuns requires gannPromo.allowed for promotion');
 }
 
 console.log(`\nGann auto-queue safety-stop checks: ${passed} passed, ${failed} failed.`);

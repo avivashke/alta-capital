@@ -50,6 +50,8 @@ export function promotionGate({
   gatesOk = true,
   backtestGateOk = true,
   backtestGateReason = null,
+  gannGateOk = true,
+  gannGateReason = null,
   reasons = [],
 } = {}) {
   const blockers = [...(reasons || [])];
@@ -71,6 +73,7 @@ export function promotionGate({
   }
   if (!gatesOk) blockers.push('שערי תשואה/PF/DD לא עברו');
   if (!backtestGateOk) blockers.push(backtestGateReason || 'שער הבקטסט על היסטוריה ארוכה נכשל');
+  if (!gannGateOk) blockers.push(gannGateReason || 'שער גאן: נדרש אישור מנוע-הוכחה ו-BH FDR');
   if (!proofOk) blockers.push('ההוכחה המעמיקה לא עברה');
   if (!auditOk) blockers.push('ביקורת האמת חסמה');
   return {
