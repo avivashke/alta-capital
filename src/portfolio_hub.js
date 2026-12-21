@@ -396,7 +396,7 @@ export function hubOnDeskOpen(state, desk, ctx) {
 
   // 1) the desk's own book
   const own = ensureDeskBook(state, desk);
-  openOnBook(own, cfg, {
+  const deskRes = openOnBook(own, cfg, {
     symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist, riskPct: riskDesk,
     maxPosPct: cfg.strategy.maxPosPct, slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'open_desk',
   });
@@ -418,24 +418,25 @@ export function hubOnDeskOpen(state, desk, ctx) {
 
   // 2) the new main book, only for proven desks and under the research risk rules
   const main = getBook(state, MAIN_BOOK_ID);
-  if (!main) return;
+  if (!main) return { deskRes, mainRes: null };
   const elig = mainEligibility(desk, cfg.main);
-  if (!elig.ok) return;
-  if (cfg.main.longOnly && dir < 0) return;
+  if (!elig.ok) return { deskRes, mainRes: { ok: false, reason: elig.reason || 'ineligible' } };
+  if (cfg.main.longOnly && dir < 0) return { deskRes, mainRes: { ok: false, reason: 'long-only' } };
   const selfGated = desk.strategyId === 'gann_pro_confluence' || desk.strategyId === 'rsi_reversion' || desk.strategyId === 'mean_reversion_z';
   if (cfg.main.requireTrendFilter && !selfGated && num(ctx.trendRef) > 0) {
-    if (dir > 0 && ctx.price < ctx.trendRef * 0.985) return;
-    if (dir < 0 && ctx.price > ctx.trendRef * 1.015) return;
+    if (dir > 0 && ctx.price < ctx.trendRef * 0.985) return { deskRes, mainRes: { ok: false, reason: 'trend-filter' } };
+    if (dir < 0 && ctx.price > ctx.trendRef * 1.015) return { deskRes, mainRes: { ok: false, reason: 'trend-filter' } };
   }
   const factor = ladderFactor(main, cfg);
-  if (factor <= 0) return;
+  if (factor <= 0) return { deskRes, mainRes: { ok: false, reason: 'ladder-paused' } };
   const dirScale = dir < 0 ? num(cfg.main.shortRiskScale, 0.75) : 1;
-  openOnBook(main, cfg, {
+  const mainRes = openOnBook(main, cfg, {
     symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist,
     riskPct: cfg.main.baseRiskPct * elig.weight * factor * dirScale,
     maxPosPct: cfg.main.maxPosPct, assetCapPct: cfg.main.assetCapPct, cryptoCapPct: cfg.main.cryptoCapPct, maxOpen: cfg.main.maxOpen,
     slipBps: cfg.main.slipBps, deskId: desk.id, trackKey: desk.id, reason: dir > 0 ? 'open_main_long' : 'open_main_short',
   });
+  return { deskRes, mainRes };
 }
 
 /**

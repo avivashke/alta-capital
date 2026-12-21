@@ -1582,9 +1582,47 @@ export async function tickLive() {
         let binanceQuantity = Number(risk.quantity.toFixed(6));
         if (!pf.isActive) pf.activate({ reason: `פתיחת עסקת נייר על ${desk.label}` });
 
-        // ביצוע פקודה בתיק הנייר המשותף (עמלות + מעקב יתרה)
+        // Execute on the SAME book that evaluateTradeRisk sized against (main_50k via hubOnDeskOpen)
+        // so legacy paperPortfolio ($2.3k cash) never rejects a valid main_50k ($31.3k cash) entry.
         let buyRes = null;
-        if (binanceQuantity > 0 && price > 0) {
+        let hubRes = null;
+        const barTs = candles[candles.length - 1]?.t || Date.now();
+        if (riskBook.bookId === 'main_50k') {
+          try { hubRes = hubOnDeskOpen(store.state, desk, { price, dir, stopDist, trendRef: es }); } catch {}
+          const authRes = hubRes?.mainRes?.ok ? hubRes.mainRes : (hubRes?.deskRes?.ok ? hubRes.deskRes : null);
+          const execQty = Number(authRes?.qty || binanceQuantity || 0);
+          const execPrice = Number(authRes?.fill || price);
+          const execOk = !!authRes?.ok;
+          binanceQuantity = +execQty.toFixed(6);
+          if (execOk && pf.cash >= 25 && execPrice > 0) {
+            const legacyCapQty = +Math.min(execQty, (pf.cash * 0.95) / (execPrice * (1 + (pf.takerFee || 0.001)))).toFixed(6);
+            if (legacyCapQty * execPrice >= 25) {
+              buyRes = pf.buy({
+                symbol: desk.symbol,
+                price: execPrice,
+                quantity: legacyCapQty,
+                timestamp: Date.now(),
+                isTaker: true,
+                dir,
+                deskId: desk.id,
+                reason: 'open_paper',
+              });
+            }
+          }
+          savePaperPortfolio();
+          tradeChanged = true;
+          layerLog('logOrder', {
+            intentId: `open:${desk.id}:${barTs}:${dir}`,
+            deskId: desk.id,
+            symbol: desk.symbol,
+            side: dir > 0 ? 'buy' : 'sell',
+            qty: binanceQuantity,
+            price: execPrice,
+            status: execOk ? 'filled' : 'rejected',
+            broker: 'paper',
+            payload: { dir, strategyId: desk.strategyId, book: hubRes?.mainRes?.ok ? 'main_50k' : 'desk_book', reason: hubRes?.mainRes?.reason || null },
+          });
+        } else if (binanceQuantity > 0 && price > 0) {
           const paperQty = binanceQuantity;
           if (paperQty > 0) {
             buyRes = pf.buy({
@@ -1600,8 +1638,9 @@ export async function tickLive() {
             binanceQuantity = +paperQty.toFixed(6);
             savePaperPortfolio();
             tradeChanged = true;
-            layerLog('logOrder', { intentId: `open:${desk.id}:${candles[candles.length - 1]?.t || Date.now()}:${dir}`, deskId: desk.id, symbol: desk.symbol, side: dir > 0 ? 'buy' : 'sell', qty: paperQty, price, status: buyRes?.success === false ? 'rejected' : 'filled', broker: 'paper', payload: { dir, strategyId: desk.strategyId } });
+            layerLog('logOrder', { intentId: `open:${desk.id}:${barTs}:${dir}`, deskId: desk.id, symbol: desk.symbol, side: dir > 0 ? 'buy' : 'sell', qty: paperQty, price, status: buyRes?.success === false ? 'rejected' : 'filled', broker: 'paper', payload: { dir, strategyId: desk.strategyId, book: 'paperPortfolio' } });
           }
+          try { hubOnDeskOpen(store.state, desk, { price, dir, stopDist, trendRef: es }); } catch {}
         }
 
         // ביצוע פקודה אמת ב-Binance Testnet אם מוגדרו מפתחות API
@@ -1634,7 +1673,6 @@ export async function tickLive() {
           binanceOrderId,
           binanceQuantity,
         };
-        try { hubOnDeskOpen(store.state, desk, { price, dir, stopDist, trendRef: es }); } catch {}
         savePaperPortfolio();
         store.save(true);
         recordTradeInDb({
