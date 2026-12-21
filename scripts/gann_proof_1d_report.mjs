@@ -3,10 +3,11 @@
 import fs from 'node:fs';
 
 const TAG = '2026-12-21';
-const report = JSON.parse(fs.readFileSync(`reports/gann-proof-1d-${TAG}.json`, 'utf8'));
+const TF = ['1d', '4h', '1w'].includes(process.argv[2]) ? process.argv[2] : '1d';
+const report = JSON.parse(fs.readFileSync(`reports/gann-proof-${TF}-${TAG}.json`, 'utf8'));
 const lines = [];
 const c = report.counts;
-lines.push(`# First Gann historical proof — 1d deep history (${TAG})`);
+lines.push(`# Gann historical proof — ${TF} (${TAG})`);
 lines.push('');
 lines.push(`Status: completed. Engine ${report.engineVersion}. Runtime ${(report.runtimeMs / 1000).toFixed(1)}s. Read-only DB run. No bot, desk or promotion.`);
 lines.push('');
@@ -63,5 +64,5 @@ lines.push('');
 lines.push('- A time-cycle hit means a confirmed high/low pivot of the same type exists within +/-2 bars of the projected date. The base rate on real data is low, so hit rates near 8% are not automatically bad; the test is the lift over shifted dates and random anchors.');
 lines.push('- Cost is shown for information only. No rule passed, so no cost-adjusted edge is claimed.');
 lines.push('- This run does not create bots or desks and does not promote anything. Any future bot needs OOS proof plus forward paper validation under the programme protocol.');
-fs.writeFileSync(`reports/gann-proof-1d-${TAG}.md`, lines.join('\n') + '\n');
-console.log(`Wrote reports/gann-proof-1d-${TAG}.md`);
+fs.writeFileSync(`reports/gann-proof-${TF}-${TAG}.md`, lines.join('\n') + '\n');
+console.log(`Wrote reports/gann-proof-${TF}-${TAG}.md`);

@@ -77,6 +77,15 @@ export function timeCycleRule({ days, orb = false, typeMatch = false } = {}) {
       const confirmBarsMax = Math.max(0, ...pivots.map((p) => (Number.isFinite(p.confirmBars) ? p.confirmBars : 0)), 0);
       const resolutionT = tol + (confirmBarsMax + 1) * ms;
       const seen = new Set();
+      // Pivots sorted by time once, so the +/- tol window lookup is a binary search
+      // (same result as scanning every pivot for every target, much faster on 4h data).
+      const byT = [...pivots].sort((a, b) => a.t - b.t);
+      const tArr = byT.map((q) => q.t);
+      const lowerT = (x) => {
+        let lo = 0; let hi = byT.length;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (tArr[m] < x) lo = m + 1; else hi = m; }
+        return lo;
+      };
       for (const p of pivots) {
         if (p.idx > toIdx) continue;
         const knownT = Number.isFinite(p.knownAt) ? p.knownAt : p.t;
@@ -87,10 +96,13 @@ export function timeCycleRule({ days, orb = false, typeMatch = false } = {}) {
           const di = lowerBoundBar(candles, target, toIdx);
           if (di < 0 || di < fromIdx || di > toIdx) continue;
           if (target + resolutionT > lastT) continue; // outcome cannot be fully known yet
-          const near = pivots.find((q) => q.idx > p.idx && Math.abs(q.t - target) <= tol
-            && (!useType || q.type === p.type) && (Number.isFinite(q.knownIdx) ? q.knownIdx : q.idx) <= toIdx);
-          const candidates = pivots.filter((q) => q.idx > p.idx && Math.abs(q.t - target) <= tol && (!useType || q.type === p.type));
-          if (!near && candidates.length > 0) continue; // pivot exists but not confirmed by window end: unresolved
+          let near = null;
+          for (let j = lowerT(target - tol); j < byT.length && tArr[j] <= target + tol; j++) {
+            const q = byT[j];
+            if (q.idx <= p.idx) continue;
+            if (useType && q.type !== p.type) continue;
+            if ((Number.isFinite(q.knownIdx) ? q.knownIdx : q.idx) <= toIdx) { near = q; break; }
+          }
           const key = `${p.idx}:${Math.round(target)}`;
           if (seen.has(key)) continue;
           seen.add(key);

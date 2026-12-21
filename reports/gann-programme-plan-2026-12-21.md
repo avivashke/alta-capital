@@ -284,3 +284,69 @@ No DB schema change until a verified backup is taken.
   a new cycle. Scheduled task `AltaCapitalBaseServer` shows LastTaskResult 1 and `/api/health`
   returns no connection (000). It was not restarted here. The paper state above is the last
   DB snapshot at 09:23Z, not a live reading after 09:35Z.
+
+## 13. M2 follow-up: 4h and 1w historical proof (2026-12-21, scheduled check 12:28)
+
+### Protocol
+
+- Same causal engine, controls (150 shifted-date + 150 random-anchor), BH FDR 0.05 across the
+  whole timeframe family and 20 bps cost note as the 1d run. 17 rules per asset.
+- 4h: BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT (deep crypto history 2019-2026,
+  13.9k-16.0k bars) and SPY 4h (short history from 2024-12-17, 3,498 bars). Pre-registration:
+  `reports/gann-proof-4h-preregistration-2026-12-21.json` (119 claims). Runtime 502.8s.
+- 1w: ^GSPC, SPY, AAPL, GE, XOM, ^N225, GC=F, BTCUSDT (500-2,972 bars). Pre-registration:
+  `reports/gann-proof-1w-preregistration-2026-12-21.json` (136 claims). Runtime 133.8s.
+- Engine speed-up: the time-cycle pivot window lookup now uses a time-sorted binary search.
+  A brute-force equivalence check was added to the engine tests (48 passed, 0 failed; safety
+  stop 13 passed, 0 failed). Results are unchanged in meaning; the rule logic is the same.
+
+### Results
+
+- 4h: **0 of 119 tests passed the engine. 0 passed after BH FDR.** 119 valid, 0 errors.
+  Lowest p-value 0.00662 (largest 150-trial resolution), lowest q 0.11254.
+  Best cases: BTCUSDT `cycle_49_type` (hit 16.06%, lift vs shifted 1.157, lift vs anchors
+  1.212, p 0.00662, q 0.11254) failed only on fold consistency; SOLUSDT `cycle_49_type`
+  (lift vs shifted 1.132) also failed lift vs shifted and fold consistency.
+  Price rules: 36 tradeable tests, 14 with positive net average, average gross −0.149%,
+  average net after 20 bps −0.349% per touch. Sample failures: 11 tests under 30 samples
+  (XRPUSDT and ADAUSDT Sq9/Jenkins levels, SPY sq9_360); 6 tests resolved 0 predictions.
+  Fold-consistency failure: 119 of 119.
+- 1w: **0 of 136 tests passed the engine. 0 passed after BH FDR.** 136 valid, 0 errors.
+  Lowest p-value 0.05298, lowest q 1.0.
+  Best cases: BTCUSDT `cycle_180_type` (hit 13.90%, lift vs shifted 1.725, lift vs anchors
+  1.587, p 0.05298) and `cycle_360_type` (hit 16.13%, lifts 2.317 / 1.820, p 0.05298),
+  both failed worst-control p and fold consistency; XOM `cycle_270_type` failed lift vs
+  shifted and p.
+  Price rules: 48 tradeable tests, 23 with positive net average, average gross +1.035%,
+  average net after 20 bps +0.835% per 6-week fade hold. Hit rate still failed both
+  controls (worst control p = 1); this is not an edge and is not promoted.
+  All 136 tests failed the worst-control p-value gate; 134 failed fold consistency.
+
+### Protocol limits found (must be fixed before the next run)
+
+- `positiveFoldShare` counts a fold as positive only when its hit rate is above 0.5. Time-cycle
+  hit rates are about 9-16%, so this gate fails almost every time-cycle test by construction
+  (119/119 on 4h, 136/136 on 1d, 134/136 on 1w). A fair definition is fold hit rate above the
+  fold's own control mean (or above the base rate). Re-register this before using the gate
+  for promotion. It does not change the 0-pass result: lift and p gates also failed.
+- 1w cycle tolerance stays +/-2 bars as in 1d, which equals +/-14 days on weekly bars and is
+  large for 30-60 day cycles. Controls shift by at least 3 bars, so the control comparison is
+  consistent, but short-cycle 1w results have low resolution.
+- 4h proof is mostly crypto (7 assets, 6 crypto). SPY 4h has only 2 years of data.
+
+### Gate and demotion consequence
+
+- 1d 0/136, 4h 0/119, 1w 0/136: no Gann rule passed historical proof on any tested timeframe.
+  The family total is 0 passed out of 391 tests.
+- No Gann bot is queued, tested, promoted or given a paper desk from these runs. The old
+  auto-queue path stays behind the paper-only safety stop (commit 57f4797).
+- No change to live desks or risk rules in this lane. No data in the DB was changed by the
+  proof runs (read-only).
+- Server status: `/api/health` returned 200 at the end of this check after the Antigravity
+  restart; this lane did not restart it.
+
+### Files
+
+- `reports/gann-proof-4h-2026-12-21.{json,md}`, `reports/gann-proof-4h-preregistration-2026-12-21.json`
+- `reports/gann-proof-1w-2026-12-21.{json,md}`, `reports/gann-proof-1w-preregistration-2026-12-21.json`
+- Logs (gitignored): `reports/gann-proof-4h-2026-12-21.log`, `reports/gann-proof-1w-2026-12-21.log`.

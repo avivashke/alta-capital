@@ -11,7 +11,8 @@
 //   - No bot or desk is created. No promotion. Results include failures and nulls.
 //
 // Run: node --no-warnings scripts/run_gann_proof_1d.mjs
-// Optional env: PROOF_TRIALS (default 150), PROOF_ASSETS (comma list), PROOF_LIMIT_BARS (0=all)
+// Optional env: PROOF_TF (1d default; 4h, 1w supported), PROOF_TRIALS (default 150),
+//               PROOF_ASSETS (comma list), PROOF_LIMIT_BARS (0=all)
 
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -19,17 +20,24 @@ import { preRegister, runProof, benjaminiHochberg, PROOF_DEFAULTS, PROOF_ENGINE_
 import { timeCycleRule, sq9LevelRule } from '../src/gann_proof_rules.js';
 
 const DATE_TAG = '2026-12-21';
-const OUT_JSON = `reports/gann-proof-1d-${DATE_TAG}.json`;
-const PRE_JSON = `reports/gann-proof-1d-preregistration-${DATE_TAG}.json`;
+const TF = ['1d', '4h', '1w'].includes(process.env.PROOF_TF) ? process.env.PROOF_TF : '1d';
+const OUT_JSON = `reports/gann-proof-${TF}-${DATE_TAG}.json`;
+const PRE_JSON = `reports/gann-proof-${TF}-preregistration-${DATE_TAG}.json`;
 
+const DEFAULT_ASSETS = {
+  '1d': ['^GSPC', 'SPY', 'AAPL', 'GE', 'XOM', 'USDJPY=X', 'GC=F', 'BTCUSDT'],
+  // Deep 4h crypto history (2019-2026) plus SPY 4h (short history, from 2024-12-17).
+  '4h': ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'SPY'],
+  '1w': ['^GSPC', 'SPY', 'AAPL', 'GE', 'XOM', '^N225', 'GC=F', 'BTCUSDT'],
+};
 const ASSETS = (process.env.PROOF_ASSETS
   ? process.env.PROOF_ASSETS.split(',').map((s) => s.trim()).filter(Boolean)
-  : ['^GSPC', 'SPY', 'AAPL', 'GE', 'XOM', 'USDJPY=X', 'GC=F', 'BTCUSDT']);
+  : DEFAULT_ASSETS[TF]);
 const TRIALS = Number(process.env.PROOF_TRIALS) || PROOF_DEFAULTS.trials;
 const LIMIT_BARS = Number(process.env.PROOF_LIMIT_BARS) || 0;
 const COST_BPS = 20;
 const PIVOT_OPTS = { lookback: 12, confirmBars: 12 };
-const MIN_BARS = 1500;
+const MIN_BARS = TF === '1w' ? 500 : 1500;
 
 const CYCLE_DAYS = [30, 45, 49, 60, 90, 120, 144, 180, 225, 270, 360];
 const SQ9_DEGREES = [45, 90, 180, 360];
@@ -55,10 +63,10 @@ const RULES = [
 
 const db = new DatabaseSync('data/alta.db', { readOnly: true });
 const candleStmt = db.prepare(`SELECT t, o, h, l, c, v FROM candles_cache
-  WHERE symbol = ? AND tf = '1d' ORDER BY t ASC`);
+  WHERE symbol = ? AND tf = ? ORDER BY t ASC`);
 
 function loadCandles(symbol) {
-  let rows = candleStmt.all(symbol).map((r) => ({
+  let rows = candleStmt.all(symbol, TF).map((r) => ({
     t: Number(r.t), o: Number(r.o), h: Number(r.h), l: Number(r.l), c: Number(r.c), v: Number(r.v || 0),
   })).filter((c) => [c.t, c.o, c.h, c.l, c.c].every(Number.isFinite) && c.c > 0);
   // Drop duplicate timestamps if any (keep last).
@@ -76,7 +84,7 @@ const candlesByAsset = {};
 for (const sym of ASSETS) {
   const c = loadCandles(sym);
   if (c.length < MIN_BARS) {
-    console.log(`[skip] ${sym}: only ${c.length} 1d candles (< ${MIN_BARS})`);
+    console.log(`[skip] ${sym}: only ${c.length} ${TF} candles (< ${MIN_BARS})`);
     continue;
   }
   candlesByAsset[sym] = c;
@@ -94,7 +102,7 @@ for (const sym of Object.keys(candlesByAsset)) {
       minPositiveFoldShare: PROOF_DEFAULTS.minPositiveFoldShare, trials: TRIALS,
       maxShiftBars: PROOF_DEFAULTS.maxShiftBars,
       minShiftBars: (() => { const v = r.rule.minPlaceboShiftBars; return Math.max(1, Number(typeof v === 'function' ? v(r.params) : v) || PROOF_DEFAULTS.minShiftBars); })(),
-      alpha: PROOF_DEFAULTS.alpha, seed: PROOF_DEFAULTS.seed, costBps: COST_BPS, asset: sym,
+      alpha: PROOF_DEFAULTS.alpha, seed: PROOF_DEFAULTS.seed, costBps: COST_BPS, asset: sym, tf: TF,
     };
     const reg = preRegister(spec);
     claims.push({ asset: sym, ruleId: r.rule.id, family: r.rule.family, claimHash: reg.claimHash, spec });
@@ -104,7 +112,8 @@ const prereg = {
   programme: 'Gann research programme - M2 first historical proof',
   engineVersion: PROOF_ENGINE_VERSION,
   protocol: {
-    data: 'data/alta.db candles_cache, tf=1d, read-only',
+    data: `data/alta.db candles_cache, tf=${TF}, read-only`,
+    timeframe: TF,
     assets: Object.keys(candlesByAsset),
     pivotOpts: PIVOT_OPTS,
     folds: PROOF_DEFAULTS.folds, minTrainShare: PROOF_DEFAULTS.minTrainShare,
@@ -186,7 +195,8 @@ const ruleSummary = Object.values(byRule).map((c) => ({
 
 const passedTests = valid.filter((t) => t.pass);
 const report = {
-  programme: 'Gann research programme - M2 first historical proof',
+  programme: `Gann research programme - M2 historical proof (${TF})`,
+  timeframe: TF,
   engineVersion: PROOF_ENGINE_VERSION,
   generatedAt: new Date().toISOString(),
   runtimeMs: Date.now() - started,

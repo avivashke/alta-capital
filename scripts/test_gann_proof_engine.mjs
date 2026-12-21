@@ -143,6 +143,44 @@ function randomWalkCandles({ bars = 1000, seed = 42, t0 = Date.UTC(2020, 0, 1) }
 }
 
 // ---------------------------------------------------------------------------
+// 4b. Fast time-window lookup equals the brute-force scan (semantic equivalence)
+// ---------------------------------------------------------------------------
+{
+  const candles = triangleCandles({ bars: 900, period: 47 });
+  const pivots = detectMajorPivots(candles, 3, { confirmBars: 3 });
+  const rule = timeCycleRule({ days: 30, typeMatch: true });
+  const got = rule.evaluate({ candles, pivots, params: { days: 30, typeMatch: true }, fromIdx: 100, toIdx: 880 }).predictions;
+  // Brute-force reference: scan every pivot for every target.
+  const DAY = 86400000;
+  const ms = DAY;
+  const tol = 2 * ms;
+  const lastT = candles[880].t;
+  const ref = [];
+  const seen = new Set();
+  for (const p of pivots) {
+    if (p.idx > 880) continue;
+    const knownT = p.knownAt;
+    for (let k = 1; k <= 40; k++) {
+      const target = p.t + k * 30 * DAY;
+      if (target > lastT) break;
+      if (target < knownT) continue;
+      let di = -1;
+      for (let i = 0; i <= 880; i++) if (candles[i].t >= target) { di = i; break; }
+      if (di < 100 || di > 880) continue;
+      if (target + tol + 4 * ms > lastT) continue;
+      const near = pivots.find((q) => q.idx > p.idx && Math.abs(q.t - target) <= tol && q.type === p.type && q.knownIdx <= 880);
+      const key = `${p.idx}:${Math.round(target)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      ref.push({ decisionIdx: di, dueIdx: Math.min(880, di + 2 + 3 + 1), anchorIdx: p.idx, target, hit: !!near });
+    }
+  }
+  assert(got.length === ref.length && got.length > 50, `time-cycle window lookup returns the same prediction count as brute force (${got.length} vs ${ref.length})`);
+  const same = got.length === ref.length && got.every((g, i) => g.decisionIdx === ref[i].decisionIdx && g.anchorIdx === ref[i].anchorIdx && g.hit === ref[i].hit && Math.round(g.target) === Math.round(ref[i].target));
+  assert(same, 'time-cycle window lookup matches brute force prediction by prediction');
+}
+
+// ---------------------------------------------------------------------------
 // 5. Random and shifted-date controls: seeded, reproducible, real
 // ---------------------------------------------------------------------------
 {
