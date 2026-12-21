@@ -120,9 +120,39 @@ check('shared gate: brain uses shared isLessonProven + shared SQL thresholds', /
 check('shared gate: no hardcoded threshold copies left in writers', !/after >= 1\.5|oos_after >= 1\.5|tradesNum >= 12/.test(aiLearningSrc + layersSrc + brainSrc));
 const syncWeakId = '__test_lesson_sync_weak__';
 brain.syncAiLessonsToBrain([{ ...baseLesson, id: syncWeakId, outcome: { oosBefore: -10.72, oosAfter: -10.52, oosDelta: 0.2, oosTrades: 27, measurements: 2 } }]);
-const weakRow = db.prepare('SELECT improved FROM ai_lessons_db WHERE id = ?').get(syncWeakId);
+const weakRow = db.prepare('SELECT improved, oos_trades, measurements FROM ai_lessons_db WHERE id = ?').get(syncWeakId);
 check('shared gate: brain sync writes improved=0 for desk_spy-style row', weakRow?.improved === 0, `improved=${weakRow?.improved}`);
+check('shared gate: brain sync stores oos_trades and measurements', weakRow?.oos_trades === 27 && weakRow?.measurements === 2, `trades=${weakRow?.oos_trades} meas=${weakRow?.measurements}`);
 db.prepare('DELETE FROM ai_lessons_db WHERE id = ?').run(syncWeakId);
+
+// 9. SQL gap closed: getProvenAiLessons enforces all four thresholds in SQL,
+// so a weak row written directly (legacy or a bug) cannot leak as proven.
+const insRaw = db.prepare(`INSERT INTO ai_lessons_db (id, desk_id, symbol, tf, strategy_id, lesson_text, oos_before, oos_after, oos_delta, oos_trades, measurements, improved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+const rawIds = ['__t_sql_ok__', '__t_sql_notrades__', '__t_sql_lowtrades__', '__t_sql_lowmeas__'];
+const stamp = new Date().toISOString();
+insRaw.run('__t_sql_ok__', 'desk_sql', 'TESTSYM', '1d', 'ema_trend', 'sql ok lesson', 1, 4, 3, 20, 2, 1, stamp);
+insRaw.run('__t_sql_notrades__', 'desk_sql', 'TESTSYM', '1d', 'ema_trend', 'sql legacy null lesson', 1, 4, 3, null, null, 1, stamp);
+insRaw.run('__t_sql_lowtrades__', 'desk_sql', 'TESTSYM', '1d', 'ema_trend', 'sql low trades lesson', 1, 4, 3, 5, 2, 1, stamp);
+insRaw.run('__t_sql_lowmeas__', 'desk_sql', 'TESTSYM', '1d', 'ema_trend', 'sql low meas lesson', 1, 4, 3, 20, 1, 1, stamp);
+const sqlProven = brain.getProvenAiLessons({ symbol: 'TESTSYM', limit: 50 }).map((r) => r.id);
+check('SQL gate: strong row with all four thresholds is returned', sqlProven.includes('__t_sql_ok__'), JSON.stringify(sqlProven));
+check('SQL gate: improved=1 row with NULL trades/measurements cannot leak', !sqlProven.includes('__t_sql_notrades__'), JSON.stringify(sqlProven));
+check('SQL gate: improved=1 row with 5 trades cannot leak', !sqlProven.includes('__t_sql_lowtrades__'), JSON.stringify(sqlProven));
+check('SQL gate: improved=1 row with 1 measurement cannot leak', !sqlProven.includes('__t_sql_lowmeas__'), JSON.stringify(sqlProven));
+check('shared gate: brain SQL filters all four shared constants', /oos_after >= \$\{LESSON_PROVEN_MIN_OOS_AFTER\}[\s\S]*oos_delta >= \$\{LESSON_PROVEN_MIN_DELTA\}[\s\S]*oos_trades >= \$\{LESSON_PROVEN_MIN_TRADES\}[\s\S]*measurements >= \$\{LESSON_PROVEN_MIN_MEASUREMENTS\}/.test(brainSrc));
+for (const id of rawIds) db.prepare('DELETE FROM ai_lessons_db WHERE id = ?').run(id);
+
+// 10. Retention: a stale state sync (lesson without outcome) must not erase a stored outcome.
+const keepId = '__t_keep_outcome__';
+brain.syncAiLessonsToBrain([{ ...baseLesson, id: keepId, outcome: { oosBefore: -10.72, oosAfter: -9.97, oosDelta: 0.75, oosTrades: 15, measurements: 1 } }]);
+brain.syncAiLessonsToBrain([{ ...baseLesson, id: keepId }]);
+const keptRow = db.prepare('SELECT oos_after, oos_delta, oos_trades, measurements, improved FROM ai_lessons_db WHERE id = ?').get(keepId);
+check('retention: sync without outcome keeps stored measurement', keptRow?.oos_after === -9.97 && keptRow?.oos_delta === 0.75 && keptRow?.oos_trades === 15 && keptRow?.measurements === 1, JSON.stringify(keptRow));
+check('retention: weak kept row still stays unproven', keptRow?.improved === 0);
+brain.syncAiLessonsToBrain([{ ...baseLesson, id: keepId, outcome: { oosBefore: -4.5, oosAfter: -4.0, oosDelta: 0.5, oosTrades: 15, measurements: 1 } }]);
+const updatedRow = db.prepare('SELECT oos_after, oos_delta, improved FROM ai_lessons_db WHERE id = ?').get(keepId);
+check('retention: sync with a real outcome still updates it', updatedRow?.oos_after === -4 && updatedRow?.oos_delta === 0.5 && updatedRow?.improved === 0, JSON.stringify(updatedRow));
+db.prepare('DELETE FROM ai_lessons_db WHERE id = ?').run(keepId);
 
 db.prepare('DELETE FROM ai_lessons_db WHERE id = ?').run(syncId);
 console.log(`\n${pass} passed, ${fail} failed`);

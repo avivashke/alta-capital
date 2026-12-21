@@ -4,7 +4,8 @@ const one = (sql) => { try { return db.prepare(sql).get(); } catch (e) { return 
 console.log(JSON.stringify({
   ai_lessons_db: one('SELECT COUNT(*) n FROM ai_lessons_db'),
   lessons_improved1_old: one('SELECT COUNT(*) n FROM ai_lessons_db WHERE improved = 1'),
-  lessons_proven_new: one('SELECT COUNT(*) n FROM ai_lessons_db WHERE improved = 1 AND oos_after >= 1.5 AND oos_delta >= 1.0'),
+  lessons_proven_new: one('SELECT COUNT(*) n FROM ai_lessons_db WHERE improved = 1 AND oos_after >= 1.5 AND oos_delta >= 1.0 AND oos_trades >= 12 AND measurements >= 2'),
+  lessons_with_trades_col: one('SELECT COUNT(*) n FROM ai_lessons_db WHERE oos_trades IS NOT NULL'),
   lessons_measured: one('SELECT COUNT(*) n FROM ai_lessons_db WHERE oos_after IS NOT NULL'),
   signal_log: one('SELECT COUNT(*) n FROM signal_log'),
   risk_log: one('SELECT COUNT(*) n FROM risk_log'),

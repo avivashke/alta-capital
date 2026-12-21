@@ -48,6 +48,8 @@ export function promotionGate({
   proofOk = true,
   auditOk = true,
   gatesOk = true,
+  backtestGateOk = true,
+  backtestGateReason = null,
   reasons = [],
 } = {}) {
   const blockers = [...(reasons || [])];
@@ -68,6 +70,7 @@ export function promotionGate({
     blockers.push(`Holdout קפוא נכשל: ${(frozenHoldout.reasons || []).join(' · ') || 'שלילי'}`);
   }
   if (!gatesOk) blockers.push('שערי תשואה/PF/DD לא עברו');
+  if (!backtestGateOk) blockers.push(backtestGateReason || 'שער הבקטסט על היסטוריה ארוכה נכשל');
   if (!proofOk) blockers.push('ההוכחה המעמיקה לא עברה');
   if (!auditOk) blockers.push('ביקורת האמת חסמה');
   return {

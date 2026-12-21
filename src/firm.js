@@ -1006,6 +1006,19 @@ export async function runDeskCycle(desk, opts = {}) {
     const oosPositive = (desk.oosMetrics?.returnPct ?? 0) > 0;
     const robustOk = (desk.assessment?.robustness ?? 0) >= (s.minRobustness ?? 50);
     const auditOk = !desk.lastAudit?.vetoed;
+    // Stage 6 — the large-history gate blocks promotion into live when the tested
+    // configuration failed its untouched OOS window. Existing live desks are not
+    // demoted by this gate; demotion stays with the existing proof/risk gates.
+    let historyGate = { ok: true, tested: false };
+    if (desk.status !== 'live') {
+      try {
+        if (typeof process !== 'undefined' && process.versions?.node) {
+          const layers = await import('./layers.js');
+          historyGate = await layers.getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: candStrategyId });
+        }
+      } catch { /* missing gate evidence never blocks */ }
+    }
+    desk.backtestGate = historyGate;
     // One gate for every promotion: strict next-bar execution, net return above
     // buy-and-hold of the same asset, positive frozen holdout, proof and audit.
     const promotion = promotionGate({
@@ -1016,6 +1029,8 @@ export async function runDeskCycle(desk, opts = {}) {
       proofOk,
       auditOk,
       gatesOk: gateCheck.ok,
+      backtestGateOk: historyGate.ok,
+      backtestGateReason: historyGate.reason || null,
       reasons: gateCheck.reasons || [],
     });
     desk.promotion = { ...promotion, at: Date.now() };

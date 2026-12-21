@@ -99,6 +99,18 @@ const SCHEMA_SQL = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts INTEGER NOT NULL, name TEXT, kind TEXT, path TEXT, summary TEXT, created_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS backtest_gate (
+    symbol TEXT NOT NULL, tf TEXT NOT NULL, strategy_id TEXT NOT NULL,
+    tag TEXT NOT NULL DEFAULT 'stage6-gate',
+    gate INTEGER NOT NULL DEFAULT 0, reason TEXT,
+    bars INTEGER, split INTEGER,
+    oos_return_pct REAL, oos_pf REAL, oos_trades INTEGER, oos_max_dd_pct REAL,
+    double_cost_return_pct REAL,
+    tested_at INTEGER NOT NULL, created_at INTEGER NOT NULL,
+    PRIMARY KEY (symbol, tf, strategy_id, tag)
+  );
+  CREATE INDEX IF NOT EXISTS idx_backtest_gate_ident ON backtest_gate (symbol, tf, strategy_id, tested_at DESC);
 `;
 
 // ledger_entries is a view over firm_trades (the existing ledger table, JSON payload).
@@ -215,8 +227,10 @@ export async function recordLessonOutcome({ lessonId, lesson = null, oosBefore, 
     const improved = provenNow ? 1 : 0;
     const db = await ensureLayerSchema();
     if (!db) return false;
-    const res = db.prepare(`UPDATE ai_lessons_db SET oos_before=?, oos_after=?, oos_delta=?, improved=? WHERE id=?`)
-      .run(before, after, delta, improved, String(id));
+    const tradesStored = Number.isFinite(tradesNum) ? tradesNum : null;
+    const measStored = Number.isFinite(measNum) ? measNum : null;
+    const res = db.prepare(`UPDATE ai_lessons_db SET oos_before=?, oos_after=?, oos_delta=?, oos_trades=?, measurements=?, improved=? WHERE id=?`)
+      .run(before, after, delta, tradesStored, measStored, improved, String(id));
     if (Number(res?.changes) === 0 && lesson) {
       const b = await brain();
       if (typeof b.syncAiLessonsToBrain === 'function') {
@@ -225,6 +239,82 @@ export async function recordLessonOutcome({ lessonId, lesson = null, oosBefore, 
     }
     return true;
   } catch { return false; }
+}
+
+/** Stage 6 — persist every large-history gate result (passers and failers). */
+export async function recordBacktestGateRows(rows = [], { tag = 'stage6-gate', testedAt = Date.now() } = {}) {
+  try {
+    const db = await ensureLayerSchema();
+    if (!db || !Array.isArray(rows) || !rows.length) return 0;
+    const now = Date.now();
+    const stmt = db.prepare(`
+      INSERT INTO backtest_gate (
+        symbol, tf, strategy_id, tag, gate, reason, bars, split,
+        oos_return_pct, oos_pf, oos_trades, oos_max_dd_pct, double_cost_return_pct,
+        tested_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(symbol, tf, strategy_id, tag) DO UPDATE SET
+        gate = excluded.gate, reason = excluded.reason, bars = excluded.bars, split = excluded.split,
+        oos_return_pct = excluded.oos_return_pct, oos_pf = excluded.oos_pf,
+        oos_trades = excluded.oos_trades, oos_max_dd_pct = excluded.oos_max_dd_pct,
+        double_cost_return_pct = excluded.double_cost_return_pct,
+        tested_at = excluded.tested_at
+    `);
+    let n = 0;
+    for (const r of rows) {
+      if (!r?.symbol || !r?.tf || !r?.strategyId) continue;
+      stmt.run(
+        String(r.symbol).toUpperCase(), String(r.tf), String(r.strategyId), String(tag),
+        r.gate ? 1 : 0, r.reason ? String(r.reason) : null,
+        Number.isFinite(Number(r.bars)) ? Number(r.bars) : null,
+        Number.isFinite(Number(r.split)) ? Number(r.split) : null,
+        Number.isFinite(Number(r.oosReturnPct)) ? Number(r.oosReturnPct) : null,
+        Number.isFinite(Number(r.oosPf)) ? Number(r.oosPf) : null,
+        Number.isFinite(Number(r.oosTrades)) ? Number(r.oosTrades) : null,
+        Number.isFinite(Number(r.oosMaxDdPct)) ? Number(r.oosMaxDdPct) : null,
+        r.doubleCostReturnPct != null && Number.isFinite(Number(r.doubleCostReturnPct)) ? Number(r.doubleCostReturnPct) : null,
+        Number(testedAt), now,
+      );
+      n += 1;
+    }
+    return n;
+  } catch { return 0; }
+}
+
+/**
+ * Stage 6 verdict for one configuration. Missing evidence does not block;
+ * a recorded failing OOS gate does block promotion. A fragile edge that fails
+ * when costs double (when audited) is also blocked.
+ */
+export async function getBacktestGateVerdict({ symbol, tf, strategyId, tag = 'stage6-gate' } = {}) {
+  try {
+    const db = await ensureLayerSchema();
+    if (!db || !symbol || !tf || !strategyId) return { ok: true, tested: false };
+    const row = db.prepare(`
+      SELECT * FROM backtest_gate
+      WHERE symbol = ? AND tf = ? AND strategy_id = ? AND tag = ?
+    `).get(String(symbol).toUpperCase(), String(tf), String(strategyId), String(tag));
+    if (!row) return { ok: true, tested: false };
+    const base = {
+      tested: true, gate: !!row.gate, tag: row.tag,
+      oosReturnPct: row.oos_return_pct, oosPf: row.oos_pf,
+      oosTrades: row.oos_trades, oosMaxDdPct: row.oos_max_dd_pct,
+      doubleCostReturnPct: row.double_cost_return_pct,
+      bars: row.bars, testedAt: row.tested_at,
+    };
+    if (!row.gate) {
+      const why = row.reason
+        ? row.reason
+        : `OOS ${Number(row.oos_return_pct ?? 0).toFixed(2)}% · PF ${Number(row.oos_pf ?? 0).toFixed(2)} · ${Number(row.oos_trades || 0)} trades · DD ${Number(row.oos_max_dd_pct ?? 0).toFixed(2)}%`;
+      return { ...base, ok: false, reason: `large-history gate failed: ${why}` };
+    }
+    if (row.double_cost_return_pct != null && Number(row.double_cost_return_pct) <= 0) {
+      return { ...base, ok: false, reason: `large-history gate failed at 2x costs: OOS ${Number(row.double_cost_return_pct).toFixed(2)}%` };
+    }
+    return { ...base, ok: true };
+  } catch {
+    return { ok: true, tested: false };
+  }
 }
 
 /** Upsert raw bars (data/raw layer). */

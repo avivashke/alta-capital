@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getSqlDb, isLocalSql } from './netlify/functions/db.mjs';
-import { isLessonProven, LESSON_PROVEN_MIN_OOS_AFTER, LESSON_PROVEN_MIN_DELTA } from './src/lesson_gate.js';
+import { isLessonProven, LESSON_PROVEN_MIN_OOS_AFTER, LESSON_PROVEN_MIN_DELTA, LESSON_PROVEN_MIN_TRADES, LESSON_PROVEN_MIN_MEASUREMENTS } from './src/lesson_gate.js';
 
 const SQL_FILE = path.resolve(process.cwd(), 'data', 'alta.db');
 
@@ -95,6 +95,8 @@ export function getBrainDb() {
         oos_after REAL,
         oos_delta REAL,
         improved INTEGER DEFAULT 0,
+        oos_trades INTEGER,
+        measurements INTEGER,
         provider TEXT,
         model TEXT,
         created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
@@ -380,6 +382,13 @@ export function getBrainDb() {
       );
       CREATE INDEX IF NOT EXISTS idx_copy_follows_code ON copy_trader_follows (trader_code, status);
     `);
+    // Migration: keep the sample size and repeat count next to the outcome so
+    // getProvenAiLessons can enforce all four shared thresholds in SQL.
+    try {
+      const cols = new Set(db.prepare('PRAGMA table_info(ai_lessons_db)').all().map((c) => c.name));
+      if (!cols.has('oos_trades')) db.exec('ALTER TABLE ai_lessons_db ADD COLUMN oos_trades INTEGER');
+      if (!cols.has('measurements')) db.exec('ALTER TABLE ai_lessons_db ADD COLUMN measurements INTEGER');
+    } catch { /* older build */ }
     brainSchemaReady = true;
   }
   return db;
@@ -588,14 +597,16 @@ export function syncAiLessonsToBrain(lessons = []) {
   const stmt = db.prepare(`
     INSERT INTO ai_lessons_db (
       id, desk_id, symbol, tf, strategy_id, lesson_text, suggested_params_json,
-      oos_before, oos_after, oos_delta, improved, provider, model, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      oos_before, oos_after, oos_delta, oos_trades, measurements, improved, provider, model, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       suggested_params_json = COALESCE(excluded.suggested_params_json, suggested_params_json),
       oos_before = COALESCE(excluded.oos_before, oos_before),
-      oos_after = excluded.oos_after,
-      oos_delta = excluded.oos_delta,
-      improved = excluded.improved
+      oos_after = COALESCE(excluded.oos_after, oos_after),
+      oos_delta = COALESCE(excluded.oos_delta, oos_delta),
+      oos_trades = COALESCE(excluded.oos_trades, oos_trades),
+      measurements = COALESCE(excluded.measurements, measurements),
+      improved = CASE WHEN excluded.oos_after IS NULL THEN improved ELSE excluded.improved END
   `);
   let saved = 0;
   try {
@@ -625,6 +636,8 @@ export function syncAiLessonsToBrain(lessons = []) {
       const measNum = Number(oc.measurements ?? l?.measurements);
       const provenSync = isLessonProven({ oosAfter: after, oosDelta: delta, oosTrades: tradesNum, measurements: measNum });
       const improved = provenSync ? 1 : 0;
+      const tradesStored = Number.isFinite(tradesNum) ? tradesNum : null;
+      const measStored = Number.isFinite(measNum) ? measNum : null;
       // State lessons carry their parameter suggestion as `paramBias`; persist it so the
       // evidence trail (what was suggested vs what it achieved in OOS) survives in SQL.
       const suggestedRaw = l?.suggestedParams ?? l?.paramBias;
@@ -640,6 +653,8 @@ export function syncAiLessonsToBrain(lessons = []) {
         before,
         after,
         delta,
+        tradesStored,
+        measStored,
         improved,
         l?.provider ? String(l.provider) : null,
         l?.model ? String(l.model) : null,
@@ -660,26 +675,31 @@ export function getProvenAiLessons({ symbol = null, limit = 8 } = {}) {
   try {
     const rows = symbol
       ? db.prepare(`
-          SELECT symbol, tf, strategy_id, lesson_text, oos_delta, improved, provider, created_at
+          SELECT id, symbol, tf, strategy_id, lesson_text, oos_delta, oos_trades, measurements, improved, provider, created_at
           FROM ai_lessons_db
           WHERE (symbol = ? OR symbol IS NULL)
             AND improved = 1 AND oos_after >= ${LESSON_PROVEN_MIN_OOS_AFTER} AND oos_delta >= ${LESSON_PROVEN_MIN_DELTA}
+            AND oos_trades >= ${LESSON_PROVEN_MIN_TRADES} AND measurements >= ${LESSON_PROVEN_MIN_MEASUREMENTS}
           ORDER BY improved DESC, COALESCE(oos_delta, -999) DESC, created_at DESC
           LIMIT ?
         `).all(String(symbol).toUpperCase(), limit)
       : db.prepare(`
-          SELECT symbol, tf, strategy_id, lesson_text, oos_delta, improved, provider, created_at
+          SELECT id, symbol, tf, strategy_id, lesson_text, oos_delta, oos_trades, measurements, improved, provider, created_at
           FROM ai_lessons_db
           WHERE improved = 1 AND oos_after >= ${LESSON_PROVEN_MIN_OOS_AFTER} AND oos_delta >= ${LESSON_PROVEN_MIN_DELTA}
+            AND oos_trades >= ${LESSON_PROVEN_MIN_TRADES} AND measurements >= ${LESSON_PROVEN_MIN_MEASUREMENTS}
           ORDER BY improved DESC, COALESCE(oos_delta, -999) DESC, created_at DESC
           LIMIT ?
         `).all(limit);
     return rows.map((r) => ({
+      id: r.id,
       symbol: r.symbol,
       tf: r.tf,
       strategyId: r.strategy_id,
       lesson: r.lesson_text,
       oosDelta: r.oos_delta,
+      oosTrades: r.oos_trades,
+      measurements: r.measurements,
       improved: !!r.improved,
       provider: r.provider,
       createdAt: r.created_at,
@@ -751,7 +771,7 @@ export function getBrainStats() {
   try {
     const cMeta = db.prepare("SELECT COUNT(*) AS bars, COUNT(DISTINCT symbol) AS syms, COUNT(DISTINCT symbol || '|' || tf) AS series FROM candles_cache").get();
     const eMeta = db.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN oos_return > 0 THEN 1 ELSE 0 END) AS positive, SUM(CASE WHEN published = 1 THEN 1 ELSE 0 END) AS published FROM experiments_history').get();
-    const lMeta = db.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN improved = 1 THEN 1 ELSE 0 END) AS proven FROM ai_lessons_db').get();
+    const lMeta = db.prepare(`SELECT COUNT(*) AS total, SUM(CASE WHEN improved = 1 AND oos_after >= ${LESSON_PROVEN_MIN_OOS_AFTER} AND oos_delta >= ${LESSON_PROVEN_MIN_DELTA} AND oos_trades >= ${LESSON_PROVEN_MIN_TRADES} AND measurements >= ${LESSON_PROVEN_MIN_MEASUREMENTS} THEN 1 ELSE 0 END) AS proven FROM ai_lessons_db`).get();
     const topWinners = db.prepare(`
       SELECT symbol, tf, strategy_id, MAX(oos_return) AS best_oos, MAX(robustness) AS best_rob, COUNT(*) AS runs
       FROM experiments_history
