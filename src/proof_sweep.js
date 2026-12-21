@@ -35,7 +35,7 @@ import { getCandles } from './market.js';
 import { passesGates } from './backtest.js';
 import { BACKTEST_HISTORY } from './config.js';
 import { STRATEGIES } from './strategies.js';
-import { getBacktestGateVerdict } from './layers.js';
+import { getBacktestGateVerdict, strictBacktestGateVerdict } from './layers.js';
 
 export const AUTO_PROOF_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_YOUTUBE_BOTS = 8;
@@ -416,8 +416,8 @@ export async function promoteProvenDesks({ settings = store.state.settings } = {
     const profitable = isBacktestProfitableAfterFeesAndTax(desk.metrics, desk);
     const oosReturn = desk.oosMetrics?.returnPct ?? null;
     const oosOk = (oosReturn ?? 0) > 0;
-    const gate = await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId });
-    desk.backtestGate = { ...gate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
+    const gate = strictBacktestGateVerdict(await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId }));
+    desk.backtestGate = { ...gate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf, recordedAt: Date.now() };
     // Robustness comes from the deep proof when the cycle has not scored the desk
     // yet: fold consistency + Monte Carlo are exactly the two risks it measures.
     const proofRobustness = Math.round(((desk.deepProof.consistency || 0) * 0.6

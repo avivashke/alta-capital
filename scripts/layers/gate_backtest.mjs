@@ -78,12 +78,22 @@ async function main() {
         if (!best) { rows.push({ symbol, tf, strategyId, params: null, gate: false, reason: 'no_train_fit' }); tested++; continue; }
         const oos = runBacktest(candles, strategyId, best, { startIdx: split, ...CFG }).metrics;
         const verdict = evaluateBacktestGate(oos, GATE);
-        const gate = verdict.pass;
+        let gate = verdict.pass;
         const row = {
           symbol, tf, strategyId, params: best, bars: candles.length, split,
           oosReturnPct: r2(oos.returnPct), oosPf: r2(oos.profitFactor), oosTrades: oos.trades,
-          oosMaxDdPct: r2(oos.maxDrawdownPct), gate, gateReasons: verdict.reasons,
+          oosMaxDdPct: r2(oos.maxDrawdownPct), gate, gateReasons: [...(verdict.reasons || [])],
         };
+        // Every passer gets its own 2x-cost check so promotion can require it.
+        if (gate) {
+          const oos2x = runBacktest(candles, strategyId, best, { startIdx: split, ...CFG, costMultiplier: 2 }).metrics;
+          row.doubleCostReturnPct = r2(oos2x.returnPct);
+          if (!(row.doubleCostReturnPct > 0)) {
+            gate = false;
+            row.gate = false;
+            row.gateReasons.push(`2x-cost OOS ${row.doubleCostReturnPct.toFixed(2)}% <= 0`);
+          }
+        }
         rows.push(row);
         tested++;
         try {

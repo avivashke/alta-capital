@@ -61,6 +61,11 @@ const syncOk = layers.getBacktestGateVerdictSync({ symbol: 'TESTSYM', tf: '1d', 
 check('sync verdict matches async verdict (pass row)', syncOk.ok === true && syncOk.tested === true);
 const db = await layers.ensureLayerSchema();
 db.prepare('DELETE FROM backtest_gate WHERE tag = ?').run(tag);
+// Strict promotion/live verdict: must be tested, passing, and verified at 2x costs.
+check('strict gate blocks untested configuration', layers.strictBacktestGateVerdict(missV).ok === false && /no large-history evidence/.test(layers.strictBacktestGateVerdict(missV).reason || ''));
+check('strict gate blocks passing row without 2x-cost check', layers.strictBacktestGateVerdict(okV).ok === false && /2x-cost check missing/.test(layers.strictBacktestGateVerdict(okV).reason || ''));
+check('strict gate allows tested passer with positive 2x-cost return', layers.strictBacktestGateVerdict({ ...okV, doubleCostReturnPct: 2.02 }).ok === true);
+check('strict gate blocks tested passer with non-positive 2x-cost return', layers.strictBacktestGateVerdict({ ...okV, doubleCostReturnPct: -0.2 }).ok === false);
 
 // 3b. risk_log persists a risk decision row (used by tickLive on every evaluation).
 const riskTs = Date.now();
@@ -74,14 +79,15 @@ const firmSrc = fs.readFileSync(path.join(root, 'src/firm.js'), 'utf8');
 check('trace: firm cycle reads large-history gate verdict for the desk strategy', /getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)/.test(firmSrc));
 check('trace: firm cycle passes backtestGateOk into promotionGate', /backtestGateOk: historyGate\.ok/.test(firmSrc));
 check('trace: Stage 6 gate runs for live desks too (no live-desk skip)', /let historyGate = \{ ok: true, tested: false \};\s*try \{\s*if \(typeof process/.test(firmSrc) && !/if \(desk\.status !== 'live'\) \{\s*try \{\s*if \(typeof process/.test(firmSrc));
-check('trace: stored backtestGate names its strategy', /desk\.backtestGate = \{ \.\.\.historyGate, strategyId: desk\.strategyId, symbol: desk\.symbol, tf: desk\.tf \}/.test(firmSrc));
-check('trace: dry-run promotion checks the gate', /const dryGate = await getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)/.test(firmSrc) && /backtestGateOk: dryGate\.ok/.test(firmSrc));
+check('trace: stored backtestGate names its strategy', /desk\.backtestGate = \{ \.\.\.historyGate, strategyId: desk\.strategyId, symbol: desk\.symbol, tf: desk\.tf, recordedAt: gateRecordedAt \}/.test(firmSrc));
+check('trace: dry-run promotion checks the strict gate', /const dryGate = strictBacktestGateVerdict\(await getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)\)/.test(firmSrc) && /backtestGateOk: dryGate\.ok/.test(firmSrc));
+check('trace: live cycle uses strict gate (tested + 2x-cost)', /historyGate = strictBacktestGateVerdict\(await getBacktestGateVerdict/.test(firmSrc));
 check('trace: Nostro replacement checks the gate', /getBacktestGateVerdictSync\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: candBot\.strategyId \}\)/.test(firmSrc));
 check('trace: tickLive risk uses the main_50k baseline', /riskPortfolioForState\(store\.state, livePrices\)/.test(firmSrc) && /pf: riskBook\.pf/.test(firmSrc));
 check('trace: tickLive logs every risk decision to risk_log', (firmSrc.match(/layerLog\('logRisk'/g) || []).length >= 2);
 check('trace: hub closes are written to firm_trades', /recordHubCloses\(desk, hubCloses, reason\)/.test(firmSrc) && /hub_close:/.test(firmSrc));
 const sweepSrc = fs.readFileSync(path.join(root, 'src/proof_sweep.js'), 'utf8');
-check('trace: proven-desk sweep checks the gate before going live', /const gate = await getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)/.test(sweepSrc) && /if \(!gate\.ok\) blockers\.push/.test(sweepSrc));
+check('trace: proven-desk sweep checks the strict gate before going live', /const gate = strictBacktestGateVerdict\(await getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)\)/.test(sweepSrc) && /if \(!gate\.ok\) blockers\.push/.test(sweepSrc));
 const hubSrc = fs.readFileSync(path.join(root, 'src/portfolio_hub.js'), 'utf8');
 check('trace: hub keeps full main_50k trade history (maxTrades >= 5000)', /maxTrades: 5000/.test(hubSrc));
 const transferSrc = fs.readFileSync(path.join(root, 'src/nostro_transfer.js'), 'utf8');

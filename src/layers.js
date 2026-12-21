@@ -322,6 +322,23 @@ export async function getBacktestGateVerdict({ symbol, tf, strategyId, tag = 'st
 }
 
 /** Same verdict for synchronous promotion paths (Node only; browser gets the permissive default). */
+// Promotion and live trading require tested gate evidence for the CURRENT strategy
+// configuration AND a populated 2x-cost check that stays positive. Untested, stale,
+// or unverified-at-2x configurations are blocked.
+export function strictBacktestGateVerdict(v) {
+  if (!v || !v.tested) {
+    return { ...(v || {}), tested: false, ok: false, reason: 'Stage 6 gate: no large-history evidence for current configuration' };
+  }
+  if (!v.ok) return v;
+  if (v.doubleCostReturnPct == null || !Number.isFinite(Number(v.doubleCostReturnPct))) {
+    return { ...v, ok: false, reason: 'Stage 6 gate: 2x-cost check missing' };
+  }
+  if (Number(v.doubleCostReturnPct) <= 0) {
+    return { ...v, ok: false, reason: `Stage 6 gate failed at 2x costs: OOS ${Number(v.doubleCostReturnPct).toFixed(2)}%` };
+  }
+  return v;
+}
+
 export function getBacktestGateVerdictSync({ symbol, tf, strategyId, tag = 'stage6-gate' } = {}) {
   try {
     if (typeof process === 'undefined' || !process.versions?.node || !symbol || !tf || !strategyId) return { ok: true, tested: false };

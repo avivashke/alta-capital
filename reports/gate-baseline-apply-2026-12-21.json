@@ -375,5 +375,44 @@
   "liveBefore": 17,
   "liveAfter": 2,
   "keptCount": 2,
-  "demotedCount": 15
+  "demotedCount": 15,
+  "strictRecheck": {
+    "at": "2026-12-21T07:34:54.392Z",
+    "demoted": [
+      {
+        "id": "desk_eth_4h",
+        "symbol": "ETHUSDT",
+        "tf": "4h",
+        "strategyId": "macd_swing",
+        "gate": {
+          "testedAt": 1797814922638,
+          "oosReturnPct": 7.29,
+          "oosPf": 1.47,
+          "oosTrades": 31,
+          "oosMaxDdPct": 5.54,
+          "doubleCostReturnPct": null,
+          "bars": 5000
+        },
+        "reason": "Stage 6 gate: 2x-cost check missing"
+      },
+      {
+        "id": "gann_brain_gann_swing_sq9_MSTR_4h",
+        "symbol": "MSTR",
+        "tf": "4h",
+        "strategyId": "gann_swing_sq9",
+        "gate": {},
+        "reason": "Stage 6 gate: no large-history evidence for current configuration"
+      },
+      {
+        "id": "gann_brain_gann_swing_sq9_MU_4h",
+        "symbol": "MU",
+        "tf": "4h",
+        "strategyId": "gann_swing_sq9",
+        "gate": {},
+        "reason": "Stage 6 gate: no large-history evidence for current configuration"
+      }
+    ],
+    "keptCount": 2,
+    "liveAfter": 2
+  }
 }

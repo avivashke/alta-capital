@@ -29,7 +29,7 @@ import { getApplicableAiLessons, isLessonProven, analyzeDeskWithFreeAi, runFullT
 import { runBotLifecycle } from './bot_lifecycle.js';
 import { adoptResearchParams, syncLiveLabel } from './research_book.js';
 import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark, riskPortfolioForState } from './portfolio_hub.js';
-import { getBacktestGateVerdict, getBacktestGateVerdictSync } from './layers.js';
+import { getBacktestGateVerdict, getBacktestGateVerdictSync, strictBacktestGateVerdict } from './layers.js';
 import { promotionGate, buyHoldReturn } from './promotion_gate.js';
 import { shouldHaltOnExpectancy } from './growth_policy.js';
 import { evaluateTradeRisk, applyConsistentLoserRule } from './risk_engine.js';
@@ -1015,10 +1015,11 @@ export async function runDeskCycle(desk, opts = {}) {
     let historyGate = { ok: true, tested: false };
     try {
       if (typeof process !== 'undefined' && process.versions?.node) {
-        historyGate = await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId });
+        historyGate = strictBacktestGateVerdict(await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId }));
       }
     } catch { /* missing gate evidence never blocks */ }
-    desk.backtestGate = { ...historyGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
+    const gateRecordedAt = Date.now();
+    desk.backtestGate = { ...historyGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf, recordedAt: gateRecordedAt };
     // One gate for every promotion: strict next-bar execution, net return above
     // buy-and-hold of the same asset, positive frozen holdout, proof and audit.
     const promotion = promotionGate({
@@ -1040,6 +1041,7 @@ export async function runDeskCycle(desk, opts = {}) {
         desk.status = 'optimizing';
         desk.dryRunCycles = 0;
         desk.openTrade = null;
+        desk.lastDemotion = { at: gateRecordedAt, reason: `Stage 6 gate failed: ${historyGate.reason || (promotion.blockers || []).join(' · ') || 'gate failed'}`, strategyId: desk.strategyId, gate: { testedAt: historyGate.testedAt, oosReturnPct: historyGate.oosReturnPct, oosPf: historyGate.oosPf, oosTrades: historyGate.oosTrades, oosMaxDdPct: historyGate.oosMaxDdPct, doubleCostReturnPct: historyGate.doubleCostReturnPct, bars: historyGate.bars } };
         store.log('warn', !auditOk ? 'אמיר · ביקורת אמת' : 'דניאל · סיכונים',
           `${desk.label}: ${!auditOk ? 'נחסם בביקורת אמת' : `המדדים ירדו מתחת לשער הקידום (${(promotion.blockers || []).slice(0, 2).join(' · ') || 'לא עבר'})`} — חזרה לכיול וסגירת פוזיציית הנייר`);
       }
@@ -1974,7 +1976,7 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
   if (!adoptVerdict.allowed) {
     return { ok: false, error: `שער גאן: ${adoptVerdict.reason}` };
   }
-  const adoptGate = getBacktestGateVerdictSync({ symbol: desk.symbol, tf: desk.tf, strategyId: candBot.strategyId });
+  const adoptGate = strictBacktestGateVerdict(getBacktestGateVerdictSync({ symbol: desk.symbol, tf: desk.tf, strategyId: candBot.strategyId }));
   if (!adoptGate.ok) {
     return { ok: false, error: `שער הבקטסט על היסטוריה ארוכה נכשל: ${adoptGate.reason || 'gate failed'}` };
   }
@@ -1986,7 +1988,7 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
   desk.strategyId = candBot.strategyId;
   desk.params = cloneParams(candBot.params);
   desk.paramsSource = 'local-search';
-  desk.backtestGate = { ...adoptGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
+  desk.backtestGate = { ...adoptGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf, recordedAt: Date.now() };
   desk.label = labelForIdentity(`${desk.short} · ${candBot.name} [מוסמך נוסטרו]`, desk.symbol, desk.tf);
   desk.identity = { id: desk.id, symbol: desk.symbol, tf: desk.tf, ok: true };
   desk.riskPerTrade = risk;
@@ -2037,8 +2039,8 @@ export async function promoteDryRuns() {
     const gatesOk = passesGates(desk.metrics, gateSettings(desk)).ok;
     const profitableAfterFees = isBacktestProfitableAfterFeesAndTax(desk.metrics, desk);
     const auditOk = !desk.lastAudit?.vetoed && !marketState.synthetic;
-    const dryGate = await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId });
-    desk.backtestGate = { ...dryGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
+    const dryGate = strictBacktestGateVerdict(await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId }));
+    desk.backtestGate = { ...dryGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf, recordedAt: Date.now() };
     const promotion = promotionGate({
       metrics: desk.metrics,
       benchmark: desk.benchmark,
