@@ -1,0 +1,43 @@
+{
+  "dryRunOnly": true,
+  "note": "Amended dry-run pre-registration spec for gann_time_cycle fixing 9ebb599 param mismatch against 90486dd baseParams and adding sample/stop criteria.",
+  "supersedesSpecHash": "46181d88a1bedadb70e0226d920585fee018367ba1ec32744bdfb47229b1aad1",
+  "spec": {
+    "strategyId": "gann_time_cycle",
+    "tf": "1d",
+    "universe": [
+      "AVAXUSDT",
+      "BNBUSDT",
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "entryRules": {
+      "cycle": 191,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "mom": 18,
+      "nextBarOpen": true,
+      "sourceCommit": "90486dd",
+      "volTarget": true
+    },
+    "exitRules": {
+      "atrStop": 2.4,
+      "gapStopFill": true,
+      "rr": 2.7,
+      "sameBarExitFill": "nextBarOpen"
+    },
+    "riskParams": {
+      "fundingBothSides": true,
+      "hardStopMinClosed": 10,
+      "hardStopNetPnlPct": -10,
+      "maxPortfolioDdPct": 15,
+      "minClosedTrades": 30,
+      "riskPerTrade": 0.01
+    },
+    "startAtTs": 1797873840000,
+    "paperOnly": true,
+    "registeredAt": "2026-12-21T20:20:00.000Z",
+    "specHash": "dc358c517a27e4189b66aad82269b87eace5e8a8df0b7551767e0cbfeffdf68b"
+  }
+}
