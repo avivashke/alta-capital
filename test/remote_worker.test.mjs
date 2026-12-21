@@ -65,7 +65,10 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
     body: JSON.stringify({ password: 'test-pass-only' }),
   });
   assert.equal(okLogin.status, 200);
+  const loginJson = await okLogin.json();
   const cookie = okLogin.headers.get('set-cookie').split(';')[0];
+  const csrf = loginJson.csrfToken;
+  const authHdrs = { cookie, 'x-csrf-token': csrf };
   assert.match(cookie, /^ai_pool_session=/);
 
   // 3. Setup local ASUS pool + scratch git repo + fake LLM fetch
@@ -118,7 +121,7 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
 
     // Repo allowlist blocks unapproved repo path
     await remoteFetch('https://pool.test/api/tasks', {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' },
       body: JSON.stringify({ kind: 'dev', repoPath: path.join(tmp, 'evil-repo'), prompt: 'hack' }),
     });
     const blockedTick = await agent.tick();
@@ -128,7 +131,7 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
 
     // Queue a valid dev task -> claim is atomic -> executes in worktree -> ready_for_review
     const qRes = await (await remoteFetch('https://pool.test/api/tasks', {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' },
       body: JSON.stringify({ kind: 'dev', projectName: 'demo-repo', repoPath: repo, prompt: 'Add two()' }),
     })).json();
     const devTaskId = qRes.task.id;
@@ -147,19 +150,19 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
 
     // Unapproved merge MUST return 409 APPROVAL_REQUIRED
     const blockedMerge = await remoteFetch(`https://pool.test/api/reviews/${devTaskId}/merge`, {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' }, body: '{}',
     });
     assert.equal(blockedMerge.status, 409);
 
     // Approve in remote UI -> queue merge -> ASUS worker merges cleanly
     const appRes = await remoteFetch(`https://pool.test/api/reviews/${devTaskId}/approve`, {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' },
       body: JSON.stringify({ approvedBy: 'Aviv', note: 'Ship it' }),
     });
     assert.equal(appRes.status, 200);
 
     const mRes = await remoteFetch(`https://pool.test/api/reviews/${devTaskId}/merge`, {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' }, body: '{}',
     });
     assert.equal(mRes.status, 200);
 
@@ -170,7 +173,7 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
 
     // Per-worker registration + token auth + revocation
     const regRes = await remoteFetch('https://pool.test/api/workers/register', {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'workstation-2', capabilities: { os: 'win32' } }),
     });
     assert.equal(regRes.status, 201);
@@ -185,7 +188,7 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
     assert.equal(hb2.status, 200);
 
     const revRes = await remoteFetch(`https://pool.test/api/workers/${regJson.workerId}/revoke`, {
-      method: 'POST', headers: { cookie },
+      method: 'POST', headers: authHdrs,
     });
     assert.equal(revRes.status, 200);
 
@@ -198,11 +201,11 @@ test('remote worker auth, heartbeat, atomic claim, repo allowlist, and approval 
 
     // Browser WebLLM completion endpoint (authenticated session)
     const wTask = await (await remoteFetch('https://pool.test/api/tasks', {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' },
       body: JSON.stringify({ kind: 'chat', prompt: 'Summarize', providerPref: 'webllm' }),
     })).json();
     const bDone = await remoteFetch(`https://pool.test/api/tasks/${wTask.task.id}/browser-complete`, {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      method: 'POST', headers: { ...authHdrs, 'content-type': 'application/json' },
       body: JSON.stringify({ model: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', resultSummary: 'Summary ok', handoff: { nextStep: 'Done' } }),
     });
     assert.equal(bDone.status, 200);

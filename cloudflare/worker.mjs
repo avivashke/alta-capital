@@ -1,5 +1,28 @@
-import { createSession, sha256Hex, verifyAdminPassword, verifySession, verifyWorkerToken, parseCookie } from './auth.mjs';
+import {
+  createSession, hashActionPayload, parseCookie, sha256Hex,
+  verifyAdminPassword, verifyCsrf, verifySession, verifyWorkerToken,
+} from './auth.mjs';
 import { renderRemoteHtml } from './ui.mjs';
+
+const READ_ONLY_ACTIONS = new Set([
+  'fs.tree', 'fs.read', 'fs.search',
+  'git.status', 'git.diff', 'git.branches',
+  'term.read', 'term.ports',
+  'cf.status', 'cf.d1_list',
+  'browser.inspect',
+]);
+
+const SAFE_READ_CMD = /^(node\s+(-v|--version)|npm\s+(-v|--version)|python\s+--version|git\s+(status|branch|log(\s+-n\s*\d+)?|diff(\s+--stat)?)|Get-Location|pwd)$/i;
+
+export function isReadOnlyAction(action, payload = {}) {
+  if (READ_ONLY_ACTIONS.has(action)) return true;
+  if (action === 'term.exec') {
+    const cmd = String(payload?.command || '').trim();
+    if (!cmd || /[|;&`><]|\$\(/.test(cmd)) return false;
+    return SAFE_READ_CMD.test(cmd);
+  }
+  return false;
+}
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -21,10 +44,15 @@ function newTaskId(prefix = 'rt') {
   return `${prefix}_${Date.now().toString(36)}${hex}`;
 }
 
-async function auditLog(db, { actor, action, target = '', allowed = true, detail = '' }, now = Date.now()) {
-  await db.prepare('INSERT INTO audit(ts, actor, action, target, allowed, detail) VALUES (?,?,?,?,?,?)')
-    .bind(now, actor, action, String(target).slice(0, 500), allowed ? 1 : 0, String(detail).slice(0, 1000))
-    .run();
+async function auditLog(db, {
+  actor, workspace = null, action, target = '', approvalId = null, allowed = true, exitCode = null, detail = '',
+}, now = Date.now()) {
+  await db.prepare(
+    'INSERT INTO audit(ts, actor, workspace, action, target, approval_id, allowed, exit_code, detail) VALUES (?,?,?,?,?,?,?,?,?)',
+  ).bind(
+    now, actor, workspace, action, String(target).slice(0, 500),
+    approvalId, allowed ? 1 : 0, exitCode, String(detail).slice(0, 1000),
+  ).run();
 }
 
 export async function handleRequest(request, env) {
@@ -37,19 +65,38 @@ export async function handleRequest(request, env) {
     return json({ ok: true, service: 'ai-pool-remote' });
   }
 
-  // Auth routes
+  // Auth routes (with IP rate limiting on login)
   if (m === 'POST' && p === '/api/auth/login') {
+    const now = Date.now();
+    const ip = request.headers.get('cf-connecting-ip') || 'local';
+    const ipHash = await sha256Hex(ip);
+    const attempt = await db.prepare('SELECT count, window_start, locked_until FROM login_attempts WHERE ip_hash=?')
+      .bind(ipHash).first();
+    if (attempt?.locked_until > now) {
+      return json({ ok: false, error: 'Too many login attempts. Try again later.' }, 429);
+    }
+
     const body = await request.json().catch(() => ({}));
     const valid = await verifyAdminPassword(body.password, env);
     if (!valid) {
-      await auditLog(db, { actor: 'anonymous', action: 'login', allowed: false, detail: 'invalid password' });
+      const inWindow = attempt && (now - attempt.window_start < 15 * 60_000);
+      const nextCount = inWindow ? attempt.count + 1 : 1;
+      const windowStart = inWindow ? attempt.window_start : now;
+      const lockedUntil = nextCount >= 10 ? now + 15 * 60_000 : 0;
+      await db.prepare(
+        `INSERT INTO login_attempts(ip_hash, count, window_start, locked_until) VALUES (?,?,?,?)
+         ON CONFLICT(ip_hash) DO UPDATE SET count=excluded.count, window_start=excluded.window_start, locked_until=excluded.locked_until`,
+      ).bind(ipHash, nextCount, windowStart, lockedUntil).run();
+      await auditLog(db, { actor: 'anonymous', action: 'login', allowed: false, detail: 'invalid password' }, now);
       return json({ ok: false, error: 'Invalid password' }, 401);
     }
-    const { rawToken } = await createSession(db, 'Aviv');
-    await auditLog(db, { actor: 'Aviv', action: 'login', allowed: true, detail: 'session created' });
+
+    await db.prepare('DELETE FROM login_attempts WHERE ip_hash=?').bind(ipHash).run();
+    const { rawToken, csrfToken } = await createSession(db, 'Aviv');
+    await auditLog(db, { actor: 'Aviv', action: 'login', allowed: true, detail: 'session created' }, now);
     const isHttps = url.protocol === 'https:';
     const cookie = `ai_pool_session=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${isHttps ? '; Secure' : ''}`;
-    return json({ ok: true, user: 'Aviv' }, 200, { 'Set-Cookie': cookie });
+    return json({ ok: true, user: 'Aviv', csrfToken }, 200, { 'Set-Cookie': cookie });
   }
 
   if (m === 'POST' && p === '/api/auth/logout') {
@@ -67,6 +114,7 @@ export async function handleRequest(request, env) {
     return html(renderRemoteHtml({
       authenticated: sess.ok,
       user: sess.user || 'Aviv',
+      csrfToken: sess.csrfToken || '',
       title: env.AI_POOL_TITLE || 'AI Pool Remote',
     }));
   }
@@ -285,6 +333,65 @@ export async function handleRequest(request, env) {
       return json({ ok: true, handoff: row ? { ...row, bundle: JSON.parse(row.bundle_json) } : null });
     }
 
+    if (m === 'POST' && p === '/api/worker/actions/claim') {
+      const b = await request.json().catch(() => ({}));
+      const workerId = wAuth.workerId || String(b.workerId || 'asus-worker');
+      const now = Date.now();
+      const row = await db.prepare(`SELECT * FROM actions WHERE status='queued' ORDER BY created_at ASC LIMIT 1`).first();
+      if (!row) return json({ ok: true, action: null });
+      const upd = await db.prepare(
+        `UPDATE actions SET status='running', worker_id=?, started_at=?, updated_at=? WHERE id=? AND status='queued'`,
+      ).bind(workerId, now, now, row.id).run();
+      if (upd?.meta?.changes === 0) return json({ ok: true, action: null });
+      return json({ ok: true, action: { ...row, status: 'running', worker_id: workerId, payload: JSON.parse(row.payload_json) } });
+    }
+
+    const actStreamMatch = p.match(/^\/api\/worker\/actions\/([^/]+)\/stream$/);
+    if (m === 'POST' && actStreamMatch) {
+      const actionId = decodeURIComponent(actStreamMatch[1]);
+      const b = await request.json().catch(() => ({}));
+      const now = Date.now();
+      const outChunk = String(b.stdout || '');
+      const errChunk = String(b.stderr || '');
+      await db.prepare(
+        `UPDATE actions SET stdout = substr(stdout || ?, -64000), stderr = substr(stderr || ?, -32000), updated_at=? WHERE id=?`,
+      ).bind(outChunk, errChunk, now, actionId).run();
+      return json({ ok: true });
+    }
+
+    const actCompleteMatch = p.match(/^\/api\/worker\/actions\/([^/]+)\/complete$/);
+    if (m === 'POST' && actCompleteMatch) {
+      const actionId = decodeURIComponent(actCompleteMatch[1]);
+      const b = await request.json().catch(() => ({}));
+      const now = Date.now();
+      const status = b.ok ? 'done' : 'failed';
+      const cur = await db.prepare('SELECT workspace, action, approval_id FROM actions WHERE id=?').bind(actionId).first();
+      await db.prepare(
+        `UPDATE actions SET status=?, stdout=CASE WHEN ?!='' THEN substr(stdout || ?, -64000) ELSE stdout END,
+          stderr=CASE WHEN ?!='' THEN substr(stderr || ?, -32000) ELSE stderr END,
+          result_json=?, exit_code=?, error=?, finished_at=?, updated_at=? WHERE id=?`,
+      ).bind(
+        status,
+        String(b.stdout || ''), String(b.stdout || ''),
+        String(b.stderr || ''), String(b.stderr || ''),
+        b.result != null ? JSON.stringify(b.result) : null,
+        b.exitCode ?? (b.ok ? 0 : 1),
+        b.error || null,
+        now, now, actionId,
+      ).run();
+      await auditLog(db, {
+        actor: wAuth.workerId || 'asus-worker',
+        workspace: cur?.workspace || null,
+        action: cur?.action || 'action',
+        target: actionId,
+        approvalId: cur?.approval_id || null,
+        allowed: true,
+        exitCode: b.exitCode ?? (b.ok ? 0 : 1),
+        detail: b.ok ? 'completed' : String(b.error || 'failed'),
+      }, now);
+      return json({ ok: true });
+    }
+
     return json({ ok: false, error: 'Unknown worker route' }, 404);
   }
 
@@ -292,6 +399,9 @@ export async function handleRequest(request, env) {
   const sess = await verifySession(request, db, env);
   if (!sess.ok) {
     return json({ ok: false, error: 'Authentication required' }, 401);
+  }
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(m) && !verifyCsrf(request, sess)) {
+    return json({ ok: false, error: 'Invalid CSRF token', code: 'CSRF_INVALID' }, 403);
   }
 
   if (m === 'GET' && p === '/api/overview') {
@@ -302,7 +412,93 @@ export async function handleRequest(request, env) {
     const projects = (await db.prepare('SELECT * FROM projects ORDER BY updated_at DESC').all()).results || [];
     const locks = (await db.prepare('SELECT * FROM locks WHERE released_at IS NULL ORDER BY expires_at DESC').all()).results || [];
     const handoffs = (await db.prepare('SELECT id, project_name, task_id, version, worker_id, bundle_json, created_at FROM handoffs ORDER BY created_at DESC LIMIT 20').all()).results || [];
-    return json({ ok: true, workers, registeredWorkers, tasks, reviews, projects, locks, handoffs });
+    const audit = (await db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 40').all()).results || [];
+    const actions = (await db.prepare('SELECT id, workspace, action, status, exit_code, error, created_at, finished_at FROM actions ORDER BY created_at DESC LIMIT 25').all()).results || [];
+    return json({ ok: true, csrfToken: sess.csrfToken, workers, registeredWorkers, tasks, reviews, projects, locks, handoffs, audit, actions });
+  }
+
+  if (m === 'GET' && p === '/api/audit') {
+    const rows = (await db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 100').all()).results || [];
+    return json({ ok: true, audit: rows });
+  }
+
+  if (m === 'POST' && p === '/api/approvals') {
+    const b = await request.json().catch(() => ({}));
+    const action = String(b.action || '').trim();
+    const workspace = String(b.workspace || '').trim();
+    const payload = b.payload || {};
+    if (!action || !workspace) return json({ ok: false, error: 'action and workspace are required' }, 400);
+    const payloadHash = await hashActionPayload(action, workspace, payload);
+    const id = newTaskId('apr');
+    const now = Date.now();
+    const expiresAt = now + 5 * 60_000;
+    await db.prepare(
+      'INSERT INTO approvals(id, action, workspace, payload_hash, summary, approved_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)',
+    ).bind(id, action, workspace, payloadHash, String(b.summary || action).slice(0, 300), sess.user, now, expiresAt).run();
+    await auditLog(db, { actor: sess.user, workspace, action: 'create_approval', target: action, approvalId: id, allowed: true, detail: `hash=${payloadHash.slice(0, 12)}` }, now);
+    return json({ ok: true, approvalId: id, payloadHash, expiresAt }, 201);
+  }
+
+  if (m === 'POST' && p === '/api/actions') {
+    const b = await request.json().catch(() => ({}));
+    const action = String(b.action || '').trim();
+    const workspace = String(b.workspace || '').trim();
+    const payload = b.payload || {};
+    const approvalId = b.approvalId ? String(b.approvalId).trim() : null;
+    if (!action || !workspace) return json({ ok: false, error: 'action and workspace are required' }, 400);
+
+    const now = Date.now();
+    const readOnly = isReadOnlyAction(action, payload);
+    if (!readOnly) {
+      if (!approvalId) {
+        await auditLog(db, { actor: sess.user, workspace, action, allowed: false, detail: 'Blocked: approval required' }, now);
+        return json({ ok: false, code: 'APPROVAL_REQUIRED', error: `Explicit approval required for "${action}".` }, 409);
+      }
+      const apr = await db.prepare('SELECT * FROM approvals WHERE id=?').bind(approvalId).first();
+      const expectedHash = await hashActionPayload(action, workspace, payload);
+      if (!apr || apr.used_at != null || apr.expires_at <= now || apr.action !== action || apr.workspace !== workspace || apr.payload_hash !== expectedHash) {
+        await auditLog(db, { actor: sess.user, workspace, action, approvalId, allowed: false, detail: 'Blocked: invalid, expired, used, or mismatched approval' }, now);
+        return json({ ok: false, code: 'APPROVAL_INVALID', error: 'Approval is missing, expired, already used, or does not match exact action payload.' }, 409);
+      }
+      const consumed = await db.prepare('UPDATE approvals SET used_at=? WHERE id=? AND used_at IS NULL').bind(now, approvalId).run();
+      if (!consumed?.meta?.changes) {
+        return json({ ok: false, code: 'APPROVAL_USED', error: 'Approval already consumed.' }, 409);
+      }
+    }
+
+    const id = newTaskId('act');
+    await db.prepare(
+      `INSERT INTO actions(id, workspace, action, payload_json, approval_id, status, created_at, updated_at)
+       VALUES (?,?,?,?,?,'queued',?,?)`,
+    ).bind(id, workspace, action, JSON.stringify(payload), approvalId, now, now).run();
+
+    // Optional short-poll wait for fast read-only/sync operations (disabled if waitMs=0)
+    const waitMs = Math.min(2500, Math.max(0, Number(b.waitMs ?? 1800)));
+    const deadline = Date.now() + waitMs;
+    let row = await db.prepare('SELECT * FROM actions WHERE id=?').bind(id).first();
+    while (waitMs > 0 && row && (row.status === 'queued' || row.status === 'running') && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 150));
+      row = await db.prepare('SELECT * FROM actions WHERE id=?').bind(id).first();
+    }
+
+    return json({
+      ok: true,
+      action: {
+        ...row,
+        result: row?.result_json ? JSON.parse(row.result_json) : null,
+      },
+    }, 201);
+  }
+
+  const getActMatch = p.match(/^\/api\/actions\/([^/]+)$/);
+  if (m === 'GET' && getActMatch) {
+    const id = decodeURIComponent(getActMatch[1]);
+    const row = await db.prepare('SELECT * FROM actions WHERE id=?').bind(id).first();
+    if (!row) return json({ ok: false, error: 'Action not found' }, 404);
+    return json({
+      ok: true,
+      action: { ...row, result: row.result_json ? JSON.parse(row.result_json) : null },
+    });
   }
 
   const forceUnlockMatch = p.match(/^\/api\/locks\/([^/]+)\/force-release$/);

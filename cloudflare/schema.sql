@@ -80,17 +80,60 @@ CREATE TABLE IF NOT EXISTS projects (
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_label TEXT NOT NULL,
+  csrf_token TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+  ip_hash TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  window_start INTEGER NOT NULL,
+  locked_until INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS approvals (
+  id TEXT PRIMARY KEY,
+  action TEXT NOT NULL,
+  workspace TEXT,
+  payload_hash TEXT NOT NULL,
+  summary TEXT,
+  approved_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS actions (
+  id TEXT PRIMARY KEY,
+  worker_id TEXT,
+  workspace TEXT NOT NULL,
+  action TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  approval_id TEXT,
+  status TEXT NOT NULL DEFAULT 'queued',
+  stdout TEXT DEFAULT '',
+  stderr TEXT DEFAULT '',
+  result_json TEXT,
+  exit_code INTEGER,
+  error TEXT,
+  created_at INTEGER NOT NULL,
+  started_at INTEGER,
+  finished_at INTEGER,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cf_actions_status ON actions(status, created_at);
 
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ts INTEGER NOT NULL,
   actor TEXT NOT NULL,
+  workspace TEXT,
   action TEXT NOT NULL,
   target TEXT,
+  approval_id TEXT,
   allowed INTEGER NOT NULL,
+  exit_code INTEGER,
   detail TEXT
 );
 

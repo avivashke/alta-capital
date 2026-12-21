@@ -4,6 +4,7 @@ import path from 'node:path';
 import { audit } from './db.mjs';
 import { runDevTask } from './dev_agent.mjs';
 import { buildHandoffBundle, saveLocalHandoff, writeWorktreeHandoff } from './handoff.mjs';
+import { createIdeExecutor } from './ide_executor.mjs';
 import { redact } from './redact.mjs';
 import { sleep } from './util.mjs';
 
@@ -30,6 +31,8 @@ export function createWorkerAgent({
   const baseUrl = String(remoteUrl || '').trim().replace(/\/+$/, '');
   if (!baseUrl) throw new Error('AI_POOL_REMOTE_URL is required');
   if (!workerToken) throw new Error('AI_POOL_WORKER_TOKEN is required');
+
+  const ide = createIdeExecutor({ allowedRepos, pool });
 
   const headers = {
     'content-type': 'application/json',
@@ -237,8 +240,40 @@ export function createWorkerAgent({
     }
   }
 
+  async function executeClaimedAction(act) {
+    try {
+      const res = await ide.executeAction(act, {
+        onStream: (chunk) => {
+          void postJson(`/api/worker/actions/${encodeURIComponent(act.id)}/stream`, chunk).catch(() => {});
+        },
+      });
+      await postJson(`/api/worker/actions/${encodeURIComponent(act.id)}/complete`, {
+        ok: res.ok !== false,
+        exitCode: res.exitCode ?? (res.ok === false ? 1 : 0),
+        stdout: res.stdout || '',
+        stderr: res.stderr || '',
+        result: res.result || null,
+        error: res.error || null,
+      });
+      return res;
+    } catch (err) {
+      const msg = redact(err?.message || String(err));
+      await postJson(`/api/worker/actions/${encodeURIComponent(act.id)}/complete`, {
+        ok: false,
+        exitCode: 1,
+        error: msg,
+      }).catch(() => {});
+      return { ok: false, error: msg };
+    }
+  }
+
   async function tick() {
     await sendHeartbeat();
+    const { action } = await postJson('/api/worker/actions/claim', { workerId });
+    if (action) {
+      const outcome = await executeClaimedAction(action);
+      return { claimed: true, actionId: action.id, outcome };
+    }
     const { task } = await postJson('/api/worker/claim', { workerId });
     if (!task) return { claimed: false };
     const outcome = await executeClaimedTask(task);
@@ -249,25 +284,31 @@ export function createWorkerAgent({
     let lastHb = 0;
     while (!signal?.aborted) {
       const now = Date.now();
+      let didWork = false;
       try {
         if (now - lastHb >= heartbeatMs) {
           await sendHeartbeat();
           lastHb = Date.now();
         }
-        const { task } = await postJson('/api/worker/claim', { workerId });
-        if (task) {
-          await executeClaimedTask(task);
-          lastHb = Date.now();
-          if (once) return;
-          continue;
+        const { action } = await postJson('/api/worker/actions/claim', { workerId });
+        if (action) {
+          await executeClaimedAction(action);
+          didWork = true;
+        } else {
+          const { task } = await postJson('/api/worker/claim', { workerId });
+          if (task) {
+            await executeClaimedTask(task);
+            lastHb = Date.now();
+            didWork = true;
+          }
         }
       } catch (err) {
         console.error('[worker]', redact(err?.message || String(err)));
       }
       if (once) return;
-      await sleep(pollMs, signal);
+      await sleep(didWork ? 300 : pollMs, signal);
     }
   }
 
-  return { sendHeartbeat, tick, start, executeClaimedTask };
+  return { sendHeartbeat, tick, start, executeClaimedTask, executeClaimedAction };
 }

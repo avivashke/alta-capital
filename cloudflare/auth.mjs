@@ -94,12 +94,13 @@ export function parseCookie(request, name) {
 export async function createSession(db, userLabel = 'Aviv', ttlMs = 7 * 24 * 3600_000, now = Date.now()) {
   const rawBytes = crypto.getRandomValues(new Uint8Array(32));
   const rawToken = toHex(rawBytes);
+  const csrfToken = toHex(crypto.getRandomValues(new Uint8Array(16)));
   const tokenHash = await sha256Hex(rawToken);
   const expiresAt = now + ttlMs;
-  await db.prepare('INSERT INTO sessions(token_hash, user_label, created_at, expires_at) VALUES (?,?,?,?)')
-    .bind(tokenHash, userLabel, now, expiresAt)
+  await db.prepare('INSERT INTO sessions(token_hash, user_label, csrf_token, created_at, expires_at) VALUES (?,?,?,?,?)')
+    .bind(tokenHash, userLabel, csrfToken, now, expiresAt)
     .run();
-  return { rawToken, expiresAt };
+  return { rawToken, csrfToken, expiresAt };
 }
 
 export async function verifySession(request, db, env, now = Date.now()) {
@@ -107,15 +108,32 @@ export async function verifySession(request, db, env, now = Date.now()) {
   const cfEmail = request.headers.get('cf-access-authenticated-user-email');
   if (cfEmail && env.CF_ACCESS_ALLOWED_EMAIL) {
     if (timingSafeEqualStr(cfEmail.toLowerCase(), String(env.CF_ACCESS_ALLOWED_EMAIL).toLowerCase())) {
-      return { ok: true, user: cfEmail };
+      return { ok: true, user: cfEmail, csrfToken: '' };
     }
   }
   const rawToken = parseCookie(request, 'ai_pool_session');
   if (!rawToken) return { ok: false };
   const tokenHash = await sha256Hex(rawToken);
-  const row = await db.prepare('SELECT user_label, expires_at FROM sessions WHERE token_hash=?')
+  const row = await db.prepare('SELECT user_label, csrf_token, expires_at FROM sessions WHERE token_hash=?')
     .bind(tokenHash)
     .first();
   if (!row || row.expires_at <= now) return { ok: false };
-  return { ok: true, user: row.user_label || 'Aviv', tokenHash };
+  return { ok: true, user: row.user_label || 'Aviv', csrfToken: row.csrf_token || '', tokenHash };
+}
+
+export function verifyCsrf(request, session) {
+  if (!session?.csrfToken) return true; // CF Access header mode
+  const hdr = request.headers.get('x-csrf-token') || '';
+  return timingSafeEqualStr(hdr, session.csrfToken);
+}
+
+export function canonicalJson(val) {
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return '[' + val.map(canonicalJson).join(',') + ']';
+  const keys = Object.keys(val).sort();
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(val[k])).join(',') + '}';
+}
+
+export async function hashActionPayload(action, workspace, payload) {
+  return sha256Hex(canonicalJson({ action, workspace: workspace || '', payload: payload || {} }));
 }
