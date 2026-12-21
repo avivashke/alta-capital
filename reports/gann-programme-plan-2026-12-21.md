@@ -538,3 +538,89 @@ fix any promotion path that bypasses FDR. Details: `reports/gann-desk-promotion-
 - Open blockers: `raw_bars` ingestion handoff (server/cron lane), promotion guard not yet
   active until next server restart (Antigravity lane), candidate not FDR-proven
   (q 0.11254), 92 earlier closes unrecoverable.
+
+## 19. Backtest audit, honest tournament and strengthening (13:40Z)
+
+### Research sources used
+
+- Bailey, Borwein, Lopez de Prado & Zhu, *The Probability of Backtest Overfitting* (CSCV / PBO): https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf
+- Bailey & Lopez de Prado, *How "Backtest Overfitting" in Finance Leads to False Discoveries* (deflated Sharpe), Significance 2021: https://academic.oup.com/jrssig/article/18/6/22/7038278
+- Lopez de Prado, *Advances in Financial Machine Learning* ch. 7 (purged k-fold + embargo), summary: https://financialdatascience.co.uk/chapters/10_backtesting_production_ml.html and https://python.financial/concepts/purged-cross-validation/
+- Vontobel Asset Management, *Backtesting Done Right* (2025): https://am.vontobel.com/en/insights/backtesting-done-right
+- Moreira & Muir, *Volatility-Managed Portfolios*, Journal of Finance 2017: https://onlinelibrary.wiley.com/doi/full/10.1111/jofi.12513
+- Mixed out-of-sample evidence on volatility targeting: Cederburg et al. (2020), https://www.sciencedirect.com/science/article/pii/S0304405X2030132X ; PM Research (2018), https://www.pm-research.com/content/iijpormgmt/45/1/14
+
+Ideas applied: purged/embargo split (20-bar gap), BH FDR and deflated Sharpe across the
+whole test family, 2x-cost stress, parameter-plateau perturbation with CSCV PBO,
+time-block (regime) splits, realistic costs/funding, buy-and-hold and naive baselines.
+
+### Audit of the backtest path
+
+- Fixed: in strict `nextBarOpen` mode, signal-only exits (flip / flat / time stop)
+filled at the same bar close, using the close that produced the signal. They now
+fill at the next bar open. Test proves all 23 signal exits in a sample run fill at
+next open and that trades closed before a cutoff are unchanged when future bars are
+removed (no lookahead). Entry, stop-before-target, gap-through stops, fees, spread,
+slippage, impact and funding were already correct and are covered by tests.
+- Added `src/validation_stats.js`: `sharpeStats`, `benjaminiHochberg`,
+`deflatedSharpe`, `probabilityOfBacktestOverfitting` (CSCV).
+- Added `maxCostToRiskPct` entry gate (default 0 = off). At 10% of 1R it skipped
+0 entries, so it is neutral and stays off.
+- Split: common window 2020-10-01..2026-12-20, last 30% OOS after a 20-bar purge gap;
+declared default params only (no fit on the OOS window).
+- Remaining limits: crypto-only universe from today's 8 symbols (survivorship not
+eliminated); defaults were chosen earlier by the project; funding is charged on both
+long and short (conservative); OOS is a deep bear market (Feb 2025 - Dec 2026).
+
+### Head-to-head tournament (5 symbols, 1d, $25k each, same costs)
+
+OOS net pooled across 5 symbols, 100 tests (20 strategies x 5 symbols):
+
+| Strategy | OOS net | OOS ret | OOS maxDD | OOS Sharpe | OOS PF | OOS win% | OOS trades | min BH q | max DSR |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gann_time_cycle | +$7,297 | +5.84% | 5.85% | 0.87 | 2.25 | 55.2% | 58 | 0.4036 | 0.422 |
+| gann_swing_sq9 | +$6,805 | +5.44% | 4.01% | 0.68 | 2.58 | 56.3% | 48 | 0.4036 | 0.242 |
+| gann_pro_confluence | +$6,227 | +4.98% | 4.54% | 0.66 | 1.80 | 53.6% | 84 | 0.4036 | 0.257 |
+| momentum | +$5,946 | +4.76% | 5.85% | 0.61 | 1.69 | 50.7% | 75 | 0.4036 | 0.213 |
+| ema_trend | +$5,805 | +4.64% | 6.24% | 0.55 | 1.49 | 48.5% | 101 | 0.4036 | 0.429 |
+| BASELINE buy-and-hold | -$85,737 | -68.59% | 96.27% | -0.54 | 0 | 0% | 5 | - | - |
+| BASELINE naive SMA50 | -$863 | -0.69% | 4.61% | -0.28 | 0.83 | - | 60 | - | - |
+
+18 of 20 strategies had positive pooled OOS net; 2x-cost stress stayed positive for
+the top three (see tournament report). **0 of 100 tests pass BH FDR (q <= 0.05); max
+deflated Sharpe 0.50.** No strategy is proven. Full table:
+`reports/strategy-tournament-2026-12-21.md`.
+
+### Strengthening (pre-declared rule, see report)
+
+- `gann_time_cycle` + volatility-target sizing (ATR% median / current, 0.45-1.5x):
+OOS net +$7,297 -> +$8,781 (+$1,484), Sharpe 0.87 -> 0.99, PF 2.25 -> 2.61,
+maxDD 5.85% -> 6.53% (+0.68pp, within the 1.0pp rule), trades 58 -> 58. **KEPT as
+candidate config only** (not written to defaults, no promotion).
+- `gann_time_cycle` plateau: 13/13 variants OOS-positive (+$3,034..+$7,297) but CSCV
+PBO 0.943 -> the level is stable, the best-pick ranking is not; do not tune.
+- `gann_swing_sq9` + volTarget: +$585 net but maxDD +1.96pp -> **REVERTED**.
+- Weakest link `ignition_continuation` (-$704 OOS, 68 trades): volTarget and cost gate
+made it worse or neutral -> **REVERTED**.
+- Cost-aware 10% gate skipped 0 entries -> neutral, stays off by default.
+
+### Paper-profit verdict
+
+No strategy or bot is proven profitable yet. Closest candidate is `gann_time_cycle`
+(defaults, and +volTarget): OOS +$7,297 / +$8,781 across $125k deployed (58 trades,
+~$126 / $151 per trade), but BH q = 0.4036 (need <= 0.05; with 100 tests that needs
+smallest p <= ~0.0005, t ~ 3.3 vs best single-symbol t ~ 1.9) and max DSR 0.42.
+At the same edge this needs about 3x more trades (roughly 36 vs 12 on BTCUSDT) or a
+pre-registered smaller test family / forward ledger. Fresh main_50k at 13:20Z:
+stored equity $49,596.85 (-0.81%), raw marks $48,920.12 (-2.16%), reconciliation $0.00;
+forward Gann ledger still 0/30 (window starts 16:00Z).
+
+### Files and tests
+
+- `src/backtest.js` (next-bar-open signal exits; optional cost-aware gate),
+`src/validation_stats.js`, `scripts/strategy_tournament.mjs`,
+`scripts/tournament_strengthen.mjs`, `scripts/test_backtest_engine.mjs`,
+`reports/strategy-tournament-2026-12-21.{json,md}`,
+`reports/strategy-tournament-strengthen-2026-12-21.{json,md}`.
+- Tests: `test_backtest_engine.mjs` 26 passed; `test_hardening.mjs` passed;
+`test_backtest_gate.mjs` passed. No DB writes, no server/cron edit, no restart.

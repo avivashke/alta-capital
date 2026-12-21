@@ -34,6 +34,9 @@ const DEFAULT_CFG = {
   stopSlippageBps: 0,
   fundingRatePerDay: 0,
   costMultiplier: 1.0,
+  // Cost-aware entry threshold: skip an entry when the estimated round-trip
+  // cost is more than this percent of the risk amount (1R). 0 disables it.
+  maxCostToRiskPct: 0,
 };
 
 // Rolling dollar volume (price × units) so market impact is charged against the
@@ -158,6 +161,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   let totalFunding = 0;
   let totalSlippage = 0;
   let totalGrossPnl = 0;
+  let skippedCostly = 0;
 
   const closePosition = (i, rawPrice, reason, isTaker, slipFrac = 0) => {
     const execPrice = slipFrac > 0
@@ -225,6 +229,15 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
         }
       }
 
+      // Strict execution: a signal-only exit decided on the previous bar close
+      // (flip / flat / time stop) fills at this bar's open, never at the same close.
+      if (conf.nextBarOpen && pos.pendingExit) {
+        closePosition(i, c.o, pos.pendingExit, true, entrySlipFrac);
+        closedThisBar = true;
+      }
+    }
+
+    if (pos) {
       // Track intrabar worst-case mark-to-market equity BEFORE close (crucial for Prop-Firm daily/trailing DD!)
       const worstPx = pos.dir > 0 ? Math.min(c.o, c.l) : Math.max(c.o, c.h);
       const boundedWorstPx = conf.gapStopFill
@@ -247,14 +260,14 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
         closePosition(i, pos.target, 'target', false, 0);
         closedThisBar = true;
       } else if (desired[i] !== pos.dir && desired[i] !== 0 && i - pos.entryIdx >= minHoldBars) {
-        closePosition(i, c.c, 'flip', true, entrySlipFrac);
-        closedThisBar = true;
+        if (conf.nextBarOpen) pos.pendingExit = 'flip';
+        else { closePosition(i, c.c, 'flip', true, entrySlipFrac); closedThisBar = true; }
       } else if (desired[i] === 0 && i > pos.entryIdx + Math.max(1, minHoldBars)) {
-        closePosition(i, c.c, 'signal', true, entrySlipFrac);
-        closedThisBar = true;
+        if (conf.nextBarOpen) pos.pendingExit = 'signal';
+        else { closePosition(i, c.c, 'signal', true, entrySlipFrac); closedThisBar = true; }
       } else if (manage.timeStopBars > 0 && i - pos.entryIdx >= manage.timeStopBars) {
-        closePosition(i, c.c, 'time', true, entrySlipFrac);
-        closedThisBar = true;
+        if (conf.nextBarOpen) pos.pendingExit = 'time';
+        else { closePosition(i, c.c, 'time', true, entrySlipFrac); closedThisBar = true; }
       } else {
         // Profit-lock ladder: breakeven at +beAtR, ATR Chandelier trail from +trailFromR.
         if (pos.dir > 0) {
@@ -307,14 +320,18 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
           const entryExec = entrySlipFrac > 0
             ? (dir > 0 ? rawEntryPx * (1 + entrySlipFrac) : rawEntryPx * (1 - entrySlipFrac))
             : rawEntryPx;
-          const entrySlip = Math.abs(entryExec - rawEntryPx) * units;
-          totalSlippage += entrySlip;
           const target = targetFromLevels(entryExec, dir, stopDist);
           const entryCtx = {
             avgDailyNotional: dollarVolume[i] || 0,
             dailyVolatility: c.c > 0 ? (atrArr[i] || 0) / c.c : conf.dailyVolatility,
           };
           const entryFee = tradeFee(true, entryExec, units, conf, entryCtx);
+          const costGatePct = Number(conf.maxCostToRiskPct) || 0;
+          if (costGatePct > 0 && riskAmount > 0 && ((2 * entryFee) / riskAmount) * 100 > costGatePct) {
+            skippedCostly += 1;
+          } else {
+          const entrySlip = Math.abs(entryExec - rawEntryPx) * units;
+          totalSlippage += entrySlip;
           cash -= entryFee;
           totalFees += entryFee;
           pos = {
@@ -333,11 +350,13 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
             risk: riskAmount,
             entryFee,
             trailed: false,
+            pendingExit: null,
           };
           // If entered at bar open, check intrabar adverse move on entry bar too
           if (conf.nextBarOpen) {
             const worstEntryPx = dir > 0 ? c.l : c.h;
             barWorstMtm = Math.min(barWorstMtm, cash + dir * (worstEntryPx - entryExec) * units);
+          }
           }
         }
       }
@@ -359,6 +378,7 @@ export function runBacktest(candles, strategyId, params, cfg = {}) {
   metrics.totalFees = +totalFees.toFixed(4);
   metrics.totalFunding = +totalFunding.toFixed(4);
   metrics.totalSlippage = +totalSlippage.toFixed(4);
+  metrics.skippedCostlyEntries = skippedCostly;
   metrics.grossReturnPct = +((totalGrossPnl / conf.capital) * 100).toFixed(2);
   return { metrics, curve, trades, exposure };
 }
@@ -386,7 +406,7 @@ function emptyMetrics() {
     returnPct: 0, grossReturnPct: 0, maxDrawdownPct: 0, intrabarMaxDrawdownPct: 0, sharpe: 0, profitFactor: 0, winRate: 0,
     trades: 0, avgR: 0, expectancy: 0, exposurePct: 0, barsInMarket: 0,
     bestTradePct: 0, worstTradePct: 0, finalEquity: DEFAULT_CFG.capital, curvePoints: 0,
-    totalFees: 0, totalFunding: 0, totalSlippage: 0,
+    totalFees: 0, totalFunding: 0, totalSlippage: 0, skippedCostlyEntries: 0,
   };
 }
 

@@ -1,0 +1,1048 @@
+{
+ "generatedAt": "2026-12-21T13:39:08.525Z",
+ "protocol": {
+  "symbols": [
+   "BTCUSDT",
+   "ETHUSDT",
+   "SOLUSDT",
+   "BNBUSDT",
+   "AVAXUSDT"
+  ],
+  "tf": "1d",
+  "oosPct": 0.3,
+  "gapBars": 20,
+  "costModel": "same as tournament (realisticMode, venue crypto, funding 0.025%/day)",
+  "decisionRule": "KEEP only if pooled OOS net P&L and Sharpe both improve, worst DD rises <= 1.0pp, and trades >= 70% of baseline",
+  "chosen": {
+   "best": "gann_time_cycle",
+   "second": "gann_swing_sq9",
+   "weakest": "ignition_continuation"
+  }
+ },
+ "strengthen": {
+  "best": {
+   "strategyId": "gann_time_cycle",
+   "baseParams": {
+    "cycle": 191,
+    "mom": 18,
+    "emaFast": 18,
+    "emaSlow": 77,
+    "atrStop": 2.4,
+    "rr": 2.7
+   },
+   "base": {
+    "netPnlUsd": 7296.62,
+    "returnPct": 5.84,
+    "worstMaxDdPct": 5.85,
+    "avgSharpe": 0.87,
+    "profitFactor": 2.25,
+    "winRate": 55.2,
+    "trades": 58,
+    "skippedCostlyEntries": 0,
+    "blockReturns8": [
+     0,
+     2.974,
+     -1.314,
+     -0.774,
+     1.108,
+     2.306,
+     0,
+     1.486
+    ],
+    "positiveBlocks8": 4
+   },
+   "variants": [
+    {
+     "name": "volTarget",
+     "cfg": {
+      "volTarget": true
+     },
+     "why": "volatility-target position sizing (risk scaled by median ATR% / current ATR%, clamped 0.45-1.5x)",
+     "result": {
+      "netPnlUsd": 8780.71,
+      "returnPct": 7.02,
+      "worstMaxDdPct": 6.53,
+      "avgSharpe": 0.99,
+      "profitFactor": 2.61,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       4.036,
+       -0.864,
+       -0.984,
+       0.948,
+       2.764,
+       0,
+       1.052
+      ],
+      "positiveBlocks8": 4
+     },
+     "keep": true,
+     "decision": "KEEP"
+    },
+    {
+     "name": "costAware10",
+     "cfg": {
+      "maxCostToRiskPct": 10
+     },
+     "why": "skip entries whose estimated round-trip cost is above 10% of 1R",
+     "result": {
+      "netPnlUsd": 7296.62,
+      "returnPct": 5.84,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.87,
+      "profitFactor": 2.25,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       1.108,
+       2.306,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     },
+     "keep": false,
+     "decision": "REVERT"
+    },
+    {
+     "name": "volTarget+costAware10",
+     "cfg": {
+      "volTarget": true,
+      "maxCostToRiskPct": 10
+     },
+     "why": "both changes together",
+     "result": {
+      "netPnlUsd": 8780.71,
+      "returnPct": 7.02,
+      "worstMaxDdPct": 6.53,
+      "avgSharpe": 0.99,
+      "profitFactor": 2.61,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       4.036,
+       -0.864,
+       -0.984,
+       0.948,
+       2.764,
+       0,
+       1.052
+      ],
+      "positiveBlocks8": 4
+     },
+     "keep": true,
+     "decision": "KEEP"
+    }
+   ],
+   "recommended": {
+    "params": {
+     "cycle": 191,
+     "mom": 18,
+     "emaFast": 18,
+     "emaSlow": 77,
+     "atrStop": 2.4,
+     "rr": 2.7
+    },
+    "cfg": {
+     "volTarget": true
+    },
+    "variant": "volTarget"
+   }
+  },
+  "second": {
+   "strategyId": "gann_swing_sq9",
+   "baseParams": {
+    "lookback": 10,
+    "stepDiv": 3,
+    "adxMin": 0,
+    "atrStop": 1.8,
+    "rr": 2.5
+   },
+   "base": {
+    "netPnlUsd": 6804.93,
+    "returnPct": 5.44,
+    "worstMaxDdPct": 4.01,
+    "avgSharpe": 0.68,
+    "profitFactor": 2.58,
+    "winRate": 56.3,
+    "trades": 48,
+    "skippedCostlyEntries": 0,
+    "blockReturns8": [
+     -0.452,
+     3.502,
+     -0.796,
+     0.008,
+     0.498,
+     1.84,
+     0.028,
+     0.8
+    ],
+    "positiveBlocks8": 6
+   },
+   "variants": [
+    {
+     "name": "volTarget",
+     "cfg": {
+      "volTarget": true
+     },
+     "why": "volatility-target position sizing (risk scaled by median ATR% / current ATR%, clamped 0.45-1.5x)",
+     "result": {
+      "netPnlUsd": 7390.43,
+      "returnPct": 5.91,
+      "worstMaxDdPct": 5.97,
+      "avgSharpe": 0.69,
+      "profitFactor": 2.6,
+      "winRate": 56.3,
+      "trades": 48,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.4,
+       4.436,
+       -0.616,
+       -0.034,
+       0.012,
+       2.106,
+       0.018,
+       0.39
+      ],
+      "positiveBlocks8": 5
+     },
+     "keep": false,
+     "decision": "REVERT"
+    },
+    {
+     "name": "costAware10",
+     "cfg": {
+      "maxCostToRiskPct": 10
+     },
+     "why": "skip entries whose estimated round-trip cost is above 10% of 1R",
+     "result": {
+      "netPnlUsd": 6804.93,
+      "returnPct": 5.44,
+      "worstMaxDdPct": 4.01,
+      "avgSharpe": 0.68,
+      "profitFactor": 2.58,
+      "winRate": 56.3,
+      "trades": 48,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.452,
+       3.502,
+       -0.796,
+       0.008,
+       0.498,
+       1.84,
+       0.028,
+       0.8
+      ],
+      "positiveBlocks8": 6
+     },
+     "keep": false,
+     "decision": "REVERT"
+    },
+    {
+     "name": "volTarget+costAware10",
+     "cfg": {
+      "volTarget": true,
+      "maxCostToRiskPct": 10
+     },
+     "why": "both changes together",
+     "result": {
+      "netPnlUsd": 7390.43,
+      "returnPct": 5.91,
+      "worstMaxDdPct": 5.97,
+      "avgSharpe": 0.69,
+      "profitFactor": 2.6,
+      "winRate": 56.3,
+      "trades": 48,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.4,
+       4.436,
+       -0.616,
+       -0.034,
+       0.012,
+       2.106,
+       0.018,
+       0.39
+      ],
+      "positiveBlocks8": 5
+     },
+     "keep": false,
+     "decision": "REVERT"
+    }
+   ],
+   "recommended": {
+    "params": {
+     "lookback": 10,
+     "stepDiv": 3,
+     "adxMin": 0,
+     "atrStop": 1.8,
+     "rr": 2.5
+    },
+    "cfg": {},
+    "variant": "baseline"
+   }
+  },
+  "weakest": {
+   "strategyId": "ignition_continuation",
+   "baseParams": {
+    "fast": 20,
+    "slow": 65,
+    "adxP": 15,
+    "adxMin": 23,
+    "brk": 20,
+    "volMult": 1.2,
+    "atrStop": 2.4,
+    "rr": 2.8
+   },
+   "base": {
+    "netPnlUsd": -703.59,
+    "returnPct": -0.56,
+    "worstMaxDdPct": 8.32,
+    "avgSharpe": -0.16,
+    "profitFactor": 0.92,
+    "winRate": 44.1,
+    "trades": 68,
+    "skippedCostlyEntries": 0,
+    "blockReturns8": [
+     -0.404,
+     1.004,
+     -2.108,
+     -1.032,
+     0.904,
+     0.256,
+     0.03,
+     0.77
+    ],
+    "positiveBlocks8": 5
+   },
+   "variants": [
+    {
+     "name": "volTarget",
+     "cfg": {
+      "volTarget": true
+     },
+     "why": "volatility-target position sizing (risk scaled by median ATR% / current ATR%, clamped 0.45-1.5x)",
+     "result": {
+      "netPnlUsd": -1760.52,
+      "returnPct": -1.41,
+      "worstMaxDdPct": 10.29,
+      "avgSharpe": -0.31,
+      "profitFactor": 0.8,
+      "winRate": 44.1,
+      "trades": 68,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.406,
+       1.166,
+       -1.922,
+       -1.28,
+       0.734,
+       0.214,
+       0.068,
+       -0.072
+      ],
+      "positiveBlocks8": 4
+     },
+     "keep": false,
+     "decision": "REVERT"
+    },
+    {
+     "name": "costAware10",
+     "cfg": {
+      "maxCostToRiskPct": 10
+     },
+     "why": "skip entries whose estimated round-trip cost is above 10% of 1R",
+     "result": {
+      "netPnlUsd": -703.59,
+      "returnPct": -0.56,
+      "worstMaxDdPct": 8.32,
+      "avgSharpe": -0.16,
+      "profitFactor": 0.92,
+      "winRate": 44.1,
+      "trades": 68,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.404,
+       1.004,
+       -2.108,
+       -1.032,
+       0.904,
+       0.256,
+       0.03,
+       0.77
+      ],
+      "positiveBlocks8": 5
+     },
+     "keep": false,
+     "decision": "REVERT"
+    },
+    {
+     "name": "volTarget+costAware10",
+     "cfg": {
+      "volTarget": true,
+      "maxCostToRiskPct": 10
+     },
+     "why": "both changes together",
+     "result": {
+      "netPnlUsd": -1760.52,
+      "returnPct": -1.41,
+      "worstMaxDdPct": 10.29,
+      "avgSharpe": -0.31,
+      "profitFactor": 0.8,
+      "winRate": 44.1,
+      "trades": 68,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.406,
+       1.166,
+       -1.922,
+       -1.28,
+       0.734,
+       0.214,
+       0.068,
+       -0.072
+      ],
+      "positiveBlocks8": 4
+     },
+     "keep": false,
+     "decision": "REVERT"
+    }
+   ],
+   "recommended": {
+    "params": {
+     "fast": 20,
+     "slow": 65,
+     "adxP": 15,
+     "adxMin": 23,
+     "brk": 20,
+     "volMult": 1.2,
+     "atrStop": 2.4,
+     "rr": 2.8
+    },
+    "cfg": {},
+    "variant": "baseline"
+   }
+  }
+ },
+ "plateau": {
+  "best": {
+   "strategyId": "gann_time_cycle",
+   "variantCount": 13,
+   "variantsPositiveOos": 13,
+   "variantPositiveShare": 1,
+   "bestNetPnlUsd": 7296.62,
+   "worstNetPnlUsd": 3034.38,
+   "baseNetPnlUsd": 7296.62,
+   "pbo": {
+    "pbo": 0.943,
+    "combos": 70,
+    "groups": 8,
+    "configs": 13,
+    "blocksPerGroup": 1
+   },
+   "variants": [
+    {
+     "label": "base",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 7296.62,
+      "returnPct": 5.84,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.87,
+      "profitFactor": 2.25,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       1.108,
+       2.306,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "cycle-19",
+     "params": {
+      "cycle": 172,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 6103.97,
+      "returnPct": 4.88,
+      "worstMaxDdPct": 6.04,
+      "avgSharpe": 0.77,
+      "profitFactor": 1.99,
+      "winRate": 51,
+      "trades": 51,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.098,
+       2.202,
+       -1.314,
+       -0.714,
+       0,
+       2.252,
+       0,
+       2.566
+      ],
+      "positiveBlocks8": 3
+     }
+    },
+    {
+     "label": "cycle+19",
+     "params": {
+      "cycle": 210,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 3034.38,
+      "returnPct": 2.43,
+      "worstMaxDdPct": 4.92,
+      "avgSharpe": 0.43,
+      "profitFactor": 1.91,
+      "winRate": 51.6,
+      "trades": 31,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.1,
+       0.288,
+       -0.066,
+       -0.496,
+       0.514,
+       2.252,
+       0,
+       0
+      ],
+      "positiveBlocks8": 3
+     }
+    },
+    {
+     "label": "mom-2",
+     "params": {
+      "cycle": 191,
+      "mom": 16,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 7296.62,
+      "returnPct": 5.84,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.87,
+      "profitFactor": 2.25,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       1.108,
+       2.306,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "mom+2",
+     "params": {
+      "cycle": 191,
+      "mom": 20,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 7296.62,
+      "returnPct": 5.84,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.87,
+      "profitFactor": 2.25,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       1.108,
+       2.306,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "emaFast-2",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 16,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 7107.92,
+      "returnPct": 5.69,
+      "worstMaxDdPct": 6.3,
+      "avgSharpe": 0.86,
+      "profitFactor": 2.18,
+      "winRate": 54.2,
+      "trades": 59,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       0.792,
+       2.484,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "emaFast+2",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 20,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 6673.15,
+      "returnPct": 5.34,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.82,
+      "profitFactor": 2.23,
+      "winRate": 56.1,
+      "trades": 57,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       1.108,
+       1.84,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "emaSlow-8",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 69,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 6870.11,
+      "returnPct": 5.5,
+      "worstMaxDdPct": 6.3,
+      "avgSharpe": 0.83,
+      "profitFactor": 2.1,
+      "winRate": 54.2,
+      "trades": 59,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       0.792,
+       2.306,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "emaSlow+8",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 85,
+      "atrStop": 2.4,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 7296.62,
+      "returnPct": 5.84,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.87,
+      "profitFactor": 2.25,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.974,
+       -1.314,
+       -0.774,
+       1.108,
+       2.306,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "atrStop-0.240",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.2,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 7253.76,
+      "returnPct": 5.8,
+      "worstMaxDdPct": 6.92,
+      "avgSharpe": 0.8,
+      "profitFactor": 2.16,
+      "winRate": 53.3,
+      "trades": 60,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.82,
+       -1.604,
+       -0.79,
+       1.212,
+       2.262,
+       0,
+       1.85
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "atrStop+0.240",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.6,
+      "rr": 2.7
+     },
+     "result": {
+      "netPnlUsd": 6047.63,
+      "returnPct": 4.84,
+      "worstMaxDdPct": 5.48,
+      "avgSharpe": 0.82,
+      "profitFactor": 2.19,
+      "winRate": 53.6,
+      "trades": 56,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.388,
+       -1.298,
+       -0.76,
+       1.032,
+       2.128,
+       0,
+       1.33
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "rr-0.270",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 2.4
+     },
+     "result": {
+      "netPnlUsd": 6755.96,
+      "returnPct": 5.4,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.81,
+      "profitFactor": 2.06,
+      "winRate": 51.7,
+      "trades": 60,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.698,
+       -1.4,
+       -0.774,
+       1.108,
+       2.07,
+       0,
+       1.652
+      ],
+      "positiveBlocks8": 4
+     }
+    },
+    {
+     "label": "rr+0.270",
+     "params": {
+      "cycle": 191,
+      "mom": 18,
+      "emaFast": 18,
+      "emaSlow": 77,
+      "atrStop": 2.4,
+      "rr": 3
+     },
+     "result": {
+      "netPnlUsd": 6648.9,
+      "returnPct": 5.32,
+      "worstMaxDdPct": 5.85,
+      "avgSharpe": 0.83,
+      "profitFactor": 2.26,
+      "winRate": 55.2,
+      "trades": 58,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       0,
+       2.416,
+       -1.298,
+       -0.774,
+       1.108,
+       2.34,
+       0,
+       1.486
+      ],
+      "positiveBlocks8": 4
+     }
+    }
+   ]
+  },
+  "second": {
+   "strategyId": "gann_swing_sq9",
+   "variantCount": 5,
+   "variantsPositiveOos": 5,
+   "variantPositiveShare": 1,
+   "bestNetPnlUsd": 7891.39,
+   "worstNetPnlUsd": 5178.41,
+   "baseNetPnlUsd": 6804.93,
+   "pbo": {
+    "pbo": 0.2,
+    "combos": 70,
+    "groups": 8,
+    "configs": 5,
+    "blocksPerGroup": 1
+   },
+   "variants": [
+    {
+     "label": "base",
+     "params": {
+      "lookback": 10,
+      "stepDiv": 3,
+      "adxMin": 0,
+      "atrStop": 1.8,
+      "rr": 2.5
+     },
+     "result": {
+      "netPnlUsd": 6804.93,
+      "returnPct": 5.44,
+      "worstMaxDdPct": 4.01,
+      "avgSharpe": 0.68,
+      "profitFactor": 2.58,
+      "winRate": 56.3,
+      "trades": 48,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.452,
+       3.502,
+       -0.796,
+       0.008,
+       0.498,
+       1.84,
+       0.028,
+       0.8
+      ],
+      "positiveBlocks8": 6
+     }
+    },
+    {
+     "label": "atrStop-0.180",
+     "params": {
+      "lookback": 10,
+      "stepDiv": 3,
+      "adxMin": 0,
+      "atrStop": 1.6,
+      "rr": 2.5
+     },
+     "result": {
+      "netPnlUsd": 7891.39,
+      "returnPct": 6.31,
+      "worstMaxDdPct": 4.88,
+      "avgSharpe": 0.7,
+      "profitFactor": 2.17,
+      "winRate": 57.4,
+      "trades": 54,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.618,
+       3.762,
+       -0.102,
+       0.312,
+       0.276,
+       1.702,
+       0.03,
+       0.904
+      ],
+      "positiveBlocks8": 6
+     }
+    },
+    {
+     "label": "atrStop+0.180",
+     "params": {
+      "lookback": 10,
+      "stepDiv": 3,
+      "adxMin": 0,
+      "atrStop": 2,
+      "rr": 2.5
+     },
+     "result": {
+      "netPnlUsd": 5178.41,
+      "returnPct": 4.14,
+      "worstMaxDdPct": 3.91,
+      "avgSharpe": 0.57,
+      "profitFactor": 2.18,
+      "winRate": 57.4,
+      "trades": 47,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.436,
+       2.874,
+       -0.772,
+       0.008,
+       0.124,
+       1.492,
+       0.024,
+       0.822
+      ],
+      "positiveBlocks8": 6
+     }
+    },
+    {
+     "label": "rr-0.250",
+     "params": {
+      "lookback": 10,
+      "stepDiv": 3,
+      "adxMin": 0,
+      "atrStop": 1.8,
+      "rr": 2.3
+     },
+     "result": {
+      "netPnlUsd": 5908.5,
+      "returnPct": 4.73,
+      "worstMaxDdPct": 5.14,
+      "avgSharpe": 0.6,
+      "profitFactor": 2.2,
+      "winRate": 55.1,
+      "trades": 49,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.452,
+       3.126,
+       -1.012,
+       0.008,
+       0.438,
+       1.928,
+       0.028,
+       0.674
+      ],
+      "positiveBlocks8": 6
+     }
+    },
+    {
+     "label": "rr+0.250",
+     "params": {
+      "lookback": 10,
+      "stepDiv": 3,
+      "adxMin": 0,
+      "atrStop": 1.8,
+      "rr": 2.8
+     },
+     "result": {
+      "netPnlUsd": 6099.51,
+      "returnPct": 4.88,
+      "worstMaxDdPct": 4.01,
+      "avgSharpe": 0.6,
+      "profitFactor": 2.32,
+      "winRate": 56.3,
+      "trades": 48,
+      "skippedCostlyEntries": 0,
+      "blockReturns8": [
+       -0.452,
+       3.256,
+       -0.72,
+       0.008,
+       0.176,
+       1.67,
+       0.028,
+       0.888
+      ],
+      "positiveBlocks8": 6
+     }
+    }
+   ]
+  }
+ }
+}
