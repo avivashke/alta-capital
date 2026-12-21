@@ -633,11 +633,23 @@ export async function runGannResearchStep(state, { brain, budgetMs = 35000, forc
 // ---------------------------------------------------------------------------
 // 3. DEPLOY — proven Gann configurations become bots that go on air
 // ---------------------------------------------------------------------------
-export async function runGannBotStep(state, { brain, spawnBot = null, maxTests = 2, budgetMs = 45000, log = () => {} } = {}) {
-  const out = { ok: false, skipped: true, queued: 0, tested: 0, graduated: 0, trashed: 0, live: 0, spawned: [] };
+export async function runGannBotStep(state, { brain, spawnBot = null, maxTests = 2, budgetMs = 45000, log = () => {}, allowLegacyAutoQueue = null } = {}) {
+  const out = { ok: false, skipped: true, queued: 0, tested: 0, graduated: 0, trashed: 0, live: 0, spawned: [], safetyStop: false };
   if (!brain?.isBrainDbAvailable?.()) return out;
   if (!state || typeof state !== 'object') return out;
   out.skipped = false;
+  // PAPER-ONLY SAFETY STOP: the old lab protocol is not proof. Passers from gann_proofs
+  // must not auto-queue bots, enter the factory, or spawn desks. Only an explicit
+  // operator opt-in (GANN_LEGACY_AUTOQUEUE=1) re-enables the old path.
+  const legacyEnabled = allowLegacyAutoQueue ?? (process.env.GANN_LEGACY_AUTOQUEUE === '1');
+  if (!legacyEnabled) {
+    out.ok = true;
+    out.safetyStop = true;
+    out.paperOnly = true;
+    out.reason = 'paper-only safety stop: old-lab passers cannot auto-queue Gann bots';
+    log('[gann-brain] bot step stopped by paper-only safety stop (old lab passers cannot auto-queue)');
+    return out;
+  }
   const started = Date.now();
   const remaining = () => Math.max(0, budgetMs - (Date.now() - started));
 

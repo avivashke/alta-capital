@@ -1,0 +1,286 @@
+# Alta Capital — Gann Research Programme: Plan and Status
+
+Date: 2026-12-21 (Asia/Jerusalem)
+Status: M1 proof-engine core done. Paper only. No live trading, no spending, no push.
+
+## M1 step 1 result (2026-12-21)
+
+- Source/claim labels: all 47 rules in `GANN_LAB_CONFIGS` (`src/gann_lab.js`) now carry
+  `sourceId`, `sourceRef`, `claimLevel` (`primary` / `interpretation` / `alta_hypothesis`)
+  and `claim`. Sources are exported in `GANN_CLAIM_SOURCES`.
+- Pivot lookahead fixed: `detectMajorPivots` (`src/gann.js`) now returns `knownIdx`,
+  `knownAt`, `confirmBars`. It never detects a pivot inside the confirmation gap.
+  The lab evaluators start only after `knownIdx`.
+- Proof engine added: `src/gann_proof_engine.js` (pre-registration hash, anchored
+  walk-forward, shifted-date control outside the rule orb, random-anchor control,
+  exact p-value, Benjamini-Hochberg FDR). Causal rules: `src/gann_proof_rules.js`.
+- Tests: `scripts/test_gann_proof_engine.mjs` -> 46 passed, 0 failed.
+- Failures seen and fixed during the run: (1) shifted control sampled shifts inside the
+  ±2-bar tolerance, so shifted dates scored 100% and the planted cycle got p=0.34;
+  fixed by shifting at least tolerance + 1 bars. (2) A zero control mean made lift 0 and
+  failed a perfect result; fixed. (3) The first truncation test compared reshaped folds
+  instead of the same fold on truncated candles; test fixed.
+- Negative controls: random-walk time cycle 30d failed (hitRate 0.6649, lift vs shifted
+  0.99, p 0.815). Random-walk Sq9 90° failed (hitRate 0.3409, lift vs anchors 0.80, p 1).
+- Not done yet: real-market first run, event study, forward ledger, safety stop on the
+  old auto-queue path.
+Scope: build one coherent Gann module with a continuous proof engine. Optuma is the benchmark.
+
+This document covers deliverables (1) plan/status, (2) source inventory, (3) existing assets and gaps,
+(4) module architecture, (5) proof protocol, (6) proof results (empty so far), (7) proof-ledger
+design, and (8) paper-bot gate criteria.
+
+---
+
+## 1. Current status
+
+- Inventory of existing Alta Gann assets is complete. No new code is written yet.
+- A first read of the existing proof code found three defects that block "proof":
+  1. `detectMajorPivots()` in `src/gann.js` uses 12 bars on both sides. A pivot is only known
+     12 bars later. Using it as an anchor at the pivot date is lookahead.
+  2. `src/gann_lab.js` tests each rule on the asset's whole history. It has no walk-forward split,
+     no untouched holdout, no multiple-testing correction, and no permutation / shifted-date control.
+     Its "baseline" is a formula, not a random control.
+  3. The lab, the DB tables (`gann_proofs` 11,587 rows; `gann_proof_history` 9,288; `gann_events`
+     400; `gann_research` 103; `gann_bots` 211) and the UI mix what Gann said, later interpretations
+     and Alta's own hypotheses without a source/claim label.
+- The existing DB proof snapshot: 800 / 11,587 rows pass (6.9%). Time cycles pass 0 / 5,604.
+  Jenkins time cycles pass 0 / 2,112. Jenkins square-root 365 / 825, angles 122 / 792,
+  price 313 / 730. These numbers come from the old protocol, so they are not proof yet.
+- The paused Gann queue item from the earlier session is not resumed. This programme is new and
+  separate.
+
+## 2. Source inventory
+
+Use: legitimate public material, or material Aviv already owns. No paywall or DRM bypass.
+No long copied passages. All claims get a citation and a rights label.
+
+| # | Source | What it gives | Access / rights | Use |
+|---|---|---|---|---|
+| S1 | Michael Jenkins, MSJ GannSQ9, MasterCalculator, SquareRoots, plus demo videos `MasterTimeCalculator.wmv`, `SquareRootPrices.wmv` | Square of 9, master time cycles, square-root price increments. | Already in `data/jenkins/` (files Aviv holds). Public download page: michaeljenkinstradingresources.com "Stock Calculators and Cyclic Programs". | Clean-room: observe outputs of the owned programs only. Do not copy code or assets. |
+| S2 | Michael Jenkins books: *The Geometry of Stock Market Profits*, *Chart Reading for Professional Traders*, *The Secret Science of the Stock Market*, *Square the Range Trading System*, *Secret Angle Method*, *Stock Trading Using Planetary Cycles – The Gann Method* Vol I–III | Testable rules and workflows (square the range, square-root time, angles, cycles). | Paid (stockcyclesforecast.com price list). Public descriptions and sample PDFs only. | List paid books for Aviv's decision. Do not buy. |
+| S3 | Gannzilla (gannzilla.com) | Square of 9, Circle of 12/24/36, Square of 4, permanent square, tetragon..octagon, protractor, chronometer, cosmogram, planetary aspects. | Free software from official site. Docs at gannzilla.com/docs; web version at gannzilla.com/web. | Benchmark and clean-room behaviour comparison. Cite official site. |
+| S4 | Gannzilla material already in Alta | Comments in `src/gann.js` cite "Gannzilla Calendars & Chronometer", Excel sheets (Sq9, Hexagon, Squares) and `sq9.txt`. | Already in project (internal). Original workbook source unclear. | Reuse. Flag the workbook's original owner for Aviv. |
+| S5 | Optuma Gann tools (optuma.com/kb/gann-and-astro/gann-tools; optuma.com/solutions/gann) | Tool list: Gann Fan Angles, Dynamic Gann Fan, Gann Box, Gann Squares, Square of 9 (static/dynamic/dates/intervals/fan), Hexagon, Square of 4, Gann Day Count, Gann Mass Pressure, Measured/Single Degree Line, Price Units and harmonics. | Public KB. Paid add-on module. | Feature and workflow benchmark. No purchase. |
+| S6 | Primary classical Gann: *Truth of the Stock Tape* (1923), *The Tunnel Thru the Air* (1927), *45 Years in Wall Street* (1949), *Master Commodities Course* (course notes) | Angles, Square of 9, time cycles, anniversaries, price/time squaring, eighths and thirds. | Archive.org has full text of 1923 and 1927 works (public-domain label) and course notes. *45 Years* is access-restricted; use metadata only unless rights are clear. | Quote short, cite. Label as "what Gann said". |
+| S7 | Secondary/interpretive: Daniel Ferrera (Square of 9 Gann Fan, cited by Optuma KB), Gannclub, Trader's World "Square of 9 Gann Fan" | Later interpretations and variants. | Public web. | Label as "later interpretation". |
+| S8 | YouTube: GannAstroTrader Square of 9 masterclass (`youtube.com/watch?v=bPdMDlfDpss`), WD Gann Trader, BACKTEST THE HYPE, GannAstroTrader channel; plus 95 items already stored in `gann_research` | Methods and workflows. | Public video titles/descriptions only. Captions only if a legitimate transcript or caption source is available and the platform terms allow it. | Cite channel, title, date, URL, transcript source. No long quotes. |
+| S9 | Academic and sceptical literature on cycle/astro claims | Controls, multiple-testing, data-snooping. | Public abstracts / papers. | Method basis. |
+
+Flag for Aviv: S2 (paid books) and the original workbook owner in S4. S6 *45 Years* has unclear reuse rights.
+
+## 3. Existing Alta Gann assets and gaps vs Optuma / Gannzilla / Jenkins
+
+Existing code (about 18,000 lines):
+- `src/gann.js` — unified engine: Sq9 levels, hexagon, Jenkins suite, Gannzilla calendars/chronometer,
+  fundamental events calendar, planetary longitudes, musical octaves.
+- `src/gann_square9.js` — Sq9 levels, range eighths, time cycles, degree levels.
+- `src/gann_pro.js` — Optuma-style tools: swings, overbalance, ephemeris, planetary lines, siderograph,
+  seasonal windows, price/time square, Gann squares, spectral cycles (80/20 split), confluence,
+  walk-forward check, causal features, setup finder.
+- `src/gann_integral_proof.js` — multi-decade turning-point audit and multi-horizon forecast.
+- `src/gann_lab.js` — 123-rule catalogue and proof lab with pass/fail gates.
+- `src/gann_gate.js`, `src/gann_gate_service.js` — per-asset/per-timeframe gate snapshot in `state.gannGate`.
+- `src/gann_brain.mjs`, `brain_db.mjs` — 24/7 proof/research/deploy loop with 5 DB tables.
+- `src/jenkins.js` — Jenkins tools.
+- UI: `src/views/gann.js`, `gann_pro_view.js`, `gann_brain_view.js`, `gann_lab_ui.js`,
+  `gann_pro_chart.js`, `gann_news_feed.js`, `chart_workspace/gann_interactive.js`.
+- Strategies: `gann_swing_sq9`, `gann_time_cycle`, `gann_pro_confluence`; about 50 Gann strategy files in `strategies/`.
+- Gates in firm/portfolio: `src/firm.js`, `src/portfolio_hub.js` (`gann_pro_bot` book), `src/proof_sweep.js`.
+
+Feature comparison (what exists vs benchmark):
+- Tool coverage is already close to Optuma / Gannzilla: fans, box, squares, Sq9, hexagon, Sq4,
+  circles, protractor, chronometer, planetary lines, siderograph, aspects. Good.
+- Stronger than Optuma only in intent: Alta already has a proof lab, DB history, and desk gate.
+- Weak vs benchmark and requirement:
+  - No single coherent module. Rules are spread over 9+ files with 3 parallel "proof" paths and different rules.
+  - No causal pivot definition (lookahead in `detectMajorPivots`).
+  - No pre-registered rules, no walk-forward/holdout, no random/shifted-date controls, no multiple-testing correction.
+  - No event study around earnings/macro/crises with controls. The events calendar only shows alignment.
+  - No timestamped forward-prediction ledger. Backtest, forward paper and live results are not separated.
+  - No cost/slippage/survivorship/corporate-action handling in the Gann proof.
+  - No source/claim provenance labels in the DB or UI.
+  - The 24/7 loop auto-queues bots from lab passers (`gann_brain.mjs`). With the weak protocol, that
+    is a promotion risk. Paper only is respected, but the proof bar is too low.
+
+## 4. Module architecture (target)
+
+One module, `src/gann/` (pure core) with thin adapters:
+- `core/claims.js` — claim registry. Each claim is one object: id, text, source (S#), level
+  (`primary` | `interpretation` | `alta_hypothesis`), rule function, parameters, horizon, asset set.
+- `core/causal.js` — point-in-time primitives: confirmed pivots (known only after `k` bars),
+  rolling Sq9/angle/cycle level builders, time-zone handling.
+- `core/rules/` — time cycles, price levels (Sq9/hexagon/fan/eighths), price-time squaring,
+  anniversaries/seasonality, Jenkins square-root and square-the-range, planetary hypotheses
+  (as testable date functions only).
+- `proof/engine.js` — walk-forward evaluator, untouched holdout, controls, multiple-testing
+  (Benjamini–Hochberg FDR), cost model, sensitivity grid. Outputs standard result objects.
+- `proof/ledger.js` — append-only SQLite table `gann_forecast_ledger` (see section 7).
+- `proof/events.js` — event study: Gann date/price windows around macro/earnings/crisis dates vs
+  matched control dates.
+- `integrate/` — reads only proven claims: `state.gannGate`, desk candidate generator, `firm.js`
+  gate hook, `portfolio_hub.js` paper book, UI views.
+Adapters: keep existing `gann.js`, `gann_pro.js`, `gann_lab.js` as calculation libraries, but route
+all "proven" labels through the new proof engine. No second source of truth for "proven".
+
+## 5. Pre-registered proof protocol (deliverable 5)
+
+1. Pre-register every rule before running it: rule text, parameters, instruments, timeframes,
+   sample period, primary metric, pass threshold, controls. Stored with a hash and timestamp.
+2. No lookahead: a signal at bar `i` uses only bars `<= i`. Pivots need `k` confirmation bars.
+3. Target definition: a turning point is a confirmed swing (high/low) with `k`-bar confirmation and
+   a minimum move `m` × ATR. The same definition is fixed for all rules.
+4. Splits:
+   - Development window (e.g. 70% oldest data) for any fitting.
+   - Walk-forward folds across the development window.
+   - Untouched holdout (e.g. latest 30%) opened once, after pre-registration.
+   - Multiple assets (crypto, indices, stocks, commodities), timeframes (1d primary; 4h, 1w),
+     and market regimes (bull, bear, sideways).
+5. Metrics: hit rate vs baseline, lift, precision at fixed recall, timing error (bars), Brier score
+   for direction, after-cost expectancy where a trade rule applies.
+6. Controls (mandatory, same count as the test):
+   - Shifted dates (rule dates moved by random offsets).
+   - Permuted anchors (random past pivots instead of real anchors).
+   - Placebo cycles (neighbouring day counts ±1..±5 and unrelated counts).
+   - Naive baselines: random turning dates, momentum, mean reversion.
+   - Block bootstrap and White's Reality Check / Benjamini–Hochberg FDR for multiple tests.
+7. Cost and data handling: taker fee + spread + slippage; split/dividend adjustment for stocks;
+   delisted/short-history exclusions recorded; no survivorship bias from today's asset list.
+8. Event study: for each event type, test if Gann windows mark event dates or turning points
+   better than matched control dates (same weekday/month, random shifts).
+9. Reporting: every test is reported, including failures and null results. No "proven" label if
+   the holdout is not tested or if FDR fails.
+10. Reuse rule: any existing result from the old lab must be re-run under this protocol before
+    any label stays.
+
+## 6. First historical results
+
+None yet. This programme has not run its new engine. The old DB numbers in section 1 are
+pre-protocol and are not proof. First run will cover:
+- Time cycles: 30/45/60/90/120/144/180/225/270/360/365 days with and without orb.
+- Price: Sq9 degrees 45/90/180/360 and 1x1, 1x2, 2x1 fan touches.
+- Jenkins: square-root increments and square-the-range.
+- Controls as in section 5. Assets: BTCUSDT, ETHUSDT, SPY, NVDA, GC=F (deep history);
+  timeframes: 1d for the first pass, then 4h and 1w.
+Reported per rule: samples, hit rate, lift, control distribution, FDR q-value, holdout result,
+and pass/fail with a plain reason. Failures listed with the same weight as passes.
+
+## 7. Continuous proof-ledger design (deliverable 7)
+
+- New table `gann_forecast_ledger` (SQLite, append-only, one row per forecast):
+  id, created_at (UTC), rule_id, claim_hash, source, instrument, timeframe, direction, target
+  definition, forecast window start/end, price level(s), confidence, data_cutoff_ts, engine_version.
+- A scoring job runs when the window closes. It writes: outcome (hit/miss/invalid), realised
+  turning point, timing error, and score. Original row is never changed; the score is a new row
+  in `gann_forecast_scores`.
+- Three separate result tables, never merged:
+  1. `gann_backtest_results` (historical),
+  2. `gann_forward_results` (recorded before the outcome, paper),
+  3. `gann_live_results` (none; live is off-limits for this programme).
+- Forward forecasts are recorded before the outcome is known. No back-filling.
+- A dashboard view shows counts, hit rate vs control, and the open forecasts.
+- Backup before any schema change; follow the DB hygiene runbook.
+
+## 8. Paper-bot gate (deliverable 8)
+
+Proposal (to confirm with Aviv):
+1. Proof gate (historical):
+   - Pre-registered rule passes on the untouched holdout (lift >= 1.15 or equivalent effect at
+     95% level, after multiple-testing correction).
+   - Positive in at least two assets and two market regimes, or in a pooled panel with asset fixed effects.
+   - Survives cost, sensitivity (± around parameters) and control tests.
+   - Rule has at least 30 holdout samples.
+2. Forward paper gate:
+   - Rule records at least 30 forward predictions in the ledger before scoring.
+   - Forward hit rate beats the control by at least the same margin, or forward score is within the
+     holdout confidence interval.
+   - At least 60 forward calendar days and one full regime transition if possible.
+3. Bot promotion in Alta's existing system:
+   - Paper only. Dry-run first, then paper-live desk. Never real money.
+   - Must pass Alta's existing Stage 6 backtest gate (`strictBacktestGateVerdict`) and positive
+     2x-cost evidence.
+   - Demotion: if the rolling 30-prediction forward score falls below the control bound, or the gate
+     fails, the desk goes back to `optimizing` and the rule back to research. Re-qualification needs
+     a new pre-registered forward cycle.
+4. The 24/7 Gann brain must stop auto-queuing bots from old-lab passers until the new proof engine
+   labels them. This is a safety stop, paper only.
+
+## 9. Milestones
+
+- M0 (done): plan, status, source inventory, asset/gap review.
+- M1 (next, 1–2 sessions): claim registry, causal pivot fix, proof engine core with controls, tests.
+  No UI change.
+- M2: first historical proof run (time cycles, price levels, Jenkins), report passes and failures.
+- M3: event study (earnings/FOMC/CPI/crises vs controls).
+- M4: forward ledger table, scoring job, dashboard data, pre-registration of live-forward rules.
+- M5: wire proven claims into gate and paper desks; add safety stop on old auto-queue path.
+- M6: paper-forward validation cycle, then bot gate review.
+
+## 10. Risks
+
+- Lookahead and anchor snooping can make any Gann rule look good. Mitigation: causal pivots,
+  pre-registration, holdout opened once, controls.
+- Multiple testing across 123+ configs, many assets and timeframes. Mitigation: FDR and
+  pre-declared families.
+- Data quality: survivorship, splits, short history, exchange gaps. Mitigation: adjusted data,
+  explicit exclusions, deep-history sets.
+- Existing automation promotes bots from weak proof. Mitigation: safety stop (paper only) before
+  M2 results.
+- Copyright and licence: paid Jenkins books, workbook provenance, YouTube captions. Mitigation:
+  public/owned sources only, flags for Aviv.
+- Compute and stability: heavy Gann runs blocked `/api/health` for about 40 s earlier. Mitigation:
+  run proof jobs at low priority, chunked, outside cron cycles, and checkpoint to DB.
+- Scope creep: this is one module, not a new trading system.
+
+## 11. Next actions
+
+1. Write claim registry with source labels for all existing `GANN_LAB_CONFIGS` and gann_pro tools.
+2. Fix causal pivot detection (add `confirmBars`, return `knownAt`).
+3. Build `proof/engine.js` with walk-forward, holdout, controls and FDR; unit tests with a synthetic
+   series where the true answer is known (a planted cycle and a pure random walk).
+4. Run the first historical proof on 1d deep-history assets and report all results, including failures.
+5. Add the safety stop on the old auto-queue path (paper only, with test).
+No DB schema change until a verified backup is taken.
+
+## 12. M1 step 2 and M2 first real 1d proof (2026-12-21)
+
+### Paper-only safety stop on the old auto-queue path
+
+- `runGannBotStep` in `src/gann_brain.mjs` now returns at once with `safetyStop: true` and
+  `paperOnly: true` before the queue, factory or spawn steps. Old-lab passers in `gann_proofs`
+  cannot queue bots, enter the factory, or spawn desks. Only an explicit operator opt-in
+  (`GANN_LEGACY_AUTOQUEUE=1` or `allowLegacyAutoQueue: true`) re-enables the old path.
+- Regression test: `scripts/test_gann_safety_stop.mjs` — 13 passed, 0 failed.
+- The running Base Server process had the old code in memory: at 09:23Z it queued MSFT 1d and
+  AAPL 1d through the old path before the edit. The stop applies to the next server start.
+
+### First historical proof on real 1d data
+
+- Script: `scripts/run_gann_proof_1d.mjs` (read-only DB). Pre-registration written before the run:
+  `reports/gann-proof-1d-preregistration-2026-12-21.json` (136 claims, SHA-256 each).
+- Rules: 11 time cycles (30–360 days, type match, ±2 bars) + Sq9 45/90/180/360 + Jenkins
+  square-root 45/90 (fade at level, 1 ATR hold within 6 bars, 20 bps round-trip cost shown for
+  information only).
+- Assets: ^GSPC, SPY, AAPL, GE, XOM, USDJPY=X, GC=F, BTCUSDT (1d, 3,413–12,001 bars each).
+- Engine: 5 anchored folds, test tail 60%, 150 shifted-date and 150 random-anchor controls per
+  test, seed 20261221. BH FDR at 0.05 across all 136 tests.
+- Result: **0 of 136 tests passed the engine. 0 passed after FDR.** 136 valid, 0 errors.
+- Lowest p-value: BTCUSDT `cycle_30_type`, p = 0.033 (q = 1.0), hit 14.62%, lift vs shifted
+  1.087 (< 1.15), lift vs anchors 1.176; failed lift vs shifted and fold consistency.
+- Time cycles: pooled hit rate 8.6–9.5%, average lift vs shifted 0.86–0.94 — below shifted dates.
+- Price rules: pooled hit rate 33–35%, average lift vs anchors 0.85–1.06; average net return
+  after 20 bps across 47 tradeable tests is −0.28% per touch.
+- Sample failures: AAPL sq9_360 (27), XOM sq9_360 (20), USDJPY=X sq9_180 (11), USDJPY=X sq9_360 (0).
+- Files: `reports/gann-proof-1d-2026-12-21.{json,md}`, log `reports/gann-proof-1d-2026-12-21.log`
+  (gitignored). No bot, desk or promotion from this run.
+
+### Paper state read (11:23Z state snapshot; 09:23Z local) and blocker
+
+- `main_50k` book: equity $49,406.80 (11:06 baseline $49,392.51), drawdown 3.36%
+  (baseline 3.39%), peak $51,124.99. risk_log 23, firm_trades 1,010, hub_close 0 — same counts.
+- Live desks: 2 (ETHUSDT 4h breakout). 0 closed trades each, gross 0%, fees $3.88 and $3.34,
+  net after friction −$3.88 and −$3.34. No desk meets the demotion rule (minTrades 6).
+- Blocker: the Base Server process (pid 2656) stopped at about 09:35Z (11:35 local) after starting
+  a new cycle. Scheduled task `AltaCapitalBaseServer` shows LastTaskResult 1 and `/api/health`
+  returns no connection (000). It was not restarted here. The paper state above is the last
+  DB snapshot at 09:23Z, not a live reading after 09:35Z.

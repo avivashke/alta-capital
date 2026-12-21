@@ -166,11 +166,19 @@ export function gannSq9Price(anchor, degree, direction = 1) {
   return val > 0 ? +(Math.pow(val, 2)).toFixed(4) : null;
 }
 
-export function detectMajorPivots(candles, lookback = 12) {
+// Major swing pivots. CAUSAL: a pivot at bar i is only known after `confirmBars` bars
+// have closed to its right (knownIdx = i + confirmBars, knownAt = that bar's time).
+// `confirmBars` defaults to `lookback` because the pivot shape itself needs `lookback`
+// bars after i. Consumers that make predictions must use `knownIdx`/`knownAt`, never
+// the pivot bar alone. `confirmBars` may be passed as a number or as { confirmBars }.
+export function detectMajorPivots(candles, lookback = 12, confirmBars = null) {
   const pivots = [];
-  if (!Array.isArray(candles) || candles.length < lookback * 2 + 1) return pivots;
+  const requested = confirmBars && typeof confirmBars === 'object' ? confirmBars.confirmBars : confirmBars;
+  const confirm = Math.max(lookback, Number.isFinite(Number(requested)) ? Number(requested) : lookback);
+  if (!Array.isArray(candles) || candles.length < lookback + confirm + 1) return pivots;
 
-  for (let i = lookback; i < candles.length - lookback; i++) {
+  const lastDetectable = candles.length - 1 - confirm;
+  for (let i = lookback; i <= lastDetectable; i++) {
     let isHigh = true;
     let isLow = true;
     for (let j = i - lookback; j <= i + lookback; j++) {
@@ -179,9 +187,9 @@ export function detectMajorPivots(candles, lookback = 12) {
       if (!isHigh && !isLow) break;
     }
     if (isHigh) {
-      pivots.push({ idx: i, t: candles[i].t, price: candles[i].h, type: 'high' });
+      pivots.push({ idx: i, t: candles[i].t, price: candles[i].h, type: 'high', knownIdx: i + confirm, knownAt: candles[i + confirm].t, confirmBars: confirm });
     } else if (isLow) {
-      pivots.push({ idx: i, t: candles[i].t, price: candles[i].l, type: 'low' });
+      pivots.push({ idx: i, t: candles[i].t, price: candles[i].l, type: 'low', knownIdx: i + confirm, knownAt: candles[i + confirm].t, confirmBars: confirm });
     }
   }
   return pivots;

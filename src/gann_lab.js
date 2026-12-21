@@ -13,6 +13,57 @@ import { detectMajorPivots, gannSq9Price } from './gann.js';
 const DAY = 86400000;
 
 // ---------------------------------------------------------------------------
+// Claim provenance. Every rule carries a source and a claim level so the module
+// separates (a) what Gann or a named source said, (b) later interpretations, and
+// (c) Alta's own hypotheses. Source ids match reports/gann-programme-plan-2026-12-21.md.
+// ---------------------------------------------------------------------------
+export const GANN_CLAIM_SOURCES = {
+  S1: { id: 'jenkins_owned', label: 'Michael Jenkins software (owned)', ref: 'S1: data/jenkins MSJ_GannSQ9, MasterCalculator, SquareRoots; michaeljenkinstradingresources.com' },
+  S2: { id: 'jenkins_books', label: 'Michael Jenkins books (paid, public descriptions only)', ref: 'S2: stockcyclesforecast.com price list and book descriptions' },
+  S3: { id: 'gannzilla', label: 'Gannzilla (free official app/docs)', ref: 'S3: gannzilla.com/docs' },
+  S5: { id: 'optuma_kb', label: 'Optuma knowledge base (benchmark)', ref: 'S5: optuma.com/kb/gann-and-astro/gann-tools' },
+  S6: { id: 'gann_primary', label: 'W.D. Gann primary works', ref: 'S6: archive.org Truth of the Stock Tape (1923), The Tunnel Thru the Air (1927); Master Commodities Course' },
+  S7: { id: 'gann_later', label: 'Later Gann interpretations', ref: 'S7: Daniel Ferrera and other secondary explanations' },
+  ALTA: { id: 'alta', label: 'Alta own hypothesis / operationalisation', ref: 'Alta research programme, reports/gann-programme-plan-2026-12-21.md' },
+};
+
+export const GANN_CLAIM_LEVELS = {
+  primary: 'What Gann or the named source said',
+  interpretation: 'Later interpretation or operationalisation of the source',
+  alta_hypothesis: 'Alta own hypothesis',
+};
+
+// Attaches source and claim labels to one configuration from its family/id.
+export function labelGannConfig(cfg) {
+  const id = String(cfg.id || '');
+  const family = cfg.family;
+  const src = (key, claim, claimLevel, ref = null) => ({
+    ...cfg,
+    sourceId: key,
+    source: GANN_CLAIM_SOURCES[key].id,
+    sourceLabel: GANN_CLAIM_SOURCES[key].label,
+    sourceRef: ref || GANN_CLAIM_SOURCES[key].ref,
+    claimLevel,
+    claim,
+  });
+  if (family === 'time') {
+    if (cfg.orb) return src('ALTA', `A confirmed pivot recurs near ${cfg.days} calendar days later, within a ±6% time window.`, 'interpretation');
+    if (cfg.typeMatch) return src('S6', `Highs recur about ${cfg.days} days after highs, lows after lows (homologous cycle).`, 'interpretation');
+    if (cfg.days === 225) return src('S7', `A confirmed pivot recurs about 225 calendar days later (Venus cycle).`, 'interpretation');
+    return src('S6', `A confirmed pivot recurs about ${cfg.days} calendar days later and marks a turning point.`, 'primary');
+  }
+  if (family === 'confluence') return src('S6', 'Two or more Gann cycle dates that fall close together mark a stronger turning point.', 'interpretation');
+  if (family === 'price') return src('S6', `A Square of 9 level ${cfg.degree}° from a confirmed pivot acts as support or resistance.`, 'primary');
+  if (family === 'angle') return src('S6', `Price tends to respect the ${cfg.ratio}x1 Gann fan line drawn from a confirmed pivot.`, 'primary');
+  if (family === 'angleBounce') return src('ALTA', `Price that touches the ${cfg.ratio}x1 fan line from a confirmed pivot holds away from it by one ATR.`, 'interpretation');
+  if (family === 'box') return src('ALTA', `Price that crosses the ${Math.round((cfg.pct || 0) * 100)}% level of the last 60-bar range returns past it by 0.8 ATR.`, 'interpretation');
+  if (family === 'jenkinsSqrt') return src('S1', `A price level (sqrt(P) ± ${cfg.degree}/360)^2 from a confirmed pivot acts as support or resistance.`, 'interpretation');
+  if (family === 'jenkinsTime') return src('S1', `A turning point recurs ${cfg.square} bars after a confirmed pivot (Jenkins natural square).`, 'interpretation');
+  if (family === 'jenkinsWave') return src('S1', 'A 45° line from point C at the slope of wave A→B acts as support or resistance.', 'interpretation');
+  return src('ALTA', String(cfg.rule || cfg.label || id), 'interpretation');
+}
+
+// ---------------------------------------------------------------------------
 // Configurations: each one is a named rule with parameters and the reason it exists.
 // ---------------------------------------------------------------------------
 export const GANN_LAB_CONFIGS = [
@@ -83,7 +134,7 @@ export const GANN_LAB_CONFIGS = [
 
   // --- Michael Jenkins: 45° wave angle from Point C (A→B slope) -------------
   { id: 'jenkins_wave_45', family: 'jenkinsWave', label: 'ג׳נקינס · זווית גל 45° (A→B→C)', origin: 'Michael Jenkins · The Past as the Foundation of the Future', rule: 'קו 45° מנקודה C בשיפוע גל A→B' },
-];
+].map(labelGannConfig);
 
 // Thresholds that decide whether a configuration earned the right to forecast.
 export const GANN_LAB_GATES = {
@@ -135,9 +186,12 @@ function evalTimeCycle(candles, pivots, days, { orb = false, typeMatch = false }
   let hits = 0;
   const windows = [];
   for (const p of pivots) {
+    const knownT = Number.isFinite(p.knownAt) ? p.knownAt : p.t;
     for (let k = 1; k <= 40; k++) {
       const target = p.t + k * period;
       if (target > lastT) break;
+      // CAUSAL: the anchor must be confirmed before the projected date is acted on.
+      if (target < knownT) continue;
       for (const type of targetTypes) {
         projections += 1;
         const near = pivots.find((q) => Math.abs(q.t - target) <= tol && (!type || q.type === type));
@@ -169,7 +223,8 @@ function evalSq9Level(candles, pivots, degree, formula = 'sq9') {
   let breakouts = 0;
   const anchors = pivots.slice(-40);
   for (const p of anchors) {
-    const start = p.idx + 2;
+    // CAUSAL: the level is only usable after the anchor pivot is confirmed.
+    const start = Math.max(p.idx + 2, (Number.isFinite(p.knownIdx) ? p.knownIdx : p.idx) + 1);
     if (start >= last - 6) continue;
     for (const dir of [1, -1]) {
       // Gann Sq9: (sqrt(P) ± deg/45)^2. Jenkins Square Root Calculator: (sqrt(P) ± deg/360)^2.
@@ -227,7 +282,8 @@ function evalFanAngle(candles, pivots, ratio) {
   let sumAbove = 0; let sumBelow = 0;
   const horizon = 10;
   for (const p of pivots.slice(-40)) {
-    for (let i = p.idx + 1; i < Math.min(last - horizon, p.idx + 200); i++) {
+    const startIdx = Math.max(p.idx + 1, (Number.isFinite(p.knownIdx) ? p.knownIdx : p.idx) + 1);
+    for (let i = startIdx; i < Math.min(last - horizon, p.idx + 200); i++) {
       const line = p.price + ratio * scale * (i - p.idx);
       const fwd = (candles[i + horizon].c - candles[i].c) / candles[i].c * 100;
       if (candles[i].c >= line) { above += 1; sumAbove += fwd; if (fwd > 0) aboveWin += 1; }
@@ -256,7 +312,8 @@ function evalAngleBounce(candles, pivots, ratio) {
   const scale = Math.max(1e-9, (hi - lo) / Math.max(1, candles.length));
   let tests = 0; let holds = 0;
   for (const p of pivots.slice(-40)) {
-    for (let i = p.idx + 2; i < Math.min(last - 6, p.idx + 260); i++) {
+    const startIdx = Math.max(p.idx + 2, (Number.isFinite(p.knownIdx) ? p.knownIdx : p.idx) + 1);
+    for (let i = startIdx; i < Math.min(last - 6, p.idx + 260); i++) {
       const line = p.price + ratio * scale * (i - p.idx);
       if (Math.abs(candles[i].c - line) > 0.35 * atr[i]) continue; // only when price is AT the angle
       tests += 1;
@@ -292,7 +349,8 @@ function evalCycleConfluence(candles, pivots, daysList) {
     for (let k = 1; k <= 8; k++) {
       for (const d of daysList) {
         const t = p.t + k * d * DAY;
-        if (t < p.t + 10 * DAY || t - lastT > 120 * DAY) continue;
+        const knownT = Number.isFinite(p.knownAt) ? p.knownAt : p.t;
+        if (t < p.t + 10 * DAY || t < knownT || t - lastT > 120 * DAY) continue;
         marks.push({ t, days: d, anchor: ai });
       }
     }
@@ -344,9 +402,11 @@ function evalJenkinsTime(candles, pivots, square) {
   let hits = 0;
   const windows = [];
   for (const p of pivots.slice(-60)) {
+    const knownIdx = Number.isFinite(p.knownIdx) ? p.knownIdx : p.idx;
     for (let k = 1; k <= 12; k++) {
       const targetIdx = p.idx + square * k;
       if (targetIdx > lastIdx) break;
+      if (targetIdx < knownIdx) continue;
       projections += 1;
       const near = pivots.find((q) => Math.abs(q.idx - targetIdx) <= tolBars);
       if (near) {
@@ -384,7 +444,7 @@ function evalJenkinsWave(candles, pivots) {
     const slope = Math.abs(B.price - A.price) / barsAB;
     if (!(slope > 0)) continue;
     const dir = B.price >= A.price ? 1 : -1;
-    const start = C.idx + 1;
+    const start = Math.max(C.idx + 1, (Number.isFinite(C.knownIdx) ? C.knownIdx : C.idx) + 1);
     const end = Math.min(last - 6, C.idx + 80);
     for (let i = start; i < end; i++) {
       const line = C.price + dir * slope * (i - C.idx);

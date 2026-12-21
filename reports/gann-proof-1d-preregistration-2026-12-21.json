@@ -1,0 +1,4250 @@
+{
+  "programme": "Gann research programme - M2 first historical proof",
+  "engineVersion": "gann-proof-1.0.0",
+  "protocol": {
+    "data": "data/alta.db candles_cache, tf=1d, read-only",
+    "assets": [
+      "^GSPC",
+      "SPY",
+      "AAPL",
+      "GE",
+      "XOM",
+      "USDJPY=X",
+      "GC=F",
+      "BTCUSDT"
+    ],
+    "pivotOpts": {
+      "lookback": 12,
+      "confirmBars": 12
+    },
+    "folds": 5,
+    "minTrainShare": 0.4,
+    "controls": {
+      "shiftedDates": "bar shifts outside rule tolerance",
+      "randomAnchors": "same-count random pivots",
+      "trials": 150,
+      "seed": 20261221
+    },
+    "pass": "samples >= 30, lift >= 1.15 vs BOTH controls, worst p <= 0.05, positive fold share >= 0.6, AND BH FDR q <= 0.05 across ALL tests",
+    "costsBpsRoundTrip": 20,
+    "noPromotion": "this run creates no bots or desks and promotes nothing"
+  },
+  "claims": [
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "48dd131031b371a485d51611f995c114b85a3cdf363036d1042068480180d2de",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "83ba51fefe452dfefa83b28e10ad64f522bd945ed3cd0947f1e7340c884f68b7",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "1312fd581234f253ff2adef27c04d9db9cb632a845ed4fcac06029a63c444013",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "4ee6ef3f5b69910320ef61910fae4f82fec18dbaa547c82a0ee7992d8daf2e52",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "5651c5e494081528d28194486467ac4cd04b8b26f1150d50f6e3c98b60afeb0d",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "42546299f7c0f3f9b268ce17ff88b025c9afb6b64bf184af1ca94e5914c3945a",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "5cf3d3c67364e234a73d339e19412a51b2b690a26d3a890a71ef0999887f6a60",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "cec2b2f3f7d288329cb146531cd2d346a99cb7364c2cd1dad66d85d4defbbcbc",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "a75b55345d870fc45e4464d4c297bfe74f875e4935cb09a59d8537828f2e243b",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "cd344272ae1e59abd756803f93045685ab0f2b50ffc5c394b9de1db20d826f98",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "1dee82c211733688795332e50f7c4ffaacfd04f053c7648277c6bd2bbbbd167b",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "86a5643320f4a9e768117a0828d1d70c983b05a10eb96e0378d6d86438609b8f",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "51957c7f212cf8b521e5dd2ce2d806468be4797bd09d3b01cc803bdf1f98f247",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "3a2f520a605c273ddea7758daee7c7a574bf73e7712e60425c40c7808ac4fda7",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "a118419f63d89f848b68634f9e54d79fbe238788be554a9476085001bde76a4c",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "ac3c411955545ffe138abd40ade097c5e715814bad57ed136435936030b2e7de",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "^GSPC",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "264cbb9ed1f75e02cab2bdc24d722edb69af27ae1871d8d0ad545ba984bbac08",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "^GSPC"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "e7d31ece64ea275c8800275c1e7108cf8afbf17d3cc702d442f59d36b8075b35",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "15aafdc13b9f9458bf50ed5050e2094e296019c4d958b9ac2743b52270dd4762",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "d51551aaf3bf2aa4cfccda14d27c7a633c4aa79807413b8abe8ba612f3e1844b",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "c9b77a38e72467c2e377e05336c07659726a1bea2e55cc6763948734c56a5fa1",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "d20a974f1499dd8808f09b0b83b4bebf7c625037deda9bea5be7dea7611654bd",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "0ec9d97471c9b4ad8a18f7911369ff5078871436fd121a93a13d426ca01ffcb0",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "16405d492323dd882c82a0c4c22f4cb7fe491f152a365a78e0e64b26461a19d7",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "0c714ff3f00e7c9f2c95cc5918e2ab5b2fd8c502660594135cbae80a0cea7c45",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "e24efe8249824b46d347e118e81b955a06dd3f33fadc2eb978c8c50f7fcdb04c",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "98c4c170883775f74bd4c6b44cf2d8ad10cc89c3c46322837171395c7c035933",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "5cad56122ef8703f7c611aa898ebfa907d91c4bd20496034be0596de7b7d3a89",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "69dbf866e3225d9d9061729849cf8088545d8f70b31ff5ada534051b4d2f8b79",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "60cb1b8a049bdc885b005939bd8d4369fe30fbffa253efaf107329e6fce781de",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "9bfa492d9f06865a06dab2bec33af7efe692260f1e3d05f05b31a71ca7716597",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "cb795af957d56cf2361102865a3b711968c126b4b06694ab4319b1797df38678",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "6a73c74a9d31b67e1f1e973db94513c96a7f5c0b996f985ee8d91b16a84b837e",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "SPY",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "62f73b849e449d68f669b9f3978ea6c9ecb3a53dbadd902f1454096014b37f19",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "SPY"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "a4de678bd8a59a921fe5d22715359417b77586ed268904629ff7729dab5a764f",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "87320c574632928f6385e650e3871930c834fd252e4fdf9968169b5b3020d9ae",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "ba16aab6e6e74817d54227c0c209f62ef4a44aacfd72b62c94258a28f6f4149a",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "9b8fdf1e777e8eefffc8d7dadd35ba35978ec7d27864d2e850f626934813c33c",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "6f4b99755e16f1e9cebda2019c1e16adc2968f810ee252bf566f5b32645b4d4d",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "b299aad51a541be40ccc3e6b16eb55a880563f47f0c18f54a98151e592c55ba7",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "47e7dd113bd17697fe226e93ea5fe5c3953423bd543726db225422d0ea41cbe5",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "81e0fb3a17d6ce5eab695621c68f36222060eb843f3aab8d4563a9ad7083fd0f",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "97606b95f633a5afa80336d1085fbc8627a914330f78b6acc137dffd137e24a2",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "e044023648825022918580c8b6ede8b34bb652135ebf82a9de891bb0309c9cd0",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "1f4bea1e6cd5887641b1840fb80c8eab00c5ac8f8ab1a4d2faa9d3988ad1dde0",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "0bce94e6bad331568966351a74196f708fa5e694cd113fbeaa28aaf9a23cba8a",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "50164a466510509e69d523dd451eba07a98f0a22b4800f53c6ee9195f0b8c193",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "5431593b7be7bc907bc33f4cafdb14cf33990e8b3d6ab6a4844c0ad0690a8b18",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "b3f62a2ff9fbece5bfd5d5b156a52f2f1db903481e56156cdd48d7f8ec78a5b8",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "255c04921d0a41463d44dbb00421baaf81ec73303a5b427ded0adde3f6c5b79f",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "AAPL",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "5e83ee4cd526ff5a663f5a7f1458a86e4110393f6f1783f76e3007678b3d7aa0",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "AAPL"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "4608fca8646986b227b1539bbc1bc03434b96dd09feff82674c31c1da013217a",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "5bb80c80738b79d10040a95b906d79eb31442f7fb560da44900a61a0c737acae",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "ccb2a3d5c23e85a39cfcde4deb34962e119b5b86fbe2de315d0c40eaf4519dc6",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "4451de165455d372c69a220cbe99fd3f692e40ff9ed965723d135251ef5cefc1",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "0f15528dc3d489e4886557064ece169bbf6ede1ffb93f96b79003526274b80f0",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "daf0a55daf9d239bc810d4a9e7c873cff896e402459a3debc273cd19fea027ec",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "47c05e08b3d950e359d6362a70ba7b4303f47cb0f0064dbbf98b824eb7e8339c",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "7227d0a318aba74ca09deb19836828f70c6e7070e7cf8e1fccf0b85d91976a5e",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "9d7c355c9df0e85861cbd27279c0da3660db5570e849fd8f0aac1325837c1e6d",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "5bfdf574bfa76a9d904594b4dd2d75ae2da826db80976e64ca2d20f328d1b949",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "9e71002d7e2dd1e2070017124c775eacf479f09642b4b6a51d5215142e852cf7",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "51a7d085041f9eb1efe391da643fdec6df3b6fc29eb92820b5849d06d8c557b1",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "9d02c5260c7914ecd77c53a7fd084b9452e5a4d01c4f5bc30d2501733ecd23d1",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "d0a09a03506072dde898ad6838b536256db1ea45ba6a9fd40516a735a07b1867",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "b8bfb3bbcc057ce9465c2b520111fb8292514711735a06c1d51fc6d8edac74f6",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "6e8dd95b53d7a77d8dab46679742d274e78806d5a0a9b14bfb09d338a1a859d7",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "GE",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "9c424079683a1c0d75ca8420c7d97dbf5395f0c9bfbfc0af8af5c1ba8b6b3b35",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GE"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "b907fa0c8a23ab1aa826364d2949231bea7fd5b2c387f358b9aa069cf6996bef",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "5c25201a84860ce2b0d85ab4ea85355a2390fafee704afc0eeec5b15135414e7",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "e69cf2adefc2edbe93aee574c041bd75d73f0ea3796660321fa945b788ed36df",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "20524c5f80b53b7e766aeb6ec462c2dd102438724395f6d22eec95c7a139c518",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "9d0576ef333fbeb9b5d5996f228f4f8bf40e744c0006d4d8c1ea9d18c059ca18",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "4bf221d00f57bab8d9e16930a3b2ad8294a6c8689a037e815150798633ae47c5",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "8a1f29a9c82a39ae01b11cedb9bbb5ba083f218a4125a61d4a0e15ce0804adfc",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "b6d0a357bf07aff0e594d1333e0a936c9ac005f093461b21ecdabac508c03f9b",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "6969e5d97668729fb98bfa3b5de66ab41b1467d44ae408f95eeb8e581fc5c1ea",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "b8f6de79223cb5e54e7ab6f0f3101d06e21e7b9260debd01b3d322165cc18baf",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "c7b30d57b2c4a7e1d81fe539f5bf171c165873b54199aba0f0b91ac182089930",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "16b056c9c2bfd64c5f3db21345b9a76d60c93aefb2f3a361dcff40ef6b434c02",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "a3958d942faa4f028c545345f0fb4a1079f7cbbf6a568f93dd7c1568dc50e092",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "78ac32b50fefd078e3dc0855a7602bc1df902d81d5409a691513c9d96c221435",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "3f7ec816bbd750574ae57931b81cc91f2523fa7e4ea00c012afbb30e00993033",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "0992c45c95ea48b78670b8698dfb853003032c9c844642e33e036e10aee630fb",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "XOM",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "72b80377b35e5c2915f0280646008edfd32674fe73dbaac2fed31a0cd181a017",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "XOM"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "e9d29979522b53e7a7db4299715d6b2c92b75b069f0ba04c36e7aecdb680d966",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "49f4a472683ba9dd8b1a09017f88bbf41867b2d7a2facd24b805befa59dd5222",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "af7c5375683e5c2f72a196aea49daa78127cf42d4b72e39496f4a002cd814e59",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "4f61850df6d6548a86370e4a72d6d4c166fda51a75b467a62e0d64e27b15575b",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "37cf47cc95fb0431f307b600168e302ee6b1f46f60a0dce68f6658c0d30ceaf3",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "c0d293645839568b6d01048826282f2928969c3c9272275948276f09356ee030",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "25e2c3e94cf22e7f6d02adea6ddee3ff5e007e3abc5186aaad0151bb2057f303",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "3b0cb22d6709116c3ea1604535a8bdd32cf2c091857193e2152c6468562b7e43",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "5d2ad242e5830bda6ab600e13f81f4a044d8d5ede66f91bddcf6c3bf58d6d614",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "9b79993a4f50a4978e21befb6db39d3ba7e1c73e5db68c4838dcf55cc3559bdf",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "d594c7aa1ff6a0bd20e867e7f0526f347e7ac27a76fd4475642b6df393dfce73",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "7b14a12c00bf434a4661783c55d2fcffb368c670089859e175b0d1be5b65a8f6",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "5030e373c10e392e3e880d2270918173890d933756682fab85d75d8404d446cd",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "9844d1d113e8cf9ef67760249899a090d9033ae59db4a0576a39ae507ce11b8e",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "9879dbb97f44a647b05a67b2def5fffba05f5a1749d2bb73dc7bb89b12fefb5f",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "a4561522f93602e1eaf8e92554343f605d918824242d5b64cd91bea50fb6f3fd",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "USDJPY=X",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "4aaa53b951da119256e497f001c8888e7e96c8239c64cbfcb992298c290ea1b9",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "USDJPY=X"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "7023f25accd46e0cefa8d1203bb0b945d249e58c41aa507baba0e964d9c0df18",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "a7d08502affb482e8679928b46c9acc3cf58bef3175d523291f381aba523e4e1",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "c09c3283e4d9f574832392ee58563bb484b5ca701b8c167a4c303649be668bc2",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "1aeca926f87afa2a13dea2e64740c6d86c5fa200d86be2b119c805f4d1cc1cd0",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "2445fee2de8019ca08af264fd9ac73c7037d3bc3ed8265c58e6603f04d3bfd7d",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "0f9fdaa484c2a1885c8dc60a3408ae8ba214a789a1f38e405885992f87712daf",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "46a07aa7397424e14c4f2babd557896c32f8e2b8beac688f2591d263025fab0f",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "295a8772e2d8e16bbe02f8e74dd9325c2bb1f151bd2e4ffe636a766420c8230d",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "ce8f3ca12ef55d4aaf057314316c31c2f00da5a227a4008cb31b944f07cc36dc",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "42914f09da8771f626ad7e01afa513115dc3ac12e2c3da326dbdbd337090788b",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "a8e71227381199740aa4adfe15a215d2a6b4b6cf4be1f6f4efb332cc8a52f811",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "febd26898061540d71c6d765d9be1b3c49798a1aef00a05f92c190ddf8aa4120",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "9e7c24bbd65ba54e24f97017735eaf02ac715fe68ab8dfec5b5a0946665660ae",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "01bc8be9cd808bd43a7bed56c4eedd063bd85d02cc26ff124a11ca74e8587114",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "8fd84ae33f2dc23f79e3f9ab22ee4046f42a12cb56177549bc885caa7df0ab2c",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "538b4b1347ef56f1e495764698a2ffdc35899df7897a9ac109c5cb4c415b5fb6",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "GC=F",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "d13538617cd529ae8def0ff84cec92df3e1478f0ab0c9d6ed3967ded1faaaffe",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "GC=F"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_30_type",
+      "family": "time",
+      "claimHash": "2b3c8c225a742ca80bd155bee40585d8811ac96e62c985b786957462578865e4",
+      "spec": {
+        "id": "cycle_30_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 30 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 30,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_45_type",
+      "family": "time",
+      "claimHash": "760b5e9e15e925824741185fbb0175b43e6a3f7f33310887d55190547f52581a",
+      "spec": {
+        "id": "cycle_45_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 45 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 45,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_49_type",
+      "family": "time",
+      "claimHash": "d689889fe151efe8e44e0b0ea9a7374a6630bc527717bc6d2bd841c48e96c11e",
+      "spec": {
+        "id": "cycle_49_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 49 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 49,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_60_type",
+      "family": "time",
+      "claimHash": "6f7eb4b52f047afdb3811059f1bfa9128d5072b750c92f47d49d7a138efa558d",
+      "spec": {
+        "id": "cycle_60_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 60 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 60,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_90_type",
+      "family": "time",
+      "claimHash": "0f43447fdd868a3dc414bee894119737edd9457e17567f4dc90a03ddce85354b",
+      "spec": {
+        "id": "cycle_90_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 90 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 90,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_120_type",
+      "family": "time",
+      "claimHash": "ba59762b64e20a6727eb729e4024361b19c524d30fe4f5f57605f17b4efd4c18",
+      "spec": {
+        "id": "cycle_120_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 120 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 120,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_144_type",
+      "family": "time",
+      "claimHash": "3a6839f6c9b8af09a1471682f47b76c567935fd98a04c4614f6bd6e4177e4b4a",
+      "spec": {
+        "id": "cycle_144_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 144 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 144,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_180_type",
+      "family": "time",
+      "claimHash": "6f6d88e0a28f439dbf2962789ad2816f443bb34441a5fa8533f0673a4cb781d3",
+      "spec": {
+        "id": "cycle_180_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 180 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 180,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_225_type",
+      "family": "time",
+      "claimHash": "e403ebb6f3533086a462d6c6cc727b5403ba52387e35f29d1445b5b819658531",
+      "spec": {
+        "id": "cycle_225_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 225 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 225,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_270_type",
+      "family": "time",
+      "claimHash": "3d19f8a4b00b48d3103bc99ce590530e8c53d1277b8d4f82faad7fb7e9f8e386",
+      "spec": {
+        "id": "cycle_270_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 270 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 270,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "cycle_360_type",
+      "family": "time",
+      "claimHash": "3bf4c6606514044599a59325f51cb250a6a61418dab58c625643ea703207e937",
+      "spec": {
+        "id": "cycle_360_type",
+        "family": "time",
+        "hypothesis": "High-to-high / low-to-low turning point recurs 360 calendar days after a confirmed pivot (±2 bars).",
+        "params": {
+          "days": 360,
+          "typeMatch": true
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 3,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "sq9_45",
+      "family": "price",
+      "claimHash": "3c4f96e19744f34a1b68d1da26cb2616f5240c4e637caefcc5c670a6ab540094",
+      "spec": {
+        "id": "sq9_45",
+        "family": "price",
+        "hypothesis": "Square-of-9 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "sq9_90",
+      "family": "price",
+      "claimHash": "f086238428523ddf2025b0216fbb5038657637ea0268561cf748c6b2fd6de050",
+      "spec": {
+        "id": "sq9_90",
+        "family": "price",
+        "hypothesis": "Square-of-9 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "sq9_180",
+      "family": "price",
+      "claimHash": "d22a9f5199cc044ecd842581790d08f78a808ddd32f6cf9f51e427422396f0db",
+      "spec": {
+        "id": "sq9_180",
+        "family": "price",
+        "hypothesis": "Square-of-9 180° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 180,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "sq9_360",
+      "family": "price",
+      "claimHash": "0342adae5c4419cdaaa95aa4cd11679140028a4e9eae5d34b11e777e5646fe02",
+      "spec": {
+        "id": "sq9_360",
+        "family": "price",
+        "hypothesis": "Square-of-9 360° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 360,
+          "formula": "sq9"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "jenkins_sqrt_45",
+      "family": "jenkinsSqrt",
+      "claimHash": "77cf188f75245bf3156a2860a11cd17c2910bfb25a524fc75e2fc217ba0a3bb1",
+      "spec": {
+        "id": "jenkins_sqrt_45",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 45° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 45,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    },
+    {
+      "asset": "BTCUSDT",
+      "ruleId": "jenkins_sqrt_90",
+      "family": "jenkinsSqrt",
+      "claimHash": "c577d7fcded8ca634766ebadb1a5cea20db646b9458b6047ae8cc74b826c1023",
+      "spec": {
+        "id": "jenkins_sqrt_90",
+        "family": "jenkinsSqrt",
+        "hypothesis": "Jenkins square-root 90° level from a confirmed pivot holds for at least 1 ATR within 6 bars.",
+        "params": {
+          "degree": 90,
+          "formula": "jenkins"
+        },
+        "pivotOpts": {
+          "lookback": 12,
+          "confirmBars": 12
+        },
+        "folds": 5,
+        "minTrainShare": 0.4,
+        "minSamples": 30,
+        "minLift": 1.15,
+        "minPositiveFoldShare": 0.6,
+        "trials": 150,
+        "maxShiftBars": 6,
+        "minShiftBars": 1,
+        "alpha": 0.05,
+        "seed": 20261221,
+        "costBps": 20,
+        "asset": "BTCUSDT"
+      }
+    }
+  ]
+}
