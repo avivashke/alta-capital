@@ -1,0 +1,655 @@
+{
+ "stateUpdatedAt": "2026-12-21T01:47:53.948Z",
+ "method": {
+  "fullFrictionUsd": "book.equity - initialBalance (realized net of entry+exit fees, minus tax, plus open positions marked)",
+  "feeRoundTripPctAssumption": 0.2,
+  "demotionRule": {
+   "minTrades": 6,
+   "minWinRate": 0.45,
+   "pausePnlPct": -3,
+   "pauseTrades": 8,
+   "pauseWinRate": 0.35,
+   "shrinkFactor": 0.5,
+   "minRiskPct": 0.25,
+   "recheckMs": 86400000
+  }
+ },
+ "liveDesks": 16,
+ "negativeAfterFrictionDesks": [
+  {
+   "desk": "yt_bot_financial_freedom_fx_gann_swing_sq9_B",
+   "netUsd": -469.96,
+   "netPct": -4.7,
+   "liveTrades": 5,
+   "realizedNetUsd": -469.96,
+   "feesUsd": 15.16,
+   "taxUsd": 0
+  },
+  {
+   "desk": "nostro_live_nostro_clone_gann_pro_eth_4h",
+   "netUsd": -315.57,
+   "netPct": -3.156,
+   "liveTrades": 0,
+   "realizedNetUsd": 0,
+   "feesUsd": 1.82,
+   "taxUsd": 0
+  },
+  {
+   "desk": "nostro_live_nostro_clone_desk_eth_4h",
+   "netUsd": -315.57,
+   "netPct": -3.156,
+   "liveTrades": 0,
+   "realizedNetUsd": 0,
+   "feesUsd": 1.82,
+   "taxUsd": 0
+  },
+  {
+   "desk": "yt_bot_wd_gann_trader_gann_swing_sq9_BTCUSDT",
+   "netUsd": -72.07,
+   "netPct": -0.721,
+   "liveTrades": 2,
+   "realizedNetUsd": -72.07,
+   "feesUsd": 5.07,
+   "taxUsd": 0
+  },
+  {
+   "desk": "nostro_live_nostro_clone_yt_bot_gannastrotrader_market_education_gann",
+   "netUsd": -58.5,
+   "netPct": -0.585,
+   "liveTrades": 0,
+   "realizedNetUsd": 0,
+   "feesUsd": 1.18,
+   "taxUsd": 0
+  },
+  {
+   "desk": "yt_bot_trading_vs_investing_gann_swing_sq9_B",
+   "netUsd": -55.59,
+   "netPct": -0.556,
+   "liveTrades": 1,
+   "realizedNetUsd": 0,
+   "feesUsd": 2.5,
+   "taxUsd": 0
+  },
+  {
+   "desk": "yt_bot_wd_gann_trader_gann_time_cycle_BTCUSD",
+   "netUsd": -32.79,
+   "netPct": -0.328,
+   "liveTrades": 6,
+   "realizedNetUsd": -0.87,
+   "feesUsd": 4.01,
+   "taxUsd": 31.92
+  },
+  {
+   "desk": "yt_bot_smart_index_edge_gann_swing_sq9_BTCUS",
+   "netUsd": -32.79,
+   "netPct": -0.328,
+   "liveTrades": 4,
+   "realizedNetUsd": -0.87,
+   "feesUsd": 4.01,
+   "taxUsd": 31.92
+  },
+  {
+   "desk": "yt_bot_financial_astro_trading_gann_time_cyc",
+   "netUsd": -29.76,
+   "netPct": -0.298,
+   "liveTrades": 0,
+   "realizedNetUsd": 0,
+   "feesUsd": 1.76,
+   "taxUsd": 0
+  },
+  {
+   "desk": "gann_pro_btc_1d",
+   "netUsd": -14.88,
+   "netPct": -0.149,
+   "liveTrades": 0,
+   "realizedNetUsd": 0,
+   "feesUsd": 0.88,
+   "taxUsd": 0
+  },
+  {
+   "desk": "nostro_live_nostro_clone_desk_1d",
+   "netUsd": -13.89,
+   "netPct": -0.139,
+   "liveTrades": 0,
+   "realizedNetUsd": 0,
+   "feesUsd": 0.82,
+   "taxUsd": 0
+  }
+ ],
+ "desksMeetingDemotion": [],
+ "totals": {
+  "bookNetUsd": -1166.15,
+  "feesUsd": 43.79,
+  "taxUsd": 129.69
+ },
+ "rows": [
+  {
+   "desk": "yt_bot_financial_freedom_fx_gann_swing_sq9_B",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 5,
+   "wins": 4,
+   "winRate": 80,
+   "livePctSumGross": 70.183,
+   "livePctSumAfterFee": 69.183,
+   "book": {
+    "closed": 3,
+    "wins": 1,
+    "realizedNetUsd": -469.96,
+    "feesUsd": 15.16,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": -469.96,
+    "openPositions": 0,
+    "equityUsd": 9530.04,
+    "netUsd": -469.96,
+    "netPct": -4.7
+   },
+   "ledgerFeesUsd": 0,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "nostro_live_nostro_clone_gann_pro_eth_4h",
+   "symbol": "ETHUSDT",
+   "tf": "4h",
+   "strategyId": "breakout",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 1.82,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 1,
+    "equityUsd": 9684.43,
+    "netUsd": -315.57,
+    "netPct": -3.156
+   },
+   "ledgerFeesUsd": 3.882375,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "nostro_live_nostro_clone_desk_eth_4h",
+   "symbol": "ETHUSDT",
+   "tf": "4h",
+   "strategyId": "breakout",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 1.82,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 1,
+    "equityUsd": 9684.43,
+    "netUsd": -315.57,
+    "netPct": -3.156
+   },
+   "ledgerFeesUsd": 3.341327,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "yt_bot_wd_gann_trader_gann_swing_sq9_BTCUSDT",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 2,
+   "wins": 1,
+   "winRate": 50,
+   "livePctSumGross": 11.328,
+   "livePctSumAfterFee": 10.928,
+   "book": {
+    "closed": 1,
+    "wins": 0,
+    "realizedNetUsd": -72.07,
+    "feesUsd": 5.07,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": -72.07,
+    "openPositions": 0,
+    "equityUsd": 9927.93,
+    "netUsd": -72.07,
+    "netPct": -0.721
+   },
+   "ledgerFeesUsd": 0,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "nostro_live_nostro_clone_yt_bot_gannastrotrader_market_education_gann",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "vol_breakout",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 1.18,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 1,
+    "equityUsd": 9941.5,
+    "netUsd": -58.5,
+    "netPct": -0.585
+   },
+   "ledgerFeesUsd": 14.245198,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "yt_bot_trading_vs_investing_gann_swing_sq9_B",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 1,
+   "wins": 1,
+   "winRate": 100,
+   "livePctSumGross": 9.187,
+   "livePctSumAfterFee": 8.987,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 2.5,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 1,
+    "equityUsd": 9944.41,
+    "netUsd": -55.59,
+    "netPct": -0.556
+   },
+   "ledgerFeesUsd": 0,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "yt_bot_wd_gann_trader_gann_time_cycle_BTCUSD",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 6,
+   "wins": 4,
+   "winRate": 66.7,
+   "livePctSumGross": 31.98,
+   "livePctSumAfterFee": 30.78,
+   "book": {
+    "closed": 2,
+    "wins": 1,
+    "realizedNetUsd": -0.87,
+    "feesUsd": 4.01,
+    "taxUsd": 31.92,
+    "realizedAfterTaxUsd": -32.79,
+    "openPositions": 0,
+    "equityUsd": 9967.21,
+    "netUsd": -32.79,
+    "netPct": -0.328
+   },
+   "ledgerFeesUsd": 0.017912,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "yt_bot_smart_index_edge_gann_swing_sq9_BTCUS",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 4,
+   "wins": 3,
+   "winRate": 75,
+   "livePctSumGross": 26.734,
+   "livePctSumAfterFee": 25.934,
+   "book": {
+    "closed": 2,
+    "wins": 1,
+    "realizedNetUsd": -0.87,
+    "feesUsd": 4.01,
+    "taxUsd": 31.92,
+    "realizedAfterTaxUsd": -32.79,
+    "openPositions": 0,
+    "equityUsd": 9967.21,
+    "netUsd": -32.79,
+    "netPct": -0.328
+   },
+   "ledgerFeesUsd": 0,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "yt_bot_financial_astro_trading_gann_time_cyc",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "vol_breakout",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 1.76,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 1,
+    "equityUsd": 9970.24,
+    "netUsd": -29.76,
+    "netPct": -0.298
+   },
+   "ledgerFeesUsd": 17.595839,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "gann_pro_btc_1d",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 0.88,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 1,
+    "equityUsd": 9985.12,
+    "netUsd": -14.88,
+    "netPct": -0.149
+   },
+   "ledgerFeesUsd": 1.228014,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "nostro_live_nostro_clone_desk_1d",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "vol_breakout",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 0.82,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 1,
+    "equityUsd": 9986.11,
+    "netUsd": -13.89,
+    "netPct": -0.139
+   },
+   "ledgerFeesUsd": 3.977815,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": true,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "yt_bot_silvia_rumer_structure_pullback_BTCUS",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 0,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 0,
+    "equityUsd": 10000,
+    "netUsd": 0,
+    "netPct": 0
+   },
+   "ledgerFeesUsd": 0.542703,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": false,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "yt_bot_dr_trader_gann_swing_sq9_BTCUSDT",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 1,
+   "wins": 1,
+   "winRate": 100,
+   "livePctSumGross": 9.187,
+   "livePctSumAfterFee": 8.987,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 0,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 0,
+    "equityUsd": 10000,
+    "netUsd": 0,
+    "netPct": 0
+   },
+   "ledgerFeesUsd": 0.000394,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": false,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_trading_vs_investing_gann_swing_sq9_B",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "gann_swing_sq9",
+   "liveTrades": 0,
+   "wins": 0,
+   "winRate": null,
+   "livePctSumGross": 0,
+   "livePctSumAfterFee": 0,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 0,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 0,
+    "equityUsd": 10000,
+    "netUsd": 0,
+    "netPct": 0
+   },
+   "ledgerFeesUsd": 0,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": false,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_dr_trader_gann_swing_sq9_BTCUSDT",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 4,
+   "wins": 3,
+   "winRate": 75,
+   "livePctSumGross": 26.734,
+   "livePctSumAfterFee": 25.934,
+   "book": {
+    "closed": 0,
+    "wins": 0,
+    "realizedNetUsd": 0,
+    "feesUsd": 0,
+    "taxUsd": 0,
+    "realizedAfterTaxUsd": 0,
+    "openPositions": 0,
+    "equityUsd": 10000,
+    "netUsd": 0,
+    "netPct": 0
+   },
+   "ledgerFeesUsd": 0,
+   "ledgerCloses": {
+    "n": 0,
+    "pnlPctSum": 0
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": false,
+   "meetsDemotion": false
+  },
+  {
+   "desk": "desk_1d",
+   "symbol": "BTCUSDT",
+   "tf": "1d",
+   "strategyId": "structure_pullback",
+   "liveTrades": 9,
+   "wins": 6,
+   "winRate": 66.7,
+   "livePctSumGross": 37.993,
+   "livePctSumAfterFee": 36.193,
+   "book": {
+    "closed": 1,
+    "wins": 1,
+    "realizedNetUsd": 263.39,
+    "feesUsd": 4.76,
+    "taxUsd": 65.85,
+    "realizedAfterTaxUsd": 197.55,
+    "openPositions": 1,
+    "equityUsd": 10245.22,
+    "netUsd": 245.22,
+    "netPct": 2.452
+   },
+   "ledgerFeesUsd": 1.766053,
+   "ledgerCloses": {
+    "n": 1,
+    "pnlPctSum": 0.766
+   },
+   "demotionGross": "keep",
+   "demotionAfterFee": "keep",
+   "demotionReason": null,
+   "negativeAfterFriction": false,
+   "meetsDemotion": false
+  }
+ ]
+}
