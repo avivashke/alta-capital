@@ -1,0 +1,50 @@
+{
+  "checkedAt": "2026-12-21T04:14:00Z",
+  "desk": "yt_bot_financial_freedom_fx_gann_swing_sq9_B",
+  "symbol": "BTCUSDT",
+  "tf": "1d",
+  "strategyId": "structure_pullback",
+  "displayedLivePnlPct": 70.183,
+  "liveTrades": [
+    { "at": "2026-12-05T05:59:51.506Z", "dir": -1, "entry": 59410.06, "exit": 51149.2, "pct": 13.905, "reason": "trail" },
+    { "at": "2026-12-05T08:49:11.746Z", "dir": -1, "entry": 59410.06, "exit": 51149.2, "pct": 13.905, "reason": "trail" },
+    { "at": "2026-12-06T00:01:39.845Z", "dir": -1, "entry": 59410.06, "exit": 44513.1594, "pct": 25.075, "reason": "target" },
+    { "at": "2026-12-06T00:09:45.181Z", "dir": -1, "entry": 59410.06, "exit": 44513.1594, "pct": 25.075, "reason": "target" },
+    { "at": "2026-12-07T00:03:37.316Z", "dir": -1, "entry": 43078.71, "exit": 46428.74, "pct": -7.777, "reason": "stop" }
+  ],
+  "hubBook": {
+    "key": "desk_yt_bot_financial_freedom_fx_gann_swing_sq9_B",
+    "initialBalance": 10000,
+    "equity": 9530.04,
+    "realizedPnLAccumulated": -469.96,
+    "fees": 15.16,
+    "tax": 0,
+    "closed": 3,
+    "wins": 1,
+    "netUsd": -469.96,
+    "netPct": -4.7,
+    "trades": [
+      { "at": "2026-12-05T06:28:53.200Z", "side": "SHORT", "price": 45477.25, "notional": 2500 },
+      { "at": "2026-12-05T08:49:11.746Z", "side": "COVER", "price": 51174.7746, "realizedPnL": -318.52, "reason": "trail" },
+      { "at": "2026-12-05T09:19:53.413Z", "side": "SHORT", "price": 45477.25, "notional": 2420.37 },
+      { "at": "2026-12-06T00:01:39.846Z", "side": "COVER", "price": 44535.4159797, "realizedPnL": 45.34, "reason": "target" },
+      { "at": "2026-12-06T00:15:46.271Z", "side": "SHORT", "price": 43057.170645, "notional": 2431.70 },
+      { "at": "2026-12-07T00:03:37.316Z", "side": "COVER", "price": 46451.95436999999, "realizedPnL": -196.78, "reason": "stop" }
+    ]
+  },
+  "rootCause": [
+    "liveTrades has 2 duplicate close pairs (same entry/exit/reason minutes apart): trail +13.905 twice and target +25.075 twice",
+    "4 of 5 liveTrades use stale entry 59410.06, while the book opened at 45477.25 / 45477.25 / 43057.17",
+    "desk.livePnl sums raw price pct (x sizeFactor) without scaling for the book's ~25% position notional",
+    "the book result (-469.96 / -4.70% after fees) is the correct dollar result: 3 closes, 1 win"
+  ],
+  "fix": {
+    "type": "display/metric only",
+    "module": "src/desk_display.js",
+    "behavior": "deskPaperPnl(state, desk) returns the desk hub book equity-initial result when a book exists; falls back to desk.livePnl only when no book exists",
+    "viewsUpdated": ["src/views/desks.js", "src/views/portfolio.js", "src/views/shared.js", "src/views/overview.js"],
+    "riskStateUntouched": "desk.livePnl and desk.liveTrades unchanged so risk/lifecycle rules do not change",
+    "test": "scripts/test_desk_display.mjs",
+    "testResult": "4 passed, 0 failed"
+  }
+}

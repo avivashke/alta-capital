@@ -16,9 +16,10 @@ function computeMainPositionRows(rawBook, liveQuotes = {}) {
   const marks = rawBook?.marks || {};
   const rows = [];
   let invested = 0;
-  for (const [symbol, p] of Object.entries(positions)) {
+  for (const [key, p] of Object.entries(positions)) {
     const qty = Number(p.quantity) || 0;
     if (!(qty > 0)) continue;
+    const symbol = p.symbol || String(key).split('@')[0];
     const entry = Number(p.averageEntryPrice) || 0;
     const dir = (Number(p.dir) || 1) < 0 ? -1 : 1;
     const mark = Number(liveQuotes[symbol]?.price) || Number(marks[symbol]) || entry;
@@ -235,6 +236,7 @@ export function renderOverview(root, ui) {
         topDesks.length
           ? h('div', { class: 'grid cols-2' },
               topDesks.map((desk) => deskCard(desk, {
+                state,
                 compact: true,
                 onRun: (d) => run(() => runDeskCycle(d)),
                 onOpen: (d) => { ui.setDesk(d.id); ui.go('lab'); },

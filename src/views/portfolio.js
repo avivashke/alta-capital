@@ -9,6 +9,7 @@ import { getAllBrokerStatuses, routeBotToBroker } from '../broker_router.js';
 import { MAIN_BOOK_ID, GANN_PRO_BOOK_ID, bootstrapBooks, hubSummary, syncMirrorBooks } from '../portfolio_hub.js';
 import { fetchLeaders, fetchPositions } from '../traders.js';
 import { renderTop10TradersPanel } from './top10_traders_panel.js';
+import { deskPaperPnl } from '../desk_display.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -321,7 +322,7 @@ export function renderPortfolio(root, ui) {
               h('tbody', {}, mirrorBooks.map((b) => {
                 const rawBook = state.portfolioHub?.books?.[b.id];
                 const meta = b.meta || {};
-                const openSyms = Object.entries(rawBook?.pf?.positions || {}).map(([sym, p]) => ({ sym, dir: p.dir }));
+                const openSyms = Object.entries(rawBook?.pf?.positions || {}).filter(([, p]) => Math.abs(Number(p?.quantity) || 0) > 0).map(([key, p]) => ({ sym: p.symbol || key.split('@')[0], dir: p.dir }));
                 return h('tr', {},
                   h('td', {},
                     h('div', { style: { fontWeight: '600' }, text: b.name }),
@@ -531,6 +532,7 @@ export function renderPortfolio(root, ui) {
         ...desks.map((d) => {
           const cur = quotes[d.symbol]?.price ?? 0;
           const open = d.openTrade;
+          const paper = deskPaperPnl(state, d);
           return h('div', { class: 'card desk-card', style: { marginBottom: '10px' } },
             h('div', { class: 'row between' },
               h('div', {},
@@ -542,7 +544,7 @@ export function renderPortfolio(root, ui) {
                 h('div', { class: 'small muted', text: `${d.tf} · ${d.strategyId ? 'אסטרטגיה טעונה' : 'מחפשת אסטרטגיה'}` }),
               ),
               h('div', { style: { textAlign: 'left' } },
-                h('div', { class: 'mono ' + ((d.livePnl || 0) >= 0 ? 'green' : 'red'), style: { fontSize: '16px', fontWeight: '700' }, text: pct(d.livePnl || 0) }),
+                h('div', { class: 'mono ' + (paper.pct >= 0 ? 'green' : 'red'), style: { fontSize: '16px', fontWeight: '700' }, text: pct(paper.pct) }),
                 h('div', { class: 'tiny muted', text: 'רווח נייר נוכחי' }),
               ),
             ),

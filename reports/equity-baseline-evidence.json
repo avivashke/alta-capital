@@ -1,0 +1,113 @@
+{
+  "checkedAt": "2026-12-21T04:14:00Z",
+  "stateTable": "data/alta.db firm_state id='main'",
+  "stateUpdatedAt": "2026-12-21T02:13:42.029Z",
+  "legacy100kBook": {
+    "name": "state.paperPortfolio (archive legacy book per src/portfolio_hub.js header)",
+    "initialBalance": 100000,
+    "cash": 2346.64,
+    "realizedPnLAccumulated": 9457.29,
+    "totalFeesAccumulated": 802.14,
+    "taxAccumulated": 887.28,
+    "capitalLossesCarryForward": 5417.21,
+    "totalTradesCount": 855,
+    "tradesKept": 500,
+    "tradesDroppedByCap": 355,
+    "oldestKeptTradeAt": "2026-11-21T10:05:47.679Z",
+    "oldestKeptTradeCashAfter": 0.12,
+    "equityHistoryKept": 300,
+    "equityHistoryRange": ["2026-12-17T07:00:29.675Z", "2026-12-21T02:09:11.507Z"],
+    "equityHistoryMax": 4092.08,
+    "openPositions": 1,
+    "openPosition": {
+      "key": "BTCUSDT@yt_bot_financial_astro_trading_gann_time_cyc",
+      "dir": -1,
+      "qty": 0.039169,
+      "entry": 44038.03,
+      "notionalAtEntry": 1724.93,
+      "mark": 46442.97,
+      "unrealizedAtMark": -94.23
+    },
+    "equityAtEntry": 4071.56,
+    "equityAtMain50kMarks": 3977.36,
+    "netPnLAtMarks": -96022.64
+  },
+  "equityBridge": {
+    "cashDropFromInitial": 97653.36,
+    "identityInitialPlusRealizedMinusTaxMinusOpenEntryCost": 106845.09,
+    "actualCash": 2346.64,
+    "unexplainedGap": -104498.45,
+    "note": "cash and realizedPnLAccumulated do not satisfy the accounting identity; gap is ~104.5k"
+  },
+  "retainedStateLosses": {
+    "orphanReconcileClosesKept": 96,
+    "orphanReconcileRealizedUsd": -14004.87,
+    "orphanFeesUsd": 162.45,
+    "orphanTaxUsd": 399.35,
+    "placeholderPriceOrphanClosesKept": 17,
+    "placeholderPriceOrphanRealizedUsd": -11952.94,
+    "duplicateOrphanExamples": [
+      "AAPL @225 -$2791.35 twice (2026-12-13T09:23:59.053Z and .131Z)",
+      "NVDA @140 +$413.23 twice (2026-12-09T10:20:00.946Z and 10:30:21.303Z)"
+    ]
+  },
+  "ledger": {
+    "table": "firm_trades",
+    "rows": 1010,
+    "opensOrSignals": 997,
+    "closes": 13,
+    "closeReasons": { "stop": 7, "trail": 4, "target": 1, "manual": 1 },
+    "rowsWithRealizedPnLField": 0,
+    "rowsWithPnlPctField": 13,
+    "feeTotalUsd": 76.01,
+    "timeline": ["2026-11-21T04:38:07.826Z", "2026-12-17T23:16:16.303Z"],
+    "note": "ledger closes store pnl_pct/fee/tax only, no realizedPnL dollars; records start 2026-11-21"
+  },
+  "snapshots": {
+    "dataBackupsFiles": 24,
+    "dataBackupsRange": ["2026-12-20-03.json", "2026-12-21-02.json"],
+    "allBackupsCash": 2346.636238259164,
+    "firmVersionsRows": 3521,
+    "firmVersionsContainPaperPortfolio": 0,
+    "note": "no retained snapshot before 2026-11-21T10:05Z; the ~99,999.88 cash drop occurred before the oldest kept trade"
+  },
+  "peakSource": {
+    "rule": "risk_engine.js bookRiskState peak = max(initialBalance, equity, equityHistory)",
+    "peakUsed": 100000,
+    "observedMaxEquity": 4092.08,
+    "peakIsNominalInitialNotObserved": true,
+    "drawdownPctAtEquity3977_36": 96.02
+  },
+  "activeHubBooks": {
+    "main_50k": {
+      "initial": 50000,
+      "equity": 49024.07,
+      "peak": 51124.99,
+      "ddPct": 4.11,
+      "closed": 105,
+      "wins": 29,
+      "fees": 347.14,
+      "realizedPnL": 596.82,
+      "equityHistoryPoints": 80
+    },
+    "liveDeskBooksNetRangeUsd": [-469.96, 277.76],
+    "liveDeskBooksTotalNetUsd": -1166.15
+  },
+  "riskCallSite": {
+    "file": "src/firm.js",
+    "line": 1537,
+    "passes": "pf = ensurePaperPortfolio() = legacy 100k archive book",
+    "consequence": "all 16 live desks blocked with drawdown_stop against the archive book, while main_50k DD is 4.11%"
+  },
+  "verdict": {
+    "equityCurrentTrustworthy": "yes for current mark-to-market of retained cash + 1 open position (3977.36)",
+    "peakEquityBaselineTrustworthy": false,
+    "reasons": [
+      "peak 100000 is only the nominal initialBalance; max observed equity snapshot is 4092.08",
+      "355 earliest trades are dropped by the 500-trade cap; oldest kept trade already had cash 0.12",
+      "no retained snapshot or ledger close history reconstructs the pre-2026-11-21 loss",
+      "cash vs realizedPnLAccumulated identity is off by 104,498.45",
+      "retained state includes placeholder-price and duplicate orphan_reconcile losses (-11,952.94 of -14,004.87 orphan loss)"
+    ]
+  }
+}

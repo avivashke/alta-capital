@@ -4,8 +4,10 @@ import { mount } from '../ui.js';
 import { h, chart, pct, num, statusTag, timeAgo, progressBar, tag, signClass, agentBubble } from '../ui.js';
 import { STRATEGIES } from '../strategies.js';
 import { STRATEGY_LABELS, PLATFORMS } from '../config.js';
+import { deskPaperPnl } from '../desk_display.js';
 
-export function deskCard(desk, { onRun, onOpen, onClose, compact = false } = {}) {
+export function deskCard(desk, { state = null, onRun, onOpen, onClose, compact = false } = {}) {
+  const paper = deskPaperPnl(state, desk);
   const h0 = Array.isArray(desk.history) && desk.history.length ? desk.history[0] : null;
   const fallbackM = desk.deepProof?.full || (h0 && h0.profitFactor != null ? {
     returnPct: h0.fullReturn ?? h0.oosReturn ?? desk.bestReturn ?? 0,
@@ -20,6 +22,7 @@ export function deskCard(desk, { onRun, onOpen, onClose, compact = false } = {})
 
   // Build real equity sparkline: prefer live backtest curve, else cumulative real paper trades or version OOS trail
   let eqSeries = Array.isArray(desk.equity) && desk.equity.length >= 2 ? desk.equity : null;
+  if (!eqSeries && paper.curve && paper.curve.length >= 2) eqSeries = paper.curve;
   if (!eqSeries && Array.isArray(desk.liveTrades) && desk.liveTrades.length >= 2) {
     let eq = 100;
     eqSeries = [eq, ...[...desk.liveTrades].reverse().map((t) => {
@@ -67,7 +70,7 @@ export function deskCard(desk, { onRun, onOpen, onClose, compact = false } = {})
         title: 'סגירת הפוזיציה הפתוחה של השולחן',
         onclick: (e) => { e.stopPropagation?.(); onClose(desk); },
       }, 'סגור פוזיציה') : null,
-      desk.livePnl ? tag(`נייר ${pct(desk.livePnl)}`, desk.livePnl >= 0 ? 'live' : 'paused') : null,
+      paper.pct ? tag(`נייר ${pct(paper.pct)}`, paper.pct >= 0 ? 'live' : 'paused') : null,
     ),
   );
 }

@@ -5,6 +5,7 @@ import { runDeskCycle, resetDesk, setDeskStatus, getPaperPortfolio, ensurePaperP
 import { quotes } from '../market.js';
 import { runBotLifecycle, queueBotForRetune, retireDeskBot, reviveDeskBot, lifecycleSnapshot } from '../bot_lifecycle.js';
 import { confirmCloseDesk } from './close_position.js';
+import { deskPaperPnl } from '../desk_display.js';
 
 function mount(root, ...children) {
   for (const child of children.flat(6)) {
@@ -173,6 +174,7 @@ export function renderDesks(root, ui) {
   ));
 
   state.desks.forEach((desk) => {
+    const paper = deskPaperPnl(state, desk);
     mount(root, h('div', { class: 'card', style: { marginBottom: '14px' } },
       h('div', { class: 'row between', style: { alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' } },
         h('div', {},
@@ -201,10 +203,10 @@ export function renderDesks(root, ui) {
             : null,
         ),
       ),
-      h('div', { class: 'profit-strip ' + ((desk.livePnl ?? desk.bestReturn ?? 0) >= 0 ? 'up' : 'down') },
+      h('div', { class: 'profit-strip ' + (paper.pct >= 0 ? 'up' : 'down') },
         h('div', { class: 'profit-item main' },
           h('div', { class: 'lab', text: 'ביצועי נייר (P&L %)' }),
-          h('div', { class: 'val mono ' + ((desk.livePnl || 0) >= 0 ? 'green' : 'red'), text: pct(desk.livePnl || 0) }),
+          h('div', { class: 'val mono ' + (paper.pct >= 0 ? 'green' : 'red'), text: pct(paper.pct) }),
         ),
         h('div', { class: 'profit-item' },
           h('div', { class: 'lab', text: 'תשואת Out-of-sample' }),
@@ -212,7 +214,7 @@ export function renderDesks(root, ui) {
         ),
         h('div', { class: 'profit-item' },
           h('div', { class: 'lab', text: 'תרומת הון משוערת (לפני/אחרי בתיק)' }),
-          h('div', { class: 'val mono ' + ((desk.livePnl || 0) >= 0 ? 'green' : 'red'), text: money((s.capital * (desk.weight || 0.2)) * ((desk.livePnl || 0) / 100)) }),
+          h('div', { class: 'val mono ' + (paper.pct >= 0 ? 'green' : 'red'), text: money((s.capital * (desk.weight || 0.2)) * (paper.pct / 100)) }),
         ),
         h('div', { class: 'profit-item' },
           h('div', { class: 'lab', text: 'עסקאות / חשיפה' }),
