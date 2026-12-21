@@ -350,3 +350,74 @@ No DB schema change until a verified backup is taken.
 - `reports/gann-proof-4h-2026-12-21.{json,md}`, `reports/gann-proof-4h-preregistration-2026-12-21.json`
 - `reports/gann-proof-1w-2026-12-21.{json,md}`, `reports/gann-proof-1w-preregistration-2026-12-21.json`
 - Logs (gitignored): `reports/gann-proof-4h-2026-12-21.log`, `reports/gann-proof-1w-2026-12-21.log`.
+
+## 14. Fold-consistency gate correction — pre-registration (2026-12-21, scheduled push 13:17)
+
+Registered at 2026-12-21T11:20:00Z, before any code change and before the offline re-score.
+File: `reports/gann-fold-gate-preregistration-2026-12-21.json`.
+
+- Problem: `positiveFoldShare` called a fold positive only when its hit rate was above 0.5.
+  Time-cycle hit rates are about 8-16%, so the gate fails by construction.
+- Corrected rule (`fold-gate-1.1.0`): the fold baseline is the larger (stricter) of the two
+  pooled control means from the same test: `max(shiftedMean, randomAnchorsMean)`. A tested
+  fold (samples > 0) is positive when its hit rate is strictly above that baseline.
+  `positiveFoldShare` = positive folds / tested folds. The gate stays `>= 0.6`.
+- All other gates stay the same: samples >= 30, lift >= 1.15 vs BOTH controls, worst control
+  p <= 0.05, BH FDR q <= 0.05 across all tests in the timeframe family. Pass needs engine
+  pass AND BH FDR q <= 0.05.
+- Known limit: the stored JSON files have per-fold observed hit rates but no per-fold
+  control hit rates. The offline re-score uses the pooled control means as the baseline for
+  every fold of a test. A future full run must store per-fold control means and compare each
+  fold to its own control mean.
+- Offline re-score keeps samples, lift, p and q from the stored results (same rules, controls
+  and seed). Decision: if a test passes all gates with the corrected fold gate and its stored
+  q <= 0.05, it is reported as a candidate and the 0-pass/demote conclusion changes for it;
+  otherwise the 0-pass/demote conclusion stands.
+
+### Implementation and tests
+
+- Engine: `src/gann_proof_engine.js` now version `gann-proof-1.1.0` with exported
+  `foldConsistency(folds, baseline)`. `runProof` sets the baseline to
+  `max(shifted mean, random-anchor mean)` and lists the fold gate in the pre-registration
+  spec. The runner (`scripts/run_gann_proof_1d.mjs`) records `foldBaseline` and the new
+  gate text for future runs.
+- Tests before: engine 48 passed / 0 failed; safety stop 13 passed / 0 failed.
+- Tests after: engine **56 passed / 0 failed** (8 new fold-gate checks: low base-rate folds
+  above baseline, share 1.0, equal-to-baseline is not positive, no-sample folds ignored,
+  empty folds, share 0.6 boundary, `runProof` baseline = stricter control mean, planted
+  cycle still passes); safety stop 13 passed / 0 failed.
+- Offline re-score: `scripts/rescore_gann_fold_gate.mjs`, read-only on the three stored
+  result JSONs (hashes checked against the pre-registration). Outputs
+  `reports/gann-fold-gate-rescore-2026-12-21.{json,md}`. No DB change, no proof re-run.
+
+### Re-score result (stored 391 tests)
+
+| Timeframe | Tests | Old fold-gate fails (>0.5) | New fold-gate pass | Engine pass, corrected gate | Still fail lift | Still fail worst p | Fail lift or p | Pass after BH FDR |
+|---|---|---|---|---|---|---|---|---|
+| 1d | 136 | 136 | 13 | 0 | 136 | 135 | 136 | 0 |
+| 4h | 119 | 119 | 49 | 1 | 118 | 108 | 118 | 0 |
+| 1w | 136 | 134 | 51 | 0 | 131 | 136 | 136 | 0 |
+| Total | 391 | 389 | 113 | 1 | 385 | 379 | 390 | 0 |
+
+- The corrected fold gate is far fairer: 113 of 391 tests now pass it (vs 2 before).
+- One test now passes the engine with the corrected fold gate: **BTCUSDT 4h
+  `cycle_49_type`** (samples 18,629, hit 16.06%, control means shifted 13.88% /
+  anchors 13.25%, baseline 13.88%, all 5 folds above baseline, lifts 1.157 / 1.212,
+  p 0.00662). It still fails the family gate: BH FDR q = 0.11254 > 0.05. It is a
+  candidate for a future deeper test (for example a pre-registered replication on other
+  assets or a longer sample), not a pass.
+- All 390 other tests still fail lift and/or worst p (385 fail lift, 379 fail worst p,
+  390 fail at least one of the two). **0 of 391 pass engine + FDR.** The 0-pass and
+  demotion conclusion stands: no Gann bot, desk or promotion on 1d, 4h or 1w.
+- Limit: fold baseline uses the pooled control means, not per-fold control means (stored
+  JSON does not contain them). Stated in the pre-registration; future runs store per-fold
+  control means.
+
+### Paused Gann queue item
+
+- The paused queue item is not in the project DB (`research_queue` has 324 trashed and
+  107 promoted rows, no paused row). It is an external queue entry and was not resumed,
+  edited or deleted here.
+- Recommendation: do not resume it. Supersede it with this programme record and delete
+  it only with Aviv's explicit approval, because deleting a queue item Aviv created is
+  not a local code change.

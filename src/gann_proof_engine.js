@@ -12,7 +12,7 @@
 import crypto from 'node:crypto';
 import { detectMajorPivots } from './gann.js';
 
-export const PROOF_ENGINE_VERSION = 'gann-proof-1.0.0';
+export const PROOF_ENGINE_VERSION = 'gann-proof-1.1.0';
 
 export const PROOF_DEFAULTS = {
   folds: 5,
@@ -191,7 +191,6 @@ export function walkForward(candles, {
     netSum += r.netSum;
   }
   const tested = foldResults.filter((f) => f.samples > 0);
-  const positiveFolds = tested.filter((f) => f.hitRate > 0.5).length;
   return {
     samples, hits,
     hitRate: samples ? hits / samples : 0,
@@ -199,8 +198,27 @@ export function walkForward(candles, {
     avgGrossPct: returnSamples ? +(grossSum / returnSamples).toFixed(4) : null,
     avgNetPct: returnSamples ? +(netSum / returnSamples).toFixed(4) : null,
     folds: foldResults,
-    positiveFoldShare: tested.length ? positiveFolds / tested.length : 0,
     testedFolds: tested.length,
+  };
+}
+
+/**
+ * Fold-consistency gate, version fold-gate-1.1.0 (pre-registered 2026-12-21).
+ * The old gate counted a fold as positive only when its hit rate was > 0.5, which is
+ * impossible for low base-rate time-cycle rules. The corrected gate counts a tested fold
+ * (samples > 0) as positive when its hit rate is strictly above `baseline`, where
+ * baseline = max(shifted-date control mean, random-anchor control mean) for the same run.
+ */
+export function foldConsistency(folds, baseline) {
+  const cut = Number.isFinite(baseline) ? baseline : 0;
+  const tested = (folds || []).filter((f) => f && f.samples > 0);
+  const positiveFolds = tested.filter((f) => f.hitRate > cut).length;
+  return {
+    baseline: cut,
+    testedFolds: tested.length,
+    positiveFolds,
+    positiveFoldShare: tested.length ? positiveFolds / tested.length : 0,
+    foldAboveBaseline: (folds || []).map((f) => (f && f.samples > 0 ? f.hitRate > cut : null)),
   };
 }
 
@@ -330,6 +348,7 @@ export function runProof(candles, {
     id: rule.id, family: rule.family || null, hypothesis, params,
     pivotOpts, folds, minTrainShare, minSamples, minLift, minPositiveFoldShare,
     trials, maxShiftBars, minShiftBars: minShiftFor(rule, params), alpha, seed, costBps,
+    foldGate: 'fold hit rate > max(shifted mean, random-anchor mean); share >= minPositiveFoldShare',
   };
   const registration = preRegister(spec);
   const wf = walkForward(candles, { rule, params, pivotOpts, folds, minTrainBars, minTrainShare, costBps });
@@ -342,6 +361,8 @@ export function runProof(candles, {
   const safeLift = (obs, mean) => (mean > 0 ? obs / mean : (obs > 0 ? 99 : 0));
   const liftShifted = safeLift(wf.hitRate, shifted.mean);
   const liftAnchors = safeLift(wf.hitRate, randomAnchors.mean);
+  // Corrected fold gate: a fold is positive when it beats the stricter control mean.
+  const foldGate = foldConsistency(wf.folds, Math.max(shifted.mean ?? 0, randomAnchors.mean ?? 0));
 
   const failures = [];
   if (wf.samples < minSamples) failures.push(`too few samples: ${wf.samples} < ${minSamples}`);
@@ -349,7 +370,7 @@ export function runProof(candles, {
   if (liftShifted < minLift) failures.push(`lift vs shifted dates ${liftShifted.toFixed(2)} < ${minLift}`);
   if (liftAnchors < minLift) failures.push(`lift vs random anchors ${liftAnchors.toFixed(2)} < ${minLift}`);
   if (pWorst > alpha) failures.push(`worst control p-value ${pWorst.toFixed(4)} > ${alpha}`);
-  if (wf.positiveFoldShare < minPositiveFoldShare) failures.push(`positive fold share ${wf.positiveFoldShare.toFixed(2)} < ${minPositiveFoldShare}`);
+  if (foldGate.positiveFoldShare < minPositiveFoldShare) failures.push(`positive fold share ${foldGate.positiveFoldShare.toFixed(2)} < ${minPositiveFoldShare}`);
 
   return {
     engineVersion: PROOF_ENGINE_VERSION,
@@ -361,7 +382,10 @@ export function runProof(candles, {
     hits: wf.hits,
     hitRate: +wf.hitRate.toFixed(4),
     folds: wf.folds,
-    positiveFoldShare: +wf.positiveFoldShare.toFixed(3),
+    positiveFoldShare: +foldGate.positiveFoldShare.toFixed(3),
+    foldBaseline: +foldGate.baseline.toFixed(4),
+    foldPositiveCount: foldGate.positiveFolds,
+    foldTestedCount: foldGate.testedFolds,
     controls: {
       shiftedDates: shifted,
       randomAnchors,

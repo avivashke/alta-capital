@@ -1,0 +1,27 @@
+{
+  "programme": "Gann research programme - fold-consistency gate correction",
+  "registeredAt": "2026-12-21T11:20:00Z",
+  "gateVersion": "fold-gate-1.1.0",
+  "status": "registered before code change and before offline re-score",
+  "problem": "The old positiveFoldShare counted a fold as positive only when fold hit rate > 0.5. Time-cycle hit rates are about 8-16%, so this gate fails by construction and is not a fair test of consistency.",
+  "correctedRule": {
+    "name": "fold hit rate above control baseline",
+    "baseline": "max(shifted-date control pooled mean, random-anchor control pooled mean) from the same run (the stricter of the two controls).",
+    "positiveFold": "a tested fold (samples > 0) whose hit rate is strictly greater than the baseline.",
+    "positiveFoldShare": "positive folds divided by tested folds (folds with zero samples are ignored, same as before).",
+    "gate": "positiveFoldShare >= 0.6, unchanged threshold.",
+    "allOtherGates": "unchanged: samples >= 30, lift >= 1.15 vs BOTH controls, worst control p <= 0.05, BH FDR q <= 0.05 across all tests in the timeframe family.",
+    "pass": "engine pass (all gates including corrected fold gate) AND BH FDR q <= 0.05."
+  },
+  "knownLimits": [
+    "Stored run JSON files contain per-fold observed hit rates but NOT per-fold control hit rates. The offline re-score therefore uses the pooled control means as the fold baseline for every fold of that test. This is an approximation: controls were pooled across folds with the same fold split and same trials. A future full run will store per-fold control means and use the fold's own control mean.",
+    "The re-score changes only the fold-consistency gate. Samples, lift values, p-values and BH q-values are copied from the stored results because the rules, controls and seeds do not change.",
+    "Using max of the two pooled control means is the stricter (higher) baseline and therefore conservative for the positive-fold count."
+  ],
+  "decision": "A test passes in the re-score only if it passes all non-fold gates and the corrected fold gate, and its stored BH FDR q <= 0.05. If any test passes, the 0-pass/demote conclusion changes for that test and must be reported as a candidate, not a promoted bot. If none passes, the 0-pass/demote conclusion stands.",
+  "scoredFiles": {
+    "1d": { "file": "reports/gann-proof-1d-2026-12-21.json", "sha256": "70cbc3b54c4c28073d65e085df6640b8adbbd3e1a9aec85e95a8bc0ec58bec82", "tests": 136 },
+    "4h": { "file": "reports/gann-proof-4h-2026-12-21.json", "sha256": "344f7a08c87f0f079e9834b7ca7299a6f688628ce8146f277d1fb6c2f295b462", "tests": 119 },
+    "1w": { "file": "reports/gann-proof-1w-2026-12-21.json", "sha256": "dad19de7f3f97b729d00930f796ea8789adcf0b1a632363690820fcb834fa6ce", "tests": 136 }
+  }
+}

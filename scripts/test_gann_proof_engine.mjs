@@ -9,7 +9,7 @@ import { detectMajorPivots } from '../src/gann.js';
 import { GANN_LAB_CONFIGS, GANN_CLAIM_SOURCES, GANN_CLAIM_LEVELS, runGannLab, labelGannConfig } from '../src/gann_lab.js';
 import {
   runProof, walkForward, evaluateWindow, splitWalkForward, makeRng,
-  benjaminiHochberg, preRegister, randomAnchorPivots, PROOF_DEFAULTS,
+  benjaminiHochberg, preRegister, randomAnchorPivots, PROOF_DEFAULTS, foldConsistency,
 } from '../src/gann_proof_engine.js';
 import { timeCycleRule, sq9LevelRule } from '../src/gann_proof_rules.js';
 
@@ -264,6 +264,36 @@ function randomWalkCandles({ bars = 1000, seed = 42, t0 = Date.UTC(2020, 0, 1) }
   assert(PROOF_DEFAULTS.trials >= 100 && PROOF_DEFAULTS.alpha === 0.05, 'proof defaults: >=100 control trials, alpha 0.05');
   const reg = preRegister({ id: 'x', params: { b: 2, a: 1 } });
   assert(reg.claimHash === preRegister({ id: 'x', params: { a: 1, b: 2 } }).claimHash, 'pre-registration hash ignores key order');
+}
+
+// ---------------------------------------------------------------------------
+// 10. Corrected fold-consistency gate (fold-gate-1.1.0, pre-registered 2026-12-21)
+// ---------------------------------------------------------------------------
+{
+  const mk = (rates) => rates.map((r) => (r == null ? { samples: 0, hitRate: 0 } : { samples: 100, hitRate: r }));
+  // Low base-rate time-cycle folds: 0.12, 0.14, 0.09, 0.10 against baseline 0.10 -> 2 of 4? 0.12,0.14 only, 0.10 is not strictly above.
+  const low = foldConsistency(mk([0.12, 0.14, 0.09, 0.10]), 0.10);
+  assert(low.testedFolds === 4 && low.positiveFolds === 2 && low.positiveFoldShare === 0.5, 'low hit rates above the control baseline count as positive folds (old >0.5 rule gave 0)');
+  const a = foldConsistency(mk([0.12, 0.14, 0.11, 0.15]), 0.10);
+  assert(a.positiveFoldShare === 1 && a.positiveFolds === 4, 'all folds above the control baseline give share 1.0');
+  const b = foldConsistency(mk([0.12, 0.14, 0.10, 0.08]), 0.10);
+  assert(b.positiveFolds === 2 && b.positiveFoldShare === 0.5 && b.foldAboveBaseline[2] === false, 'fold equal to the baseline is not positive (strict >)');
+  const c = foldConsistency(mk([0.09, null, 0.08, 0.10]), 0.10);
+  assert(c.testedFolds === 3 && c.positiveFolds === 0 && c.positiveFoldShare === 0 && c.foldAboveBaseline[1] === null, 'folds with no samples are ignored and stay null in the per-fold flags');
+  const empty = foldConsistency([], 0.1);
+  assert(empty.testedFolds === 0 && empty.positiveFoldShare === 0, 'no tested folds gives share 0');
+  const baseCheck = foldConsistency(mk([0.16, 0.14, 0.13, 0.12, 0.11]), 0.12);
+  assert(baseCheck.positiveFolds === 3 && baseCheck.positiveFoldShare === 0.6, 'share 0.6 meets the unchanged gate threshold');
+
+  // runProof uses the stricter control mean as the fold baseline.
+  const candles = triangleCandles({ bars: 700, period: 30 });
+  const rule = timeCycleRule({ days: 30, typeMatch: true });
+  const res = runProof(candles, { rule, pivotOpts: { lookback: 3, confirmBars: 3 }, folds: 4, trials: 40, seed: 1234 });
+  const expectBase = Math.max(res.controls.shiftedDates.mean, res.controls.randomAnchors.mean);
+  assert(Math.abs(res.foldBaseline - expectBase) < 1e-6, `runProof fold baseline equals the stricter control mean (${res.foldBaseline})`);
+  const tested = res.folds.filter((f) => f.samples > 0);
+  const recomputed = tested.length ? tested.filter((f) => f.hitRate > expectBase).length / tested.length : 0;
+  assert(Math.abs(res.positiveFoldShare - Math.round(recomputed * 1000) / 1000) < 1e-9 && res.pass === true, 'runProof reports the corrected fold share and the planted cycle still passes');
 }
 
 console.log(`\nGann proof engine checks: ${passed} passed, ${failed} failed.`);

@@ -103,6 +103,7 @@ for (const sym of Object.keys(candlesByAsset)) {
       maxShiftBars: PROOF_DEFAULTS.maxShiftBars,
       minShiftBars: (() => { const v = r.rule.minPlaceboShiftBars; return Math.max(1, Number(typeof v === 'function' ? v(r.params) : v) || PROOF_DEFAULTS.minShiftBars); })(),
       alpha: PROOF_DEFAULTS.alpha, seed: PROOF_DEFAULTS.seed, costBps: COST_BPS, asset: sym, tf: TF,
+      foldGate: 'fold hit rate > max(shifted mean, random-anchor mean); share >= minPositiveFoldShare',
     };
     const reg = preRegister(spec);
     claims.push({ asset: sym, ruleId: r.rule.id, family: r.rule.family, claimHash: reg.claimHash, spec });
@@ -118,7 +119,7 @@ const prereg = {
     pivotOpts: PIVOT_OPTS,
     folds: PROOF_DEFAULTS.folds, minTrainShare: PROOF_DEFAULTS.minTrainShare,
     controls: { shiftedDates: 'bar shifts outside rule tolerance', randomAnchors: 'same-count random pivots', trials: TRIALS, seed: PROOF_DEFAULTS.seed },
-    pass: `samples >= ${PROOF_DEFAULTS.minSamples}, lift >= ${PROOF_DEFAULTS.minLift} vs BOTH controls, worst p <= ${PROOF_DEFAULTS.alpha}, positive fold share >= ${PROOF_DEFAULTS.minPositiveFoldShare}, AND BH FDR q <= ${PROOF_DEFAULTS.alpha} across ALL tests`,
+    pass: `samples >= ${PROOF_DEFAULTS.minSamples}, lift >= ${PROOF_DEFAULTS.minLift} vs BOTH controls, worst p <= ${PROOF_DEFAULTS.alpha}, fold gate >= ${PROOF_DEFAULTS.minPositiveFoldShare} (fold hit rate above max of the two control means), AND BH FDR q <= ${PROOF_DEFAULTS.alpha} across ALL tests`,
     costsBpsRoundTrip: COST_BPS,
     noPromotion: 'this run creates no bots or desks and promotes nothing',
   },
@@ -148,6 +149,7 @@ for (const sym of Object.keys(candlesByAsset)) {
         shiftedMean: res.controls.shiftedDates.mean, randomAnchorsMean: res.controls.randomAnchors.mean,
         liftVsShifted: res.controls.liftVsShifted, liftVsAnchors: res.controls.liftVsAnchors,
         pValue: res.pValue, alpha: res.alpha, positiveFoldShare: res.positiveFoldShare,
+        foldBaseline: res.foldBaseline,
         foldHitRates: res.folds.map((f) => (f.samples ? f.hitRate : null)),
         costs: res.costs, enginePass: res.pass, failures: res.failures,
       });
