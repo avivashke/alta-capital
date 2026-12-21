@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { PaperPortfolio, positionKey } from '../src/paper_portfolio.js';
 import { evaluateTradeRisk, applyConsistentLoserRule, RISK_ENGINE } from '../src/risk_engine.js';
+import { ensureHub, createBook, riskPortfolioForState, MAIN_BOOK_ID } from '../src/portfolio_hub.js';
 
 let passed = 0;
 function check(name, fn) {
@@ -125,6 +126,26 @@ check('profitable desk keeps its risk', () => {
   const desk = { liveTrades: [{ pct: 2 }, { pct: -0.5 }, { pct: 1.5 }, { pct: 0.8 }, { pct: -0.3 }, { pct: 2.1 }], livePnl: 5.6, riskPerTrade: 0.01 };
   const res = applyConsistentLoserRule(desk, NOW);
   assert.equal(res.action, 'keep');
+});
+
+check('main_50k baseline allows entries while legacy 96% drawdown book would block', () => {
+  const state = { settings: {}, portfolioHub: null, risk: { day: '2026-12-20', dayStartEquity: 49226 } };
+  ensureHub(state);
+  const book = createBook(state, { id: MAIN_BOOK_ID, name: 'test', kind: 'main', initial: 50000 });
+  book.pf.cash = 49226;
+  book.stats = { ...book.stats, peak: 51125, equity: 49226, ddPct: 3.71 };
+  book.marks.ETHUSDT = 1504.66;
+  const riskBook = riskPortfolioForState(state, { ETHUSDT: 1504.66 });
+  assert.ok(riskBook && riskBook.pf, 'main book risk portfolio must exist');
+  const allowed = evaluateTradeRisk(baseArgs({ state, pf: riskBook.pf, symbol: 'ETHUSDT', price: 1504.66, stopDist: 60, livePrices: riskBook.marks }));
+  assert.equal(allowed.allow, true, allowed.reason);
+  assert.ok(allowed.drawdownPct < 5, `dd ${allowed.drawdownPct}`);
+  const legacy = freshPf(100000);
+  legacy.cash = 2346;
+  legacy.equityHistory = [{ at: NOW - 1000, equity: 100000 }];
+  const blocked = evaluateTradeRisk(baseArgs({ state: { settings: {}, risk: {} }, pf: legacy, symbol: 'ETHUSDT', price: 1504.66, stopDist: 60, livePrices: { ETHUSDT: 1504.66 } }));
+  assert.equal(blocked.allow, false);
+  assert.equal(blocked.code, 'drawdown_stop');
 });
 
 console.log(`\n${passed} checks passed${process.exitCode ? ' (with failures)' : ''}`);

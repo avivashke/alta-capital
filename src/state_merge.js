@@ -208,6 +208,17 @@ export function mergeDesks(baseDesks = [], incDesks = []) {
       else { primary = base; secondary = inc; }
     }
 
+    // Gate/demotion evidence is authoritative when newer than the other side's evidence:
+    // a demoted desk must not be resurrected to live by a stale cloud/mirror copy, and a
+    // kept live desk keeps its stored backtestGate verdict.
+    const gateEvidenceTs = (d) => Math.max(Number(d.lastDemotion?.at) || 0, Number(d.backtestGate?.recordedAt) || 0);
+    const baseGateEv = gateEvidenceTs(base);
+    const incGateEv = gateEvidenceTs(inc);
+    if (incGateEv !== baseGateEv && Math.max(incGateEv, baseGateEv) > 0) {
+      if (incGateEv > baseGateEv) { primary = inc; secondary = base; }
+      else { primary = base; secondary = inc; }
+    }
+
     const merged = clone(primary);
 
     // Union version history
@@ -588,6 +599,13 @@ export function mergeFirmStates(base, incoming, { forceReset = false, bumpRevisi
   if (base.dayTrader || incoming.dayTrader) {
     const dtScore = (a) => (a.trades?.length || 0) * 15 + Object.keys(a.positions || {}).length * 10 + (a.ticketsLog?.length || 0) * 5;
     shell.dayTrader = pickFresherRicher(base.dayTrader, incoming.dayTrader, dtScore);
+  }
+  // Risk evidence: keep the freshest evaluation snapshot; never drop it when the other side has none.
+  if (base.risk || incoming.risk) {
+    const riskTs = (r) => Number(r?.checkedAt) || 0;
+    if (!base.risk) shell.risk = clone(incoming.risk);
+    else if (!incoming.risk) shell.risk = clone(base.risk);
+    else shell.risk = clone(riskTs(incoming.risk) >= riskTs(base.risk) ? incoming.risk : base.risk);
   }
   shell.events = mergeEvents(base.events, incoming.events);
   shell.ideas = mergeIdeas(base.ideas, incoming.ideas);

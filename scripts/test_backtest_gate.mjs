@@ -55,16 +55,50 @@ const fragileV = await layers.getBacktestGateVerdict({ symbol: 'TESTSYM', tf: '1
 check('fragile edge failing at 2x costs is blocked', fragileV.ok === false && /2x costs/.test(fragileV.reason || ''), JSON.stringify(fragileV));
 const missV = await layers.getBacktestGateVerdict({ symbol: 'NOSYM', tf: '1d', strategyId: 'ema_trend', tag });
 check('untested configuration is not blocked', missV.ok === true && missV.tested === false);
+const syncFail = layers.getBacktestGateVerdictSync({ symbol: 'TESTSYM', tf: '1d', strategyId: 'ema_trend', tag });
+check('sync verdict matches async verdict (fail row)', syncFail.ok === false && syncFail.tested === true);
+const syncOk = layers.getBacktestGateVerdictSync({ symbol: 'TESTSYM', tf: '1d', strategyId: 'vol_breakout', tag });
+check('sync verdict matches async verdict (pass row)', syncOk.ok === true && syncOk.tested === true);
 const db = await layers.ensureLayerSchema();
 db.prepare('DELETE FROM backtest_gate WHERE tag = ?').run(tag);
 
+// 3b. risk_log persists a risk decision row (used by tickLive on every evaluation).
+const riskTs = Date.now();
+await layers.logRisk({ deskId: '__test_gate__', symbol: 'TESTSYM', decision: { allow: false, code: 'drawdown_stop', reason: 'test row', quantity: 0, drawdownPct: 20.5 }, ts: riskTs });
+const riskRow = db.prepare('SELECT allowed, code, reason FROM risk_log WHERE desk_id = ? AND ts = ?').get('__test_gate__', riskTs);
+check('risk_log stores blocked decision evidence', !!riskRow && riskRow.allowed === 0 && riskRow.code === 'drawdown_stop');
+db.prepare('DELETE FROM risk_log WHERE desk_id = ? AND ts = ?').run('__test_gate__', riskTs);
+
 // 4. Wiring trace in the desk cycle.
 const firmSrc = fs.readFileSync(path.join(root, 'src/firm.js'), 'utf8');
-check('trace: firm cycle reads large-history gate verdict', /getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: candStrategyId \}\)/.test(firmSrc));
+check('trace: firm cycle reads large-history gate verdict for the desk strategy', /getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)/.test(firmSrc));
 check('trace: firm cycle passes backtestGateOk into promotionGate', /backtestGateOk: historyGate\.ok/.test(firmSrc));
-check('trace: live desks are not demoted by the new history gate', /if \(desk\.status !== 'live'\) \{\s*try \{\s*if \(typeof process/.test(firmSrc));
+check('trace: Stage 6 gate runs for live desks too (no live-desk skip)', /let historyGate = \{ ok: true, tested: false \};\s*try \{\s*if \(typeof process/.test(firmSrc) && !/if \(desk\.status !== 'live'\) \{\s*try \{\s*if \(typeof process/.test(firmSrc));
+check('trace: stored backtestGate names its strategy', /desk\.backtestGate = \{ \.\.\.historyGate, strategyId: desk\.strategyId, symbol: desk\.symbol, tf: desk\.tf \}/.test(firmSrc));
+check('trace: dry-run promotion checks the gate', /const dryGate = await getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)/.test(firmSrc) && /backtestGateOk: dryGate\.ok/.test(firmSrc));
+check('trace: Nostro replacement checks the gate', /getBacktestGateVerdictSync\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: candBot\.strategyId \}\)/.test(firmSrc));
+check('trace: tickLive risk uses the main_50k baseline', /riskPortfolioForState\(store\.state, livePrices\)/.test(firmSrc) && /pf: riskBook\.pf/.test(firmSrc));
+check('trace: tickLive logs every risk decision to risk_log', (firmSrc.match(/layerLog\('logRisk'/g) || []).length >= 2);
+check('trace: hub closes are written to firm_trades', /recordHubCloses\(desk, hubCloses, reason\)/.test(firmSrc) && /hub_close:/.test(firmSrc));
+const sweepSrc = fs.readFileSync(path.join(root, 'src/proof_sweep.js'), 'utf8');
+check('trace: proven-desk sweep checks the gate before going live', /const gate = await getBacktestGateVerdict\(\{ symbol: desk\.symbol, tf: desk\.tf, strategyId: desk\.strategyId \}\)/.test(sweepSrc) && /if \(!gate\.ok\) blockers\.push/.test(sweepSrc));
+const hubSrc = fs.readFileSync(path.join(root, 'src/portfolio_hub.js'), 'utf8');
+check('trace: hub keeps full main_50k trade history (maxTrades >= 5000)', /maxTrades: 5000/.test(hubSrc));
+const transferSrc = fs.readFileSync(path.join(root, 'src/nostro_transfer.js'), 'utf8');
+check('trace: Nostro champion adoption does not swap live desks', /d\.status !== 'live'/.test(transferSrc));
 const gateSrc = fs.readFileSync(path.join(root, 'scripts/layers/gate_backtest.mjs'), 'utf8');
 check('trace: gate script uses shared evaluateBacktestGate and persists pass+fail rows', /evaluateBacktestGate\(oos, GATE\)/.test(gateSrc) && /recordBacktestGateRows\(/.test(gateSrc));
+
+// 5. Sync merge keeps gate/demotion evidence and risk snapshot.
+const { mergeFirmStates } = await imp('src/state_merge.js');
+const demotedDesk = () => [{ id: 'd1', status: 'optimizing', lastRunAt: 1000, lastDemotion: { at: 2000, reason: 'gate' }, backtestGate: { ok: false, recordedAt: 2000 } }];
+const liveDesk = () => [{ id: 'd1', status: 'live', lastRunAt: 1000 }];
+const staleRisk = { baseline: 'main_50k', checkedAt: 3000, baselineDrawdownPct: 3.71 };
+const m1 = mergeFirmStates({ updatedAt: '2026-12-21T06:50:00Z', stateRevision: 10, desks: liveDesk(), risk: null }, { updatedAt: '2026-12-21T06:55:00Z', stateRevision: 11, desks: demotedDesk(), risk: staleRisk });
+const m2 = mergeFirmStates({ updatedAt: '2026-12-21T06:55:00Z', stateRevision: 11, desks: demotedDesk(), risk: staleRisk }, { updatedAt: '2026-12-21T06:50:00Z', stateRevision: 10, desks: liveDesk(), risk: null });
+check('merge keeps demoted desk demoted (newer shell)', m1.desks[0].status === 'optimizing' && m1.desks[0].backtestGate?.recordedAt === 2000);
+check('merge keeps demoted desk demoted (stale shell)', m2.desks[0].status === 'optimizing' && m2.desks[0].backtestGate?.recordedAt === 2000);
+check('merge keeps main_50k risk evidence even when other side has none', m1.risk?.baseline === 'main_50k' && m2.risk?.baseline === 'main_50k' && m2.risk?.checkedAt === 3000);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

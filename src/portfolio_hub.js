@@ -39,7 +39,7 @@ export const HUB_DEFAULTS = {
   strategy: { maxPosPct: 0.25, slipBps: { crypto: 5, stock: 3 } },
   mirror: { posPct: 0.04, maxOpen: 12, slipBps: 15, minLeadDays: 30, maxTraders: 8, refreshHours: 6 },
   ladder: [{ dd: 20, f: 0 }, { dd: 15, f: 0.25 }, { dd: 10, f: 0.5 }],
-  maxTrades: 25,
+  maxTrades: 5000,
   maxEquityPoints: 80,
   snapshotEveryMs: 10 * 60 * 1000,
 };
@@ -126,6 +126,24 @@ export function createBook(state, spec) {
 export function bookEquity(book) {
   const pf = load(book);
   return pf.getEquity(book.marks || {});
+}
+
+/** Risk-engine baseline: the active main_50k paper book (never the archived $100k paperPortfolio). */
+export function riskPortfolioForState(state, livePrices = {}) {
+  const main = getBook(state, MAIN_BOOK_ID);
+  if (!main) return null;
+  const pf = load(main);
+  // equityHistory is capped for display; include the book's recorded peak so the
+  // drawdown stop measures from the true high-water mark (not a truncated window).
+  const bookPeak = Number(main.stats?.peak) || 0;
+  const hist = Array.isArray(pf.equityHistory) ? pf.equityHistory : [];
+  const seenPeak = Math.max(Number(pf.initialBalance) || 0, ...hist.map((h) => Number(h.equity) || 0));
+  if (bookPeak > seenPeak) pf.equityHistory = [...hist, { at: Number(main.stats?.lastSnapAt) || Date.now(), equity: bookPeak }];
+  const marks = { ...(main.marks || {}) };
+  for (const [symbol, px] of Object.entries(livePrices || {})) {
+    if (Number(px) > 0) marks[symbol] = Number(px);
+  }
+  return { bookId: MAIN_BOOK_ID, pf, marks };
 }
 
 export function portfolioUtilization(book) {
@@ -249,7 +267,8 @@ function closeOnBook(book, hubCfg, o) {
   book.marks[tr.symbol] = px;
   touchStats(book, pf.getEquity(book.marks));
   save(book, pf, hubCfg);
-  return { ok: true, pnl };
+  const pct = tr.entry > 0 ? (tr.dir > 0 ? (fill / tr.entry - 1) : (1 - fill / tr.entry)) * 100 : null;
+  return { ok: true, pnl, qty, fill, fee: res.trade?.fee || 0, dir: tr.dir, symbol: tr.symbol, entry: tr.entry, pct, bookId: book.id };
 }
 
 // Close one open position in a hub book by symbol (manual close from the UI).
@@ -487,16 +506,18 @@ export function syncLiveDesksToMain(state, liveDataByDesk = {}) {
 
 export function hubOnDeskClose(state, desk, price, reason, marketPrice) {
   const hub = ensureHub(state);
-  if (!hub || !desk) return;
+  if (!hub || !desk) return [];
   const cfg = cfgOf(hub);
+  const closed = [];
   const own = getBook(state, deskBookId(desk));
-  if (own) closeOnBook(own, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.strategy.slipBps, deskId: desk.id });
+  if (own) { const r = closeOnBook(own, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.strategy.slipBps, deskId: desk.id }); if (r.ok) closed.push({ ...r, bookId: own.id }); }
   if (desk.strategyId === 'gann_pro_confluence' || String(desk.id || '').startsWith('gann_pro_')) {
     const gannBook = getBook(state, GANN_PRO_BOOK_ID);
-    if (gannBook) closeOnBook(gannBook, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.strategy.slipBps, deskId: desk.id });
+    if (gannBook) { const r = closeOnBook(gannBook, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.strategy.slipBps, deskId: desk.id }); if (r.ok) closed.push({ ...r, bookId: gannBook.id }); }
   }
   const main = getBook(state, MAIN_BOOK_ID);
-  if (main) closeOnBook(main, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.main.slipBps, deskId: desk.id });
+  if (main) { const r = closeOnBook(main, cfg, { trackKey: desk.id, price, reason, marketPrice, slipBps: cfg.main.slipBps, deskId: desk.id }); if (r.ok) closed.push({ ...r, bookId: main.id }); }
+  return closed;
 }
 
 /** Marks every book that holds this symbol and records throttled equity snapshots. */

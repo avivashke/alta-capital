@@ -35,6 +35,7 @@ import { getCandles } from './market.js';
 import { passesGates } from './backtest.js';
 import { BACKTEST_HISTORY } from './config.js';
 import { STRATEGIES } from './strategies.js';
+import { getBacktestGateVerdict } from './layers.js';
 
 export const AUTO_PROOF_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_YOUTUBE_BOTS = 8;
@@ -381,7 +382,7 @@ export async function optimizeFailedDesk(desk, { settings = store.state.settings
  * Capital follows evidence: a bot whose deep proof passed on its current setup is
  * put in the live paper book (or kept at dry-run when the live cap is reached).
  */
-export function promoteProvenDesks({ settings = store.state.settings } = {}) {
+export async function promoteProvenDesks({ settings = store.state.settings } = {}) {
   const state = store.state;
   const s = settings || {};
   const promoted = [];
@@ -415,6 +416,8 @@ export function promoteProvenDesks({ settings = store.state.settings } = {}) {
     const profitable = isBacktestProfitableAfterFeesAndTax(desk.metrics, desk);
     const oosReturn = desk.oosMetrics?.returnPct ?? null;
     const oosOk = (oosReturn ?? 0) > 0;
+    const gate = await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId });
+    desk.backtestGate = { ...gate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
     // Robustness comes from the deep proof when the cycle has not scored the desk
     // yet: fold consistency + Monte Carlo are exactly the two risks it measures.
     const proofRobustness = Math.round(((desk.deepProof.consistency || 0) * 0.6
@@ -434,6 +437,7 @@ export function promoteProvenDesks({ settings = store.state.settings } = {}) {
       robustness,
     };
     const blockers = [];
+    if (!gate.ok) blockers.push(gate.reason || 'שער הבקטסט על היסטוריה ארוכה נכשל');
     if (!gates.ok) blockers.push(`שערי בקטסט: ${(gates.reasons || []).join(' · ')}`);
     if (!profitable) blockers.push(`לא רווחית אחרי עמלות ומס (תשואה ${numbers.returnPct}% · PF ${numbers.profitFactor})`);
     if (!oosOk) blockers.push(`OOS ${oosReturn == null ? 'חסר' : oosReturn + '%'} — לא חיובי`);
@@ -679,7 +683,7 @@ export async function runFullProofRound({ budgetMs = 8 * 60_000, optimizeFailure
 
     // 4. Winners follow their evidence into the book, and capital follows the proof.
     await promoteDryRuns();
-    const promoted = promoteProvenDesks({ settings: state.settings });
+    const promoted = await promoteProvenDesks({ settings: state.settings });
     applyProofAllocation(state);
 
     // A live slot may only be held by a bot whose proof was measured on real bars:

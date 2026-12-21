@@ -1,6 +1,8 @@
 # Alta Capital — `data/alta.db` Hygiene Apply & Rollback Runbook
 
-**Status:** DRAFT ONLY — **DO NOT EXECUTE** without explicit approval from Aviv.
+**Status:** EXECUTED `2026-12-21T06:21:39Z` (08:21 Asia/Jerusalem) after explicit approval from Aviv. Pre-hygiene verified backup: `data/backups/alta.pre_hygiene_20261221_062139.db`. Evidence: `reports/db-hygiene-backup-verify-2026-12-21.json`, `reports/db-hygiene-apply-result-2026-12-21.json`.
+
+**Execution Result:** Backup `quick_check=ok`/`integrity_check=ok`; `candles_cache` 2,388,007 → 2,386,393 (1,614 quarantined, 4,074 minor repaired, bad OHLC 0); `ai_lessons_db` 3,001 → 2,220 (781 archived, 20 measured preserved, 0 proven); `firm_state` unchanged. Post-apply tests passed; Base Server restarted via `npm run base-server:restart:win` and health/cron verified.
 **Scope:** Paper-trading local SQLite truth DB ([data/alta.db](file:///c:/Users/aviva/alta-capital/data/alta.db)) only. No live trading, no Cloudflare/remote writes, no secrets.
 **Validated On:** Isolated `node:sqlite` backup copy in commit `6d4122f` ([scripts/validate_db_hygiene_isolated.mjs](file:///c:/Users/aviva/alta-capital/scripts/validate_db_hygiene_isolated.mjs), [reports/db-hygiene-dryrun-2026-12-21.json](file:///c:/Users/aviva/alta-capital/reports/db-hygiene-dryrun-2026-12-21.json)).
 **Draft Timestamp (UTC):** `2026-12-21T05:18:29.462Z` (`07:18 Asia/Jerusalem`; refreshed from `05:45` draft `870f808`).

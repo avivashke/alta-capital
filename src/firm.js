@@ -28,7 +28,8 @@ import { migrateRetiredModels, reviveEntries } from './keypool.js';
 import { getApplicableAiLessons, isLessonProven, analyzeDeskWithFreeAi, runFullTeamLearningCycle, runUnderperformingBotsAiImprovementLoop } from './ai_learning.js';
 import { runBotLifecycle } from './bot_lifecycle.js';
 import { adoptResearchParams, syncLiveLabel } from './research_book.js';
-import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark } from './portfolio_hub.js';
+import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, hubMark, riskPortfolioForState } from './portfolio_hub.js';
+import { getBacktestGateVerdict, getBacktestGateVerdictSync } from './layers.js';
 import { promotionGate, buyHoldReturn } from './promotion_gate.js';
 import { shouldHaltOnExpectancy } from './growth_policy.js';
 import { evaluateTradeRisk, applyConsistentLoserRule } from './risk_engine.js';
@@ -1007,18 +1008,17 @@ export async function runDeskCycle(desk, opts = {}) {
     const robustOk = (desk.assessment?.robustness ?? 0) >= (s.minRobustness ?? 50);
     const auditOk = !desk.lastAudit?.vetoed;
     // Stage 6 — the large-history gate blocks promotion into live when the tested
-    // configuration failed its untouched OOS window. Existing live desks are not
-    // demoted by this gate; demotion stays with the existing proof/risk gates.
+    // configuration failed its untouched OOS window. It now also applies to live
+    // desks (no live-desk skip): a live desk whose current strategy fails the gate
+    // is demoted by the live branch below. The stored verdict names its strategy so
+    // a stale verdict can never be read as belonging to a different configuration.
     let historyGate = { ok: true, tested: false };
-    if (desk.status !== 'live') {
-      try {
-        if (typeof process !== 'undefined' && process.versions?.node) {
-          const layers = await import('./layers.js');
-          historyGate = await layers.getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: candStrategyId });
-        }
-      } catch { /* missing gate evidence never blocks */ }
-    }
-    desk.backtestGate = historyGate;
+    try {
+      if (typeof process !== 'undefined' && process.versions?.node) {
+        historyGate = await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId });
+      }
+    } catch { /* missing gate evidence never blocks */ }
+    desk.backtestGate = { ...historyGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
     // One gate for every promotion: strict next-bar execution, net return above
     // buy-and-hold of the same asset, positive frozen holdout, proof and audit.
     const promotion = promotionGate({
@@ -1122,6 +1122,26 @@ function guardClosePrice(price) {
   return Number.isFinite(p) && p > 0 ? p : 0;
 }
 
+// Hub closes (main_50k + desk book) are written to firm_trades so the ledger keeps full history.
+function recordHubCloses(desk, closes, reason) {
+  for (const c of closes || []) {
+    if (!c?.ok) continue;
+    recordTradeInDb({
+      id: `hub_${c.bookId || 'book'}_${desk?.id || 'desk'}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      deskId: desk?.id || c.deskId || null,
+      symbol: c.symbol || desk?.symbol,
+      side: Number(c.dir) > 0 ? 'SELL' : 'COVER',
+      dir: Number(c.dir) || 1,
+      price: c.fill,
+      quantity: c.qty,
+      pct: c.pct != null ? +Number(c.pct).toFixed(3) : null,
+      fee: c.fee || 0,
+      reason: `hub_close:${c.bookId || 'book'}:${reason}`,
+      at: Date.now(),
+    }).catch(() => {});
+  }
+}
+
 export async function closePaperTrade(desk, price, reason, marketPrice = price) {
   const guarded = guardClosePrice(price);
   if (!(guarded > 0)) {
@@ -1162,7 +1182,9 @@ export async function closePaperTrade(desk, price, reason, marketPrice = price) 
     }
   }
   desk.openTrade = null;
-  try { hubOnDeskClose(store.state, desk, price, reason, marketPrice); } catch {}
+  let hubCloses = [];
+  try { hubCloses = hubOnDeskClose(store.state, desk, price, reason, marketPrice) || []; } catch {}
+  recordHubCloses(desk, hubCloses, reason);
   savePaperPortfolio();
   store.save(true);
 
@@ -1359,7 +1381,7 @@ export async function reconcilePaperBook() {
       if (!res?.success) continue;
       closed += 1;
       if (desk) {
-        try { hubOnDeskClose(state, desk, price, 'orphan_reconcile', price); } catch {}
+        try { recordHubCloses(desk, hubOnDeskClose(state, desk, price, 'orphan_reconcile', price) || [], 'orphan_reconcile'); } catch {}
       }
       const t = res.trade || {};
       const entryPx = Number(pos.averageEntryPrice) || 0;
@@ -1410,6 +1432,7 @@ export async function tickLive() {
   const livePrices = {};
   const pf = ensurePaperPortfolio();
   let tradeChanged = false;
+  let riskEvaluated = false;
 
   for (const desk of live) {
     try {
@@ -1534,20 +1557,24 @@ export async function tickLive() {
 
         // Central risk engine (stage 3): kill switch, drawdown stop, daily loss,
         // exposure caps and risk-based sizing all run before any paper entry.
+        // Baseline is the active main_50k paper book, never the archived $100k book.
+        const riskBook = riskPortfolioForState(store.state, livePrices) || { pf, marks: livePrices };
+        const riskMarks = { ...(riskBook.marks || {}), ...livePrices };
         const risk = evaluateTradeRisk({
-          state: store.state, pf, symbol: desk.symbol, dir, price,
-          stopDist, riskPerTrade: desk.riskPerTrade || s.riskPerTrade, livePrices,
+          state: store.state, pf: riskBook.pf, symbol: desk.symbol, dir, price,
+          stopDist, riskPerTrade: desk.riskPerTrade || s.riskPerTrade, livePrices: riskMarks,
         });
+        riskEvaluated = true;
         if (!risk.allow) {
           if (desk.lastRiskBlock?.code !== risk.code) {
             desk.lastRiskBlock = { at: Date.now(), code: risk.code, reason: risk.reason };
             store.log('info', 'דניאל · סיכונים', `${desk.label}: כניסה נחסמה — ${risk.reason}`);
-            layerLog('logRisk', { deskId: desk.id, symbol: desk.symbol, decision: risk });
           }
+          layerLog('logRisk', { deskId: desk.id, symbol: desk.symbol, decision: { ...risk, baselineBook: riskBook.bookId || 'main_50k', price } });
           continue;
         }
         desk.lastRiskBlock = null;
-        layerLog('logRisk', { deskId: desk.id, symbol: desk.symbol, decision: risk });
+        layerLog('logRisk', { deskId: desk.id, symbol: desk.symbol, decision: { ...risk, baselineBook: riskBook.bookId || 'main_50k', price } });
 
         let binanceOrderId = null;
         let binanceQuantity = Number(risk.quantity.toFixed(6));
@@ -1634,6 +1661,10 @@ export async function tickLive() {
   }
   if (!store.state.paperPortfolio || tradeChanged || Object.keys(livePrices).length) {
     savePaperPortfolio();
+  }
+  if (riskEvaluated) {
+    store.save(true);
+    pushStateToDatabase(store.state).catch(() => {});
   }
 }
 
@@ -1943,6 +1974,10 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
   if (!adoptVerdict.allowed) {
     return { ok: false, error: `שער גאן: ${adoptVerdict.reason}` };
   }
+  const adoptGate = getBacktestGateVerdictSync({ symbol: desk.symbol, tf: desk.tf, strategyId: candBot.strategyId });
+  if (!adoptGate.ok) {
+    return { ok: false, error: `שער הבקטסט על היסטוריה ארוכה נכשל: ${adoptGate.reason || 'gate failed'}` };
+  }
 
   const prevStrategy = desk.strategyId;
   const prevLabel = desk.label;
@@ -1951,6 +1986,7 @@ export function replaceLosingDeskWithNostroWinner(deskId, nostroBotId = null) {
   desk.strategyId = candBot.strategyId;
   desk.params = cloneParams(candBot.params);
   desk.paramsSource = 'local-search';
+  desk.backtestGate = { ...adoptGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
   desk.label = labelForIdentity(`${desk.short} · ${candBot.name} [מוסמך נוסטרו]`, desk.symbol, desk.tf);
   desk.identity = { id: desk.id, symbol: desk.symbol, tf: desk.tf, ok: true };
   desk.riskPerTrade = risk;
@@ -2001,6 +2037,8 @@ export async function promoteDryRuns() {
     const gatesOk = passesGates(desk.metrics, gateSettings(desk)).ok;
     const profitableAfterFees = isBacktestProfitableAfterFeesAndTax(desk.metrics, desk);
     const auditOk = !desk.lastAudit?.vetoed && !marketState.synthetic;
+    const dryGate = await getBacktestGateVerdict({ symbol: desk.symbol, tf: desk.tf, strategyId: desk.strategyId });
+    desk.backtestGate = { ...dryGate, strategyId: desk.strategyId, symbol: desk.symbol, tf: desk.tf };
     const promotion = promotionGate({
       metrics: desk.metrics,
       benchmark: desk.benchmark,
@@ -2009,6 +2047,8 @@ export async function promoteDryRuns() {
       proofOk: !!desk.deepProof?.pass,
       auditOk,
       gatesOk,
+      backtestGateOk: dryGate.ok,
+      backtestGateReason: dryGate.reason || null,
       reasons: [],
     });
     desk.promotion = { ...promotion, at: Date.now() };

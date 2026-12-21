@@ -286,6 +286,27 @@ export async function recordBacktestGateRows(rows = [], { tag = 'stage6-gate', t
  * a recorded failing OOS gate does block promotion. A fragile edge that fails
  * when costs double (when audited) is also blocked.
  */
+function gateVerdictFromRow(row) {
+  if (!row) return { ok: true, tested: false };
+  const base = {
+    tested: true, gate: !!row.gate, tag: row.tag,
+    oosReturnPct: row.oos_return_pct, oosPf: row.oos_pf,
+    oosTrades: row.oos_trades, oosMaxDdPct: row.oos_max_dd_pct,
+    doubleCostReturnPct: row.double_cost_return_pct,
+    bars: row.bars, testedAt: row.tested_at,
+  };
+  if (!row.gate) {
+    const why = row.reason
+      ? row.reason
+      : `OOS ${Number(row.oos_return_pct ?? 0).toFixed(2)}% · PF ${Number(row.oos_pf ?? 0).toFixed(2)} · ${Number(row.oos_trades || 0)} trades · DD ${Number(row.oos_max_dd_pct ?? 0).toFixed(2)}%`;
+    return { ...base, ok: false, reason: `large-history gate failed: ${why}` };
+  }
+  if (row.double_cost_return_pct != null && Number(row.double_cost_return_pct) <= 0) {
+    return { ...base, ok: false, reason: `large-history gate failed at 2x costs: OOS ${Number(row.double_cost_return_pct).toFixed(2)}%` };
+  }
+  return { ...base, ok: true };
+}
+
 export async function getBacktestGateVerdict({ symbol, tf, strategyId, tag = 'stage6-gate' } = {}) {
   try {
     const db = await ensureLayerSchema();
@@ -294,24 +315,25 @@ export async function getBacktestGateVerdict({ symbol, tf, strategyId, tag = 'st
       SELECT * FROM backtest_gate
       WHERE symbol = ? AND tf = ? AND strategy_id = ? AND tag = ?
     `).get(String(symbol).toUpperCase(), String(tf), String(strategyId), String(tag));
-    if (!row) return { ok: true, tested: false };
-    const base = {
-      tested: true, gate: !!row.gate, tag: row.tag,
-      oosReturnPct: row.oos_return_pct, oosPf: row.oos_pf,
-      oosTrades: row.oos_trades, oosMaxDdPct: row.oos_max_dd_pct,
-      doubleCostReturnPct: row.double_cost_return_pct,
-      bars: row.bars, testedAt: row.tested_at,
-    };
-    if (!row.gate) {
-      const why = row.reason
-        ? row.reason
-        : `OOS ${Number(row.oos_return_pct ?? 0).toFixed(2)}% · PF ${Number(row.oos_pf ?? 0).toFixed(2)} · ${Number(row.oos_trades || 0)} trades · DD ${Number(row.oos_max_dd_pct ?? 0).toFixed(2)}%`;
-      return { ...base, ok: false, reason: `large-history gate failed: ${why}` };
-    }
-    if (row.double_cost_return_pct != null && Number(row.double_cost_return_pct) <= 0) {
-      return { ...base, ok: false, reason: `large-history gate failed at 2x costs: OOS ${Number(row.double_cost_return_pct).toFixed(2)}%` };
-    }
-    return { ...base, ok: true };
+    return gateVerdictFromRow(row);
+  } catch {
+    return { ok: true, tested: false };
+  }
+}
+
+/** Same verdict for synchronous promotion paths (Node only; browser gets the permissive default). */
+export function getBacktestGateVerdictSync({ symbol, tf, strategyId, tag = 'stage6-gate' } = {}) {
+  try {
+    if (typeof process === 'undefined' || !process.versions?.node || !symbol || !tf || !strategyId) return { ok: true, tested: false };
+    const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
+    const db = new DatabaseSync(`${process.cwd()}/data/alta.db`, { readOnly: true });
+    try {
+      const row = db.prepare(`
+        SELECT * FROM backtest_gate
+        WHERE symbol = ? AND tf = ? AND strategy_id = ? AND tag = ?
+      `).get(String(symbol).toUpperCase(), String(tf), String(strategyId), String(tag));
+      return gateVerdictFromRow(row);
+    } finally { db.close(); }
   } catch {
     return { ok: true, tested: false };
   }

@@ -70,8 +70,10 @@ export function adoptNostroChampions(state, { maxPerRun = 2, cooldownMs = 12 * 3
     .filter((d) => { const k = sig(d); if (seen.has(k)) return false; seen.add(k); return true; });
   if (!champs.length) return { adopted: 0, champions: 0 };
 
+  // Live desks keep the strategy and proof they were promoted with; a champion
+  // swap has no Stage 6 gate verdict, so it is limited to non-live desks.
   const targets = desks
-    .filter((d) => !isNostroDesk(d) && d.id && d.tf && d.symbol)
+    .filter((d) => !isNostroDesk(d) && d.id && d.tf && d.symbol && d.status !== 'live')
     .sort((a, b) => oosOf(a) - oosOf(b));
 
   const adopted = [];
