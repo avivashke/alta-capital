@@ -421,3 +421,32 @@ File: `reports/gann-fold-gate-preregistration-2026-12-21.json`.
 - Recommendation: do not resume it. Supersede it with this programme record and delete
   it only with Aviv's explicit approval, because deleting a queue item Aviv created is
   not a local code change.
+
+## 15. Desk promotion/queue audit and proof-engine gate guard (2026-12-21, scheduled push 13:58)
+
+Goal: apply the corrected fold-gate conclusion to the desk demotion/promotion list, verify
+no Gann rule/desk is promoted or queued, record the candidate as forward-test-only, and
+fix any promotion path that bypasses FDR. Details: `reports/gann-desk-promotion-audit-2026-12-21.{md,json}`.
+
+- Read-only DB audit (`data/alta.db`, no writes): `firm_state` has 23 Gann desks (15
+  optimizing, 5 dry-run, 3 retired, **0 live**); all 5 dry-run Gann desks have
+  `dryRunCycles: 0` and `promotion.ok: false`. `gann_bots` has 211 rows (60 queued, 26
+  entity, 120 trashed, 5 retired, **0 live**); latest update 09:23:36Z, before the safety
+  stop (`57f4797`, 10:22Z). `research_queue` Gann rows: 17 promoted, 67 trashed, 0
+  pending/running. No new Gann queue, bot or promotion under the programme.
+- Candidate recorded as **forward-test-only**: BTCUSDT 4h `cycle_49_type`, samples 18,629,
+  hit 16.06%, shifted 13.88%, anchors 13.25%, baseline 13.88%, lifts 1.157 / 1.212,
+  p 0.00662, fold share 5/5, **BH FDR q 0.11254 > 0.05 -> fail**. Not promoted, not
+  queued.
+- Bypass found and fixed in `src/gann_gate.js`: `strategyGate` allowed Gann strategies on
+  old-lab (`runGannLab`) hits without the proof engine or BH FDR. The stored gate snapshot
+  was open for 106/118 symbols on 1d and 103/118 on 4h. Now `GANN_PROOF_ENGINE_REQUIRED`
+  is true and `strategyGate` needs `ok`, `proofEngineVerified`, `enginePass` and `fdrPass`
+  for `gann_swing_sq9` / `gann_time_cycle`. Old snapshots fail closed. `buildGannGate` and
+  `closedGate` stamp false verdict fields; `stampProofEngineVerdict` is exported for a
+  future verified proof run. Non-Gann strategies are unchanged.
+- Lane: `src/firm.js` not edited. `promoteDryRuns` still has no proof-engine/FDR check; all
+  current old-lab Gann dry-run desks fail promotion and have 0 cycles. Add the check when
+  that lane is free. Server was not restarted; the guard applies after the next restart.
+- Tests: `scripts/test_gann_safety_stop.mjs` 13 -> 29 passed (new gate-guard checks);
+  `scripts/test_gann_proof_engine.mjs` 56 passed.

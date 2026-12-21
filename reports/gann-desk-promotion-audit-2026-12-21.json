@@ -1,0 +1,83 @@
+{
+  "programme": "Gann research programme - desk promotion/queue audit",
+  "checkedAt": "2026-12-21T12:05:00Z",
+  "gateVersion": "fold-gate-1.1.0",
+  "proofEngineVersion": "gann-proof-1.1.0",
+  "conclusion": {
+    "storedTests": 391,
+    "foldGatePass": 113,
+    "enginePassCorrectedGate": 1,
+    "passAfterBhFdr": 0,
+    "demoteConclusionStands": true,
+    "liveGannDesks": 0,
+    "queuedOrPromotedByProgramme": 0
+  },
+  "candidateForwardTestOnly": {
+    "asset": "BTCUSDT",
+    "tf": "4h",
+    "ruleId": "cycle_49_type",
+    "family": "time",
+    "samples": 18629,
+    "hitRate": 0.1606,
+    "shiftedMean": 0.1388,
+    "randomAnchorsMean": 0.1325,
+    "foldBaseline": 0.1388,
+    "liftVsShifted": 1.157,
+    "liftVsAnchors": 1.212,
+    "pValue": 0.00662,
+    "qValue": 0.11254,
+    "fdrReject": false,
+    "newPositiveFoldShare": 1,
+    "testedFolds": 5,
+    "newEnginePass": true,
+    "newPass": false,
+    "status": "forward-test-only",
+    "promoted": false,
+    "queued": false,
+    "reason": "BH FDR q 0.11254 > 0.05; no bot, desk or promotion"
+  },
+  "storedState": {
+    "firmStateUpdatedAt": "2026-12-21T11:54:12.164Z",
+    "desksTotal": 87,
+    "gannDesks": {
+      "total": 23,
+      "optimizing": 15,
+      "dryRun": 5,
+      "retired": 3,
+      "live": 0,
+      "dryRunWithPromotionOk": 0,
+      "dryRunWithDryRunCyclesGt0": 0
+    },
+    "gannBots": {
+      "total": 211,
+      "queued": 60,
+      "entity": 26,
+      "trashed": 120,
+      "retired": 5,
+      "live": 0,
+      "latestUpdate": "2026-12-21T09:23:36.576Z",
+      "safetyStopCommit": "57f4797",
+      "safetyStopAt": "2026-12-21T10:22:33Z"
+    },
+    "researchQueueGann": {
+      "promoted": 17,
+      "trashed": 67,
+      "pending": 0,
+      "running": 0,
+      "latestUpdate": "2026-12-21T09:02:20.675Z"
+    },
+    "oldLabGannProofsPass": {
+      "1d": { "pass": 456, "total": 5568 },
+      "4h": { "pass": 326, "total": 5382 },
+      "1h": { "pass": 19, "total": 731 }
+    }
+  },
+  "bypassFound": {
+    "file": "src/gann_gate.js",
+    "issue": "strategyGate used old-lab runGannLab results with no proof engine and no BH FDR; stored gannGate snapshot (builtAt 2026-12-21T07:29:01Z) was open for 106/118 symbols on 1d and 103/118 on 4h.",
+    "fixed": true,
+    "fix": "GANN_PROOF_ENGINE_REQUIRED=true; Gann strategies need ok && proofEngineVerified && enginePass && fdrPass; old snapshots fail closed; stampProofEngineVerdict exported for verified proof runs.",
+    "notEdited": "src/firm.js (Antigravity lane); promoteDryRuns still lacks a proof-engine/FDR check; current old-lab Gann dry-run desks all have promotion.ok false and dryRunCycles 0.",
+    "serverRestarted": false
+  }
+}

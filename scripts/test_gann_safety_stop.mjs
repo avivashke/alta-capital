@@ -4,6 +4,7 @@
 // Run: DB_MODE=local node --no-warnings scripts/test_gann_safety_stop.mjs
 
 import { runGannBotStep } from '../src/gann_brain.mjs';
+import { strategyGate, stampProofEngineVerdict, proofEngineVerified, GANN_PROOF_ENGINE_REQUIRED } from '../src/gann_gate.js';
 
 let passed = 0;
 let failed = 0;
@@ -93,6 +94,46 @@ function makeFakeBrain() {
     if (prev === undefined) delete process.env.GANN_LEGACY_AUTOQUEUE;
     else process.env.GANN_LEGACY_AUTOQUEUE = prev;
   }
+}
+
+// 4. Old-lab gate snapshot (no proof-engine verdict) cannot allow a Gann strategy.
+{
+  const oldGate = {
+    ok: true, tf: '4h', gateOpen: true, passed: 7, tested: 47, label: '🔬 מוכחות 7/47',
+    provenDegrees: [45, 90], provenRatios: [1], provenCycles: ['cycle_45'], cycleProven: true,
+    levels: [{ price: 100 }], dates: [{ date: '2026-12-30' }], bias: [], watch: [],
+  };
+  assert(GANN_PROOF_ENGINE_REQUIRED === true, 'proof-engine + FDR requirement is on');
+  assert(proofEngineVerified(oldGate) === false, 'old-lab gate has no proof-engine verdict');
+  assert(strategyGate('gann_swing_sq9', oldGate).allowed === false, 'old-lab gate cannot allow gann_swing_sq9');
+  assert(strategyGate('gann_time_cycle', oldGate).allowed === false, 'old-lab gate cannot allow gann_time_cycle');
+  assert(strategyGate('gann_swing_sq9', null).allowed === false, 'null gate cannot allow gann_swing_sq9');
+  assert(strategyGate('ema_trend', oldGate).allowed === true, 'non-Gann strategy is not affected');
+}
+
+// 5. A Gann strategy is allowed only with BOTH engine pass and BH FDR pass.
+{
+  const base = {
+    ok: true, tf: '4h', gateOpen: true, label: '🔬 מוכח',
+    provenDegrees: [45], cycleProven: true,
+  };
+  const engineOnly = stampProofEngineVerdict(base, { enginePass: true, fdrPass: false, engineVersion: 'gann-proof-1.1.0', ruleId: 'cycle_49_type' });
+  assert(proofEngineVerified(engineOnly) === false, 'engine pass without FDR is not verified');
+  assert(strategyGate('gann_time_cycle', engineOnly).allowed === false, 'engine pass with FDR fail cannot allow gann_time_cycle');
+  assert(strategyGate('gann_swing_sq9', engineOnly).allowed === false, 'engine pass with FDR fail cannot allow gann_swing_sq9');
+
+  const fdrOnly = stampProofEngineVerdict(base, { enginePass: false, fdrPass: true });
+  assert(proofEngineVerified(fdrOnly) === false, 'FDR flag without engine pass is not verified');
+  assert(strategyGate('gann_swing_sq9', fdrOnly).allowed === false, 'FDR without engine pass cannot allow gann_swing_sq9');
+
+  const passed = stampProofEngineVerdict(base, { enginePass: true, fdrPass: true, engineVersion: 'gann-proof-1.1.0', ruleId: 'cycle_49_type' });
+  assert(proofEngineVerified(passed) === true, 'engine + FDR pass is verified');
+  assert(strategyGate('gann_swing_sq9', passed).allowed === true, 'verified gate allows gann_swing_sq9 with proven degrees');
+  assert(strategyGate('gann_time_cycle', passed).allowed === true, 'verified gate allows gann_time_cycle with proven cycle');
+  const noCycle = stampProofEngineVerdict({ ...base, cycleProven: false }, { enginePass: true, fdrPass: true });
+  assert(strategyGate('gann_time_cycle', noCycle).allowed === false, 'verified gate still needs cycleProven for gann_time_cycle');
+  const closed = stampProofEngineVerdict({ ...base, ok: false }, { enginePass: true, fdrPass: true });
+  assert(proofEngineVerified(closed) === false && strategyGate('gann_swing_sq9', closed).allowed === false, 'closed gate stays closed even if stamped');
 }
 
 console.log(`\nGann auto-queue safety-stop checks: ${passed} passed, ${failed} failed.`);

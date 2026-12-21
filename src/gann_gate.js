@@ -13,6 +13,34 @@ import { runGannLab, GANN_LAB_GATES } from './gann_lab.js';
 export const GANN_GATE_MIN_BARS = 120;
 export const GANN_PROVEN_LABEL = 'מוכח היסטורית';
 export const GANN_UNPROVEN_LABEL = 'לא מוכח';
+// Proof-engine rule (2026-12-21): the old lab gate (runGannLab) is not proof. It has no
+// pre-registered rules, no fold-consistency gate and no Benjamini-Hochberg FDR. A Gann
+// strategy may trade or be promoted only when the gate carries a proof-engine verdict
+// that passed BOTH the engine gates and BH FDR q <= 0.05. Old gate snapshots have no
+// such verdict, so they fail closed.
+export const GANN_PROOF_ENGINE_REQUIRED = true;
+
+/** Adds a proof-engine + FDR verdict to a gate object (used only by a verified proof run). */
+export function stampProofEngineVerdict(gate, verdict = {}) {
+  if (!gate || typeof gate !== 'object') return gate;
+  const enginePass = verdict.enginePass === true;
+  const fdrPass = verdict.fdrPass === true;
+  return {
+    ...gate,
+    proofEngineVerified: enginePass && fdrPass,
+    enginePass,
+    fdrPass,
+    proofEngineVersion: verdict.engineVersion || null,
+    proofRuleId: verdict.ruleId || null,
+    proofAt: verdict.at || null,
+  };
+}
+
+/** True only when the gate carries a proof-engine pass AND a BH FDR pass. */
+export function proofEngineVerified(gate) {
+  return !!gate && gate.ok === true && gate.proofEngineVerified === true
+    && gate.enginePass === true && gate.fdrPass === true;
+}
 
 const DAY = 86400000;
 
@@ -29,6 +57,9 @@ export function buildGannGate(candles, { symbol = '', tf = '1d', lookback = 12 }
       provenDegrees: [], provenRatios: [], provenCycles: [],
       levels: [], dates: [], bias: [], watch: [],
       cycleProven: false,
+      proofEngineVerified: false,
+      enginePass: false,
+      fdrPass: false,
       label: `🔬 אין הוכחה · מדגם ${bars} נרות`,
       gateOpen: false,
     };
@@ -42,6 +73,9 @@ export function buildGannGate(candles, { symbol = '', tf = '1d', lookback = 12 }
       provenDegrees: [], provenRatios: [], provenCycles: [],
       levels: [], dates: [], bias: [], watch: [],
       cycleProven: false,
+      proofEngineVerified: false,
+      enginePass: false,
+      fdrPass: false,
       label: '🔬 אין הוכחה',
       gateOpen: false,
     };
@@ -78,6 +112,11 @@ export function buildGannGate(candles, { symbol = '', tf = '1d', lookback = 12 }
     ? `🔬 מוכחות ${gate.passed}/${gate.tested} · ${gate.levels.length} רמות`
     : `🔬 0/${gate.tested} מוכחות — אין תחזית מותרת`;
   gate.gateOpen = gate.passed > 0;
+  // The old lab never sets a proof-engine/FDR verdict; it can describe levels but cannot
+  // allow trading or promotion. A verified proof run must call stampProofEngineVerdict.
+  gate.proofEngineVerified = false;
+  gate.enginePass = false;
+  gate.fdrPass = false;
   return gate;
 }
 
@@ -99,6 +138,9 @@ export function closedGate({ symbol = '', tf = '1d', reason = '' } = {}) {
     bias: [],
     watch: [],
     cycleProven: false,
+    proofEngineVerified: false,
+    enginePass: false,
+    fdrPass: false,
     label: `🔬 אין הוכחה · ${tf}`,
     gateOpen: false,
   };
@@ -207,18 +249,22 @@ export function gateLevels(levels, gate, { tolerance = 0.004 } = {}) {
   });
 }
 
-/** Bots may only trade a Gann technique that proved itself on that asset. */
+/** Bots may only trade a Gann technique that passed the proof engine AND BH FDR. */
 export function strategyGate(strategyId, gate) {
   const id = String(strategyId || '');
+  const proofOk = proofEngineVerified(gate);
+  const proofWhy = proofOk
+    ? `מנוע הוכחה ${gate.proofEngineVersion || ''} · BH FDR עבר`
+    : 'אין אישור מנוע-הוכחה + BH FDR (שער הגאן הישן אינו הוכחה) — אסור לסחור או לקדם גאן';
   if (id === 'gann_swing_sq9') {
-    return gate?.ok && (gate.provenDegrees || []).length > 0
-      ? { allowed: true, reason: `Sq9 מוכח ${gate.label}`, label: `🔬 ${gate.label}` }
-      : { allowed: false, reason: gate?.reason || 'אין הוכחת Sq9 לנכס — אסור לסחור גאן', label: `🔬 ${gate?.label || 'אין הוכחה'}` };
+    return proofOk && (gate.provenDegrees || []).length > 0
+      ? { allowed: true, reason: `Sq9 מוכח ${gate.label} · ${proofWhy}`, label: `🔬 ${gate.label}` }
+      : { allowed: false, reason: proofOk ? (gate?.reason || 'אין הוכחת Sq9 לנכס — אסור לסחור גאן') : proofWhy, label: `🔬 ${gate?.label || 'אין הוכחה'}` };
   }
   if (id === 'gann_time_cycle') {
-    return gate?.ok && gate.cycleProven
-      ? { allowed: true, reason: `מחזור זמן מוכח ${gate.label}`, label: `🔬 ${gate.label}` }
-      : { allowed: false, reason: 'מחזורי הזמן לא עמדו בשער ההוכחה ההיסטורי — אסור לסחור גאן', label: `🔬 ${gate?.label || 'אין הוכחה'}` };
+    return proofOk && gate.cycleProven
+      ? { allowed: true, reason: `מחזור זמן מוכח ${gate.label} · ${proofWhy}`, label: `🔬 ${gate.label}` }
+      : { allowed: false, reason: proofOk ? 'מחזורי הזמן לא עמדו בשער ההוכחה ההיסטורי — אסור לסחור גאן' : proofWhy, label: `🔬 ${gate?.label || 'אין הוכחה'}` };
   }
   return { allowed: true, reason: 'לא אסטרטגיית גאן', label: '' };
 }
