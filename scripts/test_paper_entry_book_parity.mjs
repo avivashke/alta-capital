@@ -92,13 +92,26 @@ await t('dir=1 sized on main_50k fills on main_50k despite legacy $2,346.64 cash
   fs.mkdirSync(path.join(tmpDir, 'data'), { recursive: true });
   try {
     process.chdir(tmpDir);
+    // Verify legacy-mirror cap: main_50k fills full qty, legacy pf mirror is capped to its $2,346.64 cash
+    const legacyPf = new PaperPortfolio({ initialBalance: 100000 });
+    legacyPf.fromJSON(state.paperPortfolio);
+    const execQty = hubRes.mainRes.qty;
+    const execPrice = hubRes.mainRes.fill;
+    const legacyCapQty = +Math.min(execQty, (legacyPf.cash * 0.95) / (execPrice * (1 + (legacyPf.takerFee || 0.001)))).toFixed(6);
+    assert.ok(legacyCapQty < execQty, `legacyCapQty (${legacyCapQty}) must be < main_50k execQty (${execQty})`);
+    const mirrorRes = legacyPf.buy({
+      symbol: desk.symbol, price: execPrice, quantity: legacyCapQty, timestamp: NOW, isTaker: true, dir: 1, deskId: desk.id, reason: 'open_paper',
+    });
+    assert.equal(mirrorRes?.success, true, 'capped legacy mirror buy must succeed without rejecting');
+    assert.ok(legacyPf.cash >= 0, `legacy cash must stay >= 0, got ${legacyPf.cash}`);
+
     const ok = await logOrder({
       intentId: `open:${desk.id}:${NOW}:1`,
       deskId: desk.id,
       symbol: desk.symbol,
       side: 'buy',
-      qty: hubRes.mainRes.qty,
-      price: hubRes.mainRes.fill,
+      qty: execQty,
+      price: execPrice,
       status: 'filled',
       broker: 'paper',
       payload: { dir: 1, strategyId: desk.strategyId, book: 'main_50k' },
@@ -113,7 +126,7 @@ await t('dir=1 sized on main_50k fills on main_50k despite legacy $2,346.64 cash
     assert.equal(row.side, 'buy');
     assert.equal(row.status, 'filled');
     assert.equal(row.book, 'main_50k');
-    assert.ok(row.qty > 0);
+    assert.ok(Math.abs(row.qty - execQty) < 1e-6, 'order_log qty must match main_50k full fill');
   } finally {
     process.chdir(origCwd);
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
