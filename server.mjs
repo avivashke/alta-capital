@@ -23,6 +23,7 @@ import { handlePolymarket5mRequest } from './cloudflare/polymarket-5m.js';
 import { handleLaunchDeskRequest } from './cloudflare/launch-desk.js';
 import { handleTop10TradersRequest } from './cloudflare/top10-traders.js';
 import { handleTraderSkillRequest } from './cloudflare/trader-skill.js';
+import { createRawIngestScheduler } from './src/raw_ingest.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 process.chdir(ROOT);
@@ -575,6 +576,8 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
   }
 }
 
+const rawIngestScheduler = createRawIngestScheduler();
+
 async function runScheduledBaseCron() {
   if (syncStatus.cronRunning) return;
   syncStatus.cronRunning = true;
@@ -584,6 +587,10 @@ async function runScheduledBaseCron() {
     syncStatus.lastCronAt = new Date().toISOString();
     syncStatus.lastCronError = null;
     console.log(`[Base Server] Cycle finished in ${res.durationMs}ms · total cycles=${res.stats?.cycles || 0}`);
+    const rawRes = await rawIngestScheduler.maybeRun().catch((e) => ({ ok: false, error: e.message }));
+    if (rawRes && !rawRes.skipped) {
+      console.log(`[Base Server] raw_bars incremental ingest: datasets=${rawRes.datasets || 0} bars=${rawRes.bars || 0} errors=${rawRes.errors?.length || 0}`);
+    }
     await syncBaseServerWithCloud({ forcePush: true });
   } catch (err) {
     syncStatus.lastCronError = err.message;
