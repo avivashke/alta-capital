@@ -3,6 +3,7 @@
 // ASUS SQLite is the source of truth; Cloudflare D1 is only a mirror.
 // No node-only import at module top: the brain DB is loaded lazily so browser
 // bundles that import this file stay valid.
+import { isLessonProven } from './lesson_gate.js';
 
 export const LAYERS = {
   raw: {
@@ -207,11 +208,10 @@ export async function recordLessonOutcome({ lessonId, lesson = null, oosBefore, 
     const after = Number(oosAfter);
     if (!id || !Number.isFinite(before) || !Number.isFinite(after)) return false;
     const delta = +(after - before).toFixed(2);
-    // Hardened proven bar (same as isLessonProven in ai_learning.js).
-    // Before: improved = delta > 0. After: after>=1.5, delta>=1.0, trades>=12, measurements>=2.
+    // Proven bar: shared isLessonProven from lesson_gate.js (no local copy).
     const tradesNum = oosTrades != null ? Number(oosTrades) : Number(lesson?.outcome?.oosTrades ?? lesson?.outcome?.trades);
     const measNum = measurements != null ? Number(measurements) : Number(lesson?.outcome?.measurements);
-    const provenNow = Number.isFinite(after) && after >= 1.5 && delta >= 1.0 && Number.isFinite(tradesNum) && tradesNum >= 12 && Number.isFinite(measNum) && measNum >= 2;
+    const provenNow = isLessonProven({ oosAfter: after, oosDelta: delta, oosTrades: tradesNum, measurements: measNum });
     const improved = provenNow ? 1 : 0;
     const db = await ensureLayerSchema();
     if (!db) return false;

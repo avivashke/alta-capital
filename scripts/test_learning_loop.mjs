@@ -106,6 +106,24 @@ const tickSrc = firmSrc.slice(firmSrc.indexOf('export async function tickLive'),
 check('trace: signal dedup key includes direction and bar time', /const sigKey = `\$\{dir\}\|\$\{candles\[candles\.length - 1\]\?\.t \|\| 0\}`/.test(tickSrc) && /desk\._lastSignalKey = sigKey/.test(tickSrc));
 check('trace: trial state not used in tickLive (signal/sizing/demotion)', !/trialLesson|trialParamBias|aiLessons/.test(tickSrc));
 
+// 8. One shared gate: ai_learning, layers and brain all use lesson_gate.js.
+const gate = await imp('src/lesson_gate.js');
+const gateConstants = ['LESSON_PROVEN_MIN_OOS_AFTER', 'LESSON_PROVEN_MIN_DELTA', 'LESSON_PROVEN_MIN_TRADES', 'LESSON_PROVEN_MIN_MEASUREMENTS'];
+const aiLearningSrc = fsMod.readFileSync(path.join(root, 'src/ai_learning.js'), 'utf8');
+const layersSrc = fsMod.readFileSync(path.join(root, 'src/layers.js'), 'utf8');
+const brainSrc = fsMod.readFileSync(path.join(root, 'brain_db.mjs'), 'utf8');
+const { LESSON_PROVEN_MIN_OOS_AFTER: aiMinAfter, LESSON_PROVEN_MIN_DELTA: aiMinDelta, LESSON_PROVEN_MIN_TRADES: aiMinTrades, LESSON_PROVEN_MIN_MEASUREMENTS: aiMinMeas, isLessonProven: aiIsProven } = await imp('src/ai_learning.js');
+check('shared gate: ai_learning re-exports lesson_gate constants', aiMinAfter === gate.LESSON_PROVEN_MIN_OOS_AFTER && aiMinDelta === gate.LESSON_PROVEN_MIN_DELTA && aiMinTrades === gate.LESSON_PROVEN_MIN_TRADES && aiMinMeas === gate.LESSON_PROVEN_MIN_MEASUREMENTS);
+check('shared gate: ai_learning isLessonProven is lesson_gate isLessonProven', aiIsProven === gate.isLessonProven);
+check('shared gate: layers uses shared isLessonProven', /from '\.\/lesson_gate\.js'/.test(layersSrc) && /isLessonProven\(\{ oosAfter: after/.test(layersSrc));
+check('shared gate: brain uses shared isLessonProven + shared SQL thresholds', /from '\.\/src\/lesson_gate\.js'/.test(brainSrc) && /isLessonProven\(\{ oosAfter: after/.test(brainSrc) && /LESSON_PROVEN_MIN_OOS_AFTER/.test(brainSrc));
+check('shared gate: no hardcoded threshold copies left in writers', !/after >= 1\.5|oos_after >= 1\.5|tradesNum >= 12/.test(aiLearningSrc + layersSrc + brainSrc));
+const syncWeakId = '__test_lesson_sync_weak__';
+brain.syncAiLessonsToBrain([{ ...baseLesson, id: syncWeakId, outcome: { oosBefore: -10.72, oosAfter: -10.52, oosDelta: 0.2, oosTrades: 27, measurements: 2 } }]);
+const weakRow = db.prepare('SELECT improved FROM ai_lessons_db WHERE id = ?').get(syncWeakId);
+check('shared gate: brain sync writes improved=0 for desk_spy-style row', weakRow?.improved === 0, `improved=${weakRow?.improved}`);
+db.prepare('DELETE FROM ai_lessons_db WHERE id = ?').run(syncWeakId);
+
 db.prepare('DELETE FROM ai_lessons_db WHERE id = ?').run(syncId);
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

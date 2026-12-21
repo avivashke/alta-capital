@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getSqlDb, isLocalSql } from './netlify/functions/db.mjs';
+import { isLessonProven, LESSON_PROVEN_MIN_OOS_AFTER, LESSON_PROVEN_MIN_DELTA } from './src/lesson_gate.js';
 
 const SQL_FILE = path.resolve(process.cwd(), 'data', 'alta.db');
 
@@ -619,11 +620,10 @@ export function syncAiLessonsToBrain(lessons = []) {
       const delta = (before != null && after != null && Number.isFinite(before) && Number.isFinite(after))
         ? +(after - before).toFixed(2)
         : (l?.oosDelta ?? oc.oosDelta) != null ? Number(l.oosDelta ?? oc.oosDelta) : null;
-      // Hardened: improved now means proven under the same bar as isLessonProven.
-      // Before: any delta > 0. After: after>=1.5, delta>=1.0, trades>=12, measurements>=2.
+      // Proven bar: shared isLessonProven from lesson_gate.js (no local copy).
       const tradesNum = Number(oc.oosTrades ?? oc.trades ?? l?.oosTrades ?? l?.trades);
       const measNum = Number(oc.measurements ?? l?.measurements);
-      const provenSync = Number.isFinite(after) && after != null && delta != null && after >= 1.5 && delta >= 1.0 && Number.isFinite(tradesNum) && tradesNum >= 12 && Number.isFinite(measNum) && measNum >= 2;
+      const provenSync = isLessonProven({ oosAfter: after, oosDelta: delta, oosTrades: tradesNum, measurements: measNum });
       const improved = provenSync ? 1 : 0;
       // State lessons carry their parameter suggestion as `paramBias`; persist it so the
       // evidence trail (what was suggested vs what it achieved in OOS) survives in SQL.
@@ -663,14 +663,14 @@ export function getProvenAiLessons({ symbol = null, limit = 8 } = {}) {
           SELECT symbol, tf, strategy_id, lesson_text, oos_delta, improved, provider, created_at
           FROM ai_lessons_db
           WHERE (symbol = ? OR symbol IS NULL)
-            AND improved = 1 AND oos_after >= 1.5 AND oos_delta >= 1.0
+            AND improved = 1 AND oos_after >= ${LESSON_PROVEN_MIN_OOS_AFTER} AND oos_delta >= ${LESSON_PROVEN_MIN_DELTA}
           ORDER BY improved DESC, COALESCE(oos_delta, -999) DESC, created_at DESC
           LIMIT ?
         `).all(String(symbol).toUpperCase(), limit)
       : db.prepare(`
           SELECT symbol, tf, strategy_id, lesson_text, oos_delta, improved, provider, created_at
           FROM ai_lessons_db
-          WHERE improved = 1 AND oos_after >= 1.5 AND oos_delta >= 1.0
+          WHERE improved = 1 AND oos_after >= ${LESSON_PROVEN_MIN_OOS_AFTER} AND oos_delta >= ${LESSON_PROVEN_MIN_DELTA}
           ORDER BY improved DESC, COALESCE(oos_delta, -999) DESC, created_at DESC
           LIMIT ?
         `).all(limit);
