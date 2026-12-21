@@ -475,3 +475,38 @@ fix any promotion path that bypasses FDR. Details: `reports/gann-desk-promotion-
   firm.js trace); `test_gann_proof_engine.mjs` 56; `test_live_risk_guardrails.mjs` 5.
 - Next: pre-register and record the forward paper-test ledger for BTCUSDT 4h
   `cycle_49_type` (forward-test-only, q 0.11254 fails FDR, no promotion, no queue).
+
+## 17. Forward paper-test ledger for BTCUSDT 4h cycle_49_type (pre-registered 12:30Z)
+
+- Files: `src/gann_forward_ledger.js` (pure rules, freshness, signals, scoring),
+  `scripts/gann_forward_ledger.mjs` (read-only runner),
+  `scripts/test_gann_forward_ledger.mjs` (33 checks),
+  `reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json`,
+  `reports/gann-forward-ledger-btcusdt-4h-cycle-49-type.{json,md}`.
+- Fixed spec (sha256 hashed): BTCUSDT 4h `cycle_49_type`; causal pivots lookback 12 /
+  confirmBars 12; target = pivot + k*49 days (k 1..40), tolerance ±2 bars; signal bar =
+  first bar inside the target window with pivot confirmed on or before it; entry = next
+  bar open (short on pivot high, long on pivot low); exit = open after 12 bars (48h);
+  one position at a time; $10,000 fixed notional, standalone shadow book; cost 5 bps fee
+  + 5 bps slippage per side = 20 bps round trip ($20/trade); funding ignored (limit).
+- No backfill: entries only from the first 4h bar open >= 2026-12-21T16:00:00Z. Window
+  end 2027-12-31T12:00:00Z.
+- PASS: >= 30 closed trades, total net P&L > 0, mean net P&L > 0, one-sided t >= 1.70.
+  FAIL: >= 30 closed trades and total net P&L <= 0; or hard stop net P&L <= -$1,500
+  after >= 10 closed trades. INCONCLUSIVE: window ends with < 30 trades. REFUSED: stale
+  bars (latest closed 4h bar older than the last closed 4h bar, or cache not updated
+  within 6h) or > 1 missing bar in the forward window.
+- Freshness at run (12:41Z): `candles_cache` BTCUSDT 4h latest closed bar opens
+  2026-12-21T08:00Z, cache updated 12:16Z -> fresh; ledger status `open`, 0/30 trades.
+- Stale-feed diagnosis (read-only): `raw_bars` ingestion stopped 2026-12-20T19:58:29Z
+  (BTCUSDT 4h last bar 16:00Z, 15m 19:45Z). Cause: `scripts/layers/ingest_raw.mjs` is a
+  manual CLI; no server or cron caller exists. `candles_cache` is fed by the normal
+  market-data cycle and is fresh. The ledger reads `candles_cache` and refuses stale or
+  gapped bars, so it cannot mark on old prices.
+- Handoff (server/cron lane, not edited): schedule raw ingestion (call
+  `scripts/layers/ingest_raw.mjs` or `writeRawBars` after each market-data fetch) so
+  `raw_bars` stops lagging. Server was not restarted and `src/firm.js` was not edited.
+- Baseline recorded in the ledger: state updated 2026-12-21T12:17:45Z, main_50k equity
+  $49,410.12 stored / $48,918.42 raw vs $50,000; realised after tax +$464.78; unrealised
+  net -$1,033.89 (book); reconciliation gap $20.77 and 25-event retention limit flagged as
+  proof blockers to fix next.

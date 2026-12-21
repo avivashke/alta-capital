@@ -1,0 +1,177 @@
+{
+  "programme": "Gann research programme - forward paper-test ledger",
+  "ledgerVersion": "gann-forward-1.0.0",
+  "candidateId": "BTCUSDT_4h_cycle_49_type",
+  "generatedAt": "2026-12-21T12:42:13.286Z",
+  "preregistrationFile": "reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json",
+  "specHash": "be50fc8d8b401c1111f86b7c2df2469358647b929efa3efa5529b59b345877ec",
+  "spec": {
+    "version": "gann-forward-1.0.0",
+    "candidateId": "BTCUSDT_4h_cycle_49_type",
+    "asset": "BTCUSDT",
+    "tf": "4h",
+    "tfMs": 14400000,
+    "ruleId": "cycle_49_type",
+    "family": "time",
+    "hypothesis": "High-to-high and low-to-low turning points recur 49 calendar days after a confirmed pivot, within +/-2 bars.",
+    "params": {
+      "days": 49,
+      "typeMatch": true,
+      "orb": false
+    },
+    "pivotOpts": {
+      "lookback": 12,
+      "confirmBars": 12
+    },
+    "maxCycleMultiple": 40,
+    "toleranceBars": 2,
+    "startTs": 1797868800000,
+    "windowEndTs": 1830254400000,
+    "holdBars": 12,
+    "notionalUsd": 10000,
+    "feeBpsPerSide": 5,
+    "slippageBpsPerSide": 5,
+    "roundTripCostBps": 20,
+    "maxOpenLots": 1,
+    "minClosedTrades": 30,
+    "success": {
+      "minClosedTrades": 30,
+      "totalNetPnlGt": 0,
+      "meanNetPnlGt": 0,
+      "oneSidedTStatMin": 1.7
+    },
+    "failure": {
+      "totalNetPnlLe": 0,
+      "hardStopNetPnlLe": -1500,
+      "hardStopMinClosed": 10
+    },
+    "scoring": {
+      "minTradesToScore": 30,
+      "inconclusiveIfWindowEndsBelowMin": true
+    },
+    "data": {
+      "source": "data/alta.db candles_cache (BTCUSDT 4h), read-only",
+      "staleAfterMs": 21600000,
+      "maxMissingBarsInWindow": 1
+    },
+    "status": "forward-test-only",
+    "promotionAllowed": false,
+    "queueAllowed": false
+  },
+  "verdict": {
+    "candidateId": "BTCUSDT_4h_cycle_49_type",
+    "version": "gann-forward-1.0.0",
+    "status": "open",
+    "promotionAllowed": false,
+    "queueAllowed": false,
+    "scoredAt": "2026-12-21T12:42:13.286Z",
+    "freshness": {
+      "fresh": true,
+      "reason": "ok",
+      "latestOpen": 1797840000000,
+      "expectedLatestOpen": 1797840000000,
+      "latestAgeHours": 4.7,
+      "updatedAgeHours": 0.05
+    },
+    "continuity": {
+      "ok": true,
+      "missing": 0,
+      "expected": 0,
+      "present": 0,
+      "reason": "window not started yet"
+    },
+    "scored": true,
+    "reason": "forward window open; 0/30 closed trades recorded",
+    "metrics": {
+      "closedTrades": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRatePct": null,
+      "totalNetPnlUsd": 0,
+      "meanNetPnlUsd": null,
+      "stdNetPnlUsd": 0,
+      "oneSidedTStat": 0,
+      "profitFactor": null,
+      "maxDrawdownUsd": 0,
+      "openTradesExcluded": 0
+    },
+    "trades": []
+  },
+  "data": {
+    "source": "data/alta.db candles_cache BTCUSDT 4h (read-only)",
+    "barsTotal": 16024,
+    "barsClosed": 16024,
+    "firstBarAt": "2019-08-29T16:00:00.000Z",
+    "latestBarOpenAt": "2026-12-21T08:00:00.000Z",
+    "latestClosedBarOpenAt": "2026-12-21T08:00:00.000Z",
+    "cacheUpdatedAt": "2026-12-21T12:39:24.853Z",
+    "freshness": {
+      "fresh": true,
+      "reason": "ok",
+      "latestOpen": 1797840000000,
+      "expectedLatestOpen": 1797840000000,
+      "latestAgeHours": 4.7,
+      "updatedAgeHours": 0.05
+    },
+    "continuity": {
+      "ok": true,
+      "missing": 0,
+      "expected": 0,
+      "present": 0,
+      "reason": "window not started yet"
+    },
+    "rawBars": {
+      "lastBarOpenAt": "2026-12-20T16:00:00.000Z",
+      "lastIngestedAt": "2026-12-20T19:57:28.244Z",
+      "ageHoursAtRun": 20.7,
+      "usedByLedger": false,
+      "note": "Ledger reads candles_cache, not raw_bars. raw_bars is stale because scripts/layers/ingest_raw.mjs is a manual CLI and is not scheduled in server/cron."
+    }
+  },
+  "baselineBook": {
+    "source": "reports/main50k-attribution-2026-12-21.json",
+    "measuredAt": "2026-12-21T12:26:50.906Z",
+    "stateUpdatedAt": "2026-12-21T12:17:45.248Z",
+    "book": "main_50k",
+    "initialUsd": 50000,
+    "equityStoredUsd": 49410.12,
+    "equityRawMarksUsd": 48918.42,
+    "netStoredUsd": -589.88,
+    "netRawMarksUsd": -1081.58,
+    "realisedAfterTaxUsd": 464.78,
+    "openNetOfEntryFeeBookUsd": -1033.89,
+    "openNetOfEntryFeeRawUsd": -1525.58,
+    "feesTotalUsd": 351.43,
+    "taxUsd": 154.93,
+    "slippageModelledUsd": 497.44,
+    "closedTrades": 106,
+    "wins": 30,
+    "retainedCloses": 14,
+    "retentionLimitEvents": 25,
+    "reconciliationGapUsd": 20.77,
+    "note": "The forward ledger is standalone: it does not change or draw from main_50k."
+  },
+  "proofBlockers": [
+    {
+      "blocker": "reconciliation_gap",
+      "detail": "main_50k accounting identity differs from stored equity by $20.77 at 2026-12-21T12:17:45.248Z. Fix before any profit claim from main_50k."
+    },
+    {
+      "blocker": "trade_retention_limit",
+      "detail": "src/portfolio_hub.js keeps only the last 25 trade events per book (14 closes retained, 92 earlier closes have no per-trade record). Fix before per-desk attribution can be complete."
+    },
+    {
+      "blocker": "raw_bars_stale",
+      "detail": "raw_bars BTCUSDT 4h last bar 2026-12-20T16:00:00.000Z, last ingested 2026-12-20T19:57:28.244Z. raw ingestion is manual, not scheduled. Ledger uses candles_cache and refuses stale bars."
+    },
+    {
+      "blocker": "candidate_not_fdr_proven",
+      "detail": "BTCUSDT 4h cycle_49_type q = 0.11254 > 0.05. Forward-test-only; no promotion, no queueing."
+    },
+    {
+      "blocker": "live_drawdown_vs_peak",
+      "detail": "main_50k drawdown 3.35% from $51124.99 peak."
+    }
+  ],
+  "trades": []
+}
