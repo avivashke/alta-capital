@@ -1,0 +1,20 @@
+{
+  "name": "ai-pool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI Pool - Aviv's internal free-tier multi-provider dev environment (MVP)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "pool": "bin/pool.mjs"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=4 test/*.test.mjs",
+    "pool": "node --disable-warning=ExperimentalWarning bin/pool.mjs",
+    "ui": "node --disable-warning=ExperimentalWarning bin/pool.mjs ui",
+    "worker": "node --disable-warning=ExperimentalWarning bin/pool.mjs worker",
+    "demo": "node --disable-warning=ExperimentalWarning bin/pool.mjs demo"
+  }
+}

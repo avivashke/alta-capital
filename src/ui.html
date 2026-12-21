@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Pool — Localhost Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3;
+      --muted: #8b949e; --accent: #58a6ff; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--card); }
+    header h1 { margin: 0; font-size: 16px; display: flex; gap: 10px; align-items: center; }
+    .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .pill.ok { color: var(--ok); border-color: rgba(63,185,80,.4); }
+    .pill.warn { color: var(--warn); border-color: rgba(210,153,34,.4); }
+    .pill.bad { color: var(--bad); border-color: rgba(248,81,73,.4); }
+    main { padding: 16px 20px; display: grid; gap: 16px; max-width: 1440px; margin: 0 auto; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow: hidden; }
+    .card h2 { margin: 0 0 10px; font-size: 14px; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .gauge { height: 6px; background: #21262d; border-radius: 3px; overflow: hidden; margin-top: 4px; width: 90px; }
+    .gauge > div { height: 100%; background: var(--ok); }
+    button { background: #21262d; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+    button:hover { border-color: var(--accent); }
+    button.approve { border-color: rgba(63,185,80,.5); color: var(--ok); }
+    button.reject { border-color: rgba(248,81,73,.5); color: var(--bad); }
+    pre { background: #0b0f14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; line-height: 1.45; margin: 8px 0 0; }
+    .diff-add { color: #7ee787; } .diff-del { color: #ffa198; } .diff-hdr { color: #79c0ff; }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI Pool <span class="pill ok">127.0.0.1 · Localhost Only</span> <span class="pill">Read-Only Default</span></h1>
+    <div class="row">
+      <span id="lastRefresh" class="muted"></span>
+      <button onclick="runHealth()">Probe Health (GET /models)</button>
+      <button onclick="loadAll()">Refresh</button>
+    </div>
+  </header>
+  <main>
+    <div class="grid2">
+      <section class="card">
+        <h2>Providers &amp; Quota Gauges <span id="provSummary" class="muted"></span></h2>
+        <div id="providers"></div>
+      </section>
+      <section class="card">
+        <h2>Worker Queue &amp; Tasks</h2>
+        <div id="tasks"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Code Reviews &amp; Approval Gate <span class="muted">Merge is hard-blocked until Aviv approves</span></h2>
+      <div id="reviews"></div>
+      <div id="diffBox" style="margin-top:10px; display:none;">
+        <div class="row" style="justify-content:space-between;">
+          <strong id="diffTitle"></strong>
+          <button onclick="document.getElementById('diffBox').style.display='none'">Close Diff</button>
+        </div>
+        <pre id="diffContent"></pre>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Per-Project Context &amp; Decisions</h2>
+        <div id="context"></div>
+      </section>
+      <section class="card">
+        <h2>Calls &amp; Security Audit</h2>
+        <div id="calls"></div>
+      </section>
+    </div>
+  </main>
+
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const badge = (st) => {
+  const s = String(st || '');
+  const cls = /ready|done|approved|merged|PASS|^1$/.test(s) ? 'ok' : /cooling|queued|running|ready_for_review/.test(s) ? 'warn' : /fail|disabled|rejected|0/.test(s) ? 'bad' : '';
+  return `<span class="pill ${cls}">${esc(s)}</span>`;
+};
+const parseRatio = (r) => {
+  const m = String(r || '').match(/^(\d+)\/(\d+)$/);
+  if (!m) return 100;
+  return Math.max(0, Math.min(100, Math.round((Number(m[1]) / Math.max(1, Number(m[2]))) * 100)));
+};
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function loadAll() {
+  const data = await api('/api/overview');
+  document.getElementById('lastRefresh').textContent = 'Updated ' + new Date().toLocaleTimeString();
+
+  const conf = data.status.filter((p) => p.configured);
+  document.getElementById('provSummary').textContent = `${conf.length}/${data.status.length} configured`;
+  document.getElementById('providers').innerHTML = `<table>
+    <tr><th>Provider</th><th>Key</th><th>Status</th><th>RPM</th><th>RPD</th><th>Cooldown</th></tr>
+    ${data.status.map((p) => `<tr>
+      <td><strong>${esc(p.provider)}</strong></td>
+      <td class="muted">${esc(p.key || p.envVars || '-')}</td>
+      <td>${badge(p.status)}</td>
+      <td>${esc(p.rpm)}<div class="gauge"><div style="width:${parseRatio(p.rpm)}%"></div></div></td>
+      <td>${esc(p.rpd)}<div class="gauge"><div style="width:${parseRatio(p.rpd)}%"></div></div></td>
+      <td>${esc(p.cooldown)}</td>
+    </tr>`).join('')}
+  </table>`;
+
+  document.getElementById('tasks').innerHTML = data.tasks.length ? `<table>
+    <tr><th>ID</th><th>Kind</th><th>Status</th><th>Provider / Model</th><th>Title</th></tr>
+    ${data.tasks.slice(0, 15).map((t) => `<tr>
+      <td class="muted">${esc(t.id)}</td>
+      <td>${esc(t.kind)}</td>
+      <td>${badge(t.status)}</td>
+      <td>${esc(t.provider ? `${t.provider}/${t.model}` : '-')}</td>
+      <td>${esc(t.title)}</td>
+    </tr>`).join('')}
+  </table>` : '<span class="muted">No tasks yet.</span>';
+
+  document.getElementById('reviews').innerHTML = data.reviews.length ? `<table>
+    <tr><th>Task</th><th>Branch</th><th>Tests</th><th>State</th><th>Approved By</th><th>Actions</th></tr>
+    ${data.reviews.map((r) => `<tr>
+      <td><strong>${esc(r.task_id)}</strong><div class="muted">${esc(r.summary || '')}</div></td>
+      <td><code>${esc(r.branch)}</code></td>
+      <td>${badge(r.tests_passed ? 'PASS' : 'FAIL')}</td>
+      <td>${badge(r.state)}</td>
+      <td>${esc(r.approved_by || '-')}</td>
+      <td class="row">
+        <button onclick="viewDiff('${esc(r.task_id)}')">Diff</button>
+        ${r.state !== 'merged' ? `<button class="approve" onclick="approveRev('${esc(r.task_id)}')">Approve</button>
+        <button class="reject" onclick="rejectRev('${esc(r.task_id)}')">Reject</button>` : ''}
+      </td>
+    </tr>`).join('')}
+  </table>` : '<span class="muted">No reviews pending.</span>';
+
+  document.getElementById('context').innerHTML = data.projects.length ? data.projects.map((b) => `
+    <div style="margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+      <strong>${esc(b.project.name)}</strong> <span class="muted">${esc(b.project.repo_path)}</span>
+      <div class="muted">${esc(b.project.summary || '')}</div>
+      ${b.decisions.length ? `<div><strong>Decisions:</strong> ${b.decisions.slice(-3).map((d) => esc(d.text)).join(' · ')}</div>` : ''}
+      ${b.history.length ? `<div class="muted"><strong>Recent:</strong> ${b.history.slice(-2).map((h) => esc(h.content)).join(' · ')}</div>` : ''}
+    </div>
+  `).join('') : '<span class="muted">No project context recorded yet.</span>';
+
+  document.getElementById('calls').innerHTML = data.calls.length ? `<table>
+    <tr><th>Provider</th><th>Model</th><th>OK</th><th>ms</th><th>Tokens</th></tr>
+    ${data.calls.slice(0, 15).map((c) => `<tr>
+      <td>${esc(c.provider)}</td>
+      <td>${esc(c.model)}</td>
+      <td>${badge(c.ok ? '1' : '0')}</td>
+      <td>${esc(c.latency_ms)}</td>
+      <td>${esc(c.total_tokens ?? '-')}</td>
+    </tr>`).join('')}
+  </table>` : '<span class="muted">No model calls recorded yet.</span>';
+}
+
+async function viewDiff(taskId) {
+  const data = await api(`/api/reviews/${encodeURIComponent(taskId)}/diff`);
+  document.getElementById('diffTitle').textContent = `Diff: ${taskId} (${data.review.branch})`;
+  const html = esc(data.diff || '(empty diff)').split('\n').map((line) => {
+    if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-add">${line}</span>`;
+    if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-del">${line}</span>`;
+    if (line.startsWith('@@') || line.startsWith('diff ')) return `<span class="diff-hdr">${line}</span>`;
+    return line;
+  }).join('\n');
+  document.getElementById('diffContent').innerHTML = html;
+  document.getElementById('diffBox').style.display = 'block';
+}
+
+async function approveRev(taskId) {
+  const note = prompt(`Approve ${taskId} as Aviv? Optional note:`, 'Approved in UI');
+  if (note === null) return;
+  await api(`/api/reviews/${encodeURIComponent(taskId)}/approve`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ approvedBy: 'Aviv', note }),
+  });
+  await loadAll();
+}
+
+async function rejectRev(taskId) {
+  const note = prompt(`Reject ${taskId}? Reason:`, 'Needs changes');
+  if (note === null) return;
+  await api(`/api/reviews/${encodeURIComponent(taskId)}/reject`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rejectedBy: 'Aviv', note }),
+  });
+  await loadAll();
+}
+
+async function runHealth() {
+  const res = await api('/api/health', { method: 'POST' });
+  const up = res.results.filter((r) => r.ok).map((r) => r.provider).join(', ') || 'none';
+  alert('Health probe complete. Responding providers: ' + up);
+  await loadAll();
+}
+
+loadAll();
+setInterval(loadAll, 5000);
+</script>
+</body>
+</html>
