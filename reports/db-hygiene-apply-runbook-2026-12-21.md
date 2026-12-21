@@ -3,7 +3,7 @@
 **Status:** DRAFT ONLY — **DO NOT EXECUTE** without explicit approval from Aviv.
 **Scope:** Paper-trading local SQLite truth DB ([data/alta.db](file:///c:/Users/aviva/alta-capital/data/alta.db)) only. No live trading, no Cloudflare/remote writes, no secrets.
 **Validated On:** Isolated `node:sqlite` backup copy in commit `6d4122f` ([scripts/validate_db_hygiene_isolated.mjs](file:///c:/Users/aviva/alta-capital/scripts/validate_db_hygiene_isolated.mjs), [reports/db-hygiene-dryrun-2026-12-21.json](file:///c:/Users/aviva/alta-capital/reports/db-hygiene-dryrun-2026-12-21.json)).
-**Draft Timestamp (UTC):** `2026-12-21T03:45:56.235Z` (`05:45 Asia/Jerusalem`).
+**Draft Timestamp (UTC):** `2026-12-21T05:18:29.462Z` (`07:18 Asia/Jerusalem`; refreshed from `05:45` draft `870f808`).
 
 ---
 
@@ -24,8 +24,11 @@
    if ($procs) { throw "ABORT: server.mjs still running" }
    if (Get-NetTCPConnection -LocalPort 8181 -State Listen -ErrorAction SilentlyContinue) { throw "ABORT: port 8181 still listening" }
    ```
-3. **Create a consistent pre-apply `node:sqlite` backup** (captures WAL state cleanly without copying raw `-wal`/`-shm` blindly):
+3. **Verify free disk space (>= 600 MB for ~478 MB DB + ~36 MB WAL = ~515 MB) and create a consistent pre-apply `node:sqlite` backup** (captures WAL state cleanly without copying raw `-wal`/`-shm` blindly):
    ```powershell
+   $drive = (Get-Item (Resolve-Path 'data')).PSDrive
+   $freeMB = [math]::Round($drive.Free / 1MB, 1)
+   if ($freeMB -lt 600) { throw "ABORT: insufficient free disk space ($freeMB MB < 600 MB)" }
    $ts = Get-Date -Format "yyyyMMdd_HHmmss"
    New-Item -ItemType Directory -Force data/backups | Out-Null
    @"
@@ -35,9 +38,20 @@
    src.close();
    "@ | node --input-type=module -
    ```
-4. **Verify backup exists and is non-empty:**
+4. **Verify backup exists, is non-empty, and passes `PRAGMA quick_check` + `PRAGMA integrity_check`:**
    ```powershell
-   Get-Item data/backups/alta.pre_hygiene_*.db | Sort-Object LastWriteTime -Descending | Select-Object -First 1 Name,Length,LastWriteTime
+   $bk = Get-Item data/backups/alta.pre_hygiene_*.db | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+   $bk | Select-Object Name,Length,LastWriteTime
+   if (-not $bk -or $bk.Length -lt 100MB) { throw "ABORT: backup missing or truncated" }
+   @"
+   import { DatabaseSync } from 'node:sqlite';
+   const b = new DatabaseSync('$($bk.FullName -replace '\\','/')', { readOnly: true });
+   const qc = b.prepare('PRAGMA quick_check').get();
+   const ic = b.prepare('PRAGMA integrity_check').get();
+   console.log({ quick_check: qc, integrity_check: ic });
+   if (Object.values(qc)[0] !== 'ok' || Object.values(ic)[0] !== 'ok') throw new Error('Backup integrity check failed');
+   b.close();
+   "@ | node --input-type=module -
    ```
 
 ---
@@ -45,11 +59,11 @@
 ## 2. Re-Measure Live Counts Immediately Before Apply (Drift Warning)
 
 Because `server.mjs` continuously appends candles and AI lessons while running, **these live counts drift** and **MUST be re-measured right after stopping `server.mjs`** and compared to the expectations below:
-- `candles_cache.total` (drifted `2,387,996` at 05:05 → `2,387,997` at 05:45)
-- `ai_lessons_db.total` (drifted `2,861` at 04:15 → `2,888` at 05:05 → `2,916` at 05:45)
-- `ai_lessons_db.measured` (drifted `4` → `9` → `12`)
-- `ai_lessons_db.proven` (`0` at 05:45)
-- `dupAll.groups` / `dupAll.excess` and exact `willArchive` count (`744` at 05:45)
+- `candles_cache.total` (drifted `2,387,996` at 05:05 → `2,387,997` at 05:45 → `2,388,003` at 06:32 → `2,388,006` at 07:18)
+- `ai_lessons_db.total` (drifted `2,861` at 04:15 → `2,888` at 05:05 → `2,916` at 05:45 → `2,942` at 06:32 → `2,967` at 07:18)
+- `ai_lessons_db.measured` (drifted `4` → `9` → `12` → `15` → `17`)
+- `ai_lessons_db.proven` (`0` at 07:18)
+- `dupAll.groups` / `dupAll.excess` and exact `willArchive` count (`763` at 07:18)
 
 Run this read-only pre-flight check before applying:
 ```powershell
@@ -62,17 +76,17 @@ node --no-warnings scripts/audit_db_hygiene_readonly.mjs
 
 ### A. `candles_cache` (Isolated Reference & Live Baseline)
 - **Isolated validation baseline (`6d4122f`):** `2,387,996` → `2,386,382` (`1,614` quarantined into `quarantined_candles`, `4,074` minor `<= 2%` Yahoo envelope inversions repaired in-place, **`0` bad OHLC remaining**).
-- **Live baseline at draft time (`05:45 Asia/Jerusalem`):** `2,387,997` total, `5,688` bad OHLC (`1,614` severe/non-positive + `4,074` minor `<= 2%`) → expected **`2,386,383`** total (`-1,614`), **`0`** bad OHLC remaining.
+- **Live baseline at patch time (`07:18 Asia/Jerusalem`, `2026-12-21T05:18:29Z`):** `2,388,006` total, `5,688` bad OHLC (`1,614` severe/non-positive + `4,074` minor `<= 2%`) → expected **`2,386,392`** total (`-1,614`), **`0`** bad OHLC remaining.
 
-### B. `ai_lessons_db` (Re-measured Live at Draft Time: `2026-12-21T03:45:56Z`)
-| Metric | Live Before (`05:45`) | Expected After Apply | Notes |
+### B. `ai_lessons_db` (Re-measured Live at Patch Time: `2026-12-21T05:18:29.462Z`)
+| Metric | Live Before (`07:18`) | Expected After Apply | Notes |
 |---|---:|---:|---|
-| `total` | `2,916` | **`2,172`** | `2,916 - 744` |
-| `archived` (`ai_lessons_archive`) | `0` | **`744`** | Unmeasured, unproven duplicates only (`rn > 1 AND is_proven = 0 AND is_measured = 0`) |
-| `measured` (`oos_before IS NOT NULL AND oos_after IS NOT NULL`) | `12` | **`12`** | **100% preserved (0 lost)** |
+| `total` | `2,967` | **`2,204`** | `2,967 - 763` |
+| `archived` (`ai_lessons_archive`) | `0` | **`763`** | Unmeasured, unproven duplicates only (`rn > 1 AND is_proven = 0 AND is_measured = 0`) |
+| `measured` (`oos_before IS NOT NULL AND oos_after IS NOT NULL`) | `17` | **`17`** | **100% preserved (0 lost)** |
 | `proven` (`improved = 1`) | `0` | **`0`** | **100% preserved (0 lost)** |
-| Remaining duplicate excess | `749` (`169` groups) | **`5`** | Intentional excess across measured rows sharing a `substr(lesson_text,1,80)` prefix |
-| Remaining unmeasured/unproven excess | `739` (`167` groups) | **`0`** | All unmeasured duplicates archived |
+| Remaining duplicate excess | `768` (`172` groups) | **`5`** | Intentional excess across measured rows sharing a `substr(lesson_text,1,80)` prefix |
+| Remaining unmeasured/unproven excess | `757` (`170` groups) | **`0`** | All unmeasured duplicates archived |
 
 ---
 
@@ -152,7 +166,7 @@ Run read-only immediately after `COMMIT` (before restarting `server.mjs`):
 SELECT COUNT(*) AS bad_ohlc_remaining FROM candles_cache
 WHERE o <= 0 OR h <= 0 OR l <= 0 OR c <= 0 OR h < l OR h < MAX(o,c) OR l > MIN(o,c);
 
--- 2. Must match pre-apply measured & proven counts (12 and 0 at 05:45)
+-- 2. Must match pre-apply measured & proven counts (17 and 0 at 07:18)
 SELECT COUNT(*) AS total,
   SUM(CASE WHEN oos_before IS NOT NULL AND oos_after IS NOT NULL THEN 1 ELSE 0 END) AS measured,
   SUM(CASE WHEN improved = 1 THEN 1 ELSE 0 END) AS proven
@@ -165,16 +179,17 @@ SELECT COALESCE(SUM(c - 1), 0) AS unmeasured_excess FROM (
   GROUP BY desk_id, strategy_id, substr(lesson_text, 1, 80) HAVING COUNT(*) > 1
 );
 
--- 4. Must equal pre-apply quarantined/archived counts
-SELECT (SELECT COUNT(*) FROM quarantined_candles) AS quarantined_rows,
-       (SELECT COUNT(*) FROM ai_lessons_archive) AS archived_lessons;
+-- 4. Delta-safe archive counts (record pre_quarantined / pre_archived before COMMIT; on first run both pre_* = 0)
+SELECT
+  (SELECT COUNT(*) FROM quarantined_candles) AS total_quarantined_rows,
+  (SELECT COUNT(*) FROM ai_lessons_archive) AS total_archived_lessons;
 ```
 
 **Pass Criteria:**
 1. `bad_ohlc_remaining == 0`
 2. `measured == pre_apply_measured` and `proven == pre_apply_proven`
 3. `unmeasured_excess == 0`
-4. `candles_cache.total == pre_apply_total - quarantined_rows` and `ai_lessons_db.total == pre_apply_total - archived_lessons`
+4. Delta check (safe across re-runs): `candles_cache.total == pre_apply_candles - (post_quarantined - pre_quarantined)` and `ai_lessons_db.total == pre_apply_lessons - (post_archived - pre_archived)` (with `post_quarantined - pre_quarantined == 1,614` and `post_archived - pre_archived == pre_apply_willArchive`).
 
 ---
 
@@ -189,10 +204,19 @@ SELECT (SELECT COUNT(*) FROM quarantined_candles) AS quarantined_rows,
   INSERT OR IGNORE INTO ai_lessons_db SELECT * FROM ai_lessons_archive;
   COMMIT;
   ```
-- **Full byte-for-byte rollback from pre-apply backup** (`server.mjs` stopped):
+- **Full byte-for-byte rollback from pre-apply backup** (`server.mjs` stopped), followed by mandatory integrity verification before restarting:
   ```powershell
   Remove-Item data/alta.db-wal, data/alta.db-shm -ErrorAction SilentlyContinue
   Copy-Item data/backups/alta.pre_hygiene_<TS>.db data/alta.db -Force
+  @"
+  import { DatabaseSync } from 'node:sqlite';
+  const r = new DatabaseSync('data/alta.db', { readOnly: true });
+  const qc = r.prepare('PRAGMA quick_check').get();
+  const ic = r.prepare('PRAGMA integrity_check').get();
+  console.log({ restored_quick_check: qc, restored_integrity_check: ic });
+  if (Object.values(qc)[0] !== 'ok' || Object.values(ic)[0] !== 'ok') throw new Error('Restored DB integrity check failed');
+  r.close();
+  "@ | node --input-type=module -
   ```
 
 ---
