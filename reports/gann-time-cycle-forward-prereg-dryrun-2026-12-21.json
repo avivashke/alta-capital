@@ -1,0 +1,39 @@
+{
+  "dryRunOnly": true,
+  "note": "Paper-only dry-run pre-registration spec for gann_time_cycle (90486dd volTarget baseline).",
+  "spec": {
+    "strategyId": "gann_time_cycle",
+    "tf": "1d",
+    "universe": [
+      "AVAXUSDT",
+      "BNBUSDT",
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "entryRules": {
+      "cycle": 90,
+      "emaFast": 12,
+      "emaSlow": 55,
+      "mom": 14,
+      "nextBarOpen": true,
+      "sourceCommit": "90486dd",
+      "volTarget": true
+    },
+    "exitRules": {
+      "atrStop": 2,
+      "gapStopFill": true,
+      "rr": 2.4,
+      "sameBarExitFill": "nextBarOpen"
+    },
+    "riskParams": {
+      "fundingBothSides": true,
+      "maxPortfolioDdPct": 15,
+      "riskPerTrade": 0.01
+    },
+    "startAtTs": 1797873840000,
+    "paperOnly": true,
+    "registeredAt": "2026-12-21T17:24:00.000Z",
+    "specHash": "46181d88a1bedadb70e0226d920585fee018367ba1ec32744bdfb47229b1aad1"
+  }
+}
