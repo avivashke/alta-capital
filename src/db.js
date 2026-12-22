@@ -123,11 +123,17 @@ export function getDbConfig(state = store.state) {
   const fallbackCloud = isBrowser && !isLocalHost ? DEFAULT_CANONICAL_CLOUD_API_URL : '';
   const cloudApiRaw = db.cloudApiUrl || env.CLOUD_API_URL || fallbackCloud;
   const baseServerRaw = db.baseServerUrl || env.BASE_SERVER_URL || dbState.autoLocalBaseUrl || '';
+  // Supabase is OFF unless DISABLE_SUPABASE is exactly "false". This stops any
+  // accidental state sync over Supabase (for example from the 15-min GitHub runner).
+  const supabaseDisabled = String(env.DISABLE_SUPABASE ?? 'true').trim().toLowerCase() !== 'false';
+  const supabaseUrl = supabaseDisabled ? '' : (db.supabaseUrl || env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseKey = supabaseDisabled ? '' : (db.supabaseKey || env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || '').trim();
   return {
     enabled: db.enabled !== false,
-    mode: db.mode || (env.SUPABASE_URL ? 'supabase' : 'auto'),
-    supabaseUrl: (db.supabaseUrl || env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
-    supabaseKey: (db.supabaseKey || env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || '').trim(),
+    mode: db.mode || (supabaseUrl ? 'supabase' : 'auto'),
+    supabaseDisabled,
+    supabaseUrl,
+    supabaseKey,
     workerDbUrl: (db.workerDbUrl || env.CF_DB_WORKER_URL || '').trim().replace(/\/+$/, ''),
     workerDbKey: (db.workerDbKey || env.CF_DB_WORKER_KEY || '').trim(),
     cloudApiUrl: normalizeApiUrl(cloudApiRaw),
