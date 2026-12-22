@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ensureLayerSchema, writeRawBars } from './layers.js';
 
-export const DEFAULT_RAW_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];
+export const DEFAULT_RAW_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'AVAXUSDT', 'DOGEUSDT', 'LINKUSDT', 'XRPUSDT'];
 export const DEFAULT_RAW_TFS = ['15m', '1h', '4h', '1d'];
 export const DEFAULT_RAW_BASE = 'https://data-api.binance.vision/api/v3/klines';
 
