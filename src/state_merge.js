@@ -174,6 +174,13 @@ export function mergeDesks(baseDesks = [], incDesks = []) {
     if (!base) return clone(inc);
     if (!inc) return clone(base);
 
+    // A merged-away desk (status 'retired' with mergedInto) is authoritative: a stale
+    // live copy from the other source must not bring it back.
+    if (base.mergedInto || inc.mergedInto) {
+      const winner = base.mergedInto ? base : inc;
+      return clone(winner);
+    }
+
     const baseRun = toTs(base.lastRunAt);
     const incRun = toTs(inc.lastRunAt);
     const baseScore = deskProgressScore(base);
