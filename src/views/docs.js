@@ -278,7 +278,7 @@ export function renderDocs(root, ui) {
       h('div', {},
         h('div', { class: 'grid cols-3', style: { gap: '8px', marginBottom: '12px' } },
           h('div', { class: 'metric' }, h('span', { text: 'שרת בסיס מקומי' }), h('b', { class: dbState.baseServerConnected ? 'green' : 'mono', text: dbState.baseServerConnected ? 'מחובר · localhost:8181' : 'Cloudflare Edge 24/7' })),
-          h('div', { class: 'metric' }, h('span', { text: 'AI מקומי (Intel Arc GPU)' }), h('b', { class: 'mono', text: bridgeStatus?.health?.ollama?.ok ? `Ollama 100% GPU (${bridgeStatus.health.ollama.activeModel || 'qwen2.5:3b'})` : 'Ollama · 127.0.0.1:11434' })),
+          h('div', { class: 'metric' }, h('span', { text: 'AI מקומי (Intel Arc GPU)' }), h('b', { class: 'mono', text: bridgeStatus?.health?.ollama?.ok ? `Ollama 100% GPU (${bridgeStatus.health.ollama.activeModel || 'qwen3:4b-instruct-2507-q4_K_M'})` : 'Ollama · 127.0.0.1:11434' })),
           h('div', { class: 'metric' }, h('span', { text: 'ספקי AI נתמכים בבריכה' }), h('b', { class: 'mono', text: `${Object.keys(LLM_PROVIDERS).length} ספקים + Ollama` })),
         ),
         stepItem('1', 'בדיקת בריאות שרת הבסיס וה-GPU המקומי', commandBlock('Invoke-RestMethod http://127.0.0.1:8181/api/health | ConvertTo-Json -Depth 4')),

@@ -1278,6 +1278,13 @@ export function renderNostro(root, ui) {
           onclick: () => ui.go('docs'),
         }, '📖 מדריך חיבור לחשבון אמת'),
         h('button', {
+          class: 'btn btn-sm btn-primary',
+          onclick: () => {
+            if (window.altaSwitchToElement) window.altaSwitchToElement('mt5-guide-card');
+            else ui.rerender();
+          },
+        }, '📖 MT5 Upload Guide (English)'),
+        h('button', {
           class: `btn btn-sm ${autoMode ? 'btn-primary' : ''}`,
           onclick: () => {
             store.state.nostro = { ...(store.state.nostro || {}), autoMode: !autoMode };
@@ -1367,6 +1374,9 @@ export function renderNostro(root, ui) {
 
   // TAB 4 (bridge): DIRECT LIVE PROP-FIRM INTEGRATION BRIDGE + REGISTRATION GUIDE
   mount(root, renderLivePropFirmBridgeHub(activeBots, rules, ui));
+
+  // TAB 5 (mt5-guide): COMPREHENSIVE ENGLISH GUIDE — UPLOAD & RUN BOTS ON METATRADER 5
+  mount(root, renderMt5UploadGuideSection(activeBots, rules, ui));
 
   // Toggleable Infographic Panel (fleet tab)
   if (showInfographic && activeBots.length) {
@@ -2561,6 +2571,234 @@ function renderLivePropFirmBridgeHub(bots, rules, ui) {
           ),
         )
       : null,
+  );
+}
+
+// =========================================================================
+// COMPREHENSIVE ENGLISH GUIDE: UPLOAD & RUN SUCCESSFUL BOTS ON METATRADER 5
+// =========================================================================
+function renderMt5UploadGuideSection(bots, rules, ui) {
+  const passedBots = (bots || []).filter((b) => !b.isSynthetic && (b.readyFirms || []).length > 0);
+  const hasPassed = passedBots.length > 0;
+
+  const guideStep = (num, title, body) =>
+    h('div', {
+      style: {
+        padding: '12px 14px',
+        borderRadius: '8px',
+        background: 'rgba(15, 23, 42, 0.72)',
+        border: '1px solid var(--line-soft)',
+        marginBottom: '8px',
+      },
+    },
+      h('div', { style: { fontWeight: 700, fontSize: '13.5px', marginBottom: '4px', color: '#f8fafc' }, text: `${num}. ${title}` }),
+      typeof body === 'string' ? h('div', { class: 'small muted', text: body, style: { lineHeight: '1.55' } }) : body,
+    );
+
+  return h('div', {
+    class: 'card',
+    id: 'mt5-guide-card',
+    'data-subtab': 'mt5-guide',
+    style: {
+      marginTop: '16px',
+      borderColor: 'rgba(56, 189, 248, 0.55)',
+      background: 'linear-gradient(180deg, rgba(10, 20, 36, 0.97), rgba(7, 11, 20, 0.97))',
+    },
+  },
+    // Header
+    h('div', { class: 'card-head', style: { flexWrap: 'wrap', gap: '8px' } },
+      h('div', {},
+        h('h2', { text: '📖 MetaTrader 5 — Upload & Run Successful Bots (English Guide)' }),
+        h('div', { class: 'card-sub', text: 'Step-by-step guide for TWO account types: (A) Self-funded broker account (Interactive Brokers, Blink Funding, etc.) and (B) Nostro/Prop-firm account (FTMO, The5ers, FundedNext, etc.). Covers MQL5 EA compile, install, MetaApi auto-trading, and safety rules for both paths.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        tag('MT5 · MQL5 EA · MetaApi', 'live'),
+        tag('Self-Funded + Nostro', 'live'),
+        tag(hasPassed ? `${passedBots.length} bot(s) ready` : 'No bots passed yet', hasPassed ? 'live' : 'dry'),
+      ),
+    ),
+
+    // ===================== PATH SELECTOR =====================
+    h('div', {
+      style: {
+        background: 'rgba(56, 189, 248, 0.08)',
+        border: '1px solid rgba(56, 189, 248, 0.35)',
+        borderRadius: '10px',
+        padding: '14px 16px',
+        marginBottom: '14px',
+      },
+    },
+      h('h3', { style: { color: '#38bdf8', fontSize: '15px', marginBottom: '8px' }, text: 'Choose Your Path' }),
+      h('div', { class: 'row wrap', style: { gap: '10px' } },
+        h('div', {
+          style: { flex: '1 1 260px', padding: '12px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.35)' },
+        },
+          h('strong', { style: { color: '#34d399', fontSize: '13.5px' }, text: 'Path A — Self-Funded Account' }),
+          h('div', { class: 'small muted', style: { marginTop: '4px', lineHeight: '1.5' }, text: 'You fund your own account at a broker (Interactive Brokers, Blink Funding, or any MT5 broker). No challenge rules, no profit split, no drawdown limits from a prop firm. You keep 100% of profits. Use this path for live trading with your own capital.' }),
+        ),
+        h('div', {
+          style: { flex: '1 1 260px', padding: '12px', borderRadius: '8px', background: 'rgba(251, 191, 36, 0.08)', border: '1px solid rgba(251, 191, 36, 0.35)' },
+        },
+          h('strong', { style: { color: '#fbbf24', fontSize: '13.5px' }, text: 'Path B — Nostro / Prop-Firm Account' }),
+          h('div', { class: 'small muted', style: { marginTop: '4px', lineHeight: '1.5' }, text: 'You trade a funded account from a prop firm (FTMO, The5ers, FundedNext, Topstep, Apex, Lucid, Blink). Must pass a challenge first. Profit split applies (70-90%). Strict drawdown and consistency rules. Use this path to trade with firm capital.' }),
+        ),
+      ),
+    ),
+
+    // ===================== SECTION 0: PREREQUISITES =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#38bdf8', fontSize: '15px', marginBottom: '8px' }, text: '0. Prerequisites' }),
+      guideStep('0.1', 'Bot must pass the Nostro challenge (Path B) or be manually verified (Path A)',
+        'Path B (Nostro/Prop): The bot must show "Passed" on at least one firm in the Truth Feed tab. Only bots that passed all 8 rules are safe to run on a funded account. Path A (Self-Funded): You can use any bot that shows positive EV and low drawdown, even if it did not pass a prop-firm challenge. However, passing the challenge is still recommended as a quality filter.'),
+      guideStep('0.2', 'Broker or prop-firm account opened',
+        'Path A (Self-Funded): Open an account at a broker that supports MT5 (Interactive Brokers, Pepperstone, IC Markets, XM, etc.) or a CFD broker (Blink Funding via cTrader/DXTrade). Complete KYC, deposit capital, request MT5 credentials. Path B (Nostro/Prop): Open an account at FTMO, The5ers, or FundedNext. Choose MT5 platform during signup. You will receive Login, Password, and Server by email.'),
+      guideStep('0.3', 'MetaTrader 5 installed',
+        'Download MT5 from your prop firm client area or from metatrader5.com. Install it on your PC or on a VPS close to the firm servers (London for FTMO, etc.).'),
+      guideStep('0.4', 'MetaApi account (optional, for automation)',
+        'If you want fully automated 24/7 trading, create a free account at metaapi.cloud. Add your MT5 account there (Login, Password, Server, Region). Copy your Auth Token and Account ID — you will paste them into Alta Capital later.'),
+    ),
+
+    // ===================== PATH A: SELF-FUNDED ACCOUNT =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#34d399', fontSize: '15px', marginBottom: '8px' }, text: 'Path A — Self-Funded Broker Account (Interactive Brokers, Blink, etc.)' }),
+      guideStep('A.1', 'Open a self-funded broker account',
+        'Choose a broker that supports MT5: Interactive Brokers (IBKR — best for stocks/ETFs/futures), Blink Funding (US CFDs — cTrader/DXTrade/Match-Trader, no MT5), or any MT5-enabled broker (Pepperstone, IC Markets, XM, etc.). Complete KYC, deposit your capital, and request MT5 credentials (Login, Password, Server).'),
+      guideStep('A.2', 'Broker-specific notes',
+        'Interactive Brokers: MT5 is available via IBKR Gateway or a separate MT5 account. Blink Funding: no MT5 — use cTrader or DXTrade with Webhook bridge instead. For Blink, skip the MT5 EA path and use the Webhook route in the Live Bridge tab.'),
+      guideStep('A.3', 'No challenge rules',
+        'Self-funded accounts have no daily loss limits, no drawdown rules, no consistency requirements, no profit split. You keep 100% of profits. However, you bear 100% of losses. Set your own risk limits in the EA (recommended: 0.5% per trade, 2% daily max, 5% total DD).'),
+      guideStep('A.4', 'Connect to Alta Capital',
+        'Go to Nostro module → Live Bridge tab. Select "Self-Funded / Custom Broker". Enter your broker name, MT5 Login, Password, Server. Choose your bot. Test connection. The system will forward signals to your self-funded MT5 account.'),
+      guideStep('A.5', 'Safety for self-funded',
+        'Even without prop-firm rules, set hard guards in the EA: daily loss 2%, total drawdown 5%, risk per trade 0.5%. Use a VPS for 24/7 operation. Always have a Stop Loss on every trade. Never risk more than you can afford to lose.'),
+    ),
+
+    // ===================== PATH B: NOSTRO / PROP-FIRM ACCOUNT =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#fbbf24', fontSize: '15px', marginBottom: '8px' }, text: 'Path B — Nostro / Prop-Firm Account (FTMO, The5ers, FundedNext, etc.)' }),
+      guideStep('B.1', 'Pass the challenge first',
+        'The bot must show "Passed" on at least one firm in the Truth Feed tab. Only bots that passed all 8 rules (daily loss, total drawdown, consistency, min trading days, etc.) are safe to run on a funded account.'),
+      guideStep('B.2', 'Open a prop-firm account',
+        'Open an account at the firm you want to trade. For MT5-based firms: FTMO (ftmo.com), The5ers (the5ers.com), or FundedNext (fundednext.com). Choose the MT5 platform during signup. You will receive Login, Password, and Server by email. Complete the challenge phase before trading funded.'),
+      guideStep('B.3', 'Firm-specific MT5 availability',
+        'FTMO: MT5 available on all accounts. The5ers: MT5 available on all accounts. FundedNext: MT5 available, EA allowed only on accounts under $50K. Topstep: TopstepX only (no MT5 for new combines). Apex: automation prohibited. Lucid: no MT5 (Tradovate/TradingView futures). Blink: no MT5 (cTrader/DXTrade/Match-Trader CFDs).'),
+      guideStep('B.4', 'Connect to Alta Capital',
+        'Go to Nostro module → Live Bridge tab. Select your firm (FTMO/The5ers/FundedNext). Choose "MetaApi Cloud" as bridge type. Paste your MetaApi Auth Token and Account ID. Select your verified bot. Click "Test Connection".'),
+      guideStep('B.5', 'Prop-firm safety rules',
+        'Never risk more than 80% of the firm daily loss limit. Set total DD guard at 85% of firm max. Risk 0.4-0.65% per trade. Respect consistency rules (Apex 50%, Topstep 55%, FundedNext 40%, LucidPro 40%). Auto-flatten before session close for futures. Apex prohibits all automation.'),
+      guideStep('B.6', 'Profit split',
+        'After passing, you receive a funded account. Profit split applies: FTMO 80/20 (90/10 on Scaling Plan), The5ers 50-100% (tier-dependent), FundedNext 80-95%, Topstep 90/10, Lucid 90/10, Blink 75/25. Payouts are processed on the firm schedule (14-30 days).'),
+    ),
+
+    // ===================== SECTION 1: DOWNLOAD BOT CODE =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#38bdf8', fontSize: '15px', marginBottom: '8px' }, text: '1. Download Your Bot Code (MQL5 EA) — Both Paths' }),
+      guideStep('1.1', 'Open bot details',
+        'In the Nostro module, find a bot with a green Passed badge. Click the bot card, then click "Download Code" (or "Re-examine" then "Download Code").'),
+      guideStep('1.2', 'Choose MQL5 EA format',
+        'The system generates two code formats: (a) Pine Script v5 for TradingView, and (b) MQL5 EA for MetaTrader 5. For MT5, select the MQL5 EA option. The code includes your bot exact strategy parameters (EMA lengths, ATR stop multiplier, take-profit ratio) and hard prop-firm risk guards.'),
+      guideStep('1.3', 'Save the .mq5 file',
+        'Click "Download File" to save the .mq5 file. The filename looks like: AltaCapital_Nostro_FTMO_ETHUSDT.mq5. Save it somewhere you can find it (e.g., Desktop).'),
+      guideStep('1.4', 'What the EA contains',
+        'The generated EA includes: (1) Your strategy logic (EMA crossover with ATR-based stops), (2) A daily loss guard that stops trading at 80% of the firm daily limit, (3) A total drawdown guard at 85% of the firm max DD, (4) Automatic lot sizing based on your risk % per trade, (5) Closed-bar execution only (no repainting), (6) Auto-flatten before session close for futures.'),
+    ),
+
+    // ===================== SECTION 2: COMPILE & INSTALL =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#38bdf8', fontSize: '15px', marginBottom: '8px' }, text: '2. Compile & Install in MetaTrader 5 — Both Paths' }),
+      guideStep('2.1', 'Open MetaEditor',
+        'In MT5, press F4 or go to Tools then MetaQuotes Language Editor. This opens MetaEditor, the MQL5 code editor and compiler.'),
+      guideStep('2.2', 'Import the .mq5 file',
+        'In MetaEditor: File then Open then select your saved .mq5 file. Or drag-and-drop the file into the Navigator panel under Experts. The file opens in the editor.'),
+      guideStep('2.3', 'Compile the EA',
+        'Press F7 or click the Compile button (green arrow). Watch the bottom Toolbox panel for errors. If compilation succeeds, you see "0 errors, 0 warnings" and a new .ex5 file appears in the MQL5/Experts folder.'),
+      guideStep('2.4', 'Common compile errors and fixes',
+        'If you see "cannot open file": make sure the .mq5 file is in the MQL5/Experts folder, not in a subfolder. If you see "undeclared identifier": the EA uses standard MQL5 libraries — make sure your MT5 is updated to the latest build. If errors persist, re-download the .mq5 file from Alta Capital.'),
+      guideStep('2.5', 'Attach EA to a chart',
+        'Back in MT5: open a new chart for your instrument (e.g., ETHUSD or XAUUSD). Drag the compiled EA from the Navigator panel (under Expert Advisors) onto the chart. A settings dialog appears.'),
+      guideStep('2.6', 'EA settings dialog',
+        'In the dialog: (1) Check "Allow Algo Trading" is enabled, (2) Set inputs: Risk % per trade (default from your bot), Daily Loss Guard % (80% of firm limit), Total DD Guard % (85% of firm limit), EMA lengths, ATR stop multiplier, Take Profit ratio. (3) Click OK. The EA name appears in the top-right corner of the chart.'),
+      guideStep('2.7', 'Enable AutoTrading',
+        'Click the "AutoTrading" button in the MT5 toolbar (or press Ctrl+E). The button turns green. Without this, the EA will not execute trades. You should see a smiley face icon next to the EA name on the chart.'),
+    ),
+
+    // ===================== SECTION 3: METAAPI AUTOMATED ROUTE =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#38bdf8', fontSize: '15px', marginBottom: '8px' }, text: '3. Automated Route via MetaApi (24/7, No Manual MT5) — Both Paths' }),
+      guideStep('3.1', 'When to use MetaApi',
+        'Use this route if you want fully automated trading without keeping MT5 open. MetaApi connects to your MT5 account via cloud and executes trades on your behalf. Best for prop firms that allow EA (FTMO, The5ers, FundedNext accounts under 50K USD).'),
+      guideStep('3.2', 'Connect in Alta Capital',
+        'Path A (Self-Funded): Go to Nostro module then Live Bridge tab. Select "Self-Funded / Custom Broker". Enter broker name, MT5 Login, Password, Server. Select your bot. Test connection. Path B (Nostro/Prop): Select your firm (FTMO/The5ers/FundedNext). Choose "MetaApi Cloud" as bridge type. Paste MetaApi Auth Token and Account ID. Select your verified bot. Test connection.'),
+      guideStep('3.3', 'Dry-Run test',
+        'Before going live, click "Send Test Order (Dry-Run)". This sends a simulated order without real money. Verify the order appears in your MT5 account history. Check that Stop Loss and Take Profit are set correctly.'),
+      guideStep('3.4', 'Arm for live trading',
+        'Only after Dry-Run succeeds: click "Arm for LIVE". This enables real order dispatch. The system will forward signals from your Nostro bot to your MT5 account via MetaApi. You can kill all positions instantly with the "Kill-Switch" button.'),
+      guideStep('3.5', 'VPS recommendation',
+        'For 24/7 operation, run Alta Capital on a VPS (Windows) with Intel Arc GPU for the local AI. The Base Server (localhost:8181) must stay running. Use Windows Task Scheduler to auto-start Ollama and the Base Server on boot.'),
+    ),
+
+    // ===================== SECTION 4: PROP FIRM SAFETY RULES =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#38bdf8', fontSize: '15px', marginBottom: '8px' }, text: '4. Safety Rules — Both Paths (Read Before Going Live)' }),
+      guideStep('4.1', 'Daily loss limit',
+        'Never risk more than 80% of the firm daily loss limit. If the firm allows 5% daily loss, set your EA guard to 4.0%. The EA automatically stops trading when this limit is reached and resumes the next trading day.'),
+      guideStep('4.2', 'Total drawdown',
+        'Set the total drawdown guard to 85% of the firm max. For a 10% max DD firm, guard at 8.5%. The EA liquidates all positions if this is breached.'),
+      guideStep('4.3', 'Position sizing',
+        'Risk 0.4% to 0.65% per trade (not more). The EA calculates lot size automatically based on your account equity and the stop-loss distance. Never override this with manual lot sizes.'),
+      guideStep('4.4', 'Consistency rule',
+        'Some firms (Apex 50%, Topstep 55%, FundedNext 40%, LucidPro 40%) block payouts if one day profit exceeds the consistency threshold. Trade with consistent small sizes — never go big on a single day.'),
+      guideStep('4.5', 'Futures auto-flatten',
+        'For futures firms (Topstep, Apex, Lucid): the EA auto-closes all positions before session end (15:10 CT for Topstep/Lucid, 16:59 ET for Apex). Never disable this — holding overnight in a prop firm usually violates the rules.'),
+      guideStep('4.6', 'EA-allowed firms only',
+        'Apex prohibits all automation — do NOT run an EA on an Apex account. FundedNext allows EA only on accounts under 50K USD. FTMO and The5ers allow EA on all accounts. Lucid and Blink have no MT5 (use Webhook or manual).'),
+      guideStep('4.7', 'Stop loss on every trade',
+        'Every trade must have a Stop Loss. The EA always sets SL and TP. Never remove or widen the SL manually. Firms that detect missing SLs will disqualify your account.'),
+      guideStep('4.8', 'Self-funded safety (Path A only)',
+        'Even without prop-firm rules, set hard guards in the EA: daily loss 2%, total drawdown 5%, risk per trade 0.5%. Use a VPS for 24/7 operation. Always have a Stop Loss on every trade. Never risk more than you can afford to lose. Start with small size and scale up only after 3+ months of positive results.'),
+    ),
+
+    // ===================== SECTION 5: TROUBLESHOOTING =====================
+    h('div', { style: { marginBottom: '14px' } },
+      h('h3', { style: { color: '#38bdf8', fontSize: '15px', marginBottom: '8px' }, text: '5. Troubleshooting — Both Paths' }),
+      guideStep('5.1', 'EA not trading',
+        'Check: (1) AutoTrading button is green in MT5 toolbar, (2) EA shows a smiley face on the chart, (3) "Allow Algo Trading" is checked in EA properties, (4) The chart timeframe matches your bot timeframe (e.g., H4 or D1).'),
+      guideStep('5.2', 'Compile errors',
+        'Re-download the .mq5 file from Alta Capital. Make sure MT5 is updated. If the error mentions a missing library, check that your MT5 installation is complete (not a portable install missing standard libs).'),
+      guideStep('5.3', 'MetaApi connection failed',
+        'Verify: (1) MT5 account credentials are correct (Login, Password, Server), (2) Region matches your account (london for FTMO, new-york for US), (3) MetaApi account is active (not expired), (4) The MT5 terminal is not running locally (MetaApi needs exclusive access).'),
+      guideStep('5.4', 'Trades not matching backtest',
+        'Small differences are normal due to spread, slippage, and execution delay. If differences are large: check that the chart symbol matches (e.g., ETHUSD not ETHUSDT), timeframe is identical, and no other EA or indicator is interfering.'),
+      guideStep('5.5', 'Account blown (drawdown breached)',
+        'The EA should have stopped trading before this. If it did not: (1) Check that the daily/total DD guards are set correctly in EA inputs, (2) Verify the EA was not removed from the chart, (3) Check MT5 journal for errors. Reset the account and re-examine the bot before retrying.'),
+      guideStep('5.6', 'Self-funded broker connection issues (Path A)',
+        'If your self-funded broker does not support MT5 (e.g., Blink Funding uses cTrader/DXTrade/Match-Trader): skip the MT5 EA path and use the Webhook bridge instead. Go to Live Bridge tab, select "Webhook" as bridge type, and follow the firm-specific steps. For Interactive Brokers: use IBKR Gateway or a separate MT5 account.'),
+    ),
+
+    // ===================== QUICK REFERENCE CARD =====================
+    h('div', {
+      style: {
+        background: 'rgba(16, 185, 129, 0.08)',
+        border: '1px solid rgba(16, 185, 129, 0.35)',
+        borderRadius: '10px',
+        padding: '14px 16px',
+        marginTop: '8px',
+      },
+    },
+      h('h3', { style: { color: '#34d399', fontSize: '14px', marginBottom: '8px' }, text: 'Quick Reference: MT5 Upload Checklist (Both Paths)' }),
+      h('div', { class: 'stack', style: { gap: '4px', fontSize: '12.5px', lineHeight: '1.6' } },
+        h('div', { text: '1. Bot passed Nostro challenge (Path B) or verified for self-funded (Path A)' }),
+        h('div', { text: '2. Broker account (Path A) or prop-firm account (Path B) opened with MT5 credentials' }),
+        h('div', { text: '3. Downloaded MQL5 EA from bot details page' }),
+        h('div', { text: '4. Compiled in MetaEditor (0 errors)' }),
+        h('div', { text: '5. Attached EA to chart + set risk/DD inputs' }),
+        h('div', { text: '6. AutoTrading enabled (green button + smiley face)' }),
+        h('div', { text: '7. Dry-Run test passed (if using MetaApi)' }),
+        h('div', { text: '8. Safety guards verified (daily loss, total DD, SL on every trade)' }),
+        h('div', { text: '9. VPS running for 24/7 (if automated)' }),
+        h('div', { text: '10. Kill-Switch tested and accessible' }),
+      ),
+    ),
   );
 }
 

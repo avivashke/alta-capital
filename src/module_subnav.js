@@ -28,6 +28,7 @@ const CURATED_GROUPS = {
     { key: 'proof', label: '🏆 הוכחת משיכה ונבחרת', match: /הוכחת משיכה|אימות תאימות למציאות|מוכנים לחיבור|נבחרת|Alpha Squad|היתכנות מתמטית/i },
     { key: 'room', label: '🏛️ חדר מסחר חי וכספת', match: /חדר מסחר דמה|Trading Room|קופה צדדית|Protected Vault/i, idMatch: 'nostro-trading-room' },
     { key: 'bridge', label: '🔌 חיבור חי ו-Free Trial', match: /תשתית חיבור ישיר|Free Trial|Direct Live Prop Bridge/i },
+    { key: 'mt5-guide', label: '📖 MT5 Upload Guide', match: /MetaTrader 5 — Upload|MT5 Upload/i },
     { key: 'fleet', label: '🤖 צי הבוטים ודוחות', match: /צי הבוטים|טבלת השוואה|דוח|מבחני נוסטרו|חוקי|כללי|מדיניות רווחיות|אינפוגרפיקה/i },
   ],
   gann: [

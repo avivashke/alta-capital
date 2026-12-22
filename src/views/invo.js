@@ -240,7 +240,7 @@ function traderCard(trader, ui, state) {
                     h('span', { class: 'tiny muted', text: `×${num(p.lever, 0)} · כניסה $${num(p.entry, 2)}` }),
                     h('span', { class: 'tiny muted', text: `סימון $${num(p.mark, 2)}` }),
                     h('span', { class: (p.pnlPct >= 0 ? 'green' : 'red') + ' mono', text: pct(p.pnlPct) }),
-                    mirrorPositions[p.symbol]
+                    Object.entries(mirrorPositions).some(([k, mp]) => (mp?.symbol || k.split('@')[0]) === p.symbol && Math.abs(Number(mp?.quantity) || 0) > 0)
                       ? h('button', {
                           class: 'btn btn-sm btn-danger',
                           style: { padding: '2px 6px', fontSize: '10.5px' },

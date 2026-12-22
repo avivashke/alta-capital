@@ -3,7 +3,7 @@
 // closes share one small confirm dialog and always persist the new state.
 import { store } from '../store.js';
 import { h, num, pct, money, openModal, closeModal, toast } from '../ui.js';
-import { quotes } from '../market.js';
+import { quotes, realLastPrice } from '../market.js';
 import { analyzeManualClose, manualCloseDesk } from '../firm.js';
 import { closeBookPosition, getBook } from '../portfolio_hub.js';
 import { closeTraderMirrorPosition } from '../top10_traders_portfolios.js';
@@ -79,8 +79,9 @@ export async function confirmCloseDesk(deskId, ui) {
 // A position inside a hub book (main $50k, strategy book or mirror book).
 export function confirmCloseBookPosition(bookId, symbol, ui, { label = '' } = {}) {
   const book = getBook(store.state, bookId);
-  const pos = book?.pf?.positions?.[symbol];
-  const price = Number(quotes[symbol]?.price) || Number(book?.marks?.[symbol]) || Number(pos?.averageEntryPrice) || 0;
+  const posEntry = Object.entries(book?.pf?.positions || {}).find(([key, p]) => (p?.symbol || String(key).split('@')[0]) === symbol && Math.abs(Number(p?.quantity) || 0) > 0);
+  const pos = posEntry?.[1];
+  const price = realLastPrice(symbol) || Number(book?.marks?.[symbol]) || 0;
   if (!book || !pos || !(price > 0)) { toast('אין פוזיציה פתוחה לסגירה', 'bad'); return; }
   const dir = (Number(pos.dir) || 1) < 0 ? -1 : 1;
   const qty = Math.abs(Number(pos.quantity) || 0);
