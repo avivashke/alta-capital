@@ -24,9 +24,13 @@ export const WA_PROFILE_DIR = path.join(DATA_DIR, 'whatsapp-browser-profile');
 export const WA_CONFIG_PATH = path.join(DATA_DIR, 'whatsapp-agent-config.json');
 export const WA_REPORT_PATH = path.join(DATA_DIR, 'whatsapp_gann.json');
 export const WA_QR_PATH = path.join(DATA_DIR, 'whatsapp-qr.png');
+export const MUSE_HISTORY_PATH = path.join(DATA_DIR, 'muse-queries.json');
+export const ENV_PATH = path.join(ROOT, '.env');
 
 export const DEFAULT_WA_AGENT_CONFIG = {
   groupName: '', // Exact (or partial) WhatsApp group title whitelisted by user
+  museChatName: '', // Single chat/group allowed to receive Muse queries (send is locked to this chat only)
+  museWaitSeconds: 90, // How long to wait for Muse's reply
   visibleBrowser: true, // Keep visible Chrome window by default so user sees everything
   maxMessages: 90,
   scrollPasses: 5,
@@ -50,6 +54,8 @@ export function loadWhatsAppConfig() {
         ...DEFAULT_WA_AGENT_CONFIG,
         ...parsed,
         groupName: String(parsed.groupName || '').trim(),
+        museChatName: String(parsed.museChatName || '').trim(),
+        museWaitSeconds: Math.max(10, Math.min(300, Number(parsed.museWaitSeconds) || 90)),
         discoveredGroups: Array.isArray(parsed.discoveredGroups) ? parsed.discoveredGroups.slice(0, 60) : [],
       };
     }
@@ -62,6 +68,8 @@ export function saveWhatsAppConfig(patch = {}) {
   const prev = loadWhatsAppConfig();
   const next = { ...prev, ...patch };
   if (patch.groupName !== undefined) next.groupName = String(patch.groupName || '').trim().slice(0, 140);
+  if (patch.museChatName !== undefined) next.museChatName = String(patch.museChatName || '').trim().slice(0, 140);
+  if (patch.museWaitSeconds !== undefined) next.museWaitSeconds = Math.max(10, Math.min(300, Number(patch.museWaitSeconds) || 90));
   if (patch.maxMessages !== undefined) next.maxMessages = Math.max(20, Math.min(200, Number(patch.maxMessages) || 90));
   if (patch.scrollPasses !== undefined) next.scrollPasses = Math.max(1, Math.min(12, Number(patch.scrollPasses) || 5));
   if (patch.autoScanMinutes !== undefined) next.autoScanMinutes = Math.max(0, Math.min(1440, Number(patch.autoScanMinutes) || 0));
@@ -70,6 +78,88 @@ export function saveWhatsAppConfig(patch = {}) {
   }
   fs.writeFileSync(WA_CONFIG_PATH, JSON.stringify(next, null, 2), 'utf8');
   return next;
+}
+
+export function readMuseHistory() {
+  try {
+    if (fs.existsSync(MUSE_HISTORY_PATH)) {
+      const rows = JSON.parse(fs.readFileSync(MUSE_HISTORY_PATH, 'utf8'));
+      if (Array.isArray(rows)) return rows.slice(0, 30);
+    }
+  } catch { /* ignore */ }
+  return [];
+}
+
+function appendMuseHistory(entry) {
+  ensureDataDir();
+  const rows = [entry, ...readMuseHistory()].slice(0, 30);
+  fs.writeFileSync(MUSE_HISTORY_PATH, JSON.stringify(rows, null, 2), 'utf8');
+  return rows[0];
+}
+
+export function getMuseStatus() {
+  const cfg = loadWhatsAppConfig();
+  return {
+    ok: true,
+    agentId: 'muse',
+    configured: !!String(cfg.museChatName || '').trim(),
+    museChatName: cfg.museChatName || '',
+    museWaitSeconds: cfg.museWaitSeconds || 90,
+    loggedIn: !!(hasSavedProfileSession() && cfg.loggedIn),
+    history: readMuseHistory().slice(0, 10),
+  };
+}
+
+// Find API-key style assignments in Muse's reply, e.g. FIRECRAWL_API_KEY=fc-xxxx or API_KEY: "xxxx".
+export function extractApiKeysFromText(text) {
+  const out = [];
+  const seen = new Set();
+  const src = String(text || '');
+  const re = /(?:^|[\s`"'•\-*,;])([A-Za-z][A-Za-z0-9_]{2,48})\s*[:=]\s*["'`]?([A-Za-z0-9_\-./+=]{12,200})["'`]?/g;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const key = m[1];
+    const value = m[2];
+    const looksEnv = /[A-Z]_[A-Z0-9]/.test(key) || /(KEY|TOKEN|SECRET|PASSWORD|PASS|CODE)$/i.test(key);
+    if (!looksEnv) continue;
+    if (!/^[A-Z][A-Z0-9_]*$/.test(key)) continue; // env var names are upper-case snake case
+    if (value.length < 12) continue;
+    const sig = `${key}=${value}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    out.push({ key, value });
+  }
+  return out.slice(0, 12);
+}
+
+// Save extracted assignments to .env (update existing key or append). Also updates process.env.
+export function saveKeysToDotEnv(pairs = []) {
+  const saved = [];
+  if (!pairs.length) return saved;
+  let content = '';
+  try { content = fs.existsSync(ENV_PATH) ? fs.readFileSync(ENV_PATH, 'utf8') : ''; } catch { content = ''; }
+  for (const { key, value } of pairs) {
+    if (!/^[A-Z][A-Z0-9_]{2,60}$/.test(key) || typeof value !== 'string' || !value) continue;
+    const lineRe = new RegExp(`^${key}=.*$`, 'm');
+    let action = 'added';
+    if (lineRe.test(content)) {
+      content = content.replace(lineRe, `${key}=${value}`);
+      action = 'updated';
+    } else {
+      if (content && !content.endsWith('\n')) content += '\n';
+      content += `${key}=${value}\n`;
+    }
+    saved.push({ key, value, action });
+  }
+  if (saved.length) {
+    try {
+      fs.writeFileSync(ENV_PATH, content, 'utf8');
+      for (const { key, value } of saved) process.env[key] = value;
+    } catch (err) {
+      return saved.map((s) => ({ ...s, error: err.message }));
+    }
+  }
+  return saved;
 }
 
 export function readLatestWhatsAppReport() {
@@ -940,6 +1030,140 @@ async function extractMessagesFromOpenChat(page, { scrollPasses = 5, maxMessages
   }, maxMessages);
 }
 
+async function typeAndSendInOpenChat(page, text) {
+  const selectors = [
+    '#main footer div[contenteditable="true"][data-tab]',
+    '#main footer div[contenteditable="true"][role="textbox"]',
+    '#main [data-testid="conversation-compose-box-input"]',
+    'footer div[contenteditable="true"]',
+  ];
+  let box = null;
+  for (const sel of selectors) {
+    box = await page.$(sel);
+    if (box) break;
+  }
+  if (!box) throw new Error('לא נמצא שדה הקלדת הודעה בתוך הצ׳אט');
+  await box.click();
+  await sleep(400);
+  await page.keyboard.insertText(text);
+  await sleep(700);
+  await page.keyboard.press('Enter');
+  await sleep(1200);
+}
+
+// Send one query to the single whitelisted Muse chat on WhatsApp Web and wait for its reply.
+// The browser never sends to any other chat: the chat name comes from config (museChatName).
+export async function runWhatsAppMuseQuery(opts = {}) {
+  const query = String(opts.query || '').trim();
+  if (!query) return { ok: false, error: 'השאילתה ריקה' };
+  if (query.length > 2000) return { ok: false, error: 'השאילתה ארוכה מדי (מקסימום 2000 תווים)' };
+  const cfg = loadWhatsAppConfig();
+  const targetChat = String(opts.chatName || cfg.museChatName || '').trim();
+  if (!targetChat) return { ok: false, error: 'לא הוגדר צ׳אט Muse. הגדר את שם הצ׳אט/הקבוצה של Muse ושמור.' };
+  const waitSeconds = Math.max(10, Math.min(300, Number(opts.waitSeconds) || cfg.museWaitSeconds || 90));
+  const pw = await loadPlaywright();
+  if (!pw) return { ok: false, error: 'Playwright אינו מותקן. הרץ: npm run setup:x-agent:win' };
+
+  let context = null;
+  try {
+    const visible = opts.visibleBrowser !== undefined ? !!opts.visibleBrowser : cfg.visibleBrowser !== false;
+    const launched = await launchWhatsAppBrowser(pw.chromium, {
+      headless: !visible,
+      browserPreference: cfg.browserPreference || 'auto',
+    });
+    context = launched.context;
+    const page = context.pages()[0] || await context.newPage();
+    await page.goto('https://web.whatsapp.com', { waitUntil: 'domcontentloaded', timeout: 45_000 });
+
+    const deadline = Date.now() + 45_000;
+    let ready = false;
+    while (Date.now() < deadline) {
+      if (await isWhatsAppReady(page)) { ready = true; break; }
+      if (await isQrScreenVisible(page)) {
+        saveWhatsAppConfig({ loggedIn: false });
+        return { ok: false, needsLogin: true, error: 'נדרשת התחברות (סריקת QR) ל-WhatsApp Web.' };
+      }
+      await sleep(1500);
+    }
+    if (!ready) return { ok: false, error: 'WhatsApp Web לא סיים להיטען בזמן.' };
+    await sleep(1800);
+
+    const opened = await openTargetGroupReadOnly(page, targetChat);
+    if (!opened) return { ok: false, error: `לא נמצא צ׳אט בשם "${targetChat}" בוואטסאפ שלך.` };
+
+    // Safety check: the open chat header must match the configured chat name before sending.
+    const before = await extractMessagesFromOpenChat(page, { scrollPasses: 0, maxMessages: 30 });
+    const headerTitle = String(before.headerTitle || '').trim();
+    if (!headerTitle.toLowerCase().includes(targetChat.toLowerCase())) {
+      return { ok: false, error: `הצ׳אט שנפתח ("${headerTitle || '?'}") אינו תואם ל-"${targetChat}". ההודעה לא נשלחה.` };
+    }
+
+    const sentAt = new Date().toISOString();
+    await typeAndSendInOpenChat(page, query);
+
+    // Poll for a new incoming message from Muse, until the reply text stops changing.
+    const pollDeadline = Date.now() + waitSeconds * 1000;
+    const queryProbe = query.slice(0, Math.min(24, query.length));
+    let replyText = '';
+    let replyAuthor = '';
+    let stableSince = 0;
+    let incomingMsgs = [];
+    while (Date.now() < pollDeadline) {
+      await sleep(3000);
+      const snap = await extractMessagesFromOpenChat(page, { scrollPasses: 0, maxMessages: 80 });
+      const msgs = snap.messages || [];
+      let lastOut = -1;
+      let queryIdx = -1;
+      for (let i = 0; i < msgs.length; i++) {
+        if (msgs[i].isOutgoing) {
+          lastOut = i;
+          if (queryProbe && msgs[i].text.includes(queryProbe)) queryIdx = i;
+        }
+      }
+      const startIdx = queryIdx >= 0 ? queryIdx + 1 : lastOut + 1;
+      incomingMsgs = msgs.slice(startIdx).filter((m) => !m.isOutgoing);
+      const joined = incomingMsgs.map((m) => m.text).join('\n').trim();
+      if (joined && joined !== replyText) {
+        replyText = joined;
+        stableSince = Date.now();
+      }
+      if (replyText && Date.now() - stableSince >= 6000) break;
+    }
+
+    const lastIncoming = incomingMsgs[incomingMsgs.length - 1] || null;
+    replyAuthor = lastIncoming?.author || '';
+    const reply = replyText ? { author: replyAuthor || 'Muse', text: replyText, receivedAt: new Date().toISOString() } : null;
+    const extractedKeys = reply ? extractApiKeysFromText(reply.text) : [];
+    const keysSaved = (opts.saveKeys === false) ? [] : saveKeysToDotEnv(extractedKeys);
+    const entry = {
+      at: sentAt,
+      chat: headerTitle || targetChat,
+      query,
+      reply,
+      timedOut: !reply,
+      keysSaved: keysSaved.map((k) => ({ key: k.key, action: k.action })),
+    };
+    appendMuseHistory(entry);
+    return {
+      ok: true,
+      sent: true,
+      chat: entry.chat,
+      query,
+      sentAt,
+      reply,
+      timedOut: !reply,
+      keysSaved,
+      ...(reply ? {} : { note: `ההודעה נשלחה, אך לא התקבלה תשובה תוך ${waitSeconds} שניות.` }),
+    };
+  } catch (err) {
+    return { ok: false, error: `שגיאה בשליחת שאילתה ל-Muse: ${err.message}` };
+  } finally {
+    if (context) {
+      try { await context.close(); } catch { /* ignore */ }
+    }
+  }
+}
+
 export async function runWhatsAppGroupScan(opts = {}) {
   const pw = await loadPlaywright();
   if (!pw) {
@@ -1037,6 +1261,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const groupIdx = process.argv.indexOf('--group');
     const groupName = groupIdx > -1 ? process.argv[groupIdx + 1] : undefined;
     const out = await runWhatsAppGroupScan({ groupName });
+    console.log(JSON.stringify(out, null, 2));
+    process.exit(out.ok ? 0 : 1);
+  } else if (args.has('--muse')) {
+    const qIdx = process.argv.indexOf('--muse');
+    const chatIdx = process.argv.indexOf('--muse-chat');
+    const waitIdx = process.argv.indexOf('--waits');
+    const out = await runWhatsAppMuseQuery({
+      query: process.argv[qIdx + 1],
+      chatName: chatIdx > -1 ? process.argv[chatIdx + 1] : undefined,
+      waitSeconds: waitIdx > -1 ? Number(process.argv[waitIdx + 1]) : undefined,
+    });
     console.log(JSON.stringify(out, null, 2));
     process.exit(out.ok ? 0 : 1);
   } else {

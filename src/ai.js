@@ -294,7 +294,7 @@ export async function runAiDirector({ useFallback = false } = {}) {
       messages: [{ role: 'user', content: promptContent }],
       maxTokens: 900,
       preferWeb: true,
-      preferLocal: false,
+      preferLocal: true,
       preferColibri: false,
     });
     reply = used.text;

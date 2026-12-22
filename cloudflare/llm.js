@@ -425,7 +425,9 @@ export async function handleCloudflareLlmRequest(request, env = {}) {
     return lastRes || { ok: false, error: 'כל המודלים של הספק נכשלו' };
   }
 
-  // 2. Chat using Quota-Balanced Rotation across ALL Cloudflare Free AI providers!
+  // 2. Chat using Quota-Balanced Rotation across ALL Cloudflare Free providers!
+  // This thin fallback keeps the remote Cloudflare-hosted page working with AI even when
+  // BASE_SERVER_URL is not configured. Local pages use the Base Server pool first.
   if (payload.action === 'env_chat') {
     const now = Date.now();
     const pChars = promptCharLen(payload);

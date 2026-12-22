@@ -116,7 +116,7 @@ export const PROVIDER_PRIORITY = {
   ollama: 95,                 // Local Intel Arc GPU (OLLAMA_VULKAN=1) — unlimited, zero-cost, ultra-fast
   cerebras: 95,               // Wafer-scale ultra-fast free tier (~1M tokens/day)
   cloudflare_workers_ai: 94,  // Native Cloudflare Edge GPU Llama 3.3 70B — built-in, zero API key
-  'cloudflare-bridge': 93,    // Rotating Free Cloud Token Bridge (Groq/Gemini/OpenRouter/WorkersAI/Z.ai/NVIDIA)
+  'cloudflare-bridge': 30,    // Opt-in fallback only — local base pool answers first
   sambanova: 92,              // Fast RDU free tier (Llama 70B / DeepSeek V3 / Qwen3)
   openrouter: 92,
   github: 91,                 // Free GitHub Models (GPT-4.1-mini / Llama 70B / DeepSeek)
@@ -133,9 +133,40 @@ export const PROVIDER_PRIORITY = {
   together: 55,
   openai: 50,
   pollinations: 45,
-  'server-proxy': 40,
+  'server-proxy': 45,
   webllm: 5,
 };
+
+export function modelStrength(entry) {
+  const model = String(entry?.model || '').toLowerCase();
+  const provider = String(entry?.provider || '').toLowerCase();
+  // Score by parameter count extracted from model name (e.g., 70b, 8b, 4b, 3b)
+  const paramMatch = model.match(/(\d+(?:\.\d+)?)\s*b\b/);
+  let params = paramMatch ? parseFloat(paramMatch[1]) : 0;
+  // Known model overrides for non-standard names
+  if (/qwen3.*4b/i.test(model)) params = Math.max(params, 4);
+  if (/phi4.*mini/i.test(model)) params = Math.max(params, 3.8);
+  if (/qwen2\.5.*7b/i.test(model)) params = Math.max(params, 7);
+  if (/qwen2\.5.*3b/i.test(model)) params = Math.max(params, 3);
+  if (/llama3\.2.*3b/i.test(model)) params = Math.max(params, 3);
+  if (/gpt-oss-120b/i.test(model)) params = Math.max(params, 120);
+  if (/deepseek.*v3/i.test(model)) params = Math.max(params, 685);
+  if (/llama.*3\.3.*70b/i.test(model)) params = Math.max(params, 70);
+  if (/llama.*3\.1.*70b/i.test(model)) params = Math.max(params, 70);
+  if (/llama.*3\.1.*8b/i.test(model)) params = Math.max(params, 8);
+  if (/gemini.*flash/i.test(model)) params = Math.max(params, 20);
+  if (/gemini.*pro/i.test(model)) params = Math.max(params, 100);
+  if (/mistral.*large/i.test(model)) params = Math.max(params, 123);
+  if (/mistral.*small/i.test(model)) params = Math.max(params, 22);
+  if (/colibri/i.test(model)) params = Math.max(params, 4);
+  if (/pollinations/i.test(provider)) params = Math.max(params, 7);
+  // Provider bonus: local models get a small bonus for zero-cost 24/7 availability
+  const isLocal = provider === 'ollama' || /ollama/i.test(provider);
+  const localBonus = isLocal ? 2 : 0;
+  // Speed bonus: smaller models are faster (inverse of params, capped)
+  const speedBonus = params > 0 && params <= 8 ? 3 : (params <= 20 ? 1 : 0);
+  return params + localBonus + speedBonus;
+}
 
 export function availableEntries(state, now = Date.now()) {
   return poolEntries(state)
@@ -148,6 +179,12 @@ export function availableEntries(state, now = Date.now()) {
       const tierA = pa >= 82 ? 3 : pa >= 60 ? 2 : 1;
       const tierB = pb >= 82 ? 3 : pb >= 60 ? 2 : 1;
       if (tierA !== tierB) return tierB - tierA;
+
+      // Within the same tier, prioritize by model strength (stronger models first for complex tasks).
+      // But also balance: if strengths are close (within 10 points), use utilization/LRU to rotate.
+      const strengthA = modelStrength(a);
+      const strengthB = modelStrength(b);
+      if (Math.abs(strengthA - strengthB) > 10) return strengthB - strengthA;
 
       const limA = limitsFor(a).rpd || 1000;
       const limB = limitsFor(b).rpd || 1000;
@@ -371,6 +408,7 @@ const ENV_KEYS = [
   ['OPENROUTER_API_KEY', 'openrouter'],
   ['MISTRAL_API_KEY', 'mistral'],
   ['NVIDIA_API_KEY', 'nvidia'],
+  ['NVIDIA_NIM_API_KEY', 'nvidia'],
   ['COHERE_API_KEY', 'cohere'],
   ['XAI_API_KEY', 'xai'],
   ['DEEPSEEK_API_KEY', 'deepseek'],
@@ -419,20 +457,17 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
     add({ provider: routed, key: value, model: modelName });
   }
 
-  // When running on the local Base Server (or any Node runner), bridge into our live
-  // Cloudflare Worker AI Pool so local cron/agents can rotate through ALL free cloud keys
-  // (Groq, Gemini, OpenRouter, Workers AI 70B, Z.ai, NVIDIA) alongside local Intel Arc Ollama!
-  const cfBridgeUrl = String(
-    env.CLOUDFLARE_AI_BRIDGE_URL
-    || (env.ALTA_BASE_SERVER === '1' ? 'https://alta-capital.avivashke95.workers.dev/api/llm' : '')
-  ).trim();
+  // Cloudflare bridge is opt-in only. Normal AI requests on the Base Server run
+  // directly through its own pool (local Ollama/Colibri, provider keys, configured
+  // thin Worker proxies) so the edge Worker is never in the request path.
+  const cfBridgeUrl = String(env.CLOUDFLARE_AI_BRIDGE_URL || '').trim();
   if (cfBridgeUrl && !env.AI) {
     add({
       provider: 'cloudflare-bridge',
       baseUrl: cfBridgeUrl,
       model: 'auto',
-      label: '☁️ Cloudflare Free AI Pool (Groq · Gemini · OpenRouter · 70B)',
-      weight: 4,
+      label: '☁️ Cloudflare Free AI Bridge (גיבוי אופציונלי)',
+      weight: 1,
       enabled: true,
       key: '',
     });
@@ -485,7 +520,7 @@ export function buildPoolFromEnv(env = {}, now = Date.now()) {
       : 'http://127.0.0.1:11434';
     const normalizedBase = resolvedBase.replace(/\/+$/, '').replace(/\/v1$/i, '') + '/v1';
     const rawModels = String(env.OLLAMA_MODELS || '').trim();
-    const defaultList = env.OLLAMA_MODEL ? [env.OLLAMA_MODEL] : ['qwen2.5:3b', 'llama3.2:3b'];
+    const defaultList = env.OLLAMA_MODEL ? [env.OLLAMA_MODEL] : ['qwen3:4b-instruct-2507-q4_K_M', 'phi4-mini', 'qwen2.5:3b'];
     const models = [...new Set(
       (rawModels ? rawModels.split(/[,\s;]+/) : defaultList)
         .map((m) => m.trim())

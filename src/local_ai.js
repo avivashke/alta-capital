@@ -7,6 +7,20 @@ import { addPoolEntry, ensurePool, poolEntries } from './keypool.js';
 
 export const RECOMMENDED_LOCAL_MODELS = [
   {
+    id: 'qwen3:4b-instruct-2507-q4_K_M',
+    label: 'Qwen 3 4B (Instruct)',
+    size: '~2.5 GB',
+    ram: '6+ GB RAM',
+    role: 'מודל עיקרי לניתוח מתמטי, אופטימיזציה ומחoufl למידה 24/7 (Intel Arc GPU)',
+  },
+  {
+    id: 'phi4-mini',
+    label: 'Phi-4 Mini 3.8B (Microsoft)',
+    size: '~2.5 GB',
+    ram: '6+ GB RAM',
+    role: 'reasoning ו-math/code חזק (MIT), 25%/75% GPU על Intel Arc, 12 tok/s',
+  },
+  {
     id: 'qwen2.5:3b',
     label: 'Qwen 2.5 3B',
     size: '~1.9 GB',
@@ -340,11 +354,16 @@ export async function autoConnectAiAccounts(state, { baseServerUrl = '' } = {}) 
   if (!state || typeof state !== 'object') return { ok: false, totalModels: 0, providers: [] };
   ensurePool(state);
 
-  const [localRes, localEnvRes, cloudEnvRes] = await Promise.all([
+  const [localRes, localEnvRes] = await Promise.all([
     discoverLocalAiModels({ baseServerUrl }).catch(() => ({ ok: false, models: [] })),
     (typeof window !== 'undefined' ? fetchJsonFast('/api/llm', 2800).catch(() => null) : Promise.resolve(null)),
-    fetchJsonFast(CLOUD_LLM_POOL_URL, 3500).catch(() => null),
   ]);
+  // The local Base Server pool is authoritative. Only fall back to Cloudflare
+  // discovery when there is no local pool (for example a remote hosted page).
+  const haveLocalPool = !!(localEnvRes?.ok && Array.isArray(localEnvRes.envPool) && localEnvRes.envPool.length);
+  const cloudEnvRes = haveLocalPool
+    ? null
+    : await fetchJsonFast(CLOUD_LLM_POOL_URL, 3500).catch(() => null);
 
   let addedCount = 0;
   let updatedCount = 0;

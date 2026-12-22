@@ -14,6 +14,9 @@ import {
   openWhatsAppSourceModal,
   openWhatsAppImportModal,
   getSeedWhatsAppReport,
+  fetchMuseStatus,
+  saveMuseConfig,
+  runMuseQuery,
 } from './whatsapp_agent.js';
 
 const waUiState = {
@@ -26,6 +29,16 @@ const waUiState = {
   autoScanMinutes: 0,
   filter: 'all', // 'all' | 'asset' | 'gann' | 'signal' | 'macro_news'
   pollTimer: null,
+  muse: {
+    loaded: false,
+    loading: false,
+    status: null,
+    chatInput: '',
+    waitSeconds: 90,
+    query: '',
+    sending: false,
+    result: null,
+  },
 };
 
 const ROLE_HE = {
@@ -87,8 +100,155 @@ function startLoginPoll(ui) {
   }, 2500);
 }
 
+function ensureMuseLoaded(ui) {
+  const m = waUiState.muse;
+  if (m.loaded || m.loading) return;
+  m.loading = true;
+  fetchMuseStatus()
+    .then((st) => {
+      m.status = st;
+      m.loaded = true;
+      if (st?.museChatName && !m.chatInput) m.chatInput = st.museChatName;
+      if (st?.museWaitSeconds) m.waitSeconds = Number(st.museWaitSeconds) || 90;
+    })
+    .finally(() => {
+      m.loading = false;
+      ui?.rerender?.();
+    });
+}
+
+function renderMusePanel(ui, st) {
+  const m = waUiState.muse;
+  const loggedIn = !!st?.loggedIn;
+  const chatInput = h('input', {
+    type: 'text',
+    value: m.chatInput,
+    placeholder: 'שם הצ׳אט/הקבוצה של Muse בוואטסאפ',
+    style: { minWidth: '200px', flex: '1' },
+    oninput: (e) => { m.chatInput = e.target.value; },
+  });
+  const waitSelect = h('select', {
+    value: String(m.waitSeconds || 90),
+    style: { maxWidth: '170px' },
+    onchange: (e) => { m.waitSeconds = Number(e.target.value) || 90; },
+  },
+    h('option', { value: '60', text: 'המתן לתשובה: 60 שנ׳' }),
+    h('option', { value: '90', text: 'המתן לתשובה: 90 שנ׳' }),
+    h('option', { value: '180', text: 'המתן לתשובה: 3 דק׳' }),
+    h('option', { value: '300', text: 'המתן לתשובה: 5 דק׳' }),
+  );
+  const queryEl = h('textarea', {
+    rows: 2,
+    placeholder: 'מה לשאול את Muse? (למשל: מצא מפתח API חינמי ל-Firecrawl והחזר אותו בפורמט KEY=value)',
+    style: { width: '100%', minHeight: '54px', resize: 'vertical' },
+    oninput: (e) => { m.query = e.target.value; },
+  });
+  if (m.query) queryEl.value = m.query;
+  const last = m.result || m.status?.history?.[0] || null;
+
+  return h('div', {
+    class: 'card',
+    style: {
+      marginBottom: '12px',
+      background: 'rgba(30, 27, 75, 0.5)',
+      borderColor: 'rgba(139, 92, 246, 0.5)',
+      padding: '10px 12px',
+    },
+  },
+    h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center', marginBottom: '8px' } },
+      h('div', {},
+        h('strong', { style: { fontSize: '13.5px', color: '#c4b5fd' }, text: '🤖 סוכן Muse · שליחת שאילתות דרך WhatsApp Web' }),
+        h('div', { class: 'tiny muted', text: 'המערכת שולחת הודעה רק לצ׳אט Muse שהוגדר, ממתינה לתשובה ואוספת את המידע. מפתחות API בתשובה (בצורת KEY=value) נשמרים ל-.env ומוצגים כאן.' }),
+      ),
+      h('div', { class: 'row wrap', style: { gap: '6px' } },
+        tag(loggedIn ? '🟢 WhatsApp Web מחובר' : '🟡 נדרשת התחברות WhatsApp Web', loggedIn ? 'live' : 'opt'),
+        m.status?.configured ? tag(`Muse: ${m.status.museChatName}`, 'dry') : tag('לא הוגדר צ׳אט Muse', 'opt'),
+      ),
+    ),
+    h('div', { class: 'row wrap', style: { gap: '6px', marginBottom: '8px', alignItems: 'center' } },
+      chatInput,
+      waitSelect,
+      h('button', {
+        class: 'btn btn-sm btn-ghost',
+        onclick: async () => {
+          const name = (chatInput.value || '').trim();
+          if (!name) { toast('הזן את שם הצ׳אט של Muse', 'bad'); return; }
+          m.chatInput = name;
+          const res = await saveMuseConfig({ museChatName: name, museWaitSeconds: m.waitSeconds });
+          if (res.ok) {
+            toast(`✓ צ׳אט Muse נשמר: "${name}" (שליחה מוגבלת לצ׳אט זה בלבד)`, 'ok');
+            m.status = await fetchMuseStatus();
+          } else {
+            toast(res.error || 'שגיאה בשמירת הגדרות Muse', 'bad');
+          }
+          ui?.rerender?.();
+        },
+      }, '💾 שמור צ׳אט Muse'),
+    ),
+    queryEl,
+    h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '6px', alignItems: 'center' } },
+      h('button', {
+        class: 'btn btn-sm btn-primary',
+        style: { background: '#7c3aed', borderColor: '#8b5cf6' },
+        disabled: m.sending || st?.job?.busy,
+        onclick: async () => {
+          const q = (queryEl.value || '').trim();
+          const name = (chatInput.value || m.chatInput || '').trim();
+          if (!name) { toast('הגדר קודם את שם הצ׳אט של Muse', 'bad'); return; }
+          if (!q) { toast('כתוב שאילתה ל-Muse', 'bad'); return; }
+          m.chatInput = name;
+          m.query = q;
+          m.sending = true;
+          m.result = null;
+          ui?.rerender?.();
+          await saveMuseConfig({ museChatName: name, museWaitSeconds: m.waitSeconds });
+          const res = await runMuseQuery(q, { chatName: name, waitSeconds: m.waitSeconds });
+          m.sending = false;
+          m.result = res.ok ? res : { ok: false, error: res.error, query: q, at: new Date().toISOString() };
+          if (res.ok) {
+            m.query = '';
+            if (res.reply) {
+              toast(res.keysSaved?.length ? `✓ Muse ענה · נשמרו ${res.keysSaved.length} מפתחות ל-.env` : '✓ Muse ענה', 'ok');
+            } else {
+              toast(res.note || 'ההודעה נשלחה, אין תשובה עדיין', 'opt');
+            }
+          } else {
+            toast(res.error || 'שליחה ל-Muse נכשלה', 'bad');
+          }
+          m.status = await fetchMuseStatus();
+          ui?.rerender?.();
+        },
+      }, m.sending ? '⏳ שולח ל-Muse וממתין לתשובה…' : '🚀 שלח שאילתה ל-Muse'),
+      m.sending ? h('span', { class: 'tiny muted', text: `ממתין לתשובת Muse (עד ${m.waitSeconds} שנ׳)…` }) : null,
+    ),
+    last
+      ? h('div', {
+          style: {
+            marginTop: '8px',
+            padding: '8px 10px',
+            borderRadius: '8px',
+            background: 'rgba(2, 6, 23, 0.65)',
+            border: '1px solid rgba(148, 163, 184, 0.25)',
+            fontSize: '12px',
+            lineHeight: '1.5',
+          },
+        },
+          h('div', {
+            class: 'tiny muted',
+            text: `${last.reply ? '💬 תשובת Muse' : (last.error ? '⚠️ שגיאה' : '⏳ אין תשובה')}${last.chat ? ` · ${last.chat}` : ''} · ${timeAgo(Date.parse(last.at || last.sentAt) || Date.now())}`,
+          }),
+          last.query ? h('div', { class: 'tiny', style: { color: '#cbd5e1', marginTop: '4px' }, text: `שאלה: ${last.query}` }) : null,
+          last.error ? h('div', { class: 'small', style: { color: '#fca5a5' }, text: last.error }) : null,
+          last.reply?.text ? h('div', { class: 'small', style: { whiteSpace: 'pre-wrap', color: '#e2e8f0', marginTop: '4px' }, text: last.reply.text.slice(0, 1500) }) : null,
+          last.keysSaved?.length ? h('div', { class: 'tiny', style: { color: '#86efac', marginTop: '6px' }, text: `🔑 מפתחות שנשמרו ל-.env: ${last.keysSaved.map((k) => `${k.key} (${k.action || 'saved'})`).join(', ')}` }) : null,
+        )
+      : null,
+  );
+}
+
 export function renderWhatsAppGannCard(a, cfg, symbol, ui, { onApplyAnchor, onSelectAsset } = {}) {
   ensureStatusLoaded(ui);
+  ensureMuseLoaded(ui);
 
   const st = waUiState.status;
   if (!store.state.whatsappGann || !store.state.whatsappGann.insights?.length) {
@@ -290,6 +450,8 @@ export function renderWhatsAppGannCard(a, cfg, symbol, ui, { onApplyAnchor, onSe
             }, '📝 עדכן / הוסף הודעות מהקבוצה (יגאל & שמחה)'),
           ),
         ),
+
+    renderMusePanel(ui, st),
 
     // Live inline QR Code box while waiting for phone scan (works even if Chrome popup is behind/hidden)
     (waUiState.loggingIn || (st?.job?.busy && st?.job?.mode === 'login'))

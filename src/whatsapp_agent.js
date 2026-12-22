@@ -614,6 +614,51 @@ export async function saveWhatsAppConfig(patch = {}) {
   }
 }
 
+export async function fetchMuseStatus() {
+  const origin = await resolveOrigin();
+  if (!origin) return { connected: false, ok: false };
+  try {
+    const res = await fetchWithTimeout(`${origin}/api/muse/status`, { headers: { Accept: 'application/json' } }, 3000);
+    if (!res.ok) return { connected: false, ok: false };
+    const data = await res.json();
+    return { connected: true, origin, ...data };
+  } catch {
+    return { connected: false, ok: false };
+  }
+}
+
+export async function saveMuseConfig(patch = {}) {
+  const origin = await resolveOrigin();
+  if (!origin) return { ok: false, error: 'שרת הבסיס המקומי אינו מחובר' };
+  try {
+    const res = await fetchWithTimeout(`${origin}/api/muse/config`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(patch),
+    }, 6000);
+    return await res.json();
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function runMuseQuery(query, options = {}) {
+  const origin = await resolveOrigin();
+  if (!origin) {
+    return { ok: false, error: 'שרת הבסיס המקומי אינו פעיל (http://localhost:8181) — נדרש מחשב עם WhatsApp Web מחובר.' };
+  }
+  try {
+    const res = await fetchWithTimeout(`${origin}/api/muse/query`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ ...options, query }),
+    }, 330_000);
+    return await res.json();
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
 export async function runWhatsAppScan(options = {}) {
   const origin = await resolveOrigin();
   if (!origin) {

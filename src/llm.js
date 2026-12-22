@@ -272,19 +272,17 @@ async function callEntry(entry, opts) {
     });
     return text;
   }
-  // Same-origin proxy in browser; in Node.js (Base Server / cron worker) route seamlessly via Cloudflare Free AI Bridge!
+  // Same-origin proxy in browser; in Node.js (Base Server / cron worker) run the
+  // pool locally via netlify/functions/llm.mjs — the Worker is not in this path.
   if (entry?.provider === 'server-proxy') {
     if (typeof window !== 'undefined') {
       const res = await callServerEnvChat(opts);
       entry._lastServerMeta = { provider: res.provider, model: res.model, label: res.label };
       return res.text;
     }
-    const bridgeUrl = (typeof process !== 'undefined' && process.env?.CLOUDFLARE_AI_BRIDGE_URL)
-      || 'https://alta-capital.avivashke95.workers.dev/api/llm';
-    const bridgeEntry = { ...entry, provider: 'cloudflare-bridge', baseUrl: bridgeUrl };
-    const text = await callEntry(bridgeEntry, opts);
-    if (bridgeEntry._lastServerMeta) entry._lastServerMeta = bridgeEntry._lastServerMeta;
-    return text;
+    const res = await callLocalServerEnvChat(opts);
+    entry._lastServerMeta = { provider: res.provider, model: res.model, label: res.label };
+    return res.text;
   }
   // Cloudflare Free AI Bridge (works from Node Base Server & 24/7 cron -> unlocks Groq/Gemini/OpenRouter/WorkersAI/Z.ai/NVIDIA)
   if (entry?.provider === 'cloudflare-bridge') {
@@ -476,14 +474,12 @@ export function freeZeroKeyEntries() {
       valid: true,
     });
   } else {
-    const bridgeUrl = (typeof process !== 'undefined' && process.env?.CLOUDFLARE_AI_BRIDGE_URL)
-      || 'https://alta-capital.avivashke95.workers.dev/api/llm';
     list.unshift({
-      id: 'cloudflare_bridge_alta',
-      provider: 'cloudflare-bridge',
-      label: '☁️ Cloudflare Free AI Pool (Groq · Gemini · OpenRouter · 70B)',
+      id: 'local_server_pool_alta',
+      provider: 'server-proxy',
+      label: '⚡ בריכת שרת הבסיס (מקומי · ללא Worker)',
       shape: 'openai',
-      baseUrl: bridgeUrl,
+      baseUrl: '/api/llm',
       accountId: '',
       model: 'auto',
       key: '',
@@ -509,6 +505,35 @@ export function candidates(state = store.state) {
   const w = webllmEntry();
   if (w) list.push(w);
   return list;
+}
+
+// Runs the full provider loop on the Base Server itself (no Cloudflare Worker call).
+async function callLocalServerEnvChat({ system, messages, maxTokens = 1200, temperature = 0.4, preferLocal, preferWeb } = {}) {
+  const { handler } = await import('../netlify/functions/llm.mjs');
+  const out = await handler({
+    httpMethod: 'POST',
+    body: JSON.stringify({
+      action: 'env_chat',
+      system,
+      messages: historyOf(messages),
+      maxTokens,
+      temperature,
+      ...(typeof preferLocal === 'boolean' ? { preferLocal } : {}),
+      ...(typeof preferWeb === 'boolean' ? { preferWeb } : {}),
+    }),
+  });
+  let data = {};
+  try { data = JSON.parse(out?.body || '{}'); } catch { data = {}; }
+  const code = Number(out?.statusCode) || 0;
+  if (code >= 400 || !data?.ok || !data?.text) {
+    throw new LlmError(data?.error || `Local AI pool HTTP ${code || 502}`, data?.status || code || 502);
+  }
+  return {
+    text: data.text,
+    provider: data.provider || 'local-pool',
+    model: data.model || 'auto',
+    label: data.label || '⚡ בריכת שרת הבסיס (מקומי)',
+  };
 }
 
 async function callServerEnvChat({ system, messages, maxTokens = 1200, temperature = 0.4, preferLocal, preferWeb } = {}) {
@@ -561,7 +586,8 @@ async function callLocalBaseServerAi({ system, messages, maxTokens = 1200, tempe
       const st = await stRes.json();
       if (!st?.ok || !Array.isArray(st.models) || !st.models.length) continue;
 
-      const preferred = st.models.find((m) => /^qwen2\.5:3b/i.test(m.model))
+      const preferred = st.models.find((m) => /^qwen3/i.test(m.model))
+        || st.models.find((m) => /^qwen2\.5:3b/i.test(m.model))
         || st.models.find((m) => /^llama3\.2:3b/i.test(m.model))
         || st.models.find((m) => /^llama3/i.test(m.model))
         || st.models.find((m) => /^qwen2\.5:7b/i.test(m.model))
@@ -611,7 +637,7 @@ async function callLocalBaseServerAi({ system, messages, maxTokens = 1200, tempe
         headers: { 'content-type': 'application/json' },
         signal: chatCtrl.signal,
         body: JSON.stringify({
-          model: 'qwen2.5:3b',
+          model: 'qwen3:4b-instruct-2507-q4_K_M',
           temperature,
           max_tokens: Math.min(Number(maxTokens) || 1200, 1600),
           messages: [
@@ -626,11 +652,11 @@ async function callLocalBaseServerAi({ system, messages, maxTokens = 1200, tempe
       if (!text) throw new LlmError('Direct Ollama returned empty text', 502);
       return {
         text,
-        entryId: 'direct-ollama:qwen2.5:3b',
+        entryId: 'direct-ollama:qwen3:4b-instruct-2507-q4_K_M',
         provider: 'ollama',
-        model: 'qwen2.5:3b',
+        model: 'qwen3:4b-instruct-2507-q4_K_M',
         accountId: null,
-        label: '⚡ Intel Arc Ollama (qwen2.5:3b)',
+        label: '⚡ Intel Arc Ollama (qwen3:4b-instruct-2507-q4_K_M)',
         attempts: [],
       };
     } catch (err) {
@@ -644,7 +670,8 @@ function rankLocalArcEntry(e) {
   const model = String(e?.model || '').toLowerCase();
   const baseUrl = String(e?.baseUrl || '').toLowerCase();
   let score = 50;
-  if (/^qwen2\.5:3b/i.test(model)) score = 100;
+  if (/^qwen3/i.test(model)) score = 100;
+  else if (/^qwen2\.5:3b/i.test(model)) score = 95;
   else if (/^llama3\.2:3b/i.test(model)) score = 92;
   else if (/(:[1-4]b|3b|mini|small)/i.test(model)) score = 85;
   else if (/^qwen2\.5:7b/i.test(model)) score = 75;
@@ -984,7 +1011,8 @@ export function hasCloudKey(state = store.state) {
 export function ollamaPoolSummary(state = store.state) {
   const entries = availableEntries(state).filter(isFastOllamaEntry);
   const models = [...new Set(entries.map((e) => e.model).filter(Boolean))];
-  const primary = models.find((m) => /^qwen2\.5:3b/i.test(m))
+  const primary = models.find((m) => /^qwen3/i.test(m))
+    || models.find((m) => /^qwen2\.5:3b/i.test(m))
     || models.find((m) => /^llama3\.2:3b/i.test(m))
     || models[0]
     || null;

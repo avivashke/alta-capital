@@ -265,7 +265,7 @@ export const PROVIDERS = {
     label: 'Ollama / מנוע מקומי (GPU/CPU של המחשב)',
     shape: 'openai',
     baseUrl: 'http://localhost:11434/v1',
-    models: ['qwen2.5:3b', 'llama3.2:3b', 'qwen2.5:7b', 'deepseek-r1:7b'],
+    models: ['qwen3:4b-instruct-2507-q4_K_M', 'phi4-mini', 'qwen2.5:3b', 'qwen2.5:7b', 'deepseek-r1:7b'],
     free: true,
     noKey: true,
     limits: {},

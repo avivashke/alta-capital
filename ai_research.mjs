@@ -6,8 +6,7 @@ import { readDbFile, getSqlDb, isLocalSql } from './netlify/functions/db.mjs';
 import { buildResearchDigest, buildSystemPrompt, parseJson, normalizeNote } from './src/research_digest.js';
 
 const OLLAMA = () => (process.env.OLLAMA_BASE_URL || process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
-const CF_BRIDGE = () => (process.env.CLOUDFLARE_AI_BRIDGE_URL || 'https://alta-capital.avivashke95.workers.dev/api/llm').replace(/\/+$/, '');
-const MODEL = () => process.env.OLLAMA_RESEARCH_MODEL || 'qwen2.5:3b';
+const MODEL = () => process.env.OLLAMA_RESEARCH_MODEL || 'qwen3:4b-instruct-2507-q4_K_M';
 const INTERVAL_MIN = () => Math.max(2, Number(process.env.AI_RESEARCH_INTERVAL_MIN) || 10);
 const KEEP = 40;
 
@@ -37,30 +36,27 @@ function compactDigestForLocalGpu(digest) {
   };
 }
 
+// Runs the provider loop locally through the Base Server pool (netlify/functions/llm.mjs),
+// so research never depends on the Cloudflare Worker.
 async function askCloudPool(digest) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25_000);
   const compact = compactDigestForLocalGpu(digest);
-  try {
-    const res = await fetch(CF_BRIDGE(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: ctrl.signal,
-      body: JSON.stringify({
-        action: 'env_chat',
-        system: `${buildSystemPrompt('en')}\nReturn valid JSON only.`,
-        messages: [{ role: 'user', content: `תקציר נתונים:\n${JSON.stringify(compact)}` }],
-        maxTokens: 650,
-        temperature: 0.2,
-      }),
-    });
-    if (!res.ok) throw new Error(`Cloud AI HTTP ${res.status}`);
-    const j = await res.json();
-    if (!j?.ok || !j?.text) throw new Error(j?.error || 'Cloud AI empty');
-    return { text: j.text, model: `${j.provider || 'cloud'}/${j.model || 'auto'}` };
-  } finally {
-    clearTimeout(timer);
-  }
+  const { handler } = await import('./netlify/functions/llm.mjs');
+  const out = await handler({
+    httpMethod: 'POST',
+    body: JSON.stringify({
+      action: 'env_chat',
+      system: `${buildSystemPrompt('en')}\nReturn valid JSON only.`,
+      messages: [{ role: 'user', content: `תקציר נתונים:\n${JSON.stringify(compact)}` }],
+      maxTokens: 650,
+      temperature: 0.2,
+      preferLocal: false,
+    }),
+  });
+  let j = {};
+  try { j = JSON.parse(out?.body || '{}'); } catch { j = {}; }
+  const code = Number(out?.statusCode) || 0;
+  if (code >= 400 || !j?.ok || !j?.text) throw new Error(j?.error || `Local AI pool HTTP ${code || 502}`);
+  return { text: j.text, model: `${j.provider || 'local-pool'}/${j.model || 'auto'}` };
 }
 
 async function askLocalModel(digest) {
