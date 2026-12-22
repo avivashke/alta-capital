@@ -68,6 +68,10 @@ blocker line in reports.
 
 ## 4. Safe disposition steps (need Aviv approval; NOT executed)
 
+**Decision 2026-12-22:** Aviv approved the recommended option **D2**. The blocker is closed
+as "not present": checked 2026-12-22 05:15Z, 0 matches in DB, state, repo, git refs,
+stash and backups. No code, no DB, no restart.
+
 Pick one. Nothing below was run.
 
 ### Option D1 — Keep as an open question (no change)
@@ -106,5 +110,5 @@ Pick one. Nothing below was run.
 2. ETH proposal 1 (close/cap shared short) vs 2 (14-day review rule) or do nothing.
 3. Hard stop: −10% / $12,500 or −$1,500 at ≥10 trades.
 4. Cron for the forward-ledger wrapper (not installed).
-5. `high_winrate_grind`: pick D1, D2 or D3, or give its location.
+5. `high_winrate_grind`: CLOSED as not present (Option D2 applied 2026-12-22 after Aviv approved the recommended option).
 6. No Gann rule proven (0/391 pass engine + FDR).

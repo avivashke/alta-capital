@@ -26,6 +26,9 @@ export const RISK_ENGINE = {
     shrinkFactor: 0.5,  // halve risk on a consistent loser
     minRiskPct: 0.25,
     recheckMs: 24 * 60 * 60 * 1000, // after a shrink, wait for fresh trades before shrinking again
+    timeReviewDays: 14,      // live desk with too few closes is paused for review after this many days
+    timeReviewMinTrades: 6,  // fewer closed live trades than this counts as "too few"
+    timeReviewBookDdPct: 3,  // desk book drawdown (%) that forces a pause/review
   },
 };
 
@@ -160,6 +163,40 @@ export function evaluateTradeRisk({
     drawdownPct: +ddPct.toFixed(2),
     openPositions: positions.length,
   };
+}
+
+/**
+ * Time-based review rule for live desks (2026-12-22, Aviv approved ETH proposal 2):
+ * pause a live desk for review when its book drawdown is at/above 3%, or when it has
+ * been live at least 14 days with fewer than 6 closed live trades.
+ * Returns { action: 'keep' | 'pause', code?, reason }.
+ */
+export function applyTimeReviewRule(desk, book = null, now = Date.now()) {
+  const R = RISK_ENGINE.loserRule;
+  const stats = book?.stats || {};
+  const initial = Number(book?.initialBalance) || 0;
+  const equity = Number(stats.equity);
+  const peak = Number(stats.peak) || initial;
+  let bookDd = Number(stats.ddPct);
+  if (!Number.isFinite(bookDd)) bookDd = (peak > 0 && Number.isFinite(equity)) ? ((peak - equity) / peak) * 100 : 0;
+  if (bookDd >= R.timeReviewBookDdPct) {
+    return {
+      action: 'pause',
+      code: 'book_dd_review',
+      reason: `book drawdown ${bookDd.toFixed(2)}% ≥ ${R.timeReviewBookDdPct}% — pause for review`,
+    };
+  }
+  const closed = (desk?.liveTrades || []).filter((t) => Number.isFinite(Number(t?.pct))).length;
+  const since = Number(desk?.liveSince) || 0;
+  const days = since > 0 ? (now - since) / 86400000 : 0;
+  if (since > 0 && days >= R.timeReviewDays && closed < R.timeReviewMinTrades) {
+    return {
+      action: 'pause',
+      code: 'time_review',
+      reason: `live ${days.toFixed(1)} days with ${closed} closed trades (< ${R.timeReviewMinTrades}) — pause for review`,
+    };
+  }
+  return { action: 'keep', code: null, reason: null };
 }
 
 /**

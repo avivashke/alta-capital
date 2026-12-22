@@ -2,7 +2,7 @@
 // Run: node scripts/test_risk_engine.mjs
 import assert from 'node:assert/strict';
 import { PaperPortfolio, positionKey } from '../src/paper_portfolio.js';
-import { evaluateTradeRisk, applyConsistentLoserRule, RISK_ENGINE } from '../src/risk_engine.js';
+import { evaluateTradeRisk, applyConsistentLoserRule, applyTimeReviewRule, RISK_ENGINE } from '../src/risk_engine.js';
 import { ensureHub, createBook, riskPortfolioForState, MAIN_BOOK_ID } from '../src/portfolio_hub.js';
 
 let passed = 0;
@@ -126,6 +126,30 @@ check('profitable desk keeps its risk', () => {
   const desk = { liveTrades: [{ pct: 2 }, { pct: -0.5 }, { pct: 1.5 }, { pct: 0.8 }, { pct: -0.3 }, { pct: 2.1 }], livePnl: 5.6, riskPerTrade: 0.01 };
   const res = applyConsistentLoserRule(desk, NOW);
   assert.equal(res.action, 'keep');
+});
+
+check('time review pauses a live desk with 0 closes after 14 days', () => {
+  const desk = { liveSince: NOW - 14 * 86400000, liveTrades: [], livePnl: -2.4 };
+  const book = { initialBalance: 10000, stats: { equity: 9760, peak: 10000, ddPct: 2.4 } };
+  const res = applyTimeReviewRule(desk, book, NOW);
+  assert.equal(res.action, 'pause');
+  assert.equal(res.code, 'time_review');
+});
+
+check('time review pauses a live desk at 3% book drawdown even before 14 days', () => {
+  const desk = { liveSince: NOW - 2 * 86400000, liveTrades: [], livePnl: -3.1 };
+  const book = { initialBalance: 10000, stats: { equity: 9690, peak: 10000, ddPct: 3.1 } };
+  const res = applyTimeReviewRule(desk, book, NOW);
+  assert.equal(res.action, 'pause');
+  assert.equal(res.code, 'book_dd_review');
+});
+
+check('time review keeps a young desk and a 14-day desk with 6 closes', () => {
+  const book = { initialBalance: 10000, stats: { equity: 9800, peak: 10000, ddPct: 2.0 } };
+  const young = applyTimeReviewRule({ liveSince: NOW - 8 * 86400000, liveTrades: [] }, book, NOW);
+  assert.equal(young.action, 'keep');
+  const traded = applyTimeReviewRule({ liveSince: NOW - 14 * 86400000, liveTrades: Array.from({ length: 6 }, () => ({ pct: -0.2 })) }, book, NOW);
+  assert.equal(traded.action, 'keep');
 });
 
 check('main_50k baseline allows entries while legacy 96% drawdown book would block', () => {

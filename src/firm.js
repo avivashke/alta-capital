@@ -32,8 +32,8 @@ import { MAIN_BOOK_ID, bootstrapBooks, getBook, hubOnDeskOpen, hubOnDeskClose, h
 import { getBacktestGateVerdict, getBacktestGateVerdictSync, strictBacktestGateVerdict } from './layers.js';
 import { promotionGate, buyHoldReturn } from './promotion_gate.js';
 import { shouldHaltOnExpectancy } from './growth_policy.js';
-import { evaluateTradeRisk, applyConsistentLoserRule } from './risk_engine.js';
-import { syncDeskLiveFromBook } from './desk_display.js';
+import { evaluateTradeRisk, applyConsistentLoserRule, applyTimeReviewRule } from './risk_engine.js';
+import { syncDeskLiveFromBook, deskBookFor } from './desk_display.js';
 import { trainCandlesFor, splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
@@ -1750,7 +1750,9 @@ export function enforceLiveRiskControls() {
       desk.riskShrunkAt = now;
       store.log('warn', 'דניאל · סיכונים', `${desk.label}: ${loser.reason}`);
     }
+    const review = applyTimeReviewRule(desk, deskBookFor(state, desk), now);
     let reason = loser.action === 'pause' ? loser.reason : null;
+    if (!reason && review.action === 'pause') reason = review.reason;
     if (!reason && liveDd >= LIVE_RISK.deskMaxLossPct) {
       reason = `ירדה ${liveDd.toFixed(1)}% מהשיא החי שלה`;
     } else if (recent.length >= LIVE_RISK.deskVerdictTrades && recentSum < 0 && winRate < LIVE_RISK.deskMinWinRate) {

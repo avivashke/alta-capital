@@ -24,6 +24,8 @@ import { buildBook } from './book_builder.js';
 import { ensurePropBridgeState, dispatchPropBridgeOrder } from './prop_bridge.js';
 import { buyHoldReturn } from './promotion_gate.js';
 import { splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
+import { estimateLiveCostToRisk } from './cost_to_risk.js';
+import { COST_TO_RISK_BLOCK_PCT } from './portfolio_hub.js';
 
 export const PROP_FIRM_PROFILES = [
   {
@@ -578,7 +580,27 @@ export function selectChallengeRisk({
   return plan;
 }
 
+// Pre-registered de-duplication (reports/profitability-preregistration-2026-12-22.md, C).
+// A desk with mergedInto is merged into another desk: it never becomes a Nostro clone.
+// Two desks with the same symbol/tf/strategy count as one exposure: the first one keeps it.
+export function mergeDuplicateNostroDesks(desks = [], keeperId, mergedId) {
+  const keeper = desks.find((d) => d.id === keeperId);
+  const merged = desks.find((d) => d.id === mergedId);
+  if (!keeper || !merged) return { ok: false, reason: 'missing-desk' };
+  const sig = (d) => `${String(d.symbol || '').toUpperCase()}|${d.tf}|${d.strategyId || d.history?.[0]?.strategyId || ''}`;
+  if (sig(keeper) !== sig(merged)) return { ok: false, reason: 'signature-mismatch' };
+  merged.status = 'retired';
+  merged.mergedInto = keeperId;
+  merged.mergedAt = new Date().toISOString();
+  return { ok: true, keeperId, mergedId };
+}
+
+export function dedupeMergedDesks(desks = []) {
+  return (desks || []).filter((d) => !d?.mergedInto);
+}
+
 export function buildNostroBotsFromExistingDesks(desks = store.state.desks || [], existingBots = store.state.nostro?.bots || []) {
+  desks = dedupeMergedDesks(desks);
   // Only clone proven live desks on valid swing timeframes (4h/1d/1w), and never duplicate
   // a (symbol, tf, strategyId) combination already present in NOSTRO_BOT_TEMPLATES.
   // Also keep already-proven existing Nostro clones stable across temporary desk re-optimization cycles
@@ -2261,6 +2283,22 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
         const units = Math.min(unitsByRisk, unitsByMargin);
 
         if (units > 0 && Number.isFinite(units)) {
+          const cr = estimateLiveCostToRisk({
+            symbol: acct.symbol,
+            dir,
+            price: entryPrice,
+            stopDist,
+            riskAmount: riskUsd,
+            units,
+            liveTakerFee: acctFeeRate,
+          });
+          acct.costChecks = (acct.costChecks || 0) + 1;
+          acct.lastCostToRiskPct = cr.costToRiskPct;
+          if (cr.costToRiskPct != null && cr.costToRiskPct > COST_TO_RISK_BLOCK_PCT) {
+            acct.costBlocks = (acct.costBlocks || 0) + 1;
+            pushAcctEvent(acct, 'warn', `⛔ כניסה נחסמה — עלות עסקה ${cr.costToRiskPct.toFixed(1)}% מ-1R (> ${COST_TO_RISK_BLOCK_PCT}%)`);
+            continue;
+          }
           const entryFee = Math.abs(entryPrice * units) * acctFeeRate;
           acct.balance = +(acct.balance - entryFee).toFixed(2);
           acct.totalFees = +((acct.totalFees || 0) + entryFee).toFixed(2);
@@ -2304,10 +2342,10 @@ export async function tickNostroTradingRoom({ force = false, state = store.state
                 entryPrice,
                 stopLoss: acct.openTrade.stop,
                 takeProfit: acct.openTrade.target,
-                forceDryRun: !pb.armed,
+                forceDryRun: true, // PAPER ONLY hard lock
                 state: store.state,
               });
-              pushAcctEvent(acct, fwd.ok ? 'ok' : 'warn', `🔌 שודר לגשר (${pb.armed ? 'LIVE' : 'Dry-Run'}): ${fwd.message || fwd.error || 'נשלח'}`);
+              pushAcctEvent(acct, fwd.ok ? 'ok' : 'warn', `🔌 שודר לגשר (Dry-Run): ${fwd.message || fwd.error || 'נשלח'}`);
             }
           } catch { /* never interrupt trading room tick if bridge is unreachable */ }
         }

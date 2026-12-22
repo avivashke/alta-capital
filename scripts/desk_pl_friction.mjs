@@ -34,7 +34,8 @@ function findBook(deskId) {
 }
 
 const now = Date.now();
-const live = (state.desks || []).filter((d) => d.status === 'live');
+// Pre-registered scope (reports/profitability-preregistration-2026-12-22.md, A): every non-retired desk.
+const live = (state.desks || []).filter((d) => d.status !== 'retired');
 const rows = live.map((d) => {
   const b = findBook(d.id);
   const pf = b?.pf || {};
@@ -55,7 +56,7 @@ const rows = live.map((d) => {
   const netUsd = +(equityUsd - init).toFixed(2);
   const netPct = +((netUsd / init) * 100).toFixed(3);
   return {
-    desk: d.id, symbol: d.symbol, tf: d.tf, strategyId: d.strategyId,
+    desk: d.id, symbol: d.symbol, tf: d.tf,     strategyId: d.strategyId, status: d.status,
     liveTrades: trades.length, wins, winRate: trades.length ? +(100 * wins / trades.length).toFixed(1) : null,
     livePctSumGross: grossPct,
     livePctSumAfterFee: adjustedPct,
@@ -81,10 +82,19 @@ const rows = live.map((d) => {
   };
 }).sort((a, b) => (a.book?.netPct ?? 0) - (b.book?.netPct ?? 0));
 
+// Pre-registered pause rule (A): eligible = closed >= 30; trigger = eligible AND net after friction < 0.
+const PAUSE_MIN_CLOSED = 30;
+for (const r of rows) {
+  const c = r.book?.closed ?? 0;
+  r.pauseEligible = c >= PAUSE_MIN_CLOSED;
+  r.pauseTriggered = r.pauseEligible && (r.book?.netUsd ?? 0) < 0;
+}
+const pauseCaught = rows.filter((r) => r.pauseTriggered);
 const negatives = rows.filter((r) => r.negativeAfterFriction);
 const demote = rows.filter((r) => r.meetsDemotion);
 const report = {
   stateUpdatedAt: stateRow.updated_at,
+  pauseRule: { minClosed: PAUSE_MIN_CLOSED, trigger: 'closed >= 30 AND net after friction < 0', caught: pauseCaught.map((r) => r.desk) },
   method: {
     fullFrictionUsd: 'book.equity - initialBalance (realized net of entry+exit fees, minus tax, plus open positions marked)',
     feeRoundTripPctAssumption: FEE_ROUND_TRIP_PCT,
@@ -101,6 +111,23 @@ const report = {
   rows,
 };
 fs.writeFileSync('reports/desk-pl-friction.json', JSON.stringify(report, null, 1));
+
+const fmt = (n) => (n == null ? '-' : Number(n).toFixed(2));
+const md = [
+  '# Per-desk evidence table (pre-registered pause rule)',
+  '',
+  `Source: data/alta.db firm_state (state.updatedAt ${stateRow.updated_at}). Net = book equity minus initial balance, after fees, slippage, tax and open marks.`,
+  `Pause rule: closed >= ${PAUSE_MIN_CLOSED} AND net after friction < 0. Caught: ${pauseCaught.length}.`,
+  '',
+  '| desk | status | closed | wins | net $ | net % | fees $ | open | eligible | paused by rule |',
+  '|---|---|---|---|---|---|---|---|---|---|',
+  ...rows.map((r) => {
+    const b = r.book || {};
+    return `| ${r.desk} | ${r.status} | ${b.closed ?? 0} | ${b.wins ?? 0} | ${fmt(b.netUsd)} | ${fmt(b.netPct)} | ${fmt(b.feesUsd)} | ${b.openPositions ?? 0} | ${r.pauseEligible ? 'yes' : 'no'} | ${r.pauseTriggered ? 'YES' : 'no'} |`;
+  }),
+  '',
+].join('\n');
+fs.writeFileSync('reports/desk-pl-evidence-2026-12-22.md', md);
 
 console.log('stateUpdatedAt:', stateRow.updated_at, '| live desks:', rows.length);
 console.log('desk | sym tf strat | closed | liveTrades | gross% | afterFee% | net$ | net% | fees$ | tax$ | open | demote(gross/net)');

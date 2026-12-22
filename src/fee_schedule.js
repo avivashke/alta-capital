@@ -64,8 +64,12 @@ export const VENUE_SCHEDULES = Object.freeze({
   },
 });
 
+const BARE_CRYPTO_RE = /^(BTC|ETH|SOL|BNB|XRP|DOGE|ADA|AVAX|NEAR|LINK|ZEC|DOT|LTC|SHIB|PEPE|SUI|TON|APT|ARB|OP|BCH|TRX|UNI|ATOM|ETC|FIL|INJ|TIA|SEI|WIF|BONK)$/i;
+
 export function venueForSymbol(symbol) {
-  return /(USDT|USDC|USDTPERP|PERP)$/i.test(String(symbol || '')) ? VENUE_IDS.CRYPTO : VENUE_IDS.EQUITY;
+  const s = String(symbol || '').trim();
+  if (/(USDT|USDC|USDTPERP|PERP|-SWAP)$/i.test(s) || BARE_CRYPTO_RE.test(s)) return VENUE_IDS.CRYPTO;
+  return VENUE_IDS.EQUITY;
 }
 
 /** Resolve the schedule for a cfg, with per-run numeric overrides. */
@@ -83,6 +87,8 @@ export function resolveCostModel(cfg = {}) {
     takerFee: num(cfg.takerFee),
     makerFee: num(cfg.makerFee),
     spreadBps: cfg.spread !== undefined ? num(cfg.spread) * 10000 : num(cfg.spreadBps),
+    takerSlippageBps: num(cfg.takerSlippageBps) ?? num(cfg.entrySlippageBps),
+    makerSlippageBps: num(cfg.makerSlippageBps),
     commissionPerLot: num(cfg.commissionPerLot),
     contractSize: num(cfg.contractSize),
     lotStep: num(cfg.lotStep),

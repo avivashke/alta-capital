@@ -48,11 +48,11 @@ Two things need one server restart: `9a66a76` (desk-display sync + proof_sweep c
    - `node --no-warnings scripts/verify_post_restart_acceptance.mjs` → expect `"ok": true`, `healthOk/hookActive/trackedFresh/forwardGuardOk` all true.
 8. **Rollback**: stop server; `git revert --no-edit 9a66a76` (or restore the backup copy of `data/alta.db`); start server; re-check old values. No hand edits to `firm_state`.
 
-## 4. Still blocked on Aviv
+## 4. Decisions (Aviv approved the recommended options on 2026-12-22)
 
-1. Restart approval, including the uncommitted `server.mjs` changes listed above.
-2. ETH proposal 1 (close/cap shared short) vs proposal 2 (14-day review rule) — or do-nothing.
-3. Hard stop: −10% / $12,500 or −$1,500 at ≥10 trades.
-4. Cron approval for the forward-ledger wrapper (not installed).
-5. Location of `high_winrate_grind` (not found in repo or DB).
+1. Restart: **Option B done** (stashed uncommitted `server.mjs`, restarted; desk fix + `raw_bars` hook active).
+2. ETH proposal: **Option 2 implemented** — time-based review rule (`applyTimeReviewRule`): pause a live desk when book DD ≥ 3%, or live ≥ 14 days with < 6 closed trades. No position closed.
+3. Hard stop: **confirmed** — −10% / −$12,500 at ≥ 10 closed trades and −$1,500 at ≥ 10 closed trades (both forward ledgers already enforce it; tests pass).
+4. Cron for the forward-ledger wrapper: still not installed (not part of this approval).
+5. `high_winrate_grind`: **closed as not present** (Option D2, doc-only).
 6. No Gann rule proven (0/391 pass engine + FDR).

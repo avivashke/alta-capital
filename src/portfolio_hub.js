@@ -10,6 +10,7 @@
 //
 // Pure state functions (no store import): they run in the browser, on the Base Server and in Cloudflare Workers.
 import { PaperPortfolio, positionSymbol } from './paper_portfolio.js';
+import { estimateLiveCostToRisk, costToRiskFlag } from './cost_to_risk.js';
 
 export const MAIN_BOOK_ID = 'main_50k';
 export const GANN_PRO_BOOK_ID = 'gann_pro_bot';
@@ -244,6 +245,39 @@ function openOnBook(book, hubCfg, o) {
   if (!(notional >= 25)) return { ok: false, reason: 'too-small' };
 
   const qty = notional / fill;
+  const effStopDist = Math.abs(num(o.stopDist)) || fill * num(o.impliedStopPct, 0.02);
+  const effRiskUsd = num(o.riskAmount) > 0 ? num(o.riskAmount) : qty * effStopDist;
+  const cr = estimateLiveCostToRisk({
+    symbol: o.symbol,
+    dir,
+    price: o.price,
+    stopDist: effStopDist,
+    riskAmount: effRiskUsd,
+    units: qty,
+    liveSlipBps: slip * 10000,
+    liveTakerFee: pf.takerFee || 0.001,
+  });
+  book.stats = book.stats || {};
+  book.stats.costChecks = num(book.stats.costChecks) + 1;
+  const blockedByCost = cr.costToRiskPct != null && cr.costToRiskPct > COST_TO_RISK_BLOCK_PCT;
+  book.stats.lastCostCheck = {
+    at: o.ts || Date.now(),
+    symbol: o.symbol,
+    deskId: o.deskId || o.trackKey || null,
+    costUsd: cr.cost,
+    riskUsd: +effRiskUsd.toFixed(4),
+    costToRiskPct: cr.costToRiskPct,
+    blocked: blockedByCost,
+  };
+  if (cr.costToRiskPct != null && typeof console !== 'undefined' && console.log) {
+    console.log(`[hub] cost-to-risk ${book.id} ${o.deskId || o.trackKey || o.symbol} ${o.symbol} ${dir > 0 ? 'LONG' : 'SHORT'} ${o.price} stopDist=${effStopDist.toFixed(4)} risk=${effRiskUsd.toFixed(2)} cost=${cr.cost.toFixed(4)} costToRiskPct=${cr.costToRiskPct.toFixed(2)}% ${costToRiskFlag(cr.costToRiskPct, COST_TO_RISK_BLOCK_PCT).note}`);
+  }
+  if (blockedByCost) {
+    book.stats.costBlocks = num(book.stats.costBlocks) + 1;
+    console.log(`[hub] cost-to-risk BLOCK ${book.id} ${o.deskId || o.trackKey || o.symbol} ${o.symbol} costToRiskPct=${cr.costToRiskPct.toFixed(2)}% > ${COST_TO_RISK_BLOCK_PCT}%`);
+    return { ok: false, reason: 'cost-to-risk', costToRiskPct: cr.costToRiskPct };
+  }
+
   const res = pf.buy({ symbol: o.symbol, price: fill, quantity: qty, dir, deskId: o.deskId || null, key: pKey, reason: o.reason || 'open', timestamp: o.ts || Date.now() });
   if (!res?.success) return { ok: false, reason: res?.error || 'rejected' };
   book.marks[o.symbol] = o.price;
@@ -405,12 +439,33 @@ export function ladderFactor(book, cfg) {
   return 1;
 }
 
+export const COST_TO_RISK_BLOCK_PCT = 25;
+
 export function hubOnDeskOpen(state, desk, ctx) {
   const hub = ensureHub(state);
   if (!hub || !desk || !(ctx?.price > 0)) return;
   const cfg = cfgOf(hub);
   const riskDesk = Math.min(0.015, num(desk.riskPerTrade, num(state.settings?.riskPerTrade, 0.015)));
   const dir = ctx.dir < 0 ? -1 : 1;
+
+  // 0) Estimate the round-trip cost of this order using the same model the strict
+  //    walk-forward measurement uses, so the live book's friction stays comparable to
+  //    the proof's friction. This is a visibility/integrity step only: it does not
+  //    change the size of the order.
+  const riskAmount = (ctx.riskAmount != null ? Number(ctx.riskAmount) : riskDesk * (cfg?.strategyInitial || 10000));
+  const cr = estimateLiveCostToRisk({
+    symbol: desk.symbol, dir, price: ctx.price, stopDist: ctx.stopDist,
+    riskAmount, notional: ctx.notional, venue: desk.venueId || undefined,
+  });
+  if (cr.costToRiskPct != null && typeof console !== 'undefined' && console.log) {
+    console.log(`[hub] cost-to-risk ${desk.id} ${desk.symbol} ${dir > 0 ? 'LONG' : 'SHORT'} ${ctx.price} stopDist=${ctx.stopDist} risk=${riskAmount.toFixed(2)} cost=${cr.cost.toFixed(4)} costToRiskPct=${cr.costToRiskPct.toFixed(2)}% ${costToRiskFlag(cr.costToRiskPct).note}`);
+  }
+  // Pre-registered block (reports/profitability-preregistration-2026-12-22.md, B): reject any
+  // new open whose round-trip cost exceeds 25% of 1R. Unknown estimate (null) is not blocked.
+  if (cr.costToRiskPct != null && cr.costToRiskPct > COST_TO_RISK_BLOCK_PCT) {
+    console.log(`[hub] cost-to-risk BLOCK ${desk.id} ${desk.symbol} costToRiskPct=${cr.costToRiskPct.toFixed(2)}% > ${COST_TO_RISK_BLOCK_PCT}%`);
+    return { deskRes: { ok: false, reason: 'cost-to-risk' }, mainRes: { ok: false, reason: 'cost-to-risk' } };
+  }
 
   // 1) the desk's own book
   const own = ensureDeskBook(state, desk);
@@ -523,6 +578,23 @@ export function syncLiveDesksToMain(state, liveDataByDesk = {}) {
   return { adoptedDesk, adoptedMain };
 }
 
+// Invariant log: the live book's single slippage assumption (cfg.main.slipBps) is
+// deliberately simpler than the strict measurement's per-entry/stop slippage + funding.
+// If those ever diverge materially, the live book becomes silently more or less
+// optimistic than the proof that promoted the desk. Log the comparison once per boot
+// so a divergence is visible, not silent.
+function logCostModelInvariant() {
+  if (typeof console === 'undefined' || !console.log) return;
+  const mainSlipBps = typeof HUB_DEFAULTS.main.slipBps === 'number' ? HUB_DEFAULTS.main.slipBps : HUB_DEFAULTS.main.slipBps?.crypto ?? 5;
+  console.log(`[hub] cost-model-invariant: live book uses single slippage crypto=${mainSlipBps} bps; strict measurement uses entry=4 bps + stop=10 bps + funding (~9.1%/yr). Live slippage alone is a lower bound on round-trip friction; orders should be read against the measurement's cost-to-risk estimate, not the live fill slippage alone.`);
+}
+
+logCostModelInvariant();
+
+/**
+ * Adopts any already-open live desk trade (e.g. opened before main_50k existed)
+ * into its isolated strategy book and — if eligible & trend-aligned — into main_50k.
+ */
 export function hubOnDeskClose(state, desk, price, reason, marketPrice) {
   const hub = ensureHub(state);
   if (!hub || !desk) return [];
@@ -826,6 +898,12 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
       out.errors.push(`${code}: ${err.message}`);
       continue;
     }
+    const mClosed = num(book.stats?.closed);
+    const mNet = num(book.stats?.equity, book.initialBalance) - num(book.initialBalance);
+    const mirrorPaused = cfg.mirror?.enforcePauseRule !== false && mClosed >= 30 && mNet < 0;
+    if (mirrorPaused) book.pausedByRule = 'pre-reg-2026-12-22-H1 mirror>=30 net<0';
+    else if (book.pausedByRule) delete book.pausedByRule;
+
     const live = new Set();
     for (const p of positions) {
       const key = `${code}|${p.instId}`;
@@ -837,6 +915,7 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
       if (tr && tr.dir !== dir) {
         if (closeOnBook(book, cfg, { trackKey: key, price: p.mark, reason: 'leader_flip', slipBps: cfg.mirror.slipBps }).ok) out.closed += 1;
       }
+      if (mirrorPaused) continue;
       const eq = bookEquity(book);
       const r = openOnBook(book, cfg, {
         symbol: p.symbol, price: p.mark || p.entry, dir, notional: eq * cfg.mirror.posPct, maxPosPct: cfg.mirror.posPct * 1.5,
@@ -865,8 +944,17 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
   // 3) Capped Top-2 proven live OKX leader sleeve inside main_50k (<= 20% NAV, 2.5% per trade, max 4 positions)
   const main = getBook(state, MAIN_BOOK_ID);
   if (main && ladderFactor(main, cfg) > 0) {
+    const requirePosMirror = cfg.main.requirePositivePaperMirror !== false;
+    const isPaperNegativeLeader = (code) => {
+      if (!requirePosMirror) return false;
+      const mb = hub.books[mirrorBookId(code)];
+      if (!mb) return false;
+      const c = num(mb.stats?.closed);
+      const net = num(mb.stats?.equity, mb.initialBalance) - num(mb.initialBalance);
+      return c >= 5 && net < 0;
+    };
     const topLeaders = Object.values(mir.traders)
-      .filter((t) => t?.code && num(t.leadDays) >= 30 && num(t.roiPct) > 0 && num(t.score) >= 45 && (liveByCode[t.code]?.length || 0) > 0)
+      .filter((t) => t?.code && num(t.leadDays) >= 30 && num(t.roiPct) > 0 && num(t.score) >= 45 && (liveByCode[t.code]?.length || 0) > 0 && !isPaperNegativeLeader(t.code))
       .sort((a, b) => num(b.score) - num(a.score))
       .slice(0, 2);
     const sleeveMaxOpen = num(cfg.main.mirrorSleeveMaxOpen, 4);
@@ -874,6 +962,17 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
     const sleeveCapPct = num(cfg.main.mirrorSleeveCapPct, 0.2);
     const factor = ladderFactor(main, cfg);
     const liveSleeveKeys = new Set();
+    // Preserve natural exit tracking for already-open positions of demoted leaders until leader closes
+    for (const [code, posList] of Object.entries(liveByCode)) {
+      for (const p of posList || []) {
+        const k = `okx_${code}|${p.instId}`;
+        if (main.track?.[k]) {
+          liveSleeveKeys.add(k);
+          const px = num(p.mark, num(p.entry));
+          if (px > 0) main.marks[p.symbol] = px;
+        }
+      }
+    }
 
     const currentSleeveKeys = () => Object.keys(main.track || {}).filter((k) => k.startsWith('okx_'));
     const currentSleeveNotional = () => {
