@@ -675,6 +675,121 @@ forward Gann ledger still 0/30 (window starts 16:00Z).
   `test_forward_prereg.mjs` 5/5; `test_gann_time_cycle_prereg.mjs` 4/4;
   `test_gann_time_cycle_amendment.mjs` 3/3; `test_audit_prereg_specs.mjs` 5/5;
   `test_gann_forward_ledger.mjs` 33/33.
-- Waiting on Aviv: server restart for the `raw_bars` freshness hook
-  (`8d772f0`) and promotion guards; confirmation of the −10% / 10-trade hard
-  stop. No restart, no push, no queue resumed.
+- Done 2026-12-22: Aviv confirmed the −10% / 10-trade hard stop; server
+  restarted with Option B (stashed uncommitted `server.mjs`); ETH review rule
+  implemented; `high_winrate_grind` closed as not present (D2). No push, no
+  queue resumed.
+
+## 21. Programme status at 2026-12-22T00:10Z (background resumption)
+
+Paper only. No purchase, no cron change, no server restart, no push, no queue resumed.
+
+### Done (M0-M2, plus safety and ledger groundwork)
+
+- M0 plan, source inventory, asset/gap review: this file, sections 1-11.
+- M1 claim labels on all lab rules (`GANN_CLAIM_SOURCES`, `labelGannConfig` in `src/gann_lab.js`),
+  causal pivots (`detectMajorPivots` returns `knownIdx` / `knownAt`), core proof engine
+  `src/gann_proof_engine.js` (version `gann-proof-1.1.0`) with walk-forward, shifted-date
+  control, random-anchor control, exact p-value, BH FDR, and the corrected fold gate.
+- M2 first historical proof, 391 pre-registered tests on 1d / 4h / 1w: **0 of 391 passed
+  engine + BH FDR**. Best case BTCUSDT 4h `cycle_49_type`: engine pass, q = 0.11254 > 0.05.
+  Reports: `reports/gann-proof-{1d,4h,1w}-2026-12-21.{json,md}` and
+  `reports/gann-fold-gate-rescore-2026-12-21.{json,md}`.
+- Safety stop on the old auto-queue path (`src/gann_brain.mjs`, `GANN_LEGACY_AUTOQUEUE`).
+- Proof/FDR gate on `strategyGate` (`src/gann_gate.js`) and on `promoteDryRuns`
+  (`src/firm.js` + `src/promotion_gate.js`). Guards apply after the next server restart.
+- Two pre-registered continuous forward ledgers with an idempotent dry wrapper:
+  gtc 5x1d (`gtc-forward-1.0.0`, hash `bc0ac7ad...f91`) and BTCUSDT 4h `cycle_49_type`
+  (hash `be50fc8d...7ec`). Both 0/30 closed trades. Append-only run log:
+  `reports/gann-forward-ledgers-run-log.jsonl`. Wrapper commit `29bd53c`.
+
+### Missing (next work)
+
+1. Source inventory citations are thin: Optuma KB, Gannzilla docs and Jenkins pages are
+   listed by URL but not yet snapshotted with access date and exact feature list. YouTube
+   captions are not collected; 107 rows in `gann_research` are titles/descriptions only
+   (99 YouTube, 8 web).
+2. Gannzilla materials in the repo are code references only (`src/gann.js` cites
+   "Gannzilla Calendars & Chronometer", Sq9/Hexagon/Squares sheets and `sq9.txt`).
+   The original workbook files are not in the repo. Owner is unknown: flag for Aviv.
+3. No single `src/gann/` module yet. Rules and proof paths are still spread over 9+ files.
+4. No event study (earnings, FOMC, CPI, crises, policy) with matched controls. The repo
+   has only FOMC dates for 2025-2026 hardcoded in `src/gann.js` and `src/gann_news_feed.js`.
+   No deep-history earnings or macro release table exists in `data/alta.db`.
+5. No SQLite `gann_forecast_ledger` / `gann_forecast_scores` tables. The forward ledger
+   exists as JSON reports plus a JSON-lines run log only. No scoring job yet.
+6. No untouched-holdout run on 4h/1w with per-fold control means stored (1d/4h/1w results
+   are labelled as pre-registered runs, but fold baseline still uses pooled control means).
+
+### Next actions (in order, bounded, paper-dry)
+
+1. Source snapshot: fetch and cite the public Optuma Gann KB and Gannzilla docs pages
+   (access date, feature list). List paid or unclear sources for Aviv. No download of
+   software or paid material.
+2. Event data inventory: check what event dates exist locally (news archive, FOMC list,
+   any earnings dates). Pre-register the event-study rule and controls before any run.
+3. Forecast-ledger tables: take a verified DB backup first, then add append-only
+   `gann_forecast_ledger` and `gann_forecast_scores` with a dry-run writer and tests.
+4. Module consolidation (`src/gann/` core) only after the source and event inventories,
+   so the module does not get built on unverified claims.
+
+### Open decisions for Aviv
+
+- Paid Jenkins books (S2) and the `sq9.txt` / Excel workbook owner (S4).
+- `45 Years in Wall Street` (S6) has unclear reuse rights.
+- Forward-ledger hard-stop thresholds: CONFIRMED by Aviv on 2026-12-22 (−10% / −$12,500 at ≥ 10 closed trades; −$1,500 at ≥ 10 closed trades). No threshold change.
+- Whether the `raw_bars` ingestion hook and the new promotion guards may go live after
+  the next server restart.
+
+## 22. Source snapshot (public pages, accessed 2026-12-22)
+
+Public pages only. No login, paywall or licence bypass. Short feature names quoted; no long passages.
+
+### Optuma (benchmark; paid add-on module)
+- KB: https://www.optuma.com/kb/gann-and-astro/gann-tools — Gann tool group is an
+  "add-on module" from the Store. Names: Division of 3rds, Division of 8ths, Dynamic Gann
+  Fan Angles, Dynamic Gann Levels, Dynamic Hex Intervals, Dynamic Square of 9, Gann Box,
+  Gann Day Count, Gann Fan Angles, Gann Mass Pressure, Gann Measured Degree Line, Gann
+  Single Degree Line, Gann Square Markers, Gann Square Range, Gann Square Range Angle,
+  Gann Square Range Marker, Gann Square Swing Markers, Gann Square Top/Bottom, Gann Squares,
+  Gann's Pattern of Vibration, High/Low Degree Angles, Number Searcher, Overlay Tool,
+  Pattern Matcher, Price Division, Pyrapoint, Seven Times The Base, Square of 9 Dates,
+  Square of 9 Gann Fan, Square of 9 Intervals, Static Square of 9, Static Wheel of 24,
+  Time Division of 3rds, Time Division of 8ths, Time Price Labels, Time Price Measure,
+  Triple Octave Support and Resistance, Triple Octave Time Support and Resistance Lines,
+  Zero Degree Angles, Zero Price Fan.
+- Solutions page: http://optuma.com/solutions/gann — interactive Square of 9 (time/price
+  targets), Hexagon and Square of 4 charts, Time Price Labels, Wheel of 24, Gann/Point/
+  Percent Swing Charts, natural Gann Squares, "over 300 tools and indicators", history
+  before 1900. Basic Gann analysis in all plans; full suite is an add-on.
+
+### Gannzilla (freeware per official terms)
+- Web app: https://gannzilla.com/web — 11 layouts: Circle of 12, Circle of 24,
+  Circle of 36, Square of 4, Square of 9, Permanent square, Tetragon, Pentagon, Hexagon,
+  Heptagon, Octagon. Value/Increment/Find, cross highlights, Protractor, Chronometer,
+  geocentric/heliocentric switch, live planetary aspects. Some features marked "Not yet built".
+- Docs: https://gannzilla.com/docs — Square of 9 and other layouts, chart presets, price
+  increments, Locator/Triangle/Vector/Vortex figures, Protractor, Chronometer, Cosmogram,
+  moon phase, planetary positions and aspects. Caveat: the docs page says it was written
+  without an official guide from the creator; treat as a user guide on the official domain.
+- Terms: https://gannzilla.com/terms-and-conditions/ — Gannzilla Pro and Pythia called
+  "freeware", no registration or payment needed. Paid courses/publications are separate
+  (https://gannzilla.com/premium/).
+
+### Michael Jenkins (public pages)
+- Owned software already in `data/jenkins/`: MSJ_GannSQ9.exe, MasterCalculator.exe,
+  SquareRoots.exe, MasterTimeCalculator.wmv, SquareRootPrices.wmv. Download page:
+  http://michaeljenkinstradingresources.com/Stock%20Calculators%20and%20Cyclic%20Programs.htm
+  — describes "MSJ_GannSQ9", "Master Time Calculator", "Square Root Increment Program"
+  as shared downloads with demo videos.
+- Books: http://stockcyclesforecast.com/Books.html — The Geometry of Stock Market Profits
+  ($50), Chart Reading for Professional Traders ($75), Stock Trading Using Planetary
+  Cycles - The Gann Method Vol I ($425) and Vol II ($400), Gann Astro Vol III ($430),
+  Basic Day Trading Techniques ($125). The Secret Science of the Stock Market and Square
+  The Range Trading System are listed with no price on the fetched page: paid status
+  unclear. Paid books are for Aviv's decision. No purchase.
+
+### Flag for Aviv
+- Gannzilla workbook / `sq9.txt` original owner is not in the repo (S4).
+- Jenkins book prices and Volume II/III purchase restrictions: do not buy.
+- Optuma full Gann suite is a paid add-on: benchmark only, no purchase.

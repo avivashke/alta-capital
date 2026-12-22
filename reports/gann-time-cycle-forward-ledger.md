@@ -1,7 +1,7 @@
 # Gann forward paper-test ledger — gann_time_cycle + volTarget (5 symbols, 1d)
 
 Paper only. Forward-test-only candidate. No desk, no bot, no promotion, no queueing.
-Generated: 2026-12-21T22:48:36.840Z. Spec hash: bc0ac7adfa5cbcd0…
+Generated: 2026-12-22T15:36:08.866Z. Spec hash: bc0ac7adfa5cbcd0…
 Pre-registration: `reports/gann-time-cycle-forward-ledger-prereg-2026-12-21.json` (written once; never overwritten).
 Spec check: MATCH.
 
@@ -31,11 +31,11 @@ Spec check: MATCH.
 
 ## Data freshness (at run)
 
-- AVAXUSDT: 2281 closed bars, latest closed 2026-12-20T00:00:00.000Z, cache updated 2026-12-21T21:34:08.601Z; fresh = **true** (ok); continuity ok.
-- BNBUSDT: 3332 closed bars, latest closed 2026-12-20T00:00:00.000Z, cache updated 2026-12-21T22:46:55.501Z; fresh = **true** (ok); continuity ok.
-- BTCUSDT: 3413 closed bars, latest closed 2026-12-20T00:00:00.000Z, cache updated 2026-12-21T22:19:42.118Z; fresh = **true** (ok); continuity ok.
-- ETHUSDT: 3413 closed bars, latest closed 2026-12-20T00:00:00.000Z, cache updated 2026-12-21T22:46:39.278Z; fresh = **true** (ok); continuity ok.
-- SOLUSDT: 2323 closed bars, latest closed 2026-12-20T00:00:00.000Z, cache updated 2026-12-21T22:30:52.242Z; fresh = **true** (ok); continuity ok.
+- AVAXUSDT: 4564 closed bars, latest closed 2026-12-21T00:00:00.000Z, cache updated 2026-12-22T14:31:29.570Z; fresh = **true** (ok); continuity ok.
+- BNBUSDT: 4795 closed bars, latest closed 2026-12-21T00:00:00.000Z, cache updated 2026-12-22T15:12:31.375Z; fresh = **true** (ok); continuity ok.
+- BTCUSDT: 6773 closed bars, latest closed 2026-12-21T00:00:00.000Z, cache updated 2026-12-22T14:30:57.810Z; fresh = **true** (ok); continuity ok.
+- ETHUSDT: 6773 closed bars, latest closed 2026-12-21T00:00:00.000Z, cache updated 2026-12-22T15:33:43.858Z; fresh = **true** (ok); continuity ok.
+- SOLUSDT: 4598 closed bars, latest closed 2026-12-21T00:00:00.000Z, cache updated 2026-12-22T15:23:05.802Z; fresh = **true** (ok); continuity ok.
 - raw_bars (not used by ledger): not fresh — see `rawBarsLastBar` in the JSON report; ingestion is not scheduled in server/cron yet.
 
 ## Baseline paper-book truth (main_50k)

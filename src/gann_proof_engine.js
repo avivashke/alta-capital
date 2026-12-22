@@ -292,41 +292,81 @@ function withGe(observed, rates, summary) {
   return { ...summary, ge, pValue: +((1 + ge) / (rates.length + 1)).toFixed(5) };
 }
 
-// Internal versions that also return rates so the p-value is exact.
-function shiftedDateRates(candles, opts) {
+export function perFoldConsistency(folds) {
+  const tested = (folds || []).filter((f) => f && f.samples > 0);
+  const positiveFolds = tested.filter((f) => f.hitRate > (Number.isFinite(f.foldControlBaseline) ? f.foldControlBaseline : 0)).length;
+  return {
+    testedFolds: tested.length,
+    positiveFolds,
+    positiveFoldShare: tested.length ? positiveFolds / tested.length : 0,
+    foldAboveOwnBaseline: (folds || []).map((f) => (
+      f && f.samples > 0
+        ? f.hitRate > (Number.isFinite(f.foldControlBaseline) ? f.foldControlBaseline : 0)
+        : null
+    )),
+  };
+}
+
+// Internal versions that also return per-fold control means so fold baselines are exact.
+function shiftedDateRatesDetailed(candles, opts) {
   const rng = makeRng(`${opts.seed ?? PROOF_DEFAULTS.seed}:shifted`);
   const rates = [];
+  const foldSums = [];
+  const foldCounts = [];
   const maxShiftBars = opts.maxShiftBars ?? PROOF_DEFAULTS.maxShiftBars;
   const minShiftBars = minShiftFor(opts.rule, opts.params);
   for (let t = 0; t < (opts.trials ?? PROOF_DEFAULTS.trials); t++) {
-    // Shift by at least tolerance + 1, so a placebo date never sits inside the rule's orb.
     const mag = minShiftBars + Math.floor(rng() * maxShiftBars);
     const shift = rng() < 0.5 ? -mag : mag;
     const wf = walkForward(candles, { ...opts, shiftBars: shift });
     if (wf.samples > 0) rates.push(wf.hitRate);
+    wf.folds.forEach((f, idx) => {
+      if (f.samples > 0) {
+        foldSums[idx] = (foldSums[idx] || 0) + f.hitRate;
+        foldCounts[idx] = (foldCounts[idx] || 0) + 1;
+      }
+    });
   }
-  return rates;
+  const foldMeans = foldSums.map((s, idx) => (foldCounts[idx] ? +(s / foldCounts[idx]).toFixed(4) : 0));
+  return { rates, foldMeans };
 }
 
-function randomAnchorRates(candles, opts) {
+function shiftedDateRates(candles, opts) {
+  return shiftedDateRatesDetailed(candles, opts).rates;
+}
+
+function randomAnchorRatesDetailed(candles, opts) {
   const rng = makeRng(`${opts.seed ?? PROOF_DEFAULTS.seed}:anchors`);
   const plan = splitWalkForward(candles.length, { folds: opts.folds, minTrainBars: opts.minTrainBars, minTrainShare: opts.minTrainShare });
   const lookback = opts.pivotOpts?.lookback ?? 12;
   const confirmBars = opts.pivotOpts?.confirmBars ?? lookback;
   const rates = [];
+  const foldSums = new Array(plan.length).fill(0);
+  const foldCounts = new Array(plan.length).fill(0);
   for (let t = 0; t < (opts.trials ?? PROOF_DEFAULTS.trials); t++) {
     const foldOut = [];
-    for (const f of plan) {
+    for (let idx = 0; idx < plan.length; idx++) {
+      const f = plan[idx];
       const prefix = candles.slice(0, f.testEnd + 1);
       const pivotsOverride = randomAnchorPivots(prefix, rng, { lookback, confirmBars });
-      foldOut.push(evaluateWindow(candles, {
+      const r = evaluateWindow(candles, {
         rule: opts.rule, params: opts.params, pivotOpts: opts.pivotOpts,
         fromIdx: f.testStart, toIdx: f.testEnd, pivotsOverride,
-      }));
+      });
+      foldOut.push(r);
+      if (r.samples > 0) {
+        foldSums[idx] += r.hitRate;
+        foldCounts[idx] += 1;
+      }
     }
     if (foldOut.reduce((n, x) => n + x.samples, 0) > 0) rates.push(pooledRate(foldOut));
   }
-  return rates;
+  const foldMeans = foldSums.map((s, idx) => (foldCounts[idx] ? +(s / foldCounts[idx]).toFixed(4) : 0));
+  return { rates, foldMeans };
+}
+
+function randomAnchorRates(candles, opts) {
+  return randomAnchorRatesDetailed(candles, opts).rates;
 }
 
 /**
@@ -352,10 +392,25 @@ export function runProof(candles, {
   };
   const registration = preRegister(spec);
   const wf = walkForward(candles, { rule, params, pivotOpts, folds, minTrainBars, minTrainShare, costBps });
-  const shifts = shiftedDateRates(candles, { rule, params, pivotOpts, folds, minTrainBars, minTrainShare, trials, maxShiftBars, seed });
-  const anchors = randomAnchorRates(candles, { rule, params, pivotOpts, folds, minTrainBars, minTrainShare, trials, seed });
+  const shiftsDet = shiftedDateRatesDetailed(candles, { rule, params, pivotOpts, folds, minTrainBars, minTrainShare, trials, maxShiftBars, seed });
+  const anchorsDet = randomAnchorRatesDetailed(candles, { rule, params, pivotOpts, folds, minTrainBars, minTrainShare, trials, seed });
+  const shifts = shiftsDet.rates;
+  const anchors = anchorsDet.rates;
   const shifted = withGe(wf.hitRate, shifts, summarizeRates(shifts));
   const randomAnchors = withGe(wf.hitRate, anchors, summarizeRates(anchors));
+  const enrichedFolds = wf.folds.map((f, idx) => {
+    const sMean = shiftsDet.foldMeans[idx] ?? shifted.mean ?? 0;
+    const aMean = anchorsDet.foldMeans[idx] ?? randomAnchors.mean ?? 0;
+    const base = +Math.max(sMean, aMean).toFixed(4);
+    return {
+      ...f,
+      shiftedControlMean: sMean,
+      anchorControlMean: aMean,
+      foldControlBaseline: base,
+      aboveFoldBaseline: f.samples > 0 ? f.hitRate > base : null,
+    };
+  });
+  const perFoldGate = perFoldConsistency(enrichedFolds);
   const pWorst = Math.max(shifted.pValue ?? 1, randomAnchors.pValue ?? 1, extraControlRate ? empiricalPFromRates(wf.hitRate, extraControlRate) : 0);
   // A control mean of 0 with a positive observed rate is the strongest result, not a failure.
   const safeLift = (obs, mean) => (mean > 0 ? obs / mean : (obs > 0 ? 99 : 0));
@@ -381,8 +436,9 @@ export function runProof(candles, {
     samples: wf.samples,
     hits: wf.hits,
     hitRate: +wf.hitRate.toFixed(4),
-    folds: wf.folds,
+    folds: enrichedFolds,
     positiveFoldShare: +foldGate.positiveFoldShare.toFixed(3),
+    perFoldPositiveShare: +perFoldGate.positiveFoldShare.toFixed(3),
     foldBaseline: +foldGate.baseline.toFixed(4),
     foldPositiveCount: foldGate.positiveFolds,
     foldTestedCount: foldGate.testedFolds,

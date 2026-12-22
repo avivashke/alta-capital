@@ -1,7 +1,7 @@
 # Gann forward paper-test ledger — BTCUSDT 4h cycle_49_type
 
 Paper only. Forward-test-only candidate. No desk, no bot, no promotion, no queueing.
-Generated: 2026-12-21T22:49:35.909Z. Spec hash: be50fc8d8b401c11…
+Generated: 2026-12-22T15:36:09.240Z. Spec hash: be50fc8d8b401c11…
 Pre-registration: `reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json`.
 
 ## Verdict
@@ -32,9 +32,9 @@ Pre-registration: `reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type
 
 ## Data freshness (at run)
 
-- candles_cache: 16026 closed bars, latest closed bar open **2026-12-21T16:00:00.000Z**, cache updated 2026-12-21T22:40:17.599Z; fresh = **true** (ok).
-- Continuity in forward window: expected 2, missing 1, ok = true.
-- raw_bars (not used by ledger): last bar 2026-12-20T16:00:00.000Z, last ingested 2026-12-20T19:57:28.244Z (~30.83h stale). Cause: raw ingestion is a manual CLI, not scheduled in server/cron.
+- candles_cache: 16030 closed bars, latest closed bar open **2026-12-22T08:00:00.000Z**, cache updated 2026-12-22T15:33:50.796Z; fresh = **true** (ok).
+- Continuity in forward window: expected 6, missing 1, ok = true.
+- raw_bars (not used by ledger): last bar 2026-12-22T12:00:00.000Z, last ingested 2026-12-22T14:32:21.853Z (~3.6h stale). Cause: raw ingestion is a manual CLI, not scheduled in server/cron.
 
 ## Baseline paper-book truth (main_50k)
 
@@ -50,7 +50,7 @@ Measured from state updated 2026-12-21T13:20:27.733Z (source `reports/main50k-at
 
 - `reconciliation_resolved`: main_50k identity reconciles to $0 at 2026-12-21T13:20:27.733Z on merged position basis. The earlier ~$20.78 gap was an attribution-script error (track-lot entries vs merged average-cost entry, BTCUSDT BTCUSDT basis drift $20.79); equity was always exact.
 - `trade_retention_history_lost`: New caps keep full history forward: main 2000 / strategy 600 / mirror 500 trade events. The current book keeps 26 events (14 closes); 92 earlier closes were trimmed under the old 25-event cap and are not backfilled.
-- `raw_bars_stale`: raw_bars BTCUSDT 4h last bar 2026-12-20T16:00:00.000Z, last ingested 2026-12-20T19:57:28.244Z. raw ingestion is manual, not scheduled. Ledger uses candles_cache and refuses stale bars.
+- `raw_bars_stale`: raw_bars BTCUSDT 4h last bar 2026-12-22T12:00:00.000Z, last ingested 2026-12-22T14:32:21.853Z. raw ingestion is manual, not scheduled. Ledger uses candles_cache and refuses stale bars.
 - `candidate_not_fdr_proven`: BTCUSDT 4h cycle_49_type q = 0.11254 > 0.05. Forward-test-only; no promotion, no queueing.
 - `promotion_guard_not_restarted`: The fail-closed Gann strategy gate and promoteDryRuns proof/FDR guard take effect only after the next server restart (Antigravity lane). Server was not restarted.
 

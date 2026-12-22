@@ -1,0 +1,191 @@
+{
+  "generatedAt": "2026-12-22T18:13:02.876Z",
+  "protocol": "Causal pre-event confirmed pivots -> Gann cycle multiples [30,45,60,90,144,180] within +-2 bars of 2024-2026 FOMC dates vs 300 matched non-event placebo date sets + joint BH FDR q<=0.05",
+  "fdrPassCount": 0,
+  "totalAssetsTested": 8,
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "tf": "1d",
+      "bars": 6773,
+      "claimId": "fomc_gann_cycles_BTCUSDT_1d",
+      "claimHash": "0861af86f1f5d0f86533117d3a2992cda7887cd7a6b778ff65a61418f337b276",
+      "samples": 24,
+      "hits": 13,
+      "hitRate": 0.5417,
+      "placeboTrials": 300,
+      "placeboMean": 0.4856,
+      "lift": 1.116,
+      "pValue": 0.37874,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "lift vs matched placebos 1.12 < 1.2",
+        "empirical p-value 0.3787 > 0.05"
+      ],
+      "qValue": 0.77608,
+      "fdrReject": false,
+      "passWithFdr": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "tf": "1d",
+      "bars": 6773,
+      "claimId": "fomc_gann_cycles_ETHUSDT_1d",
+      "claimHash": "4a6acee167aa8147e854e540dde25177b558294ea2e8427cec6a7abcd313db9d",
+      "samples": 24,
+      "hits": 16,
+      "hitRate": 0.6667,
+      "placeboTrials": 300,
+      "placeboMean": 0.4893,
+      "lift": 1.362,
+      "pValue": 0.07641,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "empirical p-value 0.0764 > 0.05"
+      ],
+      "qValue": 0.61128,
+      "fdrReject": false,
+      "passWithFdr": false
+    },
+    {
+      "symbol": "SPY",
+      "tf": "1d",
+      "bars": 8532,
+      "claimId": "fomc_gann_cycles_SPY_1d",
+      "claimHash": "33188d2dd8494be135001488a65b920c870409334b51ced4bc505ed7eeea11b4",
+      "samples": 24,
+      "hits": 8,
+      "hitRate": 0.3333,
+      "placeboTrials": 300,
+      "placeboMean": 0.4896,
+      "lift": 0.681,
+      "pValue": 0.95349,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "lift vs matched placebos 0.68 < 1.2",
+        "empirical p-value 0.9535 > 0.05"
+      ],
+      "qValue": 0.95349,
+      "fdrReject": false,
+      "passWithFdr": false
+    },
+    {
+      "symbol": "QQQ",
+      "tf": "1d",
+      "bars": 6990,
+      "claimId": "fomc_gann_cycles_QQQ_1d",
+      "claimHash": "b2ac939c6a38ca35b4dad4a68fddddca5d93b5551f13cfd73f01bf83c2d72aed",
+      "samples": 24,
+      "hits": 12,
+      "hitRate": 0.5,
+      "placeboTrials": 300,
+      "placeboMean": 0.4794,
+      "lift": 1.043,
+      "pValue": 0.48505,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "lift vs matched placebos 1.04 < 1.2",
+        "empirical p-value 0.4850 > 0.05"
+      ],
+      "qValue": 0.77608,
+      "fdrReject": false,
+      "passWithFdr": false
+    },
+    {
+      "symbol": "GC=F",
+      "tf": "1d",
+      "bars": 6571,
+      "claimId": "fomc_gann_cycles_GC=F_1d",
+      "claimHash": "458383695417c2ac0aba80791abff8974b6f1eb6c81ffc9b0b5b292fb0a14e97",
+      "samples": 24,
+      "hits": 10,
+      "hitRate": 0.4167,
+      "placeboTrials": 300,
+      "placeboMean": 0.5003,
+      "lift": 0.833,
+      "pValue": 0.86047,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "lift vs matched placebos 0.83 < 1.2",
+        "empirical p-value 0.8605 > 0.05"
+      ],
+      "qValue": 0.95349,
+      "fdrReject": false,
+      "passWithFdr": false
+    },
+    {
+      "symbol": "^GSPC",
+      "tf": "1d",
+      "bars": 10003,
+      "claimId": "fomc_gann_cycles_^GSPC_1d",
+      "claimHash": "ccec64fa79be33062cb660ab1a125c36024d8693d84aefcb58742f0b102b8ff3",
+      "samples": 24,
+      "hits": 9,
+      "hitRate": 0.375,
+      "placeboTrials": 300,
+      "placeboMean": 0.4988,
+      "lift": 0.752,
+      "pValue": 0.93355,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "lift vs matched placebos 0.75 < 1.2",
+        "empirical p-value 0.9336 > 0.05"
+      ],
+      "qValue": 0.95349,
+      "fdrReject": false,
+      "passWithFdr": false
+    },
+    {
+      "symbol": "AAPL",
+      "tf": "1d",
+      "bars": 11599,
+      "claimId": "fomc_gann_cycles_AAPL_1d",
+      "claimHash": "25423193b6d9d1cec7835be032559e6c912b9b66d0e3b125ce6ad06d29f01a65",
+      "samples": 24,
+      "hits": 13,
+      "hitRate": 0.5417,
+      "placeboTrials": 300,
+      "placeboMean": 0.4872,
+      "lift": 1.112,
+      "pValue": 0.3588,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "lift vs matched placebos 1.11 < 1.2",
+        "empirical p-value 0.3588 > 0.05"
+      ],
+      "qValue": 0.77608,
+      "fdrReject": false,
+      "passWithFdr": false
+    },
+    {
+      "symbol": "NVDA",
+      "tf": "1d",
+      "bars": 7022,
+      "claimId": "fomc_gann_cycles_NVDA_1d",
+      "claimHash": "84df133a2883810c8cf2ebfcac1e6d8019f442739560edd001d01aff0e44fff2",
+      "samples": 24,
+      "hits": 13,
+      "hitRate": 0.5417,
+      "placeboTrials": 300,
+      "placeboMean": 0.5086,
+      "lift": 1.065,
+      "pValue": 0.43854,
+      "alpha": 0.05,
+      "pass": false,
+      "failures": [
+        "lift vs matched placebos 1.06 < 1.2",
+        "empirical p-value 0.4385 > 0.05"
+      ],
+      "qValue": 0.77608,
+      "fdrReject": false,
+      "passWithFdr": false
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "programme": "Gann research programme - forward paper-test ledger",
   "ledgerVersion": "gann-forward-1.0.0",
   "candidateId": "BTCUSDT_4h_cycle_49_type",
-  "generatedAt": "2026-12-21T22:49:35.909Z",
+  "generatedAt": "2026-12-22T15:36:09.240Z",
   "preregistrationFile": "reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json",
   "specHash": "be50fc8d8b401c1111f86b7c2df2469358647b929efa3efa5529b59b345877ec",
   "spec": {
@@ -64,20 +64,20 @@
     "status": "open",
     "promotionAllowed": false,
     "queueAllowed": false,
-    "scoredAt": "2026-12-21T22:49:35.909Z",
+    "scoredAt": "2026-12-22T15:36:09.240Z",
     "freshness": {
       "fresh": true,
       "reason": "ok",
-      "latestOpen": 1797868800000,
-      "expectedLatestOpen": 1797868800000,
-      "latestAgeHours": 6.83,
-      "updatedAgeHours": 0.16
+      "latestOpen": 1797926400000,
+      "expectedLatestOpen": 1797926400000,
+      "latestAgeHours": 7.6,
+      "updatedAgeHours": 0.04
     },
     "continuity": {
       "ok": true,
       "missing": 1,
-      "expected": 2,
-      "present": 1,
+      "expected": 6,
+      "present": 5,
       "reason": "ok"
     },
     "scored": true,
@@ -99,31 +99,31 @@
   },
   "data": {
     "source": "data/alta.db candles_cache BTCUSDT 4h (read-only)",
-    "barsTotal": 16026,
-    "barsClosed": 16026,
+    "barsTotal": 16030,
+    "barsClosed": 16030,
     "firstBarAt": "2019-08-29T16:00:00.000Z",
-    "latestBarOpenAt": "2026-12-21T16:00:00.000Z",
-    "latestClosedBarOpenAt": "2026-12-21T16:00:00.000Z",
-    "cacheUpdatedAt": "2026-12-21T22:40:17.599Z",
+    "latestBarOpenAt": "2026-12-22T08:00:00.000Z",
+    "latestClosedBarOpenAt": "2026-12-22T08:00:00.000Z",
+    "cacheUpdatedAt": "2026-12-22T15:33:50.796Z",
     "freshness": {
       "fresh": true,
       "reason": "ok",
-      "latestOpen": 1797868800000,
-      "expectedLatestOpen": 1797868800000,
-      "latestAgeHours": 6.83,
-      "updatedAgeHours": 0.16
+      "latestOpen": 1797926400000,
+      "expectedLatestOpen": 1797926400000,
+      "latestAgeHours": 7.6,
+      "updatedAgeHours": 0.04
     },
     "continuity": {
       "ok": true,
       "missing": 1,
-      "expected": 2,
-      "present": 1,
+      "expected": 6,
+      "present": 5,
       "reason": "ok"
     },
     "rawBars": {
-      "lastBarOpenAt": "2026-12-20T16:00:00.000Z",
-      "lastIngestedAt": "2026-12-20T19:57:28.244Z",
-      "ageHoursAtRun": 30.83,
+      "lastBarOpenAt": "2026-12-22T12:00:00.000Z",
+      "lastIngestedAt": "2026-12-22T14:32:21.853Z",
+      "ageHoursAtRun": 3.6,
       "usedByLedger": false,
       "note": "Ledger reads candles_cache, not raw_bars. raw_bars is stale because scripts/layers/ingest_raw.mjs is a manual CLI and is not scheduled in server/cron."
     }
@@ -172,7 +172,7 @@
     },
     {
       "blocker": "raw_bars_stale",
-      "detail": "raw_bars BTCUSDT 4h last bar 2026-12-20T16:00:00.000Z, last ingested 2026-12-20T19:57:28.244Z. raw ingestion is manual, not scheduled. Ledger uses candles_cache and refuses stale bars."
+      "detail": "raw_bars BTCUSDT 4h last bar 2026-12-22T12:00:00.000Z, last ingested 2026-12-22T14:32:21.853Z. raw ingestion is manual, not scheduled. Ledger uses candles_cache and refuses stale bars."
     },
     {
       "blocker": "candidate_not_fdr_proven",
