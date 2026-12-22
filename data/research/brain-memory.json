@@ -1,10 +1,10 @@
 {
   "version": "3.0-cumulative-learning",
-  "generation": 55,
+  "generation": 56,
   "createdAt": "2026-12-02T14:51:12.114Z",
-  "updatedAt": "2026-12-21T17:52:08.671Z",
-  "totalObservations": 311,
-  "totalFactoryExperiments": 185,
+  "updatedAt": "2026-12-22T00:23:55.025Z",
+  "totalObservations": 314,
+  "totalFactoryExperiments": 188,
   "seenEvidenceHashes": {
     "proof_ade8c9ebcbdf": {
       "at": "2026-12-02T14:51:35.833Z",
@@ -1560,6 +1560,21 @@
       "at": "2026-12-21T17:52:08.671Z",
       "status": "REJECTED_REALITY_GATE",
       "botId": "factory_idea_ema_trend_SOLUSDT_1d"
+    },
+    "proof_e8826a1687dc": {
+      "at": "2026-12-22T00:23:55.025Z",
+      "status": "REJECTED_REALITY_GATE",
+      "botId": "factory_regime_trend_BTCUSDT_1d"
+    },
+    "proof_8b78250dab10": {
+      "at": "2026-12-22T00:23:55.025Z",
+      "status": "REJECTED_REALITY_GATE",
+      "botId": "factory_regime_trend_ETHUSDT_1d"
+    },
+    "proof_d0c04548bac5": {
+      "at": "2026-12-22T00:23:55.025Z",
+      "status": "REJECTED_REALITY_GATE",
+      "botId": "factory_regime_trend_SOLUSDT_1d"
     }
   },
   "strategyPriors": {
@@ -1613,14 +1628,14 @@
       "strategyLabel": "פריצת תנודתיות (ATR/ER)",
       "assetClass": "crypto",
       "alpha": 8.478,
-      "beta": 24.095,
+      "beta": 24.595,
       "observations": 15,
       "graduated": 7,
       "rejected": 8,
       "emaHoldoutPct": -0.606,
       "ema2xPf": 1.48,
       "emaStabilityPct": 89.291,
-      "posteriorProb": 0.26,
+      "posteriorProb": 0.256,
       "lastSeenAt": "2026-12-12T19:45:20.393Z"
     },
     "macd_swing:crypto": {
@@ -1628,14 +1643,14 @@
       "strategyLabel": "MACD + פילטר מגמה",
       "assetClass": "crypto",
       "alpha": 6.97,
-      "beta": 23.774,
+      "beta": 24.274,
       "observations": 12,
       "graduated": 5,
       "rejected": 7,
       "emaHoldoutPct": -0.679,
       "ema2xPf": 1.867,
       "emaStabilityPct": 94.649,
-      "posteriorProb": 0.227,
+      "posteriorProb": 0.223,
       "lastSeenAt": "2026-12-12T19:45:20.393Z"
     },
     "supertrend_adx:crypto": {
@@ -1643,14 +1658,14 @@
       "strategyLabel": "Supertrend + ADX",
       "assetClass": "crypto",
       "alpha": 2.605,
-      "beta": 24.099,
+      "beta": 24.599,
       "observations": 10,
       "graduated": 1,
       "rejected": 9,
       "emaHoldoutPct": 0.007,
       "ema2xPf": 1.028,
       "emaStabilityPct": 25.891,
-      "posteriorProb": 0.098,
+      "posteriorProb": 0.096,
       "lastSeenAt": "2026-12-13T08:15:50.107Z"
     },
     "ignition_continuation:equity": {
@@ -1703,30 +1718,30 @@
       "strategyLabel": "פריצת תנודתיות (ATR/ER)",
       "assetClass": "equity",
       "alpha": 6.703,
-      "beta": 37.215,
+      "beta": 38.215,
       "observations": 11,
       "graduated": 4,
       "rejected": 7,
       "emaHoldoutPct": 0.195,
       "ema2xPf": 1.32,
       "emaStabilityPct": 85.054,
-      "posteriorProb": 0.153,
+      "posteriorProb": 0.149,
       "lastSeenAt": "2026-12-09T01:49:43.668Z"
     },
     "regime_trend:crypto": {
       "strategyId": "regime_trend",
       "strategyLabel": "מגמה מותנית-משטר (Regime Trend)",
       "assetClass": "crypto",
-      "alpha": 2.768,
-      "beta": 8.12,
-      "observations": 6,
+      "alpha": 2.645,
+      "beta": 12.193,
+      "observations": 9,
       "graduated": 1,
-      "rejected": 5,
-      "emaHoldoutPct": -0.554,
-      "ema2xPf": 1.202,
-      "emaStabilityPct": 79.851,
-      "posteriorProb": 0.254,
-      "lastSeenAt": "2026-12-09T10:20:50.444Z"
+      "rejected": 8,
+      "emaHoldoutPct": -1.153,
+      "ema2xPf": 1.28,
+      "emaStabilityPct": 75.812,
+      "posteriorProb": 0.178,
+      "lastSeenAt": "2026-12-22T00:23:55.025Z"
     },
     "momentum:crypto": {
       "strategyId": "momentum",
@@ -1853,14 +1868,14 @@
       "strategyLabel": "משיכה למבנה מגמה (Price Action · Pullback)",
       "assetClass": "crypto",
       "alpha": 3.426,
-      "beta": 36.679,
+      "beta": 37.679,
       "observations": 11,
       "graduated": 2,
       "rejected": 9,
       "emaHoldoutPct": -0.179,
       "ema2xPf": 0.911,
       "emaStabilityPct": 6.391,
-      "posteriorProb": 0.085,
+      "posteriorProb": 0.083,
       "lastSeenAt": "2026-12-21T07:59:08.449Z"
     },
     "ignition_continuation:crypto": {
@@ -2048,14 +2063,14 @@
       "strategyLabel": "חזרה לממוצע (RSI)",
       "assetClass": "equity",
       "alpha": 1.826,
-      "beta": 23.727,
+      "beta": 24.227,
       "observations": 6,
       "graduated": 0,
       "rejected": 6,
       "emaHoldoutPct": 0,
       "ema2xPf": 0.447,
       "emaStabilityPct": 0,
-      "posteriorProb": 0.071,
+      "posteriorProb": 0.07,
       "lastSeenAt": "2026-12-21T17:52:08.671Z"
     }
   },
@@ -2064,12 +2079,12 @@
       "mutationId": "base",
       "label": "בסיס מקורי",
       "assetClass": "crypto",
-      "tries": 84,
+      "tries": 87,
       "graduations": 5,
-      "rejections": 79,
-      "emaHoldoutPct": -0.953,
-      "emaScoreLift": 16.837,
-      "empiricalWeight": 1.091
+      "rejections": 82,
+      "emaHoldoutPct": -1.328,
+      "emaScoreLift": 24.437,
+      "empiricalWeight": 1.088
     },
     "adx18:crypto": {
       "mutationId": "adx18",
@@ -2308,12 +2323,12 @@
       "strategyId": "regime_trend",
       "symbol": "BTCUSDT",
       "tf": "1d",
-      "failStreak": 1,
+      "failStreak": 2,
       "passStreak": 0,
       "lastStatus": "REJECTED_REALITY_GATE",
-      "lastReason": "תוחלת נטו אחרי חיכוך (≥+0.12R) (נמדד: 0.016R)",
-      "lastTestedAt": "2026-12-02T14:51:35.833Z",
-      "cooldownUntil": 1796266295833
+      "lastReason": "תוחלת נטו אחרי חיכוך (≥+0.12R) (נמדד: 0.059R)",
+      "lastTestedAt": "2026-12-22T00:23:55.025Z",
+      "cooldownUntil": 1798028635025
     },
     "momentum:BTCUSDT:1d": {
       "strategyId": "momentum",
@@ -2496,10 +2511,10 @@
       "symbol": "QQQ",
       "tf": "1d",
       "failStreak": 0,
-      "passStreak": 22,
+      "passStreak": 23,
       "lastStatus": "GRADUATED_EVOLVED",
       "lastReason": "עבר הוכחה (GRADUATED_EVOLVED, Holdout +3.63%, Stab 100%)",
-      "lastTestedAt": "2026-12-21T17:52:08.671Z",
+      "lastTestedAt": "2026-12-22T00:23:55.025Z",
       "cooldownUntil": 0
     },
     "quant_volatility_stack:NVDA:1d": {
@@ -2814,23 +2829,23 @@
       "strategyId": "regime_trend",
       "symbol": "ETHUSDT",
       "tf": "1d",
-      "failStreak": 1,
+      "failStreak": 2,
       "passStreak": 0,
       "lastStatus": "REJECTED_REALITY_GATE",
-      "lastReason": "עקביות Walk-Forward (≥2/3 חלונות חיוביים) (נמדד: 1/3 חלונות)",
-      "lastTestedAt": "2026-12-09T10:20:50.444Z",
-      "cooldownUntil": 1796854850444
+      "lastReason": "נפל ב-25% Holdout נעול (תשואה -1.06% · PF 0.61 · 2x -1.42%)",
+      "lastTestedAt": "2026-12-22T00:23:55.025Z",
+      "cooldownUntil": 1798028635025
     },
     "regime_trend:SOLUSDT:1d": {
       "strategyId": "regime_trend",
       "symbol": "SOLUSDT",
       "tf": "1d",
-      "failStreak": 1,
+      "failStreak": 2,
       "passStreak": 0,
       "lastStatus": "REJECTED_REALITY_GATE",
       "lastReason": "עקביות Walk-Forward (≥2/3 חלונות חיוביים) (נמדד: 1/3 חלונות)",
-      "lastTestedAt": "2026-12-09T10:20:50.444Z",
-      "cooldownUntil": 1796854850444
+      "lastTestedAt": "2026-12-22T00:23:55.025Z",
+      "cooldownUntil": 1798028635025
     },
     "macd_swing:QQQ:1d": {
       "strategyId": "macd_swing",
@@ -3108,7 +3123,7 @@
       "⚠️ סטיית Live-vs-Backtest ב-vol_breakout: 101 עסקאות חיות עם ממוצע -0.49% ו-WR 20.8% — המוח הוריד אמון והעביר לכיול מחדש.",
       "⚠️ סטיית Live-vs-Backtest ב-rsi_reversion: 61 עסקאות חיות עם ממוצע -0.03% ו-WR 0% — המוח הוריד אמון והעביר לכיול מחדש."
     ],
-    "updatedAt": "2026-12-21T17:52:08.671Z"
+    "updatedAt": "2026-12-22T00:23:55.025Z"
   },
   "autoDiscoveredLaws": [
     {
@@ -3139,24 +3154,10 @@
       "id": "law_cooldown_efficiency",
       "kind": "efficiency",
       "title": "זיכרון הימנעות מכשלים פעיל: 29 שילובים כושלים בהשהיה אוטומטית",
-      "detail": "המוח לא מבזבז מחזורי חישוב על מבוי סתום (BTCUSDT multi_ema_stack, BTCUSDT horizon_alignment, BTCUSDT momentum) ומפנה את האבולוציה לגבולות חדשים."
+      "detail": "המוח לא מבזבז מחזורי חישוב על מבוי סתום (BTCUSDT multi_ema_stack, BTCUSDT horizon_alignment, BTCUSDT regime_trend) ומפנה את האבולוציה לגבולות חדשים."
     }
   ],
   "history": [
-    {
-      "gen": 16,
-      "at": "2026-12-08T16:01:49.017Z",
-      "newObservations": 4,
-      "totalObservations": 202,
-      "totalAudited": 0,
-      "qualifiedRegular": 0,
-      "stress2xRatePct": 0,
-      "factoryGraduatedThisRun": 0,
-      "avgGraduatedHoldoutPct": 0,
-      "activeCooldowns": 11,
-      "livePaperTrades": 14,
-      "livePaperWinRatePct": 42.9
-    },
     {
       "gen": 17,
       "at": "2026-12-09T01:49:43.668Z",
@@ -3694,6 +3695,20 @@
       "at": "2026-12-21T17:52:08.671Z",
       "newObservations": 4,
       "totalObservations": 311,
+      "totalAudited": 0,
+      "qualifiedRegular": 0,
+      "stress2xRatePct": 0,
+      "factoryGraduatedThisRun": 1,
+      "avgGraduatedHoldoutPct": 3.63,
+      "activeCooldowns": 29,
+      "livePaperTrades": 383,
+      "livePaperWinRatePct": 22.2
+    },
+    {
+      "gen": 56,
+      "at": "2026-12-22T00:23:55.025Z",
+      "newObservations": 3,
+      "totalObservations": 314,
       "totalAudited": 0,
       "qualifiedRegular": 0,
       "stress2xRatePct": 0,

@@ -1,14 +1,23 @@
 {
- "at": "2026-12-21T17:52:08.736Z",
+ "at": "2026-12-22T00:23:55.087Z",
  "summary": [
   {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": -15.47,
-   "robustness": 24
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 46
+  },
+  {
+   "desk": "nostro_live_nostro_clone_nostro_live_nostro_clone_yt_bot_dr_trader_gann_swing_sq9_BTCUSDT",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.1",
+   "oos": 17.16,
+   "robustness": 77
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -17,16 +26,16 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 41
+   "robustness": 31
   },
   {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
+   "desk": "nostro_live_nostro_eth_st_4h",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": -18.24,
-   "robustness": 22
+   "version": "v1.14",
+   "oos": 19.83,
+   "robustness": 69
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -35,49 +44,31 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 48
-  },
-  {
-   "desk": "factory_idea_ema_trend_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -12.21,
-   "robustness": 23
+   "robustness": 31
   },
   {
    "lifecycle": true,
    "champions": 7,
    "retuning": 27,
    "retired": 21,
-   "aiProvider": null
+   "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 41091,
-  "backtests": 12949542,
+  "cycles": 41096,
+  "backtests": 12950582,
   "deployments": 6407,
-  "scans": 217109,
+  "scans": 217117,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 128423,
+  "durationMs": 143742,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "factory_idea_ema_trend_QQQ_1d",
-  "strategyId": "ema_trend",
-  "rationale": "השולחן נמצא במצב אופטימיזציה עם חוסן נמוך ואין נתונים מלאים. נדרש מיקוד במגמה עם ניהול סיכון הדוק עקב תנודתיות מאקרו.",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
-  "accountId": null,
-  "fallbacks": [
-   "NVIDIA NIM",
-   "Z.ai (GLM)"
-  ]
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
