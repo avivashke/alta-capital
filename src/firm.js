@@ -33,6 +33,7 @@ import { getBacktestGateVerdict, getBacktestGateVerdictSync, strictBacktestGateV
 import { promotionGate, buyHoldReturn } from './promotion_gate.js';
 import { shouldHaltOnExpectancy } from './growth_policy.js';
 import { evaluateTradeRisk, applyConsistentLoserRule } from './risk_engine.js';
+import { syncDeskLiveFromBook } from './desk_display.js';
 import { trainCandlesFor, splitFrozenHoldout, frozenHoldoutVerdict } from './holdout.js';
 
 // Deep history per timeframe (years back on 1d/1w, months on intraday) so the
@@ -1734,6 +1735,8 @@ export function enforceLiveRiskControls() {
         `${desk.label}: הופסק — ${desk.pauseReason}`);
       continue;
     }
+    // Risk reads liveTrades/livePnl: take them from the desk's own hub book first.
+    syncDeskLiveFromBook(state, desk);
     desk.livePnl = Number(desk.livePnl) || 0;
     desk.livePeakPnl = Math.max(Number(desk.livePeakPnl) || 0, desk.livePnl);
     const liveDd = desk.livePeakPnl - desk.livePnl;

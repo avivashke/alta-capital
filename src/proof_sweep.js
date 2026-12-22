@@ -155,7 +155,9 @@ export async function runProofSweep({ max = 6, force = false } = {}) {
         if (step.action === 'params') {
           await runDeskCycle(desk, { focus: true, deep: false });
         } else {
-          const shared = candleBook.get(`${desk.symbol}|${desk.tf || '4h'}`) || null;
+          const pairTf = desk.tf || '4h';
+        const fetched = await getCandles(desk.symbol, pairTf, { limit: BACKTEST_HISTORY[pairTf] || 700, force: true }).catch(() => null);
+        const shared = Array.isArray(fetched) && fetched.length ? fetched : null;
         const res = await measureDesk(desk, { settings: state.settings, force: !shared, candles: shared });
           if (res.ok) commitDeskMeasurement(desk, res.measurement);
           else {
