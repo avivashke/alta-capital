@@ -21,6 +21,7 @@ let memoryDb = {
 };
 
 let d1Initialized = false;
+let mirrorTablesReady = false;
 
 export async function ensureD1Tables(db) {
   if (d1Initialized || !db) return;
@@ -34,6 +35,141 @@ export async function ensureD1Tables(db) {
     d1Initialized = true;
   } catch (err) {
     console.warn('[cloudflare-d1] auto-migration warning:', err.message);
+  }
+}
+
+// Chunked mirror tables: the full state is gzip+base64 split into ~350 KB text rows so each
+// Worker write stays far below the D1 value limit and the 10 ms free-plan CPU limit.
+export async function ensureMirrorTables(db) {
+  if (mirrorTablesReady || !db) return;
+  try {
+    await db.batch([
+      db.prepare("CREATE TABLE IF NOT EXISTS mirror_meta (id TEXT PRIMARY KEY, updated_at TEXT, cycles INTEGER DEFAULT 0, backtests INTEGER DEFAULT 0, deployments INTEGER DEFAULT 0, rev INTEGER DEFAULT 0, bytes INTEGER DEFAULT 0, encoding TEXT DEFAULT 'gzip+b64', chunk_gen TEXT, chunk_count INTEGER DEFAULT 0, local_ai TEXT)"),
+      db.prepare("CREATE TABLE IF NOT EXISTS mirror_chunks (gen TEXT NOT NULL, idx INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (gen, idx))"),
+    ]);
+    mirrorTablesReady = true;
+  } catch (err) {
+    console.warn('[cloudflare-d1] mirror tables warning:', err.message);
+  }
+}
+
+const MIRROR_GEN_RE = /^[A-Za-z0-9_.:-]{1,96}$/;
+const MIRROR_MAX_CHUNK_CHARS = 1000000;
+
+// POST /api/mirror/chunk?gen=..&i=.. — store one base64 text chunk (no JSON parse).
+export async function handleCloudflareMirrorChunkRequest(method, rawText, params = {}, env = {}) {
+  if (method !== 'POST') return { ok: false, status: 405, error: 'Method not allowed' };
+  const gen = String(params.gen || '').trim();
+  const idx = Number(params.idx);
+  if (!MIRROR_GEN_RE.test(gen) || !Number.isInteger(idx) || idx < 0) {
+    return { ok: false, status: 400, error: 'Invalid chunk parameters' };
+  }
+  const text = typeof rawText === 'string' ? rawText : '';
+  if (!text.length) return { ok: false, status: 400, error: 'Empty chunk' };
+  if (text.length > MIRROR_MAX_CHUNK_CHARS) return { ok: false, status: 413, error: 'Chunk too large' };
+  if (!env.DB) return { ok: false, status: 503, error: 'Cloudflare D1 is not configured' };
+  await ensureMirrorTables(env.DB);
+  try {
+    await env.DB.prepare(
+      'INSERT INTO mirror_chunks (gen, idx, data) VALUES (?, ?, ?) ON CONFLICT(gen, idx) DO UPDATE SET data = excluded.data',
+    ).bind(gen, idx, text).run();
+    return { ok: true, mirror: true, chunk: idx, bytes: text.length };
+  } catch (err) {
+    return { ok: false, status: 500, error: `D1 chunk write failed: ${err.message}` };
+  }
+}
+
+// POST /api/mirror/commit — tiny JSON that switches the mirror to the fully uploaded generation.
+export async function handleCloudflareMirrorCommitRequest(bodyObj = {}, env = {}) {
+  const gen = String(bodyObj.gen || '').trim();
+  const count = Number(bodyObj.count);
+  if (!MIRROR_GEN_RE.test(gen) || !Number.isInteger(count) || count < 1 || count > 200) {
+    return { ok: false, status: 400, error: 'Invalid commit payload' };
+  }
+  if (!env.DB) return { ok: false, status: 503, error: 'Cloudflare D1 is not configured' };
+  await ensureMirrorTables(env.DB);
+  const updatedAt = String(bodyObj.updatedAt || new Date().toISOString()).slice(0, 40);
+  const cycles = Number(bodyObj.cycles) || 0;
+  const backtests = Number(bodyObj.backtests) || 0;
+  const deployments = Number(bodyObj.deployments) || 0;
+  const rev = Number(bodyObj.rev) || 0;
+  const bytes = Number(bodyObj.bytes) || 0;
+  const encoding = String(bodyObj.encoding || 'gzip+b64').slice(0, 24);
+  let localAiText = null;
+  if (bodyObj.localAi && typeof bodyObj.localAi === 'object') {
+    try { localAiText = JSON.stringify(bodyObj.localAi); } catch { localAiText = null; }
+  }
+  try {
+    const cnt = await env.DB.prepare('SELECT COUNT(*) AS c FROM mirror_chunks WHERE gen = ?').bind(gen).first();
+    const have = Number(cnt?.c) || 0;
+    if (have < count) return { ok: false, status: 409, error: `Chunks not ready (${have}/${count})` };
+    await env.DB.prepare(`
+      INSERT INTO mirror_meta (id, updated_at, cycles, backtests, deployments, rev, bytes, encoding, chunk_gen, chunk_count, local_ai)
+      VALUES ('main', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        updated_at = excluded.updated_at,
+        cycles = excluded.cycles,
+        backtests = excluded.backtests,
+        deployments = excluded.deployments,
+        rev = excluded.rev,
+        bytes = excluded.bytes,
+        encoding = excluded.encoding,
+        chunk_gen = excluded.chunk_gen,
+        chunk_count = excluded.chunk_count,
+        local_ai = excluded.local_ai
+    `).bind(updatedAt, cycles, backtests, deployments, rev, bytes, encoding, gen, count, localAiText).run();
+    // Keep only the current generation to stay small.
+    try { await env.DB.prepare('DELETE FROM mirror_chunks WHERE gen <> ?').bind(gen).run(); } catch { /* ignore */ }
+    return {
+      ok: true,
+      mirror: true,
+      provider: 'Cloudflare D1 (Mirror)',
+      updatedAt,
+      cycles,
+      backtests,
+      deployments,
+      revision: rev,
+      bytes,
+      chunkCount: count,
+      encoding,
+    };
+  } catch (err) {
+    return { ok: false, status: 500, error: `D1 mirror commit failed: ${err.message}` };
+  }
+}
+
+// GET /api/mirror/state — raw base64 gzip state text, or legacy JSON text for the old single row.
+export async function handleCloudflareMirrorStateRequest(env = {}) {
+  if (!env.DB) return { ok: false, status: 503, error: 'Cloudflare D1 is not configured' };
+  await ensureMirrorTables(env.DB);
+  try {
+    const meta = await env.DB.prepare('SELECT updated_at, rev, chunk_gen, chunk_count, encoding FROM mirror_meta WHERE id = ?').bind('main').first();
+    if (meta?.chunk_gen) {
+      const rows = await env.DB.prepare('SELECT data FROM mirror_chunks WHERE gen = ? ORDER BY idx').bind(meta.chunk_gen).all();
+      const parts = (rows?.results || []).map((r) => r.data || '');
+      return {
+        ok: true,
+        isRaw: true,
+        contentType: 'text/plain; charset=utf-8',
+        text: parts.join(''),
+        headers: {
+          'X-Mirror-Encoding': meta.encoding || 'gzip+b64',
+          'X-Mirror-Updated-At': meta.updated_at || '',
+          'X-Mirror-Revision': String(meta.rev || 0),
+        },
+      };
+    }
+    const row = await env.DB.prepare('SELECT state, updated_at FROM firm_state WHERE id = ?').bind('main').first();
+    if (!row?.state) return { ok: false, status: 404, error: 'Mirror state not found' };
+    return {
+      ok: true,
+      isRaw: true,
+      contentType: 'application/json; charset=utf-8',
+      text: row.state,
+      headers: { 'X-Mirror-Encoding': 'json', 'X-Mirror-Updated-At': row.updated_at || '' },
+    };
+  } catch (err) {
+    return { ok: false, status: 500, error: `D1 mirror read failed: ${err.message}` };
   }
 }
 
@@ -149,6 +285,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
 
   if (hasD1) {
     await ensureD1Tables(env.DB);
+    await ensureMirrorTables(env.DB);
   }
 
   if (method === 'GET' || bodyObj.action === 'pull') {
@@ -160,6 +297,37 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
     let recentCycles = [];
     let supabaseConnected = false;
     let supabaseError = supaEnv.configured ? null : 'משתנה SUPABASE_ANON_KEY לא הוגדר';
+
+    // 0a. Chunked mirror metadata (gzip+base64 chunks) — never reads the big state.
+    if (metaOnly && hasD1) {
+      try {
+        const mm = await env.DB.prepare('SELECT updated_at, cycles, backtests, deployments, rev, bytes, chunk_gen, chunk_count, encoding, local_ai FROM mirror_meta WHERE id = ?').bind('main').first();
+        if (mm?.chunk_gen) {
+          let localAi = null;
+          if (mm.local_ai) {
+            try { localAi = typeof mm.local_ai === 'string' ? JSON.parse(mm.local_ai) : mm.local_ai; } catch { /* ignore */ }
+          }
+          return {
+            ok: true,
+            meta: true,
+            provider: 'Cloudflare D1 (Internal SQL)',
+            cloudflareD1: true,
+            updatedAt: mm.updated_at || new Date().toISOString(),
+            revision: Number(mm.rev) || 0,
+            counts: {
+              cycles: Number(mm.cycles) || 0,
+              backtests: Number(mm.backtests) || 0,
+              deployments: Number(mm.deployments) || 0,
+            },
+            bytes: Number(mm.bytes) || 0,
+            localAi,
+            mirrorChunks: true,
+            chunkCount: Number(mm.chunk_count) || 0,
+            encoding: mm.encoding || 'gzip+b64',
+          };
+        }
+      } catch { /* legacy table only */ }
+    }
 
     // 0. Cheap change probe (?meta=1): no 7MB state read, only the small metadata row.
     if (metaOnly && hasD1) {
@@ -193,6 +361,44 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
           localAi,
         };
       }
+    }
+
+    // 0b. Chunked mirror: full GET returns metadata only; clients read /api/mirror/state.
+    if (!metaOnly && hasD1) {
+      try {
+        const mm = await env.DB.prepare('SELECT updated_at, cycles, backtests, deployments, rev, bytes, chunk_gen, chunk_count, encoding, local_ai FROM mirror_meta WHERE id = ?').bind('main').first();
+        if (mm?.chunk_gen) {
+          let localAi = null;
+          if (mm.local_ai) {
+            try { localAi = typeof mm.local_ai === 'string' ? JSON.parse(mm.local_ai) : mm.local_ai; } catch { /* ignore */ }
+          }
+          return {
+            ok: true,
+            provider: 'Cloudflare D1 (Internal SQL)',
+            cloudflareD1: true,
+            cloudflareKV: hasKV,
+            supabaseConfigured: false,
+            supabaseConnected: false,
+            supabaseError,
+            updatedAt: mm.updated_at || new Date().toISOString(),
+            revision: Number(mm.rev) || 0,
+            counts: {
+              versions: 0,
+              trades: 0,
+              cycles: Number(mm.cycles) || 0,
+            },
+            bytes: Number(mm.bytes) || 0,
+            localAi,
+            state: null,
+            mirrorChunks: true,
+            chunkCount: Number(mm.chunk_count) || 0,
+            encoding: mm.encoding || 'gzip+b64',
+            recentVersions: [],
+            recentTrades: [],
+            recentCycles: [],
+          };
+        }
+      } catch { /* legacy table only */ }
     }
 
     // 1. Try Cloudflare D1
@@ -332,40 +538,16 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
   const action = bodyObj.action || 'push_state';
 
   if (action === 'push_state' && bodyObj.state) {
-    const forceReset = !!bodyObj.forceReset;
-    const authoritative = !!bodyObj.authoritative;
-    let existingState = null;
-
-    // Pull current state to merge safely (unless authoritative Local-Master PC push or forceReset)
-    if (hasD1 && !forceReset && !authoritative) {
-      try {
-        const row = await env.DB.prepare('SELECT state FROM firm_state WHERE id = ?').bind('main').first();
-        if (row?.state) existingState = JSON.parse(row.state);
-      } catch { /* ignore */ }
-    }
-    if (!existingState && hasKV && !forceReset && !authoritative) {
-      try {
-        const raw = await env.STATE_KV.get('firm_state');
-        if (raw) existingState = JSON.parse(raw);
-      } catch { /* ignore */ }
-    }
-    if (!existingState && supaEnv.configured && !forceReset && !authoritative) {
-      const supaRes = await supaFetch(env, 'firm_state', { method: 'GET', query: 'id=eq.main&select=state' });
-      if (supaRes.ok && supaRes.data?.[0]?.state) existingState = supaRes.data[0].state;
-    }
-    if (!existingState && !forceReset && !authoritative) {
-      existingState = memoryDb.state;
-    }
-
-    const merged = authoritative
-      ? {
-          ...bodyObj.state,
-          stateRevision: (Number(bodyObj.state?.stateRevision) || 0) + 1,
-          updatedAt: bodyObj.state?.updatedAt || new Date().toISOString(),
-        }
-      : mergeFirmStates(existingState, bodyObj.state, { forceReset, bumpRevision: bodyObj.bumpRevision !== false });
-    merged.updatedAt = new Date().toISOString();
-    memoryDb.state = merged;
+    // Thin edge mirror only: NO read of the existing ~7MB state and NO merge here.
+    // The merger is the Base Server SQLite on the PC. It pulls this mirror on its next sync,
+    // merges it non-destructively and writes the canonical state back.
+    const incoming = bodyObj.state;
+    const stateText = JSON.stringify(incoming);
+    const updatedAt = String(incoming?.updatedAt || new Date().toISOString()).slice(0, 40);
+    const cycles = Number(incoming?.stats?.cycles) || 0;
+    const backtests = Number(incoming?.stats?.backtests) || 0;
+    const deployments = Number(incoming?.stats?.deployments) || 0;
+    memoryDb.state = incoming;
 
     let writeSucceeded = false;
     let lastError = null;
@@ -382,14 +564,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
             backtests = excluded.backtests,
             deployments = excluded.deployments,
             updated_at = excluded.updated_at
-        `).bind(
-          'main',
-          JSON.stringify(merged),
-          merged.stats?.cycles || 0,
-          merged.stats?.backtests || 0,
-          merged.stats?.deployments || 0,
-          merged.updatedAt,
-        ).run();
+        `).bind('main', stateText, cycles, backtests, deployments, updatedAt).run();
         writeSucceeded = true;
       } catch (err) {
         lastError = `D1 error: ${err.message}`;
@@ -399,7 +574,7 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
     // 2. Write to Cloudflare KV
     if (hasKV) {
       try {
-        await env.STATE_KV.put('firm_state', JSON.stringify(merged));
+        await env.STATE_KV.put('firm_state', stateText);
         writeSucceeded = true;
       } catch (err) {
         lastError = `KV error: ${err.message}`;
@@ -414,11 +589,11 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
         upsert: true,
         body: {
           id: 'main',
-          state: merged,
-          cycles: merged.stats?.cycles || 0,
-          backtests: merged.stats?.backtests || 0,
-          deployments: merged.stats?.deployments || 0,
-          updated_at: merged.updatedAt,
+          state: incoming,
+          cycles,
+          backtests,
+          deployments,
+          updated_at: updatedAt,
         },
       });
       if (supaWrite.ok) writeSucceeded = true;
@@ -426,21 +601,22 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
     }
 
     const providerName = hasD1
-      ? (supaWrite?.ok ? 'Cloudflare D1 + Supabase' : 'Cloudflare D1 (Internal SQL)')
+      ? (supaWrite?.ok ? 'Cloudflare D1 + Supabase' : 'Cloudflare D1 (Mirror)')
       : (supaWrite?.ok ? 'Supabase PostgreSQL (Cloudflare Env)' : (hasKV ? 'Cloudflare KV (Internal)' : 'Cloudflare Worker Memory'));
 
     return {
       ok: writeSucceeded || !lastError,
+      mirror: true,
       provider: providerName,
       cloudflareD1: hasD1,
       cloudflareKV: hasKV,
       supabaseConfigured: supaEnv.configured,
       supabaseConnected: !!supaWrite?.ok,
       supabaseError: lastError,
-      updatedAt: merged.updatedAt,
-      revision: merged.stateRevision || 0,
-      state: merged,
-      counts: makeCounts(memoryDb, merged),
+      updatedAt,
+      revision: Number(incoming?.stateRevision) || 0,
+      counts: makeCounts(memoryDb, incoming),
+      mergeDeferredToBaseServer: true,
     };
   }
 

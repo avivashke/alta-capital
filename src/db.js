@@ -11,6 +11,7 @@
 
 import { store } from './store.js';
 import { mergeFirmStates, isStateFreshEmpty, remoteHasMoreOrNewerData } from './state_merge.js';
+import { pushMirrorChunks, pullMirrorState } from './mirror_codec.js';
 
 export const dbState = {
   connected: false,
@@ -211,33 +212,12 @@ async function supabaseRequest(cfg, table, { method = 'GET', query = '', body = 
   return { ok: true };
 }
 
-// Raw mirror write to the Cloudflare Worker: the body is the state JSON text and the Worker
-// stores it in D1 without parsing (stays under the edge CPU limit). The Base Server SQLite
+// Mirror write to the Cloudflare Worker: gzip+base64 split into small chunks, so the Worker
+// never parses the state and stays far below its CPU/value limits. The Base Server SQLite
 // merges it back on its next poll, so the cloud site only reflects and controls the PC.
 async function workerMirrorPush(cfg, state, { keepalive = false } = {}) {
-  const base = String(cfg.workerDbUrl || '').replace(/\/api\/db$/i, '').replace(/\/+$/, '');
-  if (!base) throw new Error('Worker DB URL missing');
-  const q = new URLSearchParams({
-    cycles: String(Number(state?.stats?.cycles) || 0),
-    backtests: String(Number(state?.stats?.backtests) || 0),
-    deployments: String(Number(state?.stats?.deployments) || 0),
-    rev: String(Number(state?.stateRevision) || 0),
-    updatedAt: String(state?.updatedAt || new Date().toISOString()),
-  });
-  const res = await fetchWithTimeout(`${base}/api/mirror?${q.toString()}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(cfg.workerDbKey ? { Authorization: `Bearer ${cfg.workerDbKey}` } : {}),
-    },
-    body: JSON.stringify(state),
-    keepalive,
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`Worker Mirror HTTP ${res.status}: ${txt.slice(0, 180)}`);
-  }
-  return await res.json();
+  if (!cfg.workerDbUrl) throw new Error('Worker DB URL missing');
+  return await pushMirrorChunks(cfg.workerDbUrl, state, { token: cfg.workerDbKey, timeoutMs: 20000 });
 }
 
 async function workerDbRequest(cfg, action, payload = {}, { keepalive = false } = {}) {
@@ -258,33 +238,10 @@ async function workerDbRequest(cfg, action, payload = {}, { keepalive = false } 
   return await res.json();
 }
 
-// Raw mirror write to the Cloudflare Worker /api/db endpoint: the body is the state JSON text
-// and the Worker stores it in D1 without parsing (stays under the edge CPU limit). The Base
-// Server SQLite merges it back on its next poll, so the cloud site only reflects the PC.
+// Chunked mirror write to the Cloudflare Worker: gzip+base64 split into small D1 text rows.
+// The Worker never parses the state, so every request stays under the edge CPU limit.
 async function apiMirrorPush(endpoint, state, { token = '', keepalive = false, timeoutMs = 9000 } = {}) {
-  const base = String(endpoint || '').replace(/\/api\/db$/i, '').replace(/\/\.netlify\/functions\/db$/i, '').replace(/\/+$/, '');
-  if (!base) throw new Error('Cloud API URL missing');
-  const q = new URLSearchParams({
-    cycles: String(Number(state?.stats?.cycles) || 0),
-    backtests: String(Number(state?.stats?.backtests) || 0),
-    deployments: String(Number(state?.stats?.deployments) || 0),
-    rev: String(Number(state?.stateRevision) || 0),
-    updatedAt: String(state?.updatedAt || new Date().toISOString()),
-  });
-  const res = await fetchWithTimeout(`${base}/api/mirror?${q.toString()}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(state),
-    keepalive,
-  }, timeoutMs);
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`Cloud Mirror (${base}) HTTP ${res.status}: ${txt.slice(0, 180)}`);
-  }
-  return await res.json();
+  return await pushMirrorChunks(endpoint, state, { token, timeoutMs: Math.max(timeoutMs, 20000) });
 }
 
 async function apiDbRequest(endpoint, action, payload = {}, { token = '', keepalive = false, timeoutMs = 9000 } = {}) {
@@ -318,6 +275,21 @@ function sameOriginAbs(endpoint) {
   } catch {
     return '';
   }
+}
+
+function isRemoteCloudMirrorPage(cfg) {
+  // Cloudflare-hosted page (Workers/Pages) with no same-origin Base Server: full-state
+  // pushes go through the raw /api/mirror write (no JSON parse/merge on the edge).
+  if (typeof window === 'undefined' || !window.location?.origin) return false;
+  const host = window.location.hostname || '';
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(host)) return false;
+  if (cfg.baseServerUrl) {
+    try {
+      const baseHost = new URL(cfg.baseServerUrl, window.location.origin).host;
+      if (baseHost === window.location.host) return false;
+    } catch { /* ignore */ }
+  }
+  return true;
 }
 
 export async function checkBaseServerHealth(rawUrl) {
@@ -388,12 +360,16 @@ export async function pullFromDatabase() {
   if ((cfg.mode === 'worker' || cfg.mode === 'auto') && cfg.workerDbUrl) {
     tasks.push((async () => {
       const data = await workerDbRequest(cfg, 'pull');
+      let state = data?.state || null;
+      if (!state && data?.mirrorChunks) {
+        state = await pullMirrorState(cfg.workerDbUrl, { token: cfg.workerDbKey, timeoutMs: 20000 });
+      }
       return {
         kind: 'worker',
         ok: true,
         provider: 'Cloudflare D1/KV',
-        state: data?.state || null,
-        updatedAt: data?.updatedAt || data?.state?.updatedAt || null,
+        state,
+        updatedAt: data?.updatedAt || state?.updatedAt || null,
       };
     })().catch((err) => ({ kind: 'worker', ok: false, error: err.message })));
   }
@@ -403,6 +379,10 @@ export async function pullFromDatabase() {
     tasks.push((async () => {
       const data = await apiDbRequest(cfg.apiEndpoint, 'pull', {}, { token: cfg.baseServerToken });
       if (!data?.ok) return { kind: 'same-origin', ok: false, error: data?.error || 'no-data' };
+      let state = data.state || null;
+      if (!state && data.mirrorChunks) {
+        state = await pullMirrorState(cfg.apiEndpoint, { token: cfg.baseServerToken, timeoutMs: 20000 });
+      }
       return {
         kind: 'same-origin',
         ok: true,
@@ -412,8 +392,8 @@ export async function pullFromDatabase() {
         supabaseError: data.supabaseError || null,
         baseServer: !!data.baseServer,
         counts: data.counts || null,
-        state: data.state || null,
-        updatedAt: data.updatedAt || data.state?.updatedAt || null,
+        state,
+        updatedAt: data.updatedAt || state?.updatedAt || null,
       };
     })().catch((err) => ({ kind: 'same-origin', ok: false, error: err.message })));
   }
@@ -423,6 +403,10 @@ export async function pullFromDatabase() {
     tasks.push((async () => {
       const data = await apiDbRequest(cfg.cloudApiUrl, 'pull', {}, { timeoutMs: 7000 });
       if (!data?.ok) return { kind: 'cloud-api', ok: false, error: data?.error || 'no-data' };
+      let state = data.state || null;
+      if (!state && data.mirrorChunks) {
+        state = await pullMirrorState(cfg.cloudApiUrl, { token: cfg.baseServerToken, timeoutMs: 20000 });
+      }
       return {
         kind: 'cloud-api',
         ok: true,
@@ -431,8 +415,8 @@ export async function pullFromDatabase() {
         supabaseConnected: !!data.supabaseConnected,
         supabaseError: data.supabaseError || null,
         counts: data.counts || null,
-        state: data.state || null,
-        updatedAt: data.updatedAt || data.state?.updatedAt || null,
+        state,
+        updatedAt: data.updatedAt || state?.updatedAt || null,
       };
     })().catch((err) => ({ kind: 'cloud-api', ok: false, error: err.message })));
   }
@@ -576,8 +560,26 @@ export async function pushStateToDatabase(state = store.state, { keepalive = fal
     }
 
     // 3. Same-origin /api/db (Netlify or Base Server — performs server-side mergeFirmStates!)
+    // On the remote Cloudflare-hosted page the same-origin endpoint is the thin Worker: send the
+    // raw state to /api/mirror instead (no parse/merge on the edge). The Base Server SQLite on the
+    // PC pulls that mirror and does the merge locally. If the page is served by the Base Server
+    // itself through a tunnel, the mirror route does not exist -> fall back to /api/db push_state.
     if (cfg.mode === 'netlify' || cfg.mode === 'auto') {
       pushTasks.push((async () => {
+        const remoteMirror = isRemoteCloudMirrorPage(cfg);
+        if (remoteMirror) {
+          try {
+            const res = await apiMirrorPush(sameOriginUrl || cfg.apiEndpoint, clean, { token: cfg.baseServerToken, keepalive, timeoutMs: 30000 });
+            if (res?.ok) {
+              return {
+                ok: true,
+                provider: res.provider || 'Cloudflare D1 Mirror',
+                counts: res.counts || null,
+                mergedState: null,
+              };
+            }
+          } catch { /* fall through to the merge endpoint */ }
+        }
         const res = await apiDbRequest(cfg.apiEndpoint, 'push_state', { state: clean, forceReset }, { token: cfg.baseServerToken, keepalive });
         if (!res?.ok) return { ok: false, provider: 'API DB', error: res?.error || 'push failed' };
         return {

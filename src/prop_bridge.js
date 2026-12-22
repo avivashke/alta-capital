@@ -30,7 +30,7 @@ export const PROP_FIRM_ONBOARDING = [
       ],
     },
     registrationSteps: [
-      'היכנס ל-ftmo.com/en → "Challenges" ובחר את כרטיס **FTMO Challenge: 2-Step**. (אפשר сначала להתחיל ב-Free Trial של 14 יום לבדיקת החיבור לפני שמשלמים.)',
+      'היכנס ל-ftmo.com/en → "Challenges" ובחר את כרטיס **FTMO Challenge: 2-Step**. (אפשר תחילה להתחיל ב-Free Trial של 14 יום לבדיקת החיבור לפני שמשלמים.)',
       'במסך הבחירה בחר גודל $100,000, סוג חשבון **Swing** ופלטפורמה **MetaTrader 5** (אפשר גם cTrader / DXtrade). Swing מאפשר החזקת עסקאות בלילה, בסופ״ש ובזמן חדשות.',
       'קבל במייל מ-FTMO את פרטי ה-MT5 שלך: מספר חשבון (Login), סיסמת מסחר (Password) ושם השרת (Server).',
       'פתח חשבון ב-MetaApi.cloud, הוסף את חשבון ה-MT5 של FTMO והעתק את ה-**Auth Token** וה-**Account ID**.',

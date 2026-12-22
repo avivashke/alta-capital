@@ -20,6 +20,8 @@
 
 import { store } from './store.js';
 import { scheduleDatabasePush } from './db.js';
+import { realLastPrice } from './market.js';
+import { PaperPortfolio, positionSymbol } from './paper_portfolio.js';
 import {
   ORDER_STATE,
   newOrderIntent,
@@ -510,13 +512,15 @@ function openPositionsForKill(state, router) {
   const out = [];
   const positions = state.paperPortfolio?.positions;
   if (positions && typeof positions === 'object') {
-    for (const [symbol, p] of Object.entries(positions)) {
+    for (const [key, p] of Object.entries(positions)) {
       const qty = Math.abs(Number(p?.quantity ?? p?.qty) || 0);
       if (!(qty > 0)) continue;
+      const symbol = positionSymbol(key, p);
       out.push({
         symbol,
+        positionKey: key,
         quantity: qty,
-        entryPrice: Number(p.entry ?? p.entryPrice) || null,
+        price: realLastPrice(symbol) || null,
         botId: p.deskId || p.botId || null,
         brokerId: null,
       });
@@ -528,7 +532,7 @@ function openPositionsForKill(state, router) {
     out.push({
       symbol: binding.symbol,
       quantity: qty,
-      entryPrice: Number(binding.position.entryPrice) || null,
+      price: realLastPrice(binding.symbol) || null,
       botId: binding.botId || null,
       brokerId: binding.brokerId || null,
     });
@@ -536,22 +540,40 @@ function openPositionsForKill(state, router) {
   return out;
 }
 
-/** Remove the internal paper position a close order was raised for. */
+/** Close the internal paper position a kill-switch close order was raised for. */
 function applyKillClosesToPaperBook(state, closes) {
-  const positions = state.paperPortfolio?.positions;
-  if (!positions || typeof positions !== 'object') return 0;
+  const raw = state.paperPortfolio;
+  if (!raw || typeof raw !== 'object') return 0;
+  // Through PaperPortfolio so cash and P&L stay consistent. Deleting the raw
+  // position object used to make the position's cash disappear from the book.
+  const pf = new PaperPortfolio({ initialBalance: raw.initialBalance });
+  pf.fromJSON(raw);
+  pf.isActive = true;
   let closed = 0;
   for (const order of closes) {
-    const pos = positions[order.symbol];
+    const px = Number(order.price) || 0;
+    if (!(px > 0)) continue; // no real price: position stays open, kill switch still blocks new orders
+    const entry = order.positionKey && pf.positions[order.positionKey]
+      ? { key: order.positionKey, pos: pf.positions[order.positionKey] }
+      : pf.findPosition(order.symbol, { deskId: order.botId || null });
+    const pos = entry.pos;
     if (!pos) continue;
-    const qty = Math.abs(Number(pos.quantity ?? pos.qty) || 0);
+    const qty = Math.abs(Number(pos.quantity) || 0);
     if (!(qty > 0)) continue;
-    if ((Number(order.quantity) || 0) + 1e-9 >= qty) {
-      delete positions[order.symbol];
-    } else {
-      pos.quantity = qty - Number(order.quantity);
-    }
-    closed += 1;
+    const res = pf.sell({
+      symbol: order.symbol,
+      price: px,
+      quantity: Math.min(qty, Math.abs(Number(order.quantity) || 0) || qty),
+      timestamp: Date.now(),
+      isTaker: true,
+      deskId: pos.deskId || null,
+      key: entry.key,
+      reason: 'kill_switch',
+    });
+    if (res?.success) closed += 1;
+  }
+  if (closed) {
+    state.paperPortfolio = pf.toJSON();
   }
   return closed;
 }
@@ -626,8 +648,9 @@ export function reconcileOrderBook(state = store.state) {
   const netFilled = {};
   for (const order of state.orderBook || []) {
     if (order.state !== ORDER_STATE.FILLED && order.state !== ORDER_STATE.PARTIAL) continue;
+    const k = order.positionKey || order.symbol;
     const sign = order.side === 'SELL' ? -1 : 1;
-    netFilled[order.symbol] = +(((netFilled[order.symbol] || 0) + sign * (Number(order.filledQuantity) || 0)).toFixed(8));
+    netFilled[k] = +(((netFilled[k] || 0) + sign * (Number(order.filledQuantity) || 0)).toFixed(8));
   }
 
   state.orderBook = (state.orderBook || []).map((order) => {
@@ -637,9 +660,9 @@ export function reconcileOrderBook(state = store.state) {
       return rec;
     }
     if (order.state === ORDER_STATE.FILLED) {
-      const pos = positions[order.symbol];
+      const pos = (order.positionKey && positions[order.positionKey]) || positions[order.symbol];
       const brokerPos = pos ? { quantity: Number(pos.quantity ?? pos.qty) || 0, entryPrice: pos.entry ?? null } : null;
-      const view = reconcileAgainstBrokerPosition({ ...order, filledQuantity: netFilled[order.symbol] }, brokerPos);
+      const view = reconcileAgainstBrokerPosition({ ...order, filledQuantity: netFilled[order.positionKey || order.symbol] }, brokerPos);
       const rec = { ...order, reconciliation: { at: now, ...view } };
       results.push({ clientOrderId: order.clientOrderId, ok: view.ok, reason: view.reason });
       return rec;

@@ -217,7 +217,7 @@ export const store = {
         shape: 'openai',
         baseUrl: 'http://localhost:11434/v1',
         accountId: '',
-        model: 'qwen2.5:3b', // default fast model, can be overridden by UI
+        model: 'qwen3:4b-instruct-2507-q4_K_M', // default fast model, can be overridden by UI
         key: '',
         enabled: true,
         valid: true,

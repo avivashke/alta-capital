@@ -8,7 +8,13 @@
 // - Scheduled Event (cron): Runs every 15 min 24/7 on Cloudflare's global edge network
 // - ASSETS: Serves static frontend SPA
 
-import { handleCloudflareDbRequest, handleCloudflareMirrorRequest } from './db.js';
+import {
+  handleCloudflareDbRequest,
+  handleCloudflareMirrorRequest,
+  handleCloudflareMirrorChunkRequest,
+  handleCloudflareMirrorCommitRequest,
+  handleCloudflareMirrorStateRequest,
+} from './db.js';
 import { handleCloudflareLlmRequest } from './llm.js';
 import { handleMarketRequest } from './market.js';
 import { handlePredictionsRequest } from './predictions.js';
@@ -66,6 +72,7 @@ export default {
     }
 
     const uiOnly = String(env.UI_ONLY_MODE || '').toLowerCase() === 'true';
+    const edgeEngine = String(env.WORKER_EDGE_ENGINE || '').toLowerCase() === 'true';
 
     // Health Check
     if (pathname === '/api/health' || pathname === '/health') {
@@ -87,8 +94,60 @@ export default {
       });
     }
 
+    // Chunked mirror (gzip+base64 split into ~350 KB text rows): the Worker never parses state.
+    if (pathname === '/api/mirror/chunk') {
+      if (request.method !== 'POST') return jsonResponse(request, env, { ok: false, error: 'Method not allowed' }, 405);
+      if (!isWriteAuthorized(request, env)) return jsonResponse(request, env, { ok: false, error: 'Unauthorized' }, 401);
+      const rl = checkRateLimit(request, 'cf_mirror_chunk', 300, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
+      try {
+        const raw = await request.text();
+        const result = await handleCloudflareMirrorChunkRequest('POST', raw, {
+          gen: url.searchParams.get('gen'),
+          idx: url.searchParams.get('i'),
+        }, env);
+        return jsonResponse(request, env, result, result.status || 200);
+      } catch (err) {
+        return jsonResponse(request, env, { ok: false, error: err.message }, 500);
+      }
+    }
+
+    if (pathname === '/api/mirror/commit') {
+      if (request.method !== 'POST') return jsonResponse(request, env, { ok: false, error: 'Method not allowed' }, 405);
+      if (!isWriteAuthorized(request, env)) return jsonResponse(request, env, { ok: false, error: 'Unauthorized' }, 401);
+      const rl = checkRateLimit(request, 'cf_mirror_commit', 120, 60_000);
+      if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
+      try {
+        const bodyObj = await request.json().catch(() => ({}));
+        const result = await handleCloudflareMirrorCommitRequest(bodyObj, env);
+        return jsonResponse(request, env, result, result.status || 200);
+      } catch (err) {
+        return jsonResponse(request, env, { ok: false, error: err.message }, 500);
+      }
+    }
+
+    if (pathname === '/api/mirror/state') {
+      if (request.method !== 'GET') return jsonResponse(request, env, { ok: false, error: 'Method not allowed' }, 405);
+      try {
+        const result = await handleCloudflareMirrorStateRequest(env);
+        if (result?.isRaw) {
+          return new Response(result.text, {
+            status: 200,
+            headers: {
+              'Content-Type': result.contentType || 'text/plain; charset=utf-8',
+              ...(result.headers || {}),
+              ...buildApiSecurityHeaders(request, env),
+            },
+          });
+        }
+        return jsonResponse(request, env, result, result.status || 200);
+      } catch (err) {
+        return jsonResponse(request, env, { ok: false, error: err.message }, 500);
+      }
+    }
+
     // Raw state mirror: POST /api/mirror?cycles=..&backtests=..&deployments=..&rev=..&updatedAt=..
-    // Body = the state JSON text. Stored in D1 without parsing (stays under the edge CPU limit).
+    // Body = the state JSON text. Kept for small states only; large states use /api/mirror/chunk.
     if (pathname === '/api/mirror' || pathname === '/api/db/mirror') {
       if (request.method !== 'POST') return jsonResponse(request, env, { ok: false, error: 'Method not allowed' }, 405);
       if (!isWriteAuthorized(request, env)) return jsonResponse(request, env, { ok: false, error: 'Unauthorized' }, 401);
@@ -107,6 +166,27 @@ export default {
         return jsonResponse(request, env, result, result.status || 200);
       } catch (err) {
         return jsonResponse(request, env, { ok: false, error: err.message }, 500);
+      }
+    }
+
+    // Thin relay: when the local Base Server is published, forward AI + DB requests to it
+    // so the Worker does not parse, merge or call providers itself.
+    const baseRelay = String(env.BASE_SERVER_URL || '').trim().replace(/\/+$/, '');
+    if (baseRelay && ['/api/llm', '/.netlify/functions/llm', '/api/db', '/.netlify/functions/db'].includes(pathname)) {
+      try {
+        const relayHeaders = new Headers();
+        for (const h of ['content-type', 'authorization', 'accept']) {
+          const v = request.headers.get(h);
+          if (v) relayHeaders.set(h, v);
+        }
+        const upstream = await fetch(`${baseRelay}${pathname}${url.search}`, {
+          method: request.method,
+          headers: relayHeaders,
+          body: request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer(),
+        });
+        return new Response(upstream.body, { status: upstream.status, headers: upstream.headers });
+      } catch (err) {
+        return jsonResponse(request, env, { ok: false, error: `Base Server relay failed: ${err.message}` }, 502);
       }
     }
 
@@ -218,7 +298,7 @@ export default {
 
     // Fast Edge Portfolio Hub Sync API: /api/hub-sync (disabled in UI-only mode; local PC Base Server is authoritative)
     if (pathname === '/api/hub-sync') {
-      if (uiOnly) {
+      if (uiOnly || !edgeEngine) {
         return jsonResponse(request, env, {
           ok: false,
           uiOnly: true,
@@ -250,7 +330,7 @@ export default {
     }
     // Firm Autonomous Cron API: /api/firm-cron (disabled in UI-only mode; local PC Base Server runs all cycles)
     if (pathname === '/api/firm-cron' || pathname === '/.netlify/functions/firm-cron') {
-      if (uiOnly) {
+      if (uiOnly || !edgeEngine) {
         return jsonResponse(request, env, {
           ok: false,
           uiOnly: true,
@@ -293,7 +373,7 @@ export default {
       return jsonResponse(request, env, await ingestResearchNoteCf(env, body));
     }
     if (pathname === '/api/ai-research/run' && request.method === 'POST') {
-      if (uiOnly) {
+      if (uiOnly || !edgeEngine) {
         return jsonResponse(request, env, {
           ok: false,
           uiOnly: true,
@@ -330,8 +410,9 @@ export default {
 
   // 2. Scheduled Cron Handler (no-op in UI_ONLY_MODE; local PC Base Server runs the 24/7 engine)
   async scheduled(event, env, ctx) {
-    if (String(env.UI_ONLY_MODE || '').toLowerCase() === 'true') {
-      console.log('[cloudflare-cron] Skipped (UI_ONLY_MODE=true; local PC Base Server is authoritative)');
+    const edgeEngine = String(env.WORKER_EDGE_ENGINE || '').toLowerCase() === 'true';
+    if (String(env.UI_ONLY_MODE || '').toLowerCase() === 'true' || !edgeEngine) {
+      console.log('[cloudflare-cron] Skipped (thin edge relay; local PC Base Server is authoritative)');
       return;
     }
     console.log(`[cloudflare-cron] Triggered at ${new Date().toISOString()}`);

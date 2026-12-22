@@ -595,10 +595,26 @@ export async function runFirmCronJob({ cycles = 2, deep = false, env = {} } = {}
     }
   }
 
+  // Maintain model continuity: migrate retired models and revive cooled entries on every cron.
+  try { const { migrateRetiredModels, reviveEntries, poolEntries, entryStatus, resetCooldowns } = await import('../src/keypool.js'); migrateRetiredModels(store.state); reviveEntries(store.state);
+    const entries = poolEntries(store.state);
+    if (entries.length > 0 && entries.every((e) => entryStatus(e) !== 'ready')) { resetCooldowns(store.state); console.warn('[ai-pool] All entries on cooldown — reset to maintain 24/7 service'); }
+  } catch { /* ignore */ }
   // 7. Risk governing, live tick & Nostro fleet (only run heavy Nostro sim hourly or on deep passes)
   try { firm.enforceLiveRiskControls(); } catch { /* ignore */ }
   try { await firm.tickLive(); } catch { /* ignore */ }
   try { await firm.promoteDryRuns(); } catch { /* ignore */ }
+  // Constant AI research & optimization: deeply analyze desks, produce lessons, and optimize strategy/bot design.
+  try {
+    const { runFullTeamLearningCycle, runUnderperformingBotsAiImprovementLoop } = await import('../src/ai_learning.js');
+    const learningRes = await runFullTeamLearningCycle(store.state, { maxDesks: 2 });
+    console.log(`[ai-learning] cycle: analyzed ${learningRes.analyzedCount || 0} desks`);
+  } catch (err) { console.warn('[ai-learning] cycle skipped', err.message); }
+  try {
+    const { runUnderperformingBotsAiImprovementLoop } = await import('../src/ai_learning.js');
+    const improveRes = await runUnderperformingBotsAiImprovementLoop(store.state, { maxBots: 2 });
+    console.log(`[ai-improvement] tested ${improveRes.testedCount || 0} bots, improved ${improveRes.improvedCount || 0}`);
+  } catch (err) { console.warn('[ai-improvement] loop skipped', err.message); }
   if (deep || new Date().getUTCMinutes() < 15) {
     try {
       const nostro = await import('../src/nostro.js');

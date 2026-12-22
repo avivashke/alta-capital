@@ -193,7 +193,7 @@ export function killSwitchCloseOrders({ positions = [], orders = [], now = Date.
     if (!(qty > 0)) continue;
     const openForSymbol = open.filter((o) => o.symbol === pos.symbol);
     const side = (Number(pos.quantity ?? pos.units) || Number(pos.side === 'SELL' ? -1 : 1)) > 0 ? 'SELL' : 'BUY';
-    closes.push(newOrderIntent({
+    const intent = newOrderIntent({
       botId: pos.botId || pos.deskId || 'kill-switch',
       brokerId: pos.brokerId || null,
       symbol: pos.symbol,
@@ -204,9 +204,11 @@ export function killSwitchCloseOrders({ positions = [], orders = [], now = Date.
       mode,
       reason: 'kill-switch',
       barTime: now,
-      idempotencyKey: `kill:${pos.symbol}:${qty}:${now}`,
+      idempotencyKey: `kill:${pos.symbol}:${qty}:${now}:${pos.positionKey || 'x'}`,
       now,
-    }));
+    });
+    if (pos.positionKey) intent.positionKey = pos.positionKey;
+    closes.push(intent);
     if (openForSymbol.length) {
       closes[closes.length - 1].cancels = openForSymbol.map((o) => o.clientOrderId);
     }
