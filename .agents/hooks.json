@@ -1,0 +1,55 @@
+{
+  "ruflo": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),fs=require('fs');let d=process.cwd(),f;for(;;){f=p.join(d,'.agents','ruflo','ruflo-hook.cjs');if(fs.existsSync(f))break;const u=p.dirname(d);if(u===d)process.exit(0);d=u}process.argv=[process.argv[0],'x','modify-bash'];require(f)\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "write_to_file|write_file|replace_file_content|edit_file|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),fs=require('fs');let d=process.cwd(),f;for(;;){f=p.join(d,'.agents','ruflo','ruflo-hook.cjs');if(fs.existsSync(f))break;const u=p.dirname(d);if(u===d)process.exit(0);d=u}process.argv=[process.argv[0],'x','modify-file'];require(f)\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),fs=require('fs');let d=process.cwd(),f;for(;;){f=p.join(d,'.agents','ruflo','ruflo-hook.cjs');if(fs.existsSync(f))break;const u=p.dirname(d);if(u===d)process.exit(0);d=u}process.argv=[process.argv[0],'x','post-command'];require(f)\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "write_to_file|write_file|replace_file_content|edit_file|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('path'),fs=require('fs');let d=process.cwd(),f;for(;;){f=p.join(d,'.agents','ruflo','ruflo-hook.cjs');if(fs.existsSync(f))break;const u=p.dirname(d);if(u===d)process.exit(0);d=u}process.argv=[process.argv[0],'x','post-edit'];require(f)\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node -e \"const p=require('path'),fs=require('fs');let d=process.cwd(),f;for(;;){f=p.join(d,'.agents','ruflo','ruflo-hook.cjs');if(fs.existsSync(f))break;const u=p.dirname(d);if(u===d)process.exit(0);d=u}process.argv=[process.argv[0],'x','session-end','--generate-summary','true','--persist-state','true','--export-metrics','true'];require(f)\"",
+        "timeout": 30
+      }
+    ]
+  }
+}

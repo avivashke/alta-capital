@@ -40,3 +40,12 @@ data/research/*.jsonl
 data/research/daemon.out
 data/research/daemon.err
 data/research/leaderboard-v1-train.json
+
+# Ruflo local secrets and runtime data
+.env.*.local
+.claude-flow/data/
+.claude-flow/logs/
+.claude-flow/sessions/
+
+# Ruflo swarm runtime (local only)
+.swarm/
