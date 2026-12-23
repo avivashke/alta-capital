@@ -91,3 +91,5 @@ Until all four hold, the verdict is "not proven". No one may call the desk profi
 ## 11. Amendment log
 
 - 23 Dec 2026, before any code: section 2 symbol rule and status values, and section 6 entry rule (next-bar open) were clarified. No threshold, friction value or judgement rule changed.
+- 23 Dec 2026, before any code: section 6 details fixed. Sizing: risk 1% of the starting $10,000 book = $100 per trade; units = 100 / |entry - stop|. Target 1 = first target listed in the message. If a bar opens past the stop, the exit fills at the bar open. The time stop exits at the close of the first bar at or after 10 days. The p-value comes from a normal approximation of the one-sided t-statistic.
+- 23 Dec 2026, before any code: section 6 details fixed. Sizing: risk 1% of the starting $10,000 book = $100 per trade, units = 100 / |entry - stop|. Target 1 = first target listed in the message. If a bar opens past the stop, the exit fills at the bar open. The time stop exits at the close of the first bar at or after 10 days. The p-value comes from a normal approximation of the one-sided t-statistic.
