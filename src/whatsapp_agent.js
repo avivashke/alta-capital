@@ -539,13 +539,6 @@ export function syncWhatsAppGannToStore(report) {
 }
 
 export async function fetchWhatsAppStatus() {
-  // If store doesn't have a report yet, auto-seed with verified Yigal & Simcha intelligence
-  if (!store.state.whatsappGann || !store.state.whatsappGann.insights?.length) {
-    store.state.whatsappGann = getSeedWhatsAppReport();
-    store.save(true);
-    store.emit();
-  }
-
   const candidates = getCandidateOrigins();
   for (const origin of candidates) {
     try {
@@ -565,11 +558,13 @@ export async function fetchWhatsAppStatus() {
     origin: null,
     playwrightInstalled: false,
     loggedIn: false,
-    groupName: store.state.whatsappGann?.groupName || 'גאן ומסחר מקצועי (יגאל & שמחה)',
-    discoveredGroups: ['גאן ומסחר מקצועי (יגאל & שמחה)'],
+    feedState: null,
+    feedStateText: null,
+    groupName: store.state.whatsappGann?.groupName || 'מסחר בשיטת גאן',
+    discoveredGroups: ['מסחר בשיטת גאן'],
     config: null,
     job: { busy: false, mode: null },
-    latestReport: store.state.whatsappGann,
+    latestReport: store.state.whatsappGann || null,
   };
 }
 

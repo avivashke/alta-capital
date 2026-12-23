@@ -251,12 +251,13 @@ export function renderWhatsAppGannCard(a, cfg, symbol, ui, { onApplyAnchor, onSe
   ensureMuseLoaded(ui);
 
   const st = waUiState.status;
-  if (!store.state.whatsappGann || !store.state.whatsappGann.insights?.length) {
-    store.state.whatsappGann = getSeedWhatsAppReport();
-  }
-  const report = store.state.whatsappGann || st?.latestReport || getSeedWhatsAppReport();
+  const report = store.state.whatsappGann || st?.latestReport || null;
   const connected = !!st?.connected;
   const loggedIn = !!st?.loggedIn;
+  // Honest feed state: show the plain feed text unless the feed is really live.
+  const feedState = st?.feedState || report?.feedState || null;
+  const feedLive = feedState?.state === 'LIVE';
+  const feedText = st?.feedStateText || report?.feedStateText || null;
   const discoveredGroups = Array.isArray(st?.discoveredGroups) ? st.discoveredGroups : [];
   const activeGroupName = waUiState.groupInput || st?.groupName || report?.groupName || '';
 
@@ -313,9 +314,11 @@ export function renderWhatsAppGannCard(a, cfg, symbol, ui, { onApplyAnchor, onSe
     h('option', { value: '180', text: 'אוטומטי: כל 3 שעות' }),
   );
 
-  const statusTag = connected
-    ? (loggedIn ? tag('🟢 WhatsApp Web מחובר (קריאה בלבד)', 'live') : tag('🟡 נדרשת סריקת QR חד-פעמית', 'opt'))
-    : (report ? tag('☁️ מסונכרן מהענן (צפייה מכל מכשיר)', 'live') : tag('💻 התחבר מהמחשב לחיבור WhatsApp Web', 'dry'));
+  const statusTag = (feedState && !feedLive)
+    ? tag(`⚠️ ${feedText || 'feed state unknown'}`, 'red')
+    : connected
+      ? (loggedIn ? tag(`🟢 ${feedLive ? feedText : 'WhatsApp Web מחובר (קריאה בלבד)'}`, 'live') : tag('🟡 נדרשת סריקת QR חד-פעמית', 'opt'))
+      : tag('💻 התחבר מהמחשב לחיבור WhatsApp Web', 'dry');
 
   return h('div', {
     class: 'card',

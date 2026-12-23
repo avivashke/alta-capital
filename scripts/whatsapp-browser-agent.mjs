@@ -17,6 +17,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { detectSystemBrowsers } from './x-browser-agent.mjs';
 import { detectVipAuthor } from '../src/whatsapp_agent.js';
+import { buildVipSignalCandidates, saveVipSignalCandidates } from '../src/whatsapp_vip_signals.js';
+import { readFeedState, writeFeedState, computeFeedState, feedStateText } from '../src/whatsapp_feed_state.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -197,6 +199,7 @@ export async function getWhatsAppAgentStatus() {
   const config = loadWhatsAppConfig();
   const latest = readLatestWhatsAppReport();
   const profileExists = hasSavedProfileSession();
+  const feedState = readFeedState();
   return {
     ok: true,
     agentId: 'whatsapp_gann',
@@ -209,6 +212,9 @@ export async function getWhatsAppAgentStatus() {
     profileExists,
     loggedIn: !!(profileExists && config.loggedIn),
     loggedInAt: config.loggedInAt || null,
+    feedState,
+    feedStateText: feedStateText(feedState),
+    feedLive: feedState.state === 'LIVE',
     qrAvailable: fs.existsSync(WA_QR_PATH),
     groupName: config.groupName || '',
     discoveredGroups: config.discoveredGroups || [],
@@ -822,6 +828,7 @@ export async function launchWhatsAppLogin({ timeoutMs = 240_000, holdOpenMs = 45
         if (!qrLogged) {
           qrLogged = true;
           saveWhatsAppConfig({ loggedIn: false });
+          writeFeedState(computeFeedState(readFeedState(), { loggedIn: false, loggedInAt: cfg.loggedInAt, groupName: cfg.groupName, now: Date.now() }));
           console.log('🟢 קוד QR מופיע – אנא סרוק עם הטלפון שלך (WhatsApp -> מכשירים מקושרים -> קישור מכשיר)');
         }
         if (Date.now() - lastQrShotAt >= 2500) {
@@ -1195,10 +1202,14 @@ export async function runWhatsAppGroupScan(opts = {}) {
       }
       if (await isQrScreenVisible(page)) {
         saveWhatsAppConfig({ loggedIn: false });
+        const disconnected = computeFeedState(readFeedState(), { loggedIn: false, loggedInAt: cfg.loggedInAt, groupName: targetGroup, now: Date.now() });
+        writeFeedState(disconnected);
         return {
           ok: false,
           needsLogin: true,
-          error: 'נדרשת התחברות (סריקת QR) ל-WhatsApp Web. לחץ על "חבר WhatsApp Web (QR)" וסרוק מהטלפון.',
+          feedState: disconnected,
+          feedStateText: feedStateText(disconnected),
+          error: `נדרשת התחברות (סריקת QR) ל-WhatsApp Web. ${feedStateText(disconnected)}. לחץ על "חבר WhatsApp Web (QR)" וסרוק מהטלפון.`,
         };
       }
       await sleep(1500);
@@ -1233,12 +1244,48 @@ export async function runWhatsAppGroupScan(opts = {}) {
     if (aiSummary) report.aiSummary = aiSummary;
 
     const cleanReport = sanitizeWhatsAppReportForSync(report);
+
+    // VIP signal candidates (paper only): stored in whatsapp_vip_signals, never traded here.
+    let vipSignals = { total: 0, inserted: 0, skipped: 0, error: null };
+    const scanAt = Number(report.scannedAt) || Date.now();
+    try {
+      const candidates = buildVipSignalCandidates(extracted.messages, { scanAt, groupName: extracted.headerTitle || targetGroup });
+      vipSignals = await saveVipSignalCandidates(candidates);
+    } catch (err) {
+      vipSignals = { total: 0, inserted: 0, skipped: 0, error: err.message };
+    }
+
+    // Honest feed state: LIVE only when logged in and at least 1 message was read.
+    const messageCount = Array.isArray(extracted.messages) ? extracted.messages.length : 0;
+    const lastMsgMs = (() => {
+      let max = null;
+      for (const m of extracted.messages || []) {
+        const t = Date.parse(m.timestampRaw || '');
+        if (Number.isFinite(t) && (max == null || t > max)) max = t;
+      }
+      return max;
+    })();
+    const feedState = computeFeedState(readFeedState(), {
+      loggedIn: true,
+      messageCount,
+      lastMessageAtMs: lastMsgMs,
+      now: scanAt,
+      groupName: extracted.headerTitle || targetGroup,
+    });
+    writeFeedState(feedState);
+    cleanReport.feedState = feedState;
+    cleanReport.feedStateText = feedStateText(feedState);
+    cleanReport.vipSignals = vipSignals;
+
     ensureDataDir();
     fs.writeFileSync(WA_REPORT_PATH, JSON.stringify(cleanReport, null, 2), 'utf8');
 
     return {
       ok: true,
       report: cleanReport,
+      feedState,
+      feedStateText: feedStateText(feedState),
+      vipSignals,
       discoveredGroups: visibleGroups,
     };
   } catch (err) {
