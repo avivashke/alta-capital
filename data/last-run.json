@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T20:47:28.423Z",
+ "at": "2026-12-23T01:15:08.448Z",
  "summary": [
   {
    "desk": "desk_eth_4h",
@@ -8,7 +8,7 @@
    "published": false,
    "version": "v1.4",
    "oos": null,
-   "robustness": 66
+   "robustness": 59
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -17,7 +17,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 31
+   "robustness": 42
   },
   {
    "desk": "factory_idea_breakout_ETHUSDT_1d",
@@ -26,7 +26,7 @@
    "published": false,
    "version": "v1.1",
    "oos": -1.82,
-   "robustness": 68
+   "robustness": 66
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -38,13 +38,13 @@
    "robustness": 33
   },
   {
-   "desk": "factory_idea_breakout_ETHUSDT_1d",
+   "desk": "factory_idea_momentum_ETHUSDT_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.1",
-   "oos": -1.82,
-   "robustness": 66
+   "version": null,
+   "oos": 2.33,
+   "robustness": 67
   },
   {
    "lifecycle": true,
@@ -55,28 +55,20 @@
   }
  ],
  "stats": {
-  "cycles": 41111,
-  "backtests": 12954982,
+  "cycles": 41116,
+  "backtests": 12956397,
   "deployments": 6409,
-  "scans": 217141,
+  "scans": 217149,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 89096,
+  "durationMs": 121760,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "factory_idea_momentum_ETHUSDT_1d",
-  "strategyId": "momentum",
-  "rationale": "השולחן חסר נתונים וחוסנו גבוה אך לא עבר אופטימיזציה; נבחן אסטרטגיית מומנטום עם טווחים מהודקים.",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
-  "accountId": null,
-  "fallbacks": [
-   "Z.ai (GLM)"
-  ]
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
