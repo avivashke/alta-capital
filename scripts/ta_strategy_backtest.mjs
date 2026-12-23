@@ -3,7 +3,7 @@
 // Usage: node scripts/ta_strategy_backtest.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { ema, atr, rsi, macd, bollinger, donchian, adx, supertrend } from '../src/indicators.js';
 import { resolveCostModel, slippageCostFor, spreadCostFor, commissionFor } from '../src/fee_schedule.js';
@@ -24,7 +24,7 @@ const COST = resolveCostModel({ venue: 'crypto' });
 const db = new DatabaseSync(DB_PATH, { readOnly: true });
 
 // Closed bars only: a bar is closed when ts + tf <= cut-off.
-function loadBars(symbol, tf, cutoffMs) {
+export function loadBars(symbol, tf, cutoffMs) {
   const tfMs = tf === '4h' ? 4 * 3600e3 : 24 * 3600e3;
   const rows = db.prepare(`SELECT ts, open o, high h, low l, close c FROM raw_bars
     WHERE symbol = ? AND tf = ? ORDER BY ts ASC`).all(symbol, tf);
@@ -44,7 +44,7 @@ function holdFunding(tfMs, barsHeld) {
 }
 
 // One closed trade. Entry at open of entryIdx; exit at exitPrice on exitIdx.
-function makeTrade(bars, tfMs, entryIdx, exitIdx, side, exitPrice) {
+export function makeTrade(bars, tfMs, entryIdx, exitIdx, side, exitPrice) {
   const entry = bars[entryIdx].o;
   const units = NOTIONAL / entry;
   const gross = side * units * (exitPrice - entry);
@@ -55,7 +55,7 @@ function makeTrade(bars, tfMs, entryIdx, exitIdx, side, exitPrice) {
 
 // Rule contract: entryAt(i) -> side (1/-1/0); exitAt(i, pos) -> true to exit at open of i+1;
 // stopAt(i, pos) -> stop price or null (intrabar, fill at min(open, stop)); regimeAt(i) -> bool.
-function simulate(bars, tfMs, rule) {
+export function simulate(bars, tfMs, rule) {
   const trades = [];
   let pos = null;
   const n = bars.length;
@@ -153,7 +153,7 @@ export function buildRule(id, bars) {
   throw new Error(`unknown candidate ${id}`);
 }
 
-function summarize(trades) {
+export function summarize(trades) {
   const net = trades.reduce((s, t) => s + t.net, 0);
   const wins = trades.filter((t) => t.net > 0).length;
   let eq = 0, peak = 0, mdd = 0;
@@ -264,4 +264,4 @@ function writeReport(ev) {
   fs.writeFileSync(REPORT, L.join('\n'));
 }
 
-run();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run();

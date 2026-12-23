@@ -91,3 +91,62 @@ Otherwise FAIL. Reported for information: trade count per fold, hit rate, max dr
 A PASS test is promoted to a forward paper ledger with the same rules, $10,000 notional shadow book, and friction. Promotion PASS criteria (forward): 30+ closed trades, net > 0, one-sided t ≥ 1.70 on per-trade net P&L.
 
 No live trading. The live Nostro desk, main_50k and the cost-to-risk gate are not changed.
+
+---
+
+# Addendum A — Full proof engine round (daily trend family)
+
+Registered: 2026-12-23, before the full-engine run. Written after the screening round (see `reports/ta-strategy-backtest-2026-12-23.md`), so the screening results are known to the author. This addendum does not change any rule from Section 2.
+
+## A1. Series in scope (exactly three, 1d only)
+
+| Series | Rule (unchanged from Section 2) | Symbols |
+|---|---|---|
+| S1 = C2 Donchian breakout 1d | Entry close > 20-bar high (bars i-20..i-1). Exit close < 10-bar low. Stop = fill − 2×ATR(14). | BTCUSDT, ETHUSDT |
+| S2 = C1 EMA20/50 cross 1d | Entry EMA20 crosses above EMA50 AND close > EMA200. Exit EMA20 crosses below EMA50. Long only. | BTCUSDT, ETHUSDT |
+| S3 = C5 MACD 1d | Entry histogram crosses ≤0 → >0 AND close > EMA200. Exit histogram crosses ≥0 → <0. Long only. | BTCUSDT, ETHUSDT |
+
+Total: 6 series (3 rules × 2 symbols). No other series, timeframe, parameter or variant is tested in this round. C3, C4, C6 and the 4h tests are dropped from this round.
+
+## A2. Data
+
+- `raw_bars` 1d rows in `data/alta.db`, closed bars only (bar open + 1 day ≤ cut-off).
+- The cut-off is recorded in the JSON evidence. Since 1d bars close at 00:00Z, the set of closed daily bars does not change between 2026-12-23 00:00Z and 2026-12-24 00:00Z.
+- Ingest freshness (15m/1h stale, JSON mirror stale) does not change the 1d series. The freshness fix is recorded separately.
+
+## A3. Execution and friction (matches screening)
+
+- Signal on close of bar i, fill at open of bar i+1.
+- $10,000 notional per trade, one position per series.
+- Friction per fill from `src/fee_schedule.js` crypto model: taker fee 0.055%, slippage 5 bps, half spread (2 bps). Funding 0.01% per 8 h on notional held.
+
+## A4. Walk-forward
+
+- Split closed daily history into 5 consecutive anchored folds, using `splitWalkForward` (`src/gann_proof_engine.js`, `PROOF_DEFAULTS.folds = 5`, `minTrainShare = 0.4`). No parameter is fitted, so each test fold is out-of-sample.
+- Trades are assigned to the fold of their entry bar. Net P&L, trade count, hit rate and max drawdown are reported per fold and in total.
+
+## A5. Matched placebo control (replaces the random-bar placebo)
+
+- For each real trade, a placebo trade keeps the same side, the same hold length in bars, the same notional and the same friction.
+- The placebo entry bar is the real entry bar shifted by a random offset of at least `minShiftBars = 3` bars (`PROOF_DEFAULTS.minShiftBars`) and at most `maxShiftBars = 6` bars, either direction. The shift stays within the same fold where possible.
+- 500 placebo runs per series. Seed = `PROOF_DEFAULTS.seed` (20261221) combined with the series id, so each series has its own fixed seed.
+- Placebo p-value = (1 + count of placebo runs with total net ≥ real total net) / (1 + 500). One-sided.
+
+## A6. Family and FDR
+
+- Family = the 6 series in A1 only.
+- One Benjamini–Hochberg correction over the 6 placebo p-values, α = 0.05 (`benjaminiHochberg` in `src/validation_stats.js`).
+
+## A7. Pass / fail (pre-registered)
+
+A series is PASS only if ALL hold:
+1. q ≤ 0.05 (BH over the 6-series family).
+2. Total net P&L after friction > 0.
+3. Net P&L after friction > 0 in the out-of-sample folds, summed over folds 2–5 (the first fold is training only). Fold 1 is reported but does not decide.
+4. At least 30 closed trades in total.
+
+Otherwise FAIL.
+
+## A8. Promotion
+
+A PASS series gets a forward paper ledger in the existing format ($10,000 notional shadow book, PASS = 30+ closed trades, net > 0, one-sided t ≥ 1.70). A PASS does not change the live desk, main_50k or the cost gate.
