@@ -1277,6 +1277,16 @@ export async function runWhatsAppGroupScan(opts = {}) {
     cleanReport.feedStateText = feedStateText(feedState);
     cleanReport.vipSignals = vipSignals;
 
+    // Paper shadow desk: follows eligible VIP candidates. No live orders.
+    let desk = null;
+    try {
+      const { runDeskOnce } = await import('./gann_whatsapp_vip_runner.mjs');
+      desk = runDeskOnce();
+    } catch (err) {
+      desk = { error: err.message };
+    }
+    cleanReport.gannWhatsappVipDesk = desk ? { feedState: desk.feedState, verdict: desk.verdict, error: desk.error || null } : null;
+
     ensureDataDir();
     fs.writeFileSync(WA_REPORT_PATH, JSON.stringify(cleanReport, null, 2), 'utf8');
 
@@ -1286,6 +1296,7 @@ export async function runWhatsAppGroupScan(opts = {}) {
       feedState,
       feedStateText: feedStateText(feedState),
       vipSignals,
+      desk,
       discoveredGroups: visibleGroups,
     };
   } catch (err) {
