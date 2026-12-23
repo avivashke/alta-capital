@@ -1,0 +1,1057 @@
+{
+  "programme": "TA strategy research",
+  "date": "2026-12-23",
+  "preregistration": "reports/ta-strategy-preregistration-2026-12-23.md",
+  "familySize": 16,
+  "fdrAlpha": 0.05,
+  "placeboRuns": 500,
+  "seed": 20261223,
+  "folds": 4,
+  "notionalUsd": 10000,
+  "cutoffUtc": "2026-12-23T05:53:23.784Z",
+  "friction": {
+    "venue": "crypto",
+    "takerFee": 0.00055,
+    "spreadBps": 2,
+    "takerSlippageBps": 5,
+    "fundingPer8hPct": 0.01
+  },
+  "results": [
+    {
+      "id": "C1_BTC_4h",
+      "candidate": "C1",
+      "name": "EMA20/50 cross, EMA200 filter",
+      "symbol": "BTCUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 7,
+          "netPnl": 2509.43,
+          "hitRate": 0.429,
+          "maxDrawdown": 973.94,
+          "profitFactor": 3.356
+        },
+        {
+          "fold": 2,
+          "trades": 6,
+          "netPnl": 172.1,
+          "hitRate": 0.333,
+          "maxDrawdown": 358.24,
+          "profitFactor": 1.263
+        },
+        {
+          "fold": 3,
+          "trades": 6,
+          "netPnl": 127.7,
+          "hitRate": 0.333,
+          "maxDrawdown": 513.36,
+          "profitFactor": 1.156
+        },
+        {
+          "fold": 4,
+          "trades": 5,
+          "netPnl": 1490.64,
+          "hitRate": 0.4,
+          "maxDrawdown": 421.22,
+          "profitFactor": 3.139
+        }
+      ],
+      "total": {
+        "trades": 24,
+        "netPnl": 4299.86,
+        "hitRate": 0.375,
+        "maxDrawdown": 1332.17,
+        "profitFactor": 2.33
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 998.56,
+        "p": 0.20359
+      },
+      "q": 0.40718,
+      "verdict": "FAIL",
+      "failReasons": [
+        "trades 24 < 30",
+        "q 0.4072 > 0.05"
+      ]
+    },
+    {
+      "id": "C1_BTC_1d",
+      "candidate": "C1",
+      "name": "EMA20/50 cross, EMA200 filter",
+      "symbol": "BTCUSDT",
+      "tf": "1d",
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-22T00:00:00.000Z",
+        "bars": 3415
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 3,
+          "netPnl": -4244.5,
+          "hitRate": 0,
+          "maxDrawdown": 4244.5,
+          "profitFactor": 0
+        },
+        {
+          "fold": 2,
+          "trades": 4,
+          "netPnl": 33938.96,
+          "hitRate": 0.5,
+          "maxDrawdown": 373.32,
+          "profitFactor": 84.973
+        },
+        {
+          "fold": 3,
+          "trades": 4,
+          "netPnl": 6568.45,
+          "hitRate": 0.25,
+          "maxDrawdown": 2389.46,
+          "profitFactor": 2.79
+        },
+        {
+          "fold": 4,
+          "trades": 5,
+          "netPnl": 4297.87,
+          "hitRate": 0.6,
+          "maxDrawdown": 1696.84,
+          "profitFactor": 3.533
+        }
+      ],
+      "total": {
+        "trades": 16,
+        "netPnl": 40560.78,
+        "hitRate": 0.375,
+        "maxDrawdown": 4617.81,
+        "profitFactor": 5.05
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 16865.85,
+        "p": 0.13972
+      },
+      "q": 0.37259,
+      "verdict": "FAIL",
+      "failReasons": [
+        "trades 16 < 30",
+        "q 0.3726 > 0.05"
+      ]
+    },
+    {
+      "id": "C1_ETH_4h",
+      "candidate": "C1",
+      "name": "EMA20/50 cross, EMA200 filter",
+      "symbol": "ETHUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 5,
+          "netPnl": 719.44,
+          "hitRate": 0.2,
+          "maxDrawdown": 2062.85,
+          "profitFactor": 1.271
+        },
+        {
+          "fold": 2,
+          "trades": 6,
+          "netPnl": -1229.52,
+          "hitRate": 0.333,
+          "maxDrawdown": 1428.92,
+          "profitFactor": 0.515
+        },
+        {
+          "fold": 3,
+          "trades": 7,
+          "netPnl": -1087.69,
+          "hitRate": 0.143,
+          "maxDrawdown": 1087.69,
+          "profitFactor": 0.413
+        },
+        {
+          "fold": 4,
+          "trades": 6,
+          "netPnl": 393.85,
+          "hitRate": 0.167,
+          "maxDrawdown": 1787.06,
+          "profitFactor": 1.19
+        }
+      ],
+      "total": {
+        "trades": 24,
+        "netPnl": -1203.92,
+        "hitRate": 0.208,
+        "maxDrawdown": 4661.75,
+        "profitFactor": 0.868
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 3020.27,
+        "p": 0.78244
+      },
+      "q": 0.8346,
+      "verdict": "FAIL",
+      "failReasons": [
+        "trades 24 < 30",
+        "net P&L <= 0 after friction",
+        "q 0.8346 > 0.05"
+      ]
+    },
+    {
+      "id": "C1_ETH_1d",
+      "candidate": "C1",
+      "name": "EMA20/50 cross, EMA200 filter",
+      "symbol": "ETHUSDT",
+      "tf": "1d",
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-22T00:00:00.000Z",
+        "bars": 3415
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 1,
+          "netPnl": -2702.22,
+          "hitRate": 0,
+          "maxDrawdown": 2702.22,
+          "profitFactor": 0
+        },
+        {
+          "fold": 2,
+          "trades": 5,
+          "netPnl": 66617.27,
+          "hitRate": 0.8,
+          "maxDrawdown": 1180.06,
+          "profitFactor": 57.453
+        },
+        {
+          "fold": 3,
+          "trades": 4,
+          "netPnl": 3962.22,
+          "hitRate": 0.25,
+          "maxDrawdown": 1248.7,
+          "profitFactor": 2.811
+        },
+        {
+          "fold": 4,
+          "trades": 2,
+          "netPnl": 5538.88,
+          "hitRate": 1,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        }
+      ],
+      "total": {
+        "trades": 12,
+        "netPnl": 73416.15,
+        "hitRate": 0.583,
+        "maxDrawdown": 2702.22,
+        "profitFactor": 13.094
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 23856.74,
+        "p": 0.08184
+      },
+      "q": 0.37259,
+      "verdict": "FAIL",
+      "failReasons": [
+        "trades 12 < 30",
+        "q 0.3726 > 0.05"
+      ]
+    },
+    {
+      "id": "C2_BTC_1d",
+      "candidate": "C2",
+      "name": "Donchian 20/10 + ATR14 2x stop",
+      "symbol": "BTCUSDT",
+      "tf": "1d",
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-22T00:00:00.000Z",
+        "bars": 3415
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 10,
+          "netPnl": 15752.67,
+          "hitRate": 0.5,
+          "maxDrawdown": 2005.67,
+          "profitFactor": 5.491
+        },
+        {
+          "fold": 2,
+          "trades": 11,
+          "netPnl": 40628.22,
+          "hitRate": 0.545,
+          "maxDrawdown": 1959.35,
+          "profitFactor": 12.054
+        },
+        {
+          "fold": 3,
+          "trades": 13,
+          "netPnl": 4845.35,
+          "hitRate": 0.385,
+          "maxDrawdown": 3015.92,
+          "profitFactor": 1.992
+        },
+        {
+          "fold": 4,
+          "trades": 14,
+          "netPnl": 1873.16,
+          "hitRate": 0.357,
+          "maxDrawdown": 3492.83,
+          "profitFactor": 1.359
+        }
+      ],
+      "total": {
+        "trades": 48,
+        "netPnl": 63099.4,
+        "hitRate": 0.438,
+        "maxDrawdown": 4975.27,
+        "profitFactor": 4.651
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 14982.08,
+        "p": 0.00798
+      },
+      "q": 0.12768,
+      "verdict": "FAIL",
+      "failReasons": [
+        "q 0.1277 > 0.05"
+      ]
+    },
+    {
+      "id": "C2_BTC_4h",
+      "candidate": "C2",
+      "name": "Donchian 20/10 + ATR14 2x stop",
+      "symbol": "BTCUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 19,
+          "netPnl": 836.75,
+          "hitRate": 0.316,
+          "maxDrawdown": 2536.88,
+          "profitFactor": 1.239
+        },
+        {
+          "fold": 2,
+          "trades": 23,
+          "netPnl": 3.66,
+          "hitRate": 0.304,
+          "maxDrawdown": 1683.61,
+          "profitFactor": 1.001
+        },
+        {
+          "fold": 3,
+          "trades": 21,
+          "netPnl": -3063.59,
+          "hitRate": 0.238,
+          "maxDrawdown": 3063.59,
+          "profitFactor": 0.181
+        },
+        {
+          "fold": 4,
+          "trades": 21,
+          "netPnl": -1993.68,
+          "hitRate": 0.19,
+          "maxDrawdown": 3090.92,
+          "profitFactor": 0.536
+        }
+      ],
+      "total": {
+        "trades": 84,
+        "netPnl": -4216.85,
+        "hitRate": 0.262,
+        "maxDrawdown": 7590.49,
+        "profitFactor": 0.711
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": -2280.33,
+        "p": 0.67665
+      },
+      "q": 0.77331,
+      "verdict": "FAIL",
+      "failReasons": [
+        "net P&L <= 0 after friction",
+        "q 0.7733 > 0.05"
+      ]
+    },
+    {
+      "id": "C2_ETH_1d",
+      "candidate": "C2",
+      "name": "Donchian 20/10 + ATR14 2x stop",
+      "symbol": "ETHUSDT",
+      "tf": "1d",
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-22T00:00:00.000Z",
+        "bars": 3415
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 12,
+          "netPnl": 6283.75,
+          "hitRate": 0.25,
+          "maxDrawdown": 4043.59,
+          "profitFactor": 1.906
+        },
+        {
+          "fold": 2,
+          "trades": 10,
+          "netPnl": 48357.69,
+          "hitRate": 0.6,
+          "maxDrawdown": 1407.63,
+          "profitFactor": 26.394
+        },
+        {
+          "fold": 3,
+          "trades": 13,
+          "netPnl": 3086.19,
+          "hitRate": 0.385,
+          "maxDrawdown": 2847.97,
+          "profitFactor": 1.556
+        },
+        {
+          "fold": 4,
+          "trades": 15,
+          "netPnl": -1507.9,
+          "hitRate": 0.333,
+          "maxDrawdown": 4475.94,
+          "profitFactor": 0.795
+        }
+      ],
+      "total": {
+        "trades": 50,
+        "netPnl": 56219.74,
+        "hitRate": 0.38,
+        "maxDrawdown": 4475.94,
+        "profitFactor": 3.585
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 16558.92,
+        "p": 0.04192
+      },
+      "q": 0.33536,
+      "verdict": "FAIL",
+      "failReasons": [
+        "q 0.3354 > 0.05"
+      ]
+    },
+    {
+      "id": "C2_ETH_4h",
+      "candidate": "C2",
+      "name": "Donchian 20/10 + ATR14 2x stop",
+      "symbol": "ETHUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 20,
+          "netPnl": -1182.08,
+          "hitRate": 0.25,
+          "maxDrawdown": 4230.1,
+          "profitFactor": 0.758
+        },
+        {
+          "fold": 2,
+          "trades": 21,
+          "netPnl": 5044,
+          "hitRate": 0.333,
+          "maxDrawdown": 1952.56,
+          "profitFactor": 2.049
+        },
+        {
+          "fold": 3,
+          "trades": 23,
+          "netPnl": -3984.29,
+          "hitRate": 0.13,
+          "maxDrawdown": 3984.29,
+          "profitFactor": 0.277
+        },
+        {
+          "fold": 4,
+          "trades": 21,
+          "netPnl": -1277.7,
+          "hitRate": 0.19,
+          "maxDrawdown": 2848.17,
+          "profitFactor": 0.728
+        }
+      ],
+      "total": {
+        "trades": 85,
+        "netPnl": -1400.07,
+        "hitRate": 0.224,
+        "maxDrawdown": 5669.22,
+        "profitFactor": 0.93
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": -2361.18,
+        "p": 0.43912
+      },
+      "q": 0.57239,
+      "verdict": "FAIL",
+      "failReasons": [
+        "net P&L <= 0 after friction",
+        "q 0.5724 > 0.05"
+      ]
+    },
+    {
+      "id": "C3_BTC_4h",
+      "candidate": "C3",
+      "name": "RSI14<30 entry, >55 exit, price>EMA200",
+      "symbol": "BTCUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 1,
+          "netPnl": 76.57,
+          "hitRate": 1,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 2,
+          "trades": 0,
+          "netPnl": 0,
+          "hitRate": null,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 3,
+          "trades": 0,
+          "netPnl": 0,
+          "hitRate": null,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 4,
+          "trades": 2,
+          "netPnl": 335.66,
+          "hitRate": 1,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        }
+      ],
+      "total": {
+        "trades": 3,
+        "netPnl": 412.24,
+        "hitRate": 1,
+        "maxDrawdown": 0,
+        "profitFactor": null
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 31.39,
+        "p": 0.26946
+      },
+      "q": 0.47904,
+      "verdict": "FAIL",
+      "failReasons": [
+        "trades 3 < 30",
+        "q 0.4790 > 0.05"
+      ]
+    },
+    {
+      "id": "C3_ETH_4h",
+      "candidate": "C3",
+      "name": "RSI14<30 entry, >55 exit, price>EMA200",
+      "symbol": "ETHUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 2,
+          "netPnl": 249.92,
+          "hitRate": 0.5,
+          "maxDrawdown": 407.32,
+          "profitFactor": 1.614
+        },
+        {
+          "fold": 2,
+          "trades": 1,
+          "netPnl": 339.91,
+          "hitRate": 1,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 3,
+          "trades": 0,
+          "netPnl": 0,
+          "hitRate": null,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 4,
+          "trades": 1,
+          "netPnl": -217.07,
+          "hitRate": 0,
+          "maxDrawdown": 217.07,
+          "profitFactor": 0
+        }
+      ],
+      "total": {
+        "trades": 4,
+        "netPnl": 372.76,
+        "hitRate": 0.5,
+        "maxDrawdown": 407.32,
+        "profitFactor": 1.597
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 189.5,
+        "p": 0.41118
+      },
+      "q": 0.57239,
+      "verdict": "FAIL",
+      "failReasons": [
+        "trades 4 < 30",
+        "q 0.5724 > 0.05"
+      ]
+    },
+    {
+      "id": "C4_BTC_4h",
+      "candidate": "C4",
+      "name": "Supertrend 10/3.0 flips",
+      "symbol": "BTCUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 34,
+          "netPnl": -1034.3,
+          "hitRate": 0.324,
+          "maxDrawdown": 3269.33,
+          "profitFactor": 0.853
+        },
+        {
+          "fold": 2,
+          "trades": 26,
+          "netPnl": 2574.8,
+          "hitRate": 0.5,
+          "maxDrawdown": 1995.03,
+          "profitFactor": 1.774
+        },
+        {
+          "fold": 3,
+          "trades": 38,
+          "netPnl": -3414.94,
+          "hitRate": 0.316,
+          "maxDrawdown": 5658.92,
+          "profitFactor": 0.621
+        },
+        {
+          "fold": 4,
+          "trades": 35,
+          "netPnl": -997.11,
+          "hitRate": 0.286,
+          "maxDrawdown": 3476.29,
+          "profitFactor": 0.87
+        }
+      ],
+      "total": {
+        "trades": 133,
+        "netPnl": -2871.55,
+        "hitRate": 0.346,
+        "maxDrawdown": 6881.85,
+        "profitFactor": 0.894
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": -5571.02,
+        "p": 0.35729
+      },
+      "q": 0.57166,
+      "verdict": "FAIL",
+      "failReasons": [
+        "net P&L <= 0 after friction",
+        "q 0.5717 > 0.05"
+      ]
+    },
+    {
+      "id": "C4_ETH_4h",
+      "candidate": "C4",
+      "name": "Supertrend 10/3.0 flips",
+      "symbol": "ETHUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 34,
+          "netPnl": -2203.85,
+          "hitRate": 0.353,
+          "maxDrawdown": 4919.08,
+          "profitFactor": 0.8
+        },
+        {
+          "fold": 2,
+          "trades": 28,
+          "netPnl": 5475.11,
+          "hitRate": 0.429,
+          "maxDrawdown": 5132.39,
+          "profitFactor": 1.668
+        },
+        {
+          "fold": 3,
+          "trades": 38,
+          "netPnl": -3922.4,
+          "hitRate": 0.316,
+          "maxDrawdown": 6509.53,
+          "profitFactor": 0.682
+        },
+        {
+          "fold": 4,
+          "trades": 34,
+          "netPnl": -3700.51,
+          "hitRate": 0.235,
+          "maxDrawdown": 5763.68,
+          "profitFactor": 0.658
+        }
+      ],
+      "total": {
+        "trades": 134,
+        "netPnl": -4351.65,
+        "hitRate": 0.328,
+        "maxDrawdown": 8561.53,
+        "profitFactor": 0.897
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": -5237.5,
+        "p": 0.46507
+      },
+      "q": 0.57239,
+      "verdict": "FAIL",
+      "failReasons": [
+        "net P&L <= 0 after friction",
+        "q 0.5724 > 0.05"
+      ]
+    },
+    {
+      "id": "C5_BTC_1d",
+      "candidate": "C5",
+      "name": "MACD 12/26/9 hist sign flip, EMA200",
+      "symbol": "BTCUSDT",
+      "tf": "1d",
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-22T00:00:00.000Z",
+        "bars": 3415
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 7,
+          "netPnl": 2778.96,
+          "hitRate": 0.429,
+          "maxDrawdown": 1271.71,
+          "profitFactor": 2.029
+        },
+        {
+          "fold": 2,
+          "trades": 17,
+          "netPnl": 14470.49,
+          "hitRate": 0.412,
+          "maxDrawdown": 4074.39,
+          "profitFactor": 3.618
+        },
+        {
+          "fold": 3,
+          "trades": 18,
+          "netPnl": 4562.98,
+          "hitRate": 0.389,
+          "maxDrawdown": 1114.36,
+          "profitFactor": 1.976
+        },
+        {
+          "fold": 4,
+          "trades": 19,
+          "netPnl": -2320.89,
+          "hitRate": 0.263,
+          "maxDrawdown": 4290.84,
+          "profitFactor": 0.577
+        }
+      ],
+      "total": {
+        "trades": 61,
+        "netPnl": 19491.53,
+        "hitRate": 0.361,
+        "maxDrawdown": 4290.84,
+        "profitFactor": 2.06
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 7563.38,
+        "p": 0.11776
+      },
+      "q": 0.37259,
+      "verdict": "FAIL",
+      "failReasons": [
+        "q 0.3726 > 0.05"
+      ]
+    },
+    {
+      "id": "C5_ETH_1d",
+      "candidate": "C5",
+      "name": "MACD 12/26/9 hist sign flip, EMA200",
+      "symbol": "ETHUSDT",
+      "tf": "1d",
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-22T00:00:00.000Z",
+        "bars": 3415
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 1,
+          "netPnl": 661.28,
+          "hitRate": 1,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 2,
+          "trades": 28,
+          "netPnl": 20679.83,
+          "hitRate": 0.393,
+          "maxDrawdown": 4250.97,
+          "profitFactor": 2.33
+        },
+        {
+          "fold": 3,
+          "trades": 17,
+          "netPnl": 4573.08,
+          "hitRate": 0.353,
+          "maxDrawdown": 2574.82,
+          "profitFactor": 1.89
+        },
+        {
+          "fold": 4,
+          "trades": 17,
+          "netPnl": -3062.3,
+          "hitRate": 0.294,
+          "maxDrawdown": 5262.35,
+          "profitFactor": 0.689
+        }
+      ],
+      "total": {
+        "trades": 63,
+        "netPnl": 22851.89,
+        "hitRate": 0.365,
+        "maxDrawdown": 5262.35,
+        "profitFactor": 1.749
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 9508.35,
+        "p": 0.13373
+      },
+      "q": 0.37259,
+      "verdict": "FAIL",
+      "failReasons": [
+        "q 0.3726 > 0.05"
+      ]
+    },
+    {
+      "id": "C6_BTC_4h",
+      "candidate": "C6",
+      "name": "Bollinger 20/2 mean reversion, ADX<20",
+      "symbol": "BTCUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 10,
+          "netPnl": 1418.09,
+          "hitRate": 0.8,
+          "maxDrawdown": 15.78,
+          "profitFactor": 61.963
+        },
+        {
+          "fold": 2,
+          "trades": 12,
+          "netPnl": 238.72,
+          "hitRate": 0.667,
+          "maxDrawdown": 824.57,
+          "profitFactor": 1.232
+        },
+        {
+          "fold": 3,
+          "trades": 12,
+          "netPnl": -820.35,
+          "hitRate": 0.583,
+          "maxDrawdown": 1373.69,
+          "profitFactor": 0.658
+        },
+        {
+          "fold": 4,
+          "trades": 15,
+          "netPnl": -568.68,
+          "hitRate": 0.733,
+          "maxDrawdown": 1653.42,
+          "profitFactor": 0.745
+        }
+      ],
+      "total": {
+        "trades": 49,
+        "netPnl": 267.78,
+        "hitRate": 0.694,
+        "maxDrawdown": 2213.59,
+        "profitFactor": 1.047
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": -1827.63,
+        "p": 0.1976
+      },
+      "q": 0.40718,
+      "verdict": "FAIL",
+      "failReasons": [
+        "q 0.4072 > 0.05"
+      ]
+    },
+    {
+      "id": "C6_ETH_4h",
+      "candidate": "C6",
+      "name": "Bollinger 20/2 mean reversion, ADX<20",
+      "symbol": "ETHUSDT",
+      "tf": "4h",
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-23T00:00:00.000Z",
+        "bars": 5014
+      },
+      "cutoffUtc": "2026-12-23T05:53:23.784Z",
+      "folds": [
+        {
+          "fold": 1,
+          "trades": 9,
+          "netPnl": -1872.04,
+          "hitRate": 0.444,
+          "maxDrawdown": 2310.09,
+          "profitFactor": 0.433
+        },
+        {
+          "fold": 2,
+          "trades": 6,
+          "netPnl": 512.65,
+          "hitRate": 0.833,
+          "maxDrawdown": 413.95,
+          "profitFactor": 2.238
+        },
+        {
+          "fold": 3,
+          "trades": 11,
+          "netPnl": -585.48,
+          "hitRate": 0.545,
+          "maxDrawdown": 1130.58,
+          "profitFactor": 0.592
+        },
+        {
+          "fold": 4,
+          "trades": 10,
+          "netPnl": -2199.37,
+          "hitRate": 0.5,
+          "maxDrawdown": 2333.56,
+          "profitFactor": 0.303
+        }
+      ],
+      "total": {
+        "trades": 36,
+        "netPnl": -4144.23,
+        "hitRate": 0.556,
+        "maxDrawdown": 4716.47,
+        "profitFactor": 0.501
+      },
+      "placebo": {
+        "runs": 500,
+        "meanNet": 705.29,
+        "p": 0.92016
+      },
+      "q": 0.92016,
+      "verdict": "FAIL",
+      "failReasons": [
+        "net P&L <= 0 after friction",
+        "q 0.9202 > 0.05"
+      ]
+    }
+  ]
+}
