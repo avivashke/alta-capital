@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T07:21:10.391Z",
+ "at": "2026-12-24T15:05:10.645Z",
  "summary": [
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -8,25 +8,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 47
-  },
-  {
-   "desk": "nostro_live_nostro_clone_yt_bot_gannastrotrader_market_education_gann",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 10.79,
-   "robustness": 80
-  },
-  {
-   "desk": "factory_idea_breakout_ETHUSDT_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.1",
-   "oos": -1.82,
-   "robustness": 70
+   "robustness": 31
   },
   {
    "desk": "factory_idea_momentum_ETHUSDT_1d",
@@ -35,7 +17,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 68
+   "robustness": 69
   },
   {
    "desk": "factory_quant_volatility_stack_QQQ_1d",
@@ -43,8 +25,26 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -7.87,
-   "robustness": 34
+   "oos": 1.53,
+   "robustness": 40
+  },
+  {
+   "desk": "desk_btc_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 11.89,
+   "robustness": 74
+  },
+  {
+   "desk": "factory_quant_volatility_stack_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -7.38,
+   "robustness": 37
   },
   {
    "lifecycle": true,
@@ -55,29 +55,20 @@
   }
  ],
  "stats": {
-  "cycles": 41141,
-  "backtests": 12962022,
+  "cycles": 41146,
+  "backtests": 12963232,
   "deployments": 6410,
-  "scans": 217189,
+  "scans": 217197,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 147894,
+  "durationMs": 178111,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "factory_quant_volatility_stack_NVDA_1d",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "NVDA נמצא במגמת עלייה חזקה (P/E סביר, רווחיות גבוהה) אך האסטרטגיה הקודמת (mean_reversion) נכשלה בגלל התנגשות עם המגמה; מעבר למגמה עם Gann Swing SQ9 וסטופים צרים ינצל את התנודתיות הנוכחית.",
-  "provider": "groq",
-  "model": "qwen/qwen3.8-27b",
-  "accountId": null,
-  "fallbacks": [
-   "NVIDIA NIM",
-   "Z.ai (GLM)"
-  ]
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
