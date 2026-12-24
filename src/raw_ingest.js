@@ -179,7 +179,7 @@ export async function ingestRawBars({
 
 export function createRawIngestScheduler({
   enabled = process.env.RAW_INGEST_ENABLED !== '0',
-  intervalMs = Math.max(60_000, Number(process.env.RAW_INGEST_INTERVAL_MS) || 60 * 60_000),
+  intervalMs = Math.max(60_000, Number(process.env.RAW_INGEST_INTERVAL_MS) || 5 * 60_000),
   barsPerSeries = Math.max(50, Number(process.env.RAW_INGEST_BARS) || 200),
   ingestFn = ingestRawBars,
 } = {}) {

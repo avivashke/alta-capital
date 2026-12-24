@@ -577,6 +577,12 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
 }
 
 const rawIngestScheduler = createRawIngestScheduler();
+// Keep raw_bars fresh on an independent light timer: ingestion must not wait for a long firm cycle.
+setInterval(() => {
+  rawIngestScheduler.maybeRun().then((r) => {
+    if (r && !r.skipped) console.log(`[Base Server] raw_bars timer ingest: datasets=${r.datasets || 0} bars=${r.bars || 0} errors=${r.errors?.length || 0}`);
+  }).catch(() => {});
+}, 5 * 60_000);
 
 async function runScheduledBaseCron() {
   if (syncStatus.cronRunning) return;
@@ -602,6 +608,7 @@ async function runScheduledBaseCron() {
 }
 
 let localAiCache = { at: 0, data: null };
+let localAiProbeInFlight = false;
 
 // Remember that Ollama has already been seen running on GPU in this process, so the UI
 // keeps showing the GPU badge when the model is briefly idle between cycles.
@@ -611,6 +618,16 @@ async function probeLocalAiEngines({ force = false } = {}) {
   if (!force && localAiCache.data && Date.now() - localAiCache.at < 15000) {
     return localAiCache.data;
   }
+  if (localAiProbeInFlight) return localAiCache.data;
+  localAiProbeInFlight = true;
+  try {
+    return await probeLocalAiEnginesUnlocked(force);
+  } finally {
+    localAiProbeInFlight = false;
+  }
+}
+
+async function probeLocalAiEnginesUnlocked(force = false) {
   const models = [];
   const engines = [];
   const tryJson = async (url) => {
@@ -888,8 +905,14 @@ function buildHealthPayload() {
     lanUrls: getLanUrls(),
     uptimeSec: Math.round((Date.now() - startedAt) / 1000),
     localAi: localAiCache.data
-      ? { ok: localAiCache.data.ok, modelsCount: localAiCache.data.models.length, models: localAiCache.data.models.map((m) => m.model) }
-      : { ok: false, modelsCount: 0, models: [] },
+      ? {
+        ok: localAiCache.data.ok,
+        modelsCount: localAiCache.data.models.length,
+        models: localAiCache.data.models.map((m) => m.model),
+        probedAt: localAiCache.at ? new Date(localAiCache.at).toISOString() : null,
+        stale: Date.now() - localAiCache.at > 120000,
+      }
+      : { ok: false, modelsCount: 0, models: [], probedAt: null, stale: true },
     ollama: {
       ok: ollamaWatchdog.ok,
       gpuOffloadPct: ollamaWatchdog.gpuOffloadPct,
@@ -995,8 +1018,11 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (pathname === '/api/health') {
-    // Refresh the local engine probe (cached 15s) so "localAiOk" is current, not empty.
-    await probeLocalAiEngines().catch(() => {});
+    // Never block health on engine probes (each probe has its own timeout and may be slow).
+    // Return the cached probe immediately and refresh it in the background when it is old.
+    if (!localAiCache.data || Date.now() - localAiCache.at > 15000) {
+      probeLocalAiEngines({ force: true }).catch(() => {});
+    }
     res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(buildHealthPayload()));
     return;
@@ -1201,6 +1227,124 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/gann-academy' || pathname.startsWith('/api/gann-academy/lesson/')) {
+    try {
+      const fsMod = await import('node:fs');
+      const pathMod = await import('node:path');
+      const rootDir = pathMod.resolve('.');
+      const acDir = pathMod.join(rootDir, 'data', 'gann', 'academy');
+      const curPath = pathMod.join(acDir, 'curriculum.json');
+      if (!fsMod.existsSync(curPath)) throw new Error('Academy curriculum not found');
+      const curriculum = JSON.parse(fsMod.readFileSync(curPath, 'utf8'));
+      const list = Array.isArray(curriculum.lessons) ? curriculum.lessons : [];
+      const onlyLesson = pathname.startsWith('/api/gann-academy/lesson/')
+        ? decodeURIComponent(pathname.slice('/api/gann-academy/lesson/'.length))
+        : null;
+      const lessons = [];
+      for (const entry of list) {
+        if (onlyLesson && entry.id !== onlyLesson) continue;
+        try {
+          const rel = String(entry.file || `lessons/${entry.id}.json`).replace(/\\/g, '/');
+          const file = pathMod.join(acDir, rel);
+          if (!file.startsWith(acDir + pathMod.sep)) continue;
+          const lesson = JSON.parse(fsMod.readFileSync(file, 'utf8'));
+          lessons.push({ ...lesson, order: entry.order ?? lesson.order ?? lessons.length + 1 });
+        } catch { /* skip broken or missing lesson file */ }
+      }
+      lessons.sort((a, b) => (a.order || 0) - (b.order || 0));
+      let proofs = null;
+      try { proofs = JSON.parse(fsMod.readFileSync(pathMod.join(rootDir, 'data', 'gann', 'technique_proofs.json'), 'utf8')); } catch { /* ignore */ }
+      let ledger = null;
+      try {
+        const { DatabaseSync } = await import('node:sqlite');
+        const db = new DatabaseSync(pathMod.join(rootDir, 'data', 'alta.db'), { readOnly: true });
+        try {
+          const entries = Number(db.prepare('SELECT COUNT(*) AS n FROM gann_forecast_ledger').get()?.n ?? 0);
+          const scored = Number(db.prepare('SELECT COUNT(*) AS n FROM gann_forecast_scores').get()?.n ?? 0);
+          const latest = Number(db.prepare('SELECT MAX(issued_at_ts) AS t FROM gann_forecast_ledger').get()?.t ?? 0);
+          ledger = { entries, scored, latestIssuedAt: latest || null };
+        } finally { try { db.close(); } catch { /* ignore */ } }
+      } catch { /* ledger unavailable */ }
+      let lastRunAt = null;
+      try { lastRunAt = JSON.parse(fsMod.readFileSync(pathMod.join(rootDir, 'data', 'gann', 'daily_run_last.json'), 'utf8'))?.startedAt || null; } catch { /* ignore */ }
+      const out = onlyLesson
+        ? { ok: true, lesson: lessons[0] || null, proofs, ledger }
+        : { ok: true, curriculum: { schema: curriculum.schema, title: curriculum.title, subtitle: curriculum.subtitle, updatedAt: curriculum.updatedAt }, lessons, proofs, ledger, lastRunAt };
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(out));
+    } catch (err) {
+      res.writeHead(404, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/gann-daily') {
+    try {
+      const fsMod = await import('node:fs');
+      const pathMod = await import('node:path');
+      const rootDir = pathMod.resolve('.');
+      const dailyDir = pathMod.join(rootDir, 'data', 'gann', 'daily');
+      const htmlDir = pathMod.join(rootDir, 'reports', 'gann-daily');
+      const syms = fsMod.existsSync(dailyDir) ? fsMod.readdirSync(dailyDir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort() : [];
+      const items = [];
+      for (const sym of syms) {
+        try {
+          const a = JSON.parse(fsMod.readFileSync(pathMod.join(dailyDir, `${sym}.json`), 'utf8'));
+          items.push({
+            symbol: a.symbol, asOfDate: a.asOfDate, lastClose: a.lastBar?.close, anchor: a.anchor,
+            completedCounts: a.completedCounts, squareLevel: a.squareLevel, reactionTable: a.reactionTable,
+            levels: a.levels, squaring: a.squaring, nearestLevel: a.nearestLevel, distanceToNearestLevelPct: a.distanceToNearestLevelPct,
+            weeklyClosesAbove: a.weeklyClosesAbove?.length ?? 0, lastClosedWeeklyClose: a.lastClosedWeeklyClose,
+            touchDayCount: a.touchDayCount, touchEpisodeCount: a.touchEpisodeCount, touches: a.touches,
+            outlook: a.outlook, cardId: a.cardId, cardName: a.cardName, cardVersion: a.cardVersion,
+            cardProofLabel: a.cardProofLabel, generatedAt: a.generatedAt,
+            pageUrl: `/api/gann-daily/page/${encodeURIComponent(sym)}`,
+          });
+        } catch { /* skip broken file */ }
+      }
+      const lastRunPath = pathMod.join(rootDir, 'data', 'gann', 'daily_run_last.json');
+      let lastRun = null;
+      try { lastRun = JSON.parse(fsMod.readFileSync(lastRunPath, 'utf8')); } catch { /* ignore */ }
+      let proof = null;
+      try { proof = JSON.parse(fsMod.readFileSync(pathMod.join(rootDir, 'data', 'gann', 'technique_proofs.json'), 'utf8')); } catch { /* ignore */ }
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: true,
+        watchlist: ['PLTR', 'SPY', 'NVDA', 'MSFT', 'COIN', 'GLD'],
+        items,
+        lastRunAt: lastRun?.startedAt || null,
+        proof: proof ? { cardId: proof.cardId, verdict: proof.verdict, verdictReason: proof.verdictReason, totalSamples: proof.totalSamples, generatedAt: proof.generatedAt } : null,
+        pageCount: fsMod.existsSync(htmlDir) ? fsMod.readdirSync(htmlDir).filter((f) => f.endsWith('.html')).length : 0,
+      }));
+    } catch (err) {
+      res.writeHead(500, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname.startsWith('/api/gann-daily/page/')) {
+    try {
+      const sym = decodeURIComponent(pathname.slice('/api/gann-daily/page/'.length)).toUpperCase();
+      if (!/^[A-Z0-9.^-]{1,12}$/.test(sym)) throw new Error('invalid symbol');
+      const fsMod = await import('node:fs');
+      const pathMod = await import('node:path');
+      const file = pathMod.join(pathMod.resolve('.'), 'reports', 'gann-daily', `${sym}.html`);
+      if (!fsMod.existsSync(file)) {
+        res.writeHead(404, { ...CORS_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Daily page not found');
+        return;
+      }
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(fsMod.readFileSync(file));
+    } catch (err) {
+      res.writeHead(400, { ...CORS_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(`Bad request: ${err.message}`);
     }
     return;
   }
@@ -2053,9 +2197,48 @@ const waAgentTimer = setInterval(async () => {
   }
 }, 60_000);
 
+// Daily Gann analysis after the US close: run once per UTC weekday at/after 22:00 UTC
+// (after the 16:00 New York close, winter or summer). Paper only; no live orders.
+let gannDailyJob = { lastUtcDate: null, running: false };
+const gannDailyTimer = setInterval(async () => {
+  if (gannDailyJob.running) return;
+  try {
+    const now = new Date();
+    const wd = now.getUTCDay();
+    if (wd === 0 || wd === 6 || now.getUTCHours() < 22) return;
+    const today = now.toISOString().slice(0, 10);
+    if (gannDailyJob.lastUtcDate === today) return;
+    const fsMod = await import('node:fs');
+    const pathMod = await import('node:path');
+    const lastPath = pathMod.join(pathMod.resolve('.'), 'data', 'gann', 'daily_run_last.json');
+    let lastStarted = null;
+    try { lastStarted = JSON.parse(fsMod.readFileSync(lastPath, 'utf8'))?.startedAt || null; } catch { /* ignore */ }
+    if (lastStarted && lastStarted.slice(0, 10) === today) { gannDailyJob.lastUtcDate = today; return; }
+    gannDailyJob.running = true;
+    console.log('[Base Server] Running scheduled daily Gann analysis...');
+    const { spawn } = await import('node:child_process');
+    const child = spawn(process.execPath, [pathMod.join(pathMod.resolve('.'), 'scripts', 'gann_daily_run.mjs')], {
+      cwd: pathMod.resolve('.'), stdio: 'ignore', windowsHide: true, env: { ...process.env },
+    });
+    child.on('exit', (code) => {
+      gannDailyJob.running = false;
+      if (code === 0) gannDailyJob.lastUtcDate = today;
+      console.log(`[Base Server] Daily Gann analysis finished (code=${code})`);
+    });
+    child.on('error', (err) => {
+      gannDailyJob.running = false;
+      console.log(`[Base Server] Daily Gann analysis failed: ${err.message}`);
+    });
+  } catch (err) {
+    gannDailyJob.running = false;
+    console.log(`[Base Server] Daily Gann scheduler error: ${err.message}`);
+  }
+}, 60_000);
+
 function shutdown(sig) {
   console.log(`[Base Server] Received ${sig}, shutting down cleanly...`);
   clearInterval(syncTimer);
+  clearInterval(gannDailyTimer);
   if (cloudPollTimer) clearInterval(cloudPollTimer);
   if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
   if (cronTimer) clearInterval(cronTimer);
