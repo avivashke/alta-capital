@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-24T00:59:29.888Z",
+ "generatedAt": "2026-12-24T07:21:10.870Z",
  "firm": "Alta Capital (agent-run research desk)",
  "disclaimer": "Backtest and paper-trading research only. Not investment advice.",
  "settings": {
@@ -4369,7 +4369,7 @@
    "label": "Nostro Pro · BTCUSDT 1d · מסחר שוטף (BTCUSDT 1d)",
    "timeframe": "1d",
    "symbol": "BTCUSDT",
-   "status": "live",
+   "status": "optimizing",
    "version": "v1.0",
    "strategyId": "vol_breakout",
    "params": {
@@ -4511,7 +4511,7 @@
    "label": "📡 מומנטום (ROC) · ETHUSDT 1d (ETHUSDT 1d)",
    "timeframe": "1d",
    "symbol": "ETHUSDT",
-   "status": "optimizing",
+   "status": "research",
    "version": "v1.0",
    "strategyId": "momentum",
    "params": {
@@ -4538,6 +4538,16 @@
    "symbol": "QQQ",
    "status": "optimizing",
    "strategyId": "quant_volatility_stack",
+   "params": {
+    "lookback": 22,
+    "minEdgePct": 3.5,
+    "nu": 5,
+    "tauMultiplier": 1.6,
+    "atrStop": 2.8,
+    "rr": 3.2
+   },
+   "metrics": null,
+   "oos": null,
    "versions": []
   },
   {
@@ -4570,9 +4580,15 @@
  ],
  "ideas": [
   {
-   "title": "Trade Like Gann: The 45-Degree Lie: Why Most Gann Fans Fail (Real Manual Setup)",
+   "title": "W.D. Gann Explained: The WD Gann Trading System, T=Time Factor of Trading Genius Formula ",
    "source": "YouTube · יונתן",
-   "url": "https://www.youtube.com/watch?v=NVmI8H_Yxv4",
+   "url": "https://www.youtube.com/watch?v=idavEF320AI",
+   "tested": false
+  },
+  {
+   "title": "The Perfect Storm: Gann's Master Time Factor!",
+   "source": "YouTube · יונתן",
+   "url": "https://www.youtube.com/watch?v=duKh3idow9E",
    "tested": false
   },
   {
@@ -4582,21 +4598,15 @@
    "tested": false
   },
   {
-   "title": "Wd Gann Trader: Gann Cosmogram | The only true method that will change the way you d",
+   "title": "The Rumers: How to trade the \" Box Theory \" in less than 20 minutes",
    "source": "YouTube · יונתן",
-   "url": "https://www.youtube.com/watch?v=5BfcictWOc8",
+   "url": "https://www.youtube.com/watch?v=hMfu2V9zeHU",
    "tested": false
   },
   {
-   "title": "Wd Gann Trader: Gann Cosmogram Nifty analysis using Jupiter-Jupiter Opposition",
+   "title": "Silvia Rumer: MY Simple Trading Strategy For Beginners - Silvia Rumer",
    "source": "YouTube · יונתן",
-   "url": "https://www.youtube.com/watch?v=vFc029nk_8Q",
-   "tested": false
-  },
-  {
-   "title": "Silvia Rumer: Learn How To Grow Your Portfolio With Silvia Rumer",
-   "source": "YouTube · יונתן",
-   "url": "https://www.youtube.com/watch?v=3_0yQCaVICw",
+   "url": "https://www.youtube.com/watch?v=PVH2C94cLig",
    "tested": false
   },
   {
@@ -4670,6 +4680,62 @@
    "tested": false
   },
   {
+   "title": "[arXiv] Periodic Performance Evaluation, Rebalancing Costs, and Fund Risk Taking",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.39081",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Distance to Drift for Financial Boundary Monitoring",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.39067",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Taking It to Heart: Calibration, Predictive Validity, and the Revision of Survival Expectations after a Cardio",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.38850",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Generative AI in diplomacy: Evidence from the United Nations",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.38665",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Replications and specification range analyses with selectively blinded AI agents",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.38654",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Adversarial Hiring",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.38607",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Zero-sum or free lunch? Framing the green transition in Brazil",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.38066",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
+   "title": "[arXiv] Online portfolio selection with regret $O(d \\log T)$ in memory and time per round independent of $T$",
+   "source": "arXiv q-fin",
+   "url": "https://arxiv.org/abs/2612.38058",
+   "strategy": "ema_trend",
+   "tested": false
+  },
+  {
    "title": "[arXiv] Entropy and Randomness of Financial Time Series: Models, Tests, Applications",
    "source": "arXiv q-fin",
    "url": "https://arxiv.org/abs/2612.36754",
@@ -4717,66 +4783,10 @@
    "url": "https://arxiv.org/abs/2612.35567",
    "strategy": "mean_reversion_z",
    "tested": false
-  },
-  {
-   "title": "[arXiv] What Interdisciplinarity Scores Hide: Decomposing Rao-Stirling Diversity and Its Association with Citations",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.35564",
-   "strategy": "rsi_reversion",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] How Much Do You Earn as a Stock Trader? Investment Performance, Trading Costs, and the Implicit Wage of Indivi",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.31948",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Rank-dependent utility maximization under a variance constraint",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.31908",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Parameter Selection for Topological Data Analysis of Financial Market Instabilities",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.31824",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Revealed history in Andean quipus and the design of memory",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.31802",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Forward Equations and Implied Trees: A Unified No-Arbitrage View of Dupire and HJM",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.31751",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] Simple dynamic hedging in the rough Heston model",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.31558",
-   "strategy": "ema_trend",
-   "tested": false
-  },
-  {
-   "title": "[arXiv] APS: Multi-Resolution Neural and Linear Price-Path Signals Beyond Momentum in Large U.S. Stocks",
-   "source": "arXiv q-fin",
-   "url": "https://arxiv.org/abs/2612.31420",
-   "strategy": "momentum",
-   "tested": false
   }
  ],
  "sentiment": {
-  "updatedAt": 1798073965834,
+  "updatedAt": 1798096857601,
   "source": "Alternative.me Fear & Greed",
   "fearGreed": {
    "value": 13,
@@ -4801,66 +4811,68 @@
   },
   "assets": {
    "BTCUSDT": {
-    "score": -0.39,
+    "score": -0.28,
     "bias": "דובי",
     "technical": 0,
-    "news": -0.49,
+    "news": -0.11,
     "drivers": [
-     "Here’s what happened in crypto today",
-     "The Year in Bitcoin 2026: War and Cryptography Threats Scare Investors",
-     "Wall Street Is Betting On A Big 2027 For Stocks – Mike McGlone Says Bitcoin Is Sending A Warning - Yahoo Finance"
+     "Notes on a design for a Bitcoin cryptography upgrade",
+     "South Korea's largest Bitcoin treasury firm quits BTC as new owner steps in",
+     "The Year in Bitcoin 2026: War and Cryptography Threats Scare Investors"
     ],
     "price": 46674.5
    },
    "ETHUSDT": {
-    "score": 0.25,
-    "bias": "שורי",
+    "score": 0.1,
+    "bias": "ניטרלי",
     "technical": 0,
-    "news": 1,
+    "news": 0.5,
     "drivers": [
-     "The Year in Ethereum 2026: A Smaller 'Ship of Theseus' Races Quantum and AI Threats"
+     "The Year in Ethereum 2026: A Smaller 'Ship of Theseus' Races Quantum and AI Threats",
+     "Singapore police, Tether recover $3.8M in stolen crypto in 6 hours"
     ],
     "price": 1501.08
    },
    "NVDA": {
-    "score": -0.53,
+    "score": -0.28,
     "bias": "דובי",
     "technical": -0.7,
-    "news": 0,
+    "news": 0.15,
     "drivers": [
-     "Taiwan’s Worst December in 26 Years Could Signal Trouble for Nvidia",
-     "Altimeter’s Brad Gerstner Scoops Up Nvidia And CoreWeave After Steep Selloff, Says ‘Too Cheap To Ignore’",
-     "SpaceX Shorts Lose $700M After Dual Starship Catch And Report Of $250B Nvidia Chip Buy, Says S3 Partners: Longs Gain $1.9B"
+     "Jensen Huang unveils an emergency succession plan as S&P cuts Nvidia",
+     "Simplify GPU Programming with Nvidia CUDA Tile in Python",
+     "Nvidia Nemotron Dory2.0 4B: looped 4B competitive with Gemma 4 26B, Qwen 3.6 35B"
     ],
     "price": 134.93
    },
    "SPY": {
-    "score": -0.36,
+    "score": -0.29,
     "bias": "דובי",
     "technical": 0,
-    "news": -0.36,
+    "news": -0.15,
     "drivers": [
-     "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
-     "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
-     "Federal Reserve Board issues enforcement action with former employee of Heritage State Bank"
+     "AI is getting smarter than people, Sam Altman warns &#x2014;&#xa0;as he pitches new federal guardrails",
+     "As Trump signs farm bill into law, there&#x2019;s a boost in it for grocery stocks",
+     "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect"
     ],
     "price": 728.7
    },
    "AAPL": {
-    "score": -0.15,
-    "bias": "ניטרלי",
+    "score": 0.16,
+    "bias": "שורי",
     "technical": 0,
-    "news": 0,
+    "news": 0.71,
     "drivers": [
-     "MyNoise: Not Biting That Apple"
+     "MyNoise: Not Biting That Apple",
+     "AAPL Stock Heads For 4th Year Of Gains: Yorkville Ives Calls Apple A ‘Toll Collector’ On The ‘AI Highway’, Sees 17% Upside"
     ],
     "price": 341.54
    },
    "QQQ": {
-    "score": -0.27,
-    "bias": "דובי",
+    "score": -0.04,
+    "bias": "ניטרלי",
     "technical": 0,
-    "news": -0.07,
+    "news": 0.03,
     "drivers": [],
     "price": 669.19
    },
@@ -4870,22 +4882,193 @@
     "technical": 0,
     "news": -0.33,
     "drivers": [
-     "U.S. soldier convicted of wire fraud in Polymarket bets case over Maduro raid",
      "&#x2018;I&#x2019;m no Warren Buffett&#x2019;: I just sold a property for $2.5 million. How do I replace the $150,000-a-year rental income?",
+     "U.S. soldier convicted of wire fraud in Polymarket bets case over Maduro raid",
      "From Screen Price to Wallet: How a Tokenized Stock Swap Actually Works"
     ],
     "price": 58.5
    },
    "GLD": {
-    "score": -0.55,
+    "score": -0.32,
     "bias": "דובי",
     "technical": -0.7,
-    "news": -0.07,
+    "news": 0.03,
     "drivers": [],
     "price": 329.68
    }
   },
   "headlines": [
+   {
+    "title": "Humanoid Robot Trained in 3 hours on a single GPU",
+    "url": "https://supermimic.github.io/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 4 · Comments: 1",
+    "at": 1798091802000,
+    "score": 0
+   },
+   {
+    "title": "Jensen Huang unveils an emergency succession plan as S&P cuts Nvidia",
+    "url": "https://thenextweb.com/news/jensen-huang-succession-plan-no-priors-nvidia-sp-downgrade",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 5 · Comments: 1",
+    "at": 1798091066000,
+    "score": 0
+   },
+   {
+    "title": "Show HN: Nyria, turn TradingView or Discord alerts into orders at your broker",
+    "url": "https://nyria.io/tools/alert-tester",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1798090129000,
+    "score": 0
+   },
+   {
+    "title": "Technology Is Taking Us to the Brink",
+    "url": "https://www.nytimes.com/2026/12/23/opinion/ai-safety-financial-crisis.html",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1798088161000,
+    "score": 0
+   },
+   {
+    "title": "Ask HN: Has anyone else had Codex capabilities arbitrarily restricted overnight?",
+    "url": "https://news.ycombinator.com/item?id=51033310",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 1",
+    "at": 1798087372000,
+    "score": 0
+   },
+   {
+    "title": "Qwen Reasoning Trainer and Inference Stack",
+    "url": "https://github.com/cookiengineer/qwen-reasoning-trainer",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1798084553000,
+    "score": 0
+   },
+   {
+    "title": "Simplify GPU Programming with Nvidia CUDA Tile in Python",
+    "url": "https://developer.nvidia.com/blog/simplify-gpu-programming-with-nvidia-cuda-tile-in-python/",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1798084377000,
+    "score": 0
+   },
+   {
+    "title": "Tell HN: MalwareBazaar changed their terms from CC0",
+    "url": "https://news.ycombinator.com/item?id=51032259",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1798079500000,
+    "score": 0
+   },
+   {
+    "title": "Notes on a design for a Bitcoin cryptography upgrade",
+    "url": "https://github.com/anthropics/crypto-notes/tree/main/notes/000011-bitcoin-upgrade",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1798079008000,
+    "score": 1
+   },
+   {
+    "title": "Nvidia Nemotron Dory2.0 4B: looped 4B competitive with Gemma 4 26B, Qwen 3.6 35B",
+    "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 92 · Comments: 33",
+    "at": 1798073377000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia halts China shipments of several AI chips that meet U.S. export rules",
+    "url": "https://www.cnbc.com/2026/12/15/nvidia-halts-china-shipments-of-ai-chips-that-comply-with-us-export-rules-sources-say.html",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1798068805000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia App rewrites 5MB file 30k times after a single screenshot",
+    "url": "https://www.tomshardware.com/pc-components/gpu-drivers/nvidia-app-reportedly-rewrites-one-5-3mb-file-about-30-000-times-after-a-single-screenshot-windows-logged-nearly-7-terabytes-of-overlay-writes-in-seven-weeks",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1798061920000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia to keep ownership of AI chips in doubtful deals, Huang says",
+    "url": "https://www.euronews.com/2026/12/23/nvidia-to-keep-ownership-of-ai-chips-in-doubtful-deals-huang-says",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 6 · Comments: 0",
+    "at": 1798060222000,
+    "score": 0
+   },
+   {
+    "title": "MyNoise: Not Biting That Apple",
+    "url": "https://mynoise.net/blog.php",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 2 · Comments: 0",
+    "at": 1798019649000,
+    "score": 0
+   },
+   {
+    "title": "South Korea's largest Bitcoin treasury firm quits BTC as new owner steps in",
+    "url": "https://www.msn.com/en-us/money/economy/south-korea-s-largest-bitcoin-treasury-firm-quits-btc-as-new-owner-steps-in/ar-AA2k8nKq",
+    "source": "Hacker News",
+    "channelKind": "hackernews",
+    "body": "HN Points: 1 · Comments: 0",
+    "at": 1797986121000,
+    "score": 0
+   },
+   {
+    "title": "AI is getting smarter than people, Sam Altman warns &#x2014;&#xa0;as he pitches new federal guardrails",
+    "url": "https://www.marketwatch.com/story/ai-is-getting-smarter-than-people-sam-altman-warns-as-he-pitches-new-federal-guardrails-7d327936?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "As a new Congress prepares to take over, the OpenAI CEO outlined his vision for a federal agency that &#x201c;will have to place limits on how smart AI can be relative to people.&#x201d;",
+    "at": 1798080720000,
+    "score": 0
+   },
+   {
+    "title": "My daughter, 39, earns $115,000, lives rent-free &#x2014; and has $30,000 for retirement. Is it too late to catch up?",
+    "url": "https://www.marketwatch.com/story/she-has-no-plans-for-marriage-my-daughter-39-earns-115-000-lives-rent-free-but-only-has-30-000-for-retirement-what-should-she-do-923c358a?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "&#x201c;Her employer does not offer any retirement plan.&#x201d;",
+    "at": 1798073100000,
+    "score": 0
+   },
+   {
+    "title": "&#x2018;I&#x2019;m no Warren Buffett&#x2019;: I just sold a property for $2.5 million. How do I replace the $150,000-a-year rental income?",
+    "url": "https://www.marketwatch.com/story/im-no-warren-buffett-i-just-sold-a-property-for-2-5-million-how-do-i-replace-the-150-000-a-year-rental-income-490148c3?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "&#x201c;I have no other income beyond Social Security, which I started receiving at 62.&#x201d;",
+    "at": 1798073100000,
+    "score": 0
+   },
+   {
+    "title": "As Trump signs farm bill into law, there&#x2019;s a boost in it for grocery stocks",
+    "url": "https://www.marketwatch.com/story/as-trump-signs-farm-bill-into-law-theres-a-boost-in-it-for-grocery-stocks-f131e2ac?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "A five-year farm bill signed into law by President Donald Trump looks likely to help grocery chains and other food retailers, as it delays a plan to push more of the Supplemental Nutrition Assistance Program&#x2019;s costs onto states.",
+    "at": 1798063980000,
+    "score": 0
+   },
    {
     "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
     "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm",
@@ -4950,78 +5133,6 @@
     "score": -1
    },
    {
-    "title": "5 unsettling ways AI could change privacy forever",
-    "url": "https://cointelegraph.com/magazine/5-unsettling-ai-privacy-never-be-the-same?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "Remember when privacy on the internet was using an alias and slapping a sticker on your laptop camera? Those days might be over.",
-    "at": 1798071648000,
-    "score": 0
-   },
-   {
-    "title": "Here’s what happened in crypto today",
-    "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
-    "at": 1798060740000,
-    "score": 0
-   },
-   {
-    "title": "Crypto wallet tracker Cielo to shut down five months after trading bot acquisition",
-    "url": "https://cointelegraph.com/news/crypto-wallet-cielo-shut-down-months-after-trading-bot-acquisition?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "The platform, which reported more than 750,000 users, gave customers until Jan. 20 to withdraw funds and export their data.",
-    "at": 1798052413000,
-    "score": 0
-   },
-   {
-    "title": "Zelenskyy signs law regulating Ukraine’s crypto market, taxing profits",
-    "url": "https://cointelegraph.com/news/zelenskyy-signs-ukraines-crypto-regulation-taxation-bill-law?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "The new rules are set to take effect in July 2027, introducing authorization requirements for crypto businesses and a tax framework for investors’ profits.",
-    "at": 1798049308000,
-    "score": 1
-   },
-   {
-    "title": "My daughter, 39, earns $115,000, lives rent-free &#x2014; and has $30,000 for retirement. Is it too late to catch up?",
-    "url": "https://www.marketwatch.com/story/she-has-no-plans-for-marriage-my-daughter-39-earns-115-000-lives-rent-free-but-only-has-30-000-for-retirement-what-should-she-do-923c358a?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "&#x201c;Her employer does not offer any retirement plan.&#x201d;",
-    "at": 1798073100000,
-    "score": 0
-   },
-   {
-    "title": "&#x2018;I&#x2019;m no Warren Buffett&#x2019;: I just sold a property for $2.5 million. How do I replace the $150,000-a-year rental income?",
-    "url": "https://www.marketwatch.com/story/im-no-warren-buffett-i-just-sold-a-property-for-2-5-million-how-do-i-replace-the-150-000-a-year-rental-income-490148c3?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "&#x201c;I have no other income beyond Social Security, which I started receiving at 62.&#x201d;",
-    "at": 1798073100000,
-    "score": 0
-   },
-   {
-    "title": "As Trump signs farm bill into law, there&#x2019;s a boost in it for grocery stocks",
-    "url": "https://www.marketwatch.com/story/as-trump-signs-farm-bill-into-law-theres-a-boost-in-it-for-grocery-stocks-f131e2ac?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "A five-year farm bill signed into law by President Donald Trump looks likely to help grocery chains and other food retailers, as it delays a plan to push more of the Supplemental Nutrition Assistance Program&#x2019;s costs onto states.",
-    "at": 1798063980000,
-    "score": 0
-   },
-   {
-    "title": "U.S. and China extend trade truce by six months as tensions mount over chip-export bill",
-    "url": "https://www.marketwatch.com/story/rare-earth-stocks-surge-as-china-weighs-banning-critical-mineral-exports-threatening-new-u-s-trade-war-fe6a5c3f?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "China is reportedly threatening to curb its rare-earth sales in the wake of Washington&#x2019;s move to restrict chip exports.",
-    "at": 1798063380000,
-    "score": 0
-   },
-   {
     "title": "The Year in Ethereum 2026: A Smaller 'Ship of Theseus' Races Quantum and AI Threats",
     "url": "https://decrypt.co/385622/the-year-in-ethereum-2026-a-smaller-ship-of-theseus-races-quantum-and-ai-threats",
     "source": "Decrypt",
@@ -5046,6 +5157,168 @@
     "channelKind": "news",
     "body": "A tokenized stock's swap quote can differ from the share price on screen. Here's why—and how it works, from issuer to solver to wallet.",
     "at": 1798036453000,
+    "score": 0
+   },
+   {
+    "title": "Here’s what happened in crypto today",
+    "url": "https://cointelegraph.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "Need to know what happened in crypto today? Here is the latest news on daily trends and events impacting Bitcoin price, blockchain, DeFi, Web3 and crypto regulation.",
+    "at": 1798092000000,
+    "score": 0
+   },
+   {
+    "title": "Over 70% of surveyed Korean banks, brokers eye stablecoin deals",
+    "url": "https://cointelegraph.com/news/over-70-of-surveyed-korean-banks-brokers-eye-stablecoin-deals?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "A Bank of Korea survey also found that around 40% of respondents planned to increase their equity investments in crypto exchanges.",
+    "at": 1798086425000,
+    "score": -1
+   },
+   {
+    "title": "Singapore police, Tether recover $3.8M in stolen crypto in 6 hours",
+    "url": "https://cointelegraph.com/news/singapore-police-tether-recover-38m-in-stolen-crypto-in-6-hours?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "Tether froze more than $3.7 billion in illicit assets this year.",
+    "at": 1798080787000,
+    "score": 0
+   },
+   {
+    "title": "Evernode to shut down and relaunch after hack, warns against buying EVR",
+    "url": "https://cointelegraph.com/news/evernode-to-shut-down-and-relaunch-after-hack-warns-against-buying-evr?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "Evernode said its smart contracts lack an emergency pause function, forcing them to have to shut the network down.",
+    "at": 1798075706000,
+    "score": 1
+   },
+   {
+    "title": "Waton Financial files to sell up to 10M units at $0.55 per share",
+    "url": "https://seekingalpha.com/news/4686536-waton-financial-files-to-sell-up-to-10m-units-at-0_55-per-share?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1798096575000,
+    "score": 0
+   },
+   {
+    "title": "L3Harris unit wins $49.3M Navy contract modification for undersea warfare training ranges",
+    "url": "https://seekingalpha.com/news/4686532-l3harris-unit-wins-493m-navy-contract-modification-for-undersea-warfare-training-ranges?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1798096504000,
+    "score": 0
+   },
+   {
+    "title": "Primary Hydrogen names Jordan Hierath interim CFO and corporate secretary",
+    "url": "https://seekingalpha.com/news/4686529-primary-hydrogen-names-jordan-hierath-interim-cfo-and-corporate-secretary?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "source": "SeekingAlpha",
+    "channelKind": "news",
+    "body": "",
+    "at": 1798095638000,
+    "score": 0
+   },
+   {
+    "title": "Nvidia Became the AI Boom's Banker. That Role Looks Riskier Now",
+    "url": "https://beincrypto.com/nvidia-downgrade-ai-customers-openai-risk/?utm_source=yahoo&utm_medium=syndication&.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "Nvidia's credit downgrade could raise borrowing costs for OpenAI, CoreWeave, and other AI customers that rely on its support.",
+    "at": 1798094564000,
+    "score": -1.414213562373095
+   },
+   {
+    "title": "The S&P 500 Growth Index Just Changed Its Rules. Here's What That Means for Millions of Investors.",
+    "url": "https://www.fool.com/investing/2026/12/24/sp-500-growth-index-changed-its-rules-heres-what-means-for-millions-of-investors/?.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "The rules that pick the stocks in your growth fund are not necessarily the ones that built its track record. That matters when you compare funds.",
+    "at": 1798090668000,
+    "score": 1
+   },
+   {
+    "title": "AAPL Stock Heads For 4th Year Of Gains: Yorkville Ives Calls Apple A ‘Toll Collector’ On The ‘AI Highway’, Sees 17% Upside",
+    "url": "https://stocktwits.com/news-articles/markets/equity/aapl-stock-fourth-year--gains-yorkville-ives-bulis-apple-siri-ai-iphone/cNdkS59Ra70?.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "AI monetization, strong iPhone demand and U.S. manufacturing investments support Apple’s growth.",
+    "at": 1798089767000,
+    "score": 1.414213562373095
+   },
+   {
+    "title": "Nvidia Could Be The Mag 9's Best-Performing Stock In H1 2027 — Gene Munster Sees Revenue Growth Beating 75%",
+    "url": "https://stocktwits.com/news-articles/markets/equity/2027-predictions-gene-munster-mag9-nvda-spacex-tesla-apple-openai/cNdk0avRa7g?.tsrc=rss",
+    "source": "Yahoo Finance",
+    "channelKind": "news",
+    "body": "Deepwater’s Gene Munster remains bullish on Nvidia, expecting stronger-than-expected 2027 growth despite China-related risks.",
+    "at": 1798085673000,
+    "score": 1.7320508075688774
+   },
+   {
+    "title": "What Every Past Bitcoin Bear Market Says About the Next 12 Months - 24/7 Wall St.",
+    "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQSElZbnZYczhMTGZrZkpFQWFlb2lTZUxMeVpJbGQ3djFsajVDdnFRMmplYzRyNDlJWVhnUnBLc0tteUR2X3VHSE0yaFJOcUl1bVh6V0pZYlZ1Ml82N1VUeEQ1VFdGb21meUw1LVBXcUJfSWQwcEJudjY1Vk5EaWJEVWpkTXFTVGZVUFFFVDJPcUpXRlVPRjVFQjU3Y1lHdmFkNmlpSFk1RHR0bmpkUFE?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "What Every Past Bitcoin Bear Market Says About the Next 12 Months &nbsp;&nbsp; 24/7 Wall St.",
+    "at": 1797858300000,
+    "score": 0
+   },
+   {
+    "title": "The Federal Reserve Plans to Hike Interest Rates Again. What Does That Mean for the Crypto Market in 2027? - Nasdaq",
+    "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxORXRSb2RqR1lKZEo1Wk1ralduRHFHNFN6YUZoemhQN1BVRkw1NnQ0R1RsUHV5ZGNzZGVrZ3lrVUhTWkpoSEdMRENwQmIyVTBtWFUtMEJsaGJTUWNDQWZmR3hXT2owa05ZMHREd1J4VmxObFF6TXEwZWxsZXBuaDdubzE2VHFGOEtRUFNmNEN3bXpTaWFCUU1VRnJUc2pCZnRYT0dmUnhPREJMN05XVUxqRmZLMA?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "The Federal Reserve Plans to Hike Interest Rates Again. What Does That Mean for the Crypto Market in 2027? &nbsp;&nbsp; Nasdaq",
+    "at": 1797441600000,
+    "score": 1
+   },
+   {
+    "title": "Bitcoin holds near $45K as chip stocks fall, investors await US inflation data - TradingView",
+    "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNTEE1d092ZzNmVUpvakZLbm5vWUY3bjlRMUpsZzViLWhtdmlsWXZxY0VGQ0ZWRmZRZlJ1Mzh6d0FuY2gyNDI3MmN5SmF1enFmcm9HQlljN1BRTEJVVjFrTDhyLXU5elh0clpJTkxaTDItd0ZUNS1hMk9XdkZ0bnYzM2FtYnFieTl5V2tvX2tScXJfYy1MT2g1a21Kc3ZuQkE4ODl4MnFMQ2w2TE9PRUc5YkpJaEdqTG1qMU5xZXUwaWdTT2dVWTByUzhaWGpXVFpYd281Y3M0Yw?oc=5",
+    "source": "Google News",
+    "channelKind": "news",
+    "body": "Bitcoin holds near $45K as chip stocks fall, investors await US inflation data &nbsp;&nbsp; TradingView",
+    "at": 1797959735000,
+    "score": 0
+   },
+   {
+    "title": "5 unsettling ways AI could change privacy forever",
+    "url": "https://cointelegraph.com/magazine/5-unsettling-ai-privacy-never-be-the-same?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "Remember when privacy on the internet was using an alias and slapping a sticker on your laptop camera? Those days might be over.",
+    "at": 1798071648000,
+    "score": 0
+   },
+   {
+    "title": "Crypto wallet tracker Cielo to shut down five months after trading bot acquisition",
+    "url": "https://cointelegraph.com/news/crypto-wallet-cielo-shut-down-months-after-trading-bot-acquisition?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "The platform, which reported more than 750,000 users, gave customers until Jan. 20 to withdraw funds and export their data.",
+    "at": 1798052413000,
+    "score": 0
+   },
+   {
+    "title": "Zelenskyy signs law regulating Ukraine’s crypto market, taxing profits",
+    "url": "https://cointelegraph.com/news/zelenskyy-signs-ukraines-crypto-regulation-taxation-bill-law?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+    "source": "Cointelegraph",
+    "channelKind": "news",
+    "body": "The new rules are set to take effect in July 2027, introducing authorization requirements for crypto businesses and a tax framework for investors’ profits.",
+    "at": 1798049308000,
+    "score": 1
+   },
+   {
+    "title": "U.S. and China extend trade truce by six months as tensions mount over chip-export bill",
+    "url": "https://www.marketwatch.com/story/rare-earth-stocks-surge-as-china-weighs-banning-critical-mineral-exports-threatening-new-u-s-trade-war-fe6a5c3f?mod=mw_rss_topstories",
+    "source": "MarketWatch",
+    "channelKind": "news",
+    "body": "China is reportedly threatening to curb its rare-earth sales in the wake of Washington&#x2019;s move to restrict chip exports.",
+    "at": 1798063380000,
     "score": 0
    },
    {
@@ -5139,15 +5412,6 @@
     "score": 1
    },
    {
-    "title": "Nvidia Nemotron Dory2.0 4B: looped 4B competitive with Gemma 4 26B, Qwen 3.6 35B",
-    "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 3 · Comments: 0",
-    "at": 1798073377000,
-    "score": 0
-   },
-   {
     "title": "Stop Lurking and Post",
     "url": "https://news.ycombinator.com/item?id=51031185",
     "source": "Hacker News",
@@ -5172,15 +5436,6 @@
     "channelKind": "hackernews",
     "body": "HN Points: 1 · Comments: 0",
     "at": 1798069369000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia halts China shipments of several AI chips that meet U.S. export rules",
-    "url": "https://www.cnbc.com/2026/12/15/nvidia-halts-china-shipments-of-ai-chips-that-comply-with-us-export-rules-sources-say.html",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1798068805000,
     "score": 0
    },
    {
@@ -5211,24 +5466,6 @@
     "score": 0
    },
    {
-    "title": "Nvidia App rewrites 5MB file 30k times after a single screenshot",
-    "url": "https://www.tomshardware.com/pc-components/gpu-drivers/nvidia-app-reportedly-rewrites-one-5-3mb-file-about-30-000-times-after-a-single-screenshot-windows-logged-nearly-7-terabytes-of-overlay-writes-in-seven-weeks",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1798061920000,
-    "score": 0
-   },
-   {
-    "title": "Nvidia to keep ownership of AI chips in doubtful deals, Huang says",
-    "url": "https://www.euronews.com/2026/12/23/nvidia-to-keep-ownership-of-ai-chips-in-doubtful-deals-huang-says",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 6 · Comments: 0",
-    "at": 1798060222000,
-    "score": 0
-   },
-   {
     "title": "Nvidia Chips Found Inside Iranian Drones, Officials Say",
     "url": "https://www.gadgetreview.com/nvidia-chips-found-inside-iranian-drones-officials-say",
     "source": "Hacker News",
@@ -5244,24 +5481,6 @@
     "channelKind": "hackernews",
     "body": "HN Points: 11 · Comments: 2",
     "at": 1798050401000,
-    "score": 0
-   },
-   {
-    "title": "MyNoise: Not Biting That Apple",
-    "url": "https://mynoise.net/blog.php",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1798019649000,
-    "score": 0
-   },
-   {
-    "title": "South Korea's largest Bitcoin treasury firm quits BTC as new owner steps in",
-    "url": "https://www.msn.com/en-us/money/economy/south-korea-s-largest-bitcoin-treasury-firm-quits-btc-as-new-owner-steps-in/ar-AA2k8nKq",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1797986121000,
     "score": 0
    },
    {
@@ -5398,230 +5617,18 @@
     "body": "HN Points: 1 · Comments: 0",
     "at": 1798053505000,
     "score": 0
-   },
-   {
-    "title": "Show HN: YtimesY - Stop Forking T3 Code",
-    "url": "https://github.com/y-times-y/ytimesy",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 1 · Comments: 0",
-    "at": 1798053293000,
-    "score": 0
-   },
-   {
-    "title": "Ask HN: AI \"agents\" (not chatbots) for regular office work (not coding)",
-    "url": "https://news.ycombinator.com/item?id=51026774",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 3 · Comments: 0",
-    "at": 1798050089000,
-    "score": 0
-   },
-   {
-    "title": "What 'Proficient' Means Varies by State. In Reading, the Bar Is Dropping",
-    "url": "https://www.edweek.org/teaching-learning/what-proficient-means-varies-by-state-in-reading-the-bar-is-dropping/2026/12",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 2 · Comments: 0",
-    "at": 1798049150000,
-    "score": -1
-   },
-   {
-    "title": "Show HN: Tracking HN sentiment on AI labs and their models",
-    "url": "https://www.adriankrebs.ch/hn-lab-sentiment/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 184 · Comments: 86",
-    "at": 1798048010000,
-    "score": 0
-   },
-   {
-    "title": "The Accidental Detective Who Discovered Banned Nvidia Chips Inside China",
-    "url": "https://www.wsj.com/tech/the-accidental-detective-who-discovered-banned-nvidia-chips-inside-china-e2f11312",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 5 · Comments: 0",
-    "at": 1798045137000,
-    "score": -1
-   },
-   {
-    "title": "China's Scrappy AI Industry Rewires for a World Without Nvidia Chips",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-22/china-s-scrappy-ai-industry-rewires-for-a-world-without-nvidia-chips",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 3 · Comments: 0",
-    "at": 1798037943000,
-    "score": 0
-   },
-   {
-    "title": "China Warns of 'Silicon Curtain' as US Moves on Export Controls",
-    "url": "https://www.yahoo.com/news/us/article/congress-passes-ai-chip-export-controls-amid-fallout-from-nvidia-scandal-110940824.html",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 7 · Comments: 3",
-    "at": 1798028618000,
-    "score": 0
-   },
-   {
-    "title": "Intel wins major China AI chip commitments as Nvidia falters",
-    "url": "https://www.reuters.com/world/china/intel-wins-major-china-ai-chip-commitments-nvidia-falters-2026-12-22/",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 4 · Comments: 0",
-    "at": 1798026017000,
-    "score": 0
-   },
-   {
-    "title": "Custom AI chips projected to outsell AI GPUs for the first time in 2027, report",
-    "url": "https://www.tomshardware.com/tech-industry/artificial-intelligence/google-tpus-will-close-in-on-nvidias-hbm-share-for-ai-accelerators-next-year-report-claims-the-two-companies-will-consume-71-9-percent-of-global-hbm-supply-in-2027",
-    "source": "Hacker News",
-    "channelKind": "hackernews",
-    "body": "HN Points: 4 · Comments: 0",
-    "at": 1798023647000,
-    "score": 0
-   },
-   {
-    "title": "Retailers are patenting tech that could use your data to set in-store prices &#x2014; and takes it further online",
-    "url": "https://www.marketwatch.com/story/retailers-are-patenting-tech-that-could-use-your-data-to-set-in-store-prices-and-takes-it-further-online-de179efa?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "Online retailers have used digital cookies to follow shoppers from click to click for years. Now, retail chains are patenting ways to do the exact same thing physically in your local produce aisle.",
-    "at": 1798057260000,
-    "score": 0
-   },
-   {
-    "title": "Meta headlines Citi&#x2019;s list of top tech picks for 2027 &#x2014;&#xa0;alongside these under-the-radar stocks",
-    "url": "https://www.marketwatch.com/story/meta-headlines-citis-list-of-top-tech-picks-for-2027-alongside-these-under-the-radar-stocks-5a0ed194?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "Carvana, Airbnb and a little-known manufacturing marketplace are among favored internet picks.",
-    "at": 1798055460000,
-    "score": 0
-   },
-   {
-    "title": "My brother is broke. My parents are selling him their $850,000 house at a discount. Am I selfish to object?",
-    "url": "https://www.marketwatch.com/story/my-brother-is-broke-my-parents-are-selling-him-their-850-000-house-at-a-discount-am-i-selfish-to-object-463404b8?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "&#x201c;My father has diabetes, my mother has arthritis, and neither has long-term-care insurance.&#x201d;",
-    "at": 1798053360000,
-    "score": 0
-   },
-   {
-    "title": "My friend of 35 years is obsessed with other people&#x2019;s mortgages and homes. Should I end the friendship?",
-    "url": "https://www.marketwatch.com/story/my-friend-of-35-years-is-obsessed-with-other-peoples-mortgages-and-house-values-is-it-time-to-end-the-friendship-403157cf?mod=mw_rss_topstories",
-    "source": "MarketWatch",
-    "channelKind": "news",
-    "body": "&#x201c;We&#x2019;re both married, and over the decades we&#x2019;ve raised children.&#x201d;",
-    "at": 1798052400000,
-    "score": 0
-   },
-   {
-    "title": "Duos Technologies jumps on $127M data center deal with Axe Compute",
-    "url": "https://seekingalpha.com/news/4686470-duos-technologies-jumps-on-127m-data-center-deal-with-axe-compute?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
-    "source": "SeekingAlpha",
-    "channelKind": "news",
-    "body": "",
-    "at": 1798057496000,
-    "score": 1
-   },
-   {
-    "title": "IHOP looks to turn Super Bowl buzz into pancake sales",
-    "url": "https://seekingalpha.com/news/4686471-ihop-looks-to-turn-super-bowl-buzz-into-pancake-sales?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
-    "source": "SeekingAlpha",
-    "channelKind": "news",
-    "body": "",
-    "at": 1798056887000,
-    "score": 0
-   },
-   {
-    "title": "Treasury sets rule for state-level stablecoin regulation under the GENIUS Act",
-    "url": "https://seekingalpha.com/news/4686450-treasury-sets-rule-for-state-level-stablecoin-regulation-under-the-genius-act?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
-    "source": "SeekingAlpha",
-    "channelKind": "news",
-    "body": "",
-    "at": 1798055385000,
-    "score": 0
-   },
-   {
-    "title": "Bitcoin trades near $47K as US inflation fuels rate hike expectations",
-    "url": "https://cointelegraph.com/markets/bitcoin-holds-gains-us-core-us-inflation-rises?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "Traders are pricing in an 85% chance of a January rate hike, while US spot Bitcoin ETF net outflows have reached $2 billion in December.",
-    "at": 1798047618000,
-    "score": -1.414213562373095
-   },
-   {
-    "title": "OCC weighs easing stablecoin rules ahead of GENIUS Act rollout",
-    "url": "https://cointelegraph.com/news/occ-weighs-easing-stablecoin-requirements-genius-act-rollout?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-    "source": "Cointelegraph",
-    "channelKind": "news",
-    "body": "The OCC is reviewing financial backstop requirements for stablecoin issuers ahead of the GENIUS Act’s January implementation.",
-    "at": 1798046091000,
-    "score": 0
-   },
-   {
-    "title": "Morning Minute: Claude Calls Zcash 'Most Sophisticated Cryptography Ever'",
-    "url": "https://decrypt.co/385630/morning-minute-claude-calls-zcash-most-sophisticated-cryptography-ever",
-    "source": "Decrypt",
-    "channelKind": "news",
-    "body": "Unsurprisingly, ZEC ripped on the back of that news, surging double digits. The rest of crypto followed in its wake (at least briefly).",
-    "at": 1798031786000,
-    "score": 0
-   },
-   {
-    "title": "Chip Stocks Have Swung 5% or More in a Day 33 Times in 2026. In 2008, It Happened 23 Times",
-    "url": "https://247wallst.com/investing/2026/12/23/chip-stocks-have-swung-5-or-more-in-a-day-33-times-in-2026-in-2008-it-happened-23-times/?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "Chip stocks are moving harder than they did during the financial crisis, yet the index is still up for the year. Why does that comparison flatter 2026, and what could undo December's rebound?",
-    "at": 1798057942000,
-    "score": 0
-   },
-   {
-    "title": "Leaving Nvidia? What To Decide About Your Company Stock",
-    "url": "https://www.trefis.com/stock/nvda/articles/638157/leaving-nvidia-what-to-decide-about-your-company-stock/2026-12-23?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "If you are leaving Nvidia after many years, your paycheck stops on your last day, but your shares stay. From then on, the stock is money you live on. That brings three decisions, in order: the shares you own, the awards you don't own yet, and the Nvidia shares",
-    "at": 1798057803000,
-    "score": 0
-   },
-   {
-    "title": "Trump Questions the Chip Bill, but Nvidia's $130 Billion Forecast Already Excludes China",
-    "url": "https://finance.yahoo.com/markets/stocks/articles/trump-questions-chip-bill-nvidias-202144363.html?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "Nvidia shares moved 0.7% higher to $135.88 on Wednesday morning after a drop of more than 4% on Tuesday.",
-    "at": 1798057304000,
-    "score": -1
-   },
-   {
-    "title": "S&P Warns Nvidia Could Face Another Painful Downgrade",
-    "url": "https://finance.yahoo.com/markets/stocks/articles/p-warns-nvidia-could-face-201301025.html?.tsrc=rss",
-    "source": "Yahoo Finance",
-    "channelKind": "news",
-    "body": "S&P Sees Strong Nvidia Business but Growing Leadership Risks",
-    "at": 1798056781000,
-    "score": 0
    }
   ],
   "trending": [
    {
-    "name": "Official Trump",
-    "symbol": "TRUMP",
-    "rank": 120
+    "name": "Bitcoin",
+    "symbol": "BTC",
+    "rank": 1
    },
    {
-    "name": "Venice Token",
-    "symbol": "VVV",
-    "rank": 49
-   },
-   {
-    "name": "Ondo",
-    "symbol": "ONDO",
-    "rank": 72
+    "name": "Hyperliquid",
+    "symbol": "HYPE",
+    "rank": 10
    },
    {
     "name": "Solana",
@@ -5629,24 +5636,24 @@
     "rank": 7
    },
    {
-    "name": "Zcash",
-    "symbol": "ZEC",
-    "rank": 11
+    "name": "Ondo",
+    "symbol": "ONDO",
+    "rank": 69
    },
    {
-    "name": "World Liberty Financial",
-    "symbol": "WLFI",
-    "rank": 154
+    "name": "Cosmos Hub",
+    "symbol": "ATOM",
+    "rank": 93
    },
    {
-    "name": "Algorand",
-    "symbol": "ALGO",
-    "rank": 65
+    "name": "Pepe",
+    "symbol": "PEPE",
+    "rank": 48
    },
    {
-    "name": "Bitcoin",
-    "symbol": "BTC",
-    "rank": 1
+    "name": "Stellar",
+    "symbol": "XLM",
+    "rank": 21
    },
    {
     "name": "Starknet",
@@ -5654,135 +5661,140 @@
     "rank": 100
    },
    {
+    "name": "Ethereum",
+    "symbol": "ETH",
+    "rank": 2
+   },
+   {
     "name": "Pearl",
     "symbol": "PEARL",
-    "rank": 84
+    "rank": 87
    }
   ],
-  "newsScore": -0.07,
+  "newsScore": 0.03,
   "arxivPapers": [
    {
-    "title": "What Interdisciplinarity Scores Hide: Decomposing Rao-Stirling Diversity and Its Association with Citations",
-    "url": "https://arxiv.org/abs/2612.35564",
-    "summary": "arXiv:2612.35564v1 Announce Type: new Abstract: Can a measure of interdisciplinarity hide the very differences it is meant to capture? We show that it can. We derive an exact additive decomposition of the Rao-Stirling diversity index for a two-type knowledge b",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
-    "strategy": "rsi_reversion"
-   },
-   {
-    "title": "Pairs Trading: A Change Point Perspective",
-    "url": "https://arxiv.org/abs/2612.35567",
-    "summary": "arXiv:2612.35567v1 Announce Type: new Abstract: The profitability of pairs trading relies fundamentally on the timely mean reversion of the spread between two historically cointegrated assets. However, financial crises, structural breaks, and regime shifts oft",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
-    "strategy": "mean_reversion_z"
-   },
-   {
-    "title": "Blended Finance: From First Principles to Practice",
-    "url": "https://arxiv.org/abs/2612.35568",
-    "summary": "arXiv:2612.35568v1 Announce Type: new Abstract: Blended finance uses public or philanthropic capital to improve the risk-return profile of investments that advance sustainable development and to mobilise additional commercial finance. This monograph develops a",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Online portfolio selection with regret $O(d \\log T)$ in memory and time per round independent of $T$",
+    "url": "https://arxiv.org/abs/2612.38058",
+    "summary": "arXiv:2612.38058v1 Announce Type: new Abstract: In online portfolio selection with $d$ assets and $T$ rounds, Cover's universal portfolio attains the regret $O(d \\log T)$ against the best constantly rebalanced portfolio, for arbitrary returns, and this order i",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": null
    },
    {
-    "title": "Opening Wide, Moving Fast: Polymarket Spread Dynamics",
-    "url": "https://arxiv.org/abs/2612.35574",
-    "summary": "arXiv:2612.35574v1 Announce Type: new Abstract: Polymarket creates a new market for every event it lists, and each contract begins with an empty order book: no inherited orders, no assigned market maker, and no opening auction. Every contract therefore has a c",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Zero-sum or free lunch? Framing the green transition in Brazil",
+    "url": "https://arxiv.org/abs/2612.38066",
+    "summary": "arXiv:2612.38066v1 Announce Type: new Abstract: How climate policies are communicated matters for public support. Communicators can frame the transition as a `free lunch' of shared benefits or as `zero-sum', with winners and losers. We test which works better ",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": null
    },
    {
-    "title": "Online Queue-Position Estimation from Level-2 Order Books Using Level-3 Supervision",
-    "url": "https://arxiv.org/abs/2612.36065",
-    "summary": "arXiv:2612.36065v1 Announce Type: new Abstract: Passive limit-order execution depends on the volume resting ahead in the price-level queue, which is exact in order-by-order (Level-3, L3) feeds but unobservable in aggregated depth-by-price (Level-2, L2) feeds. ",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Adversarial Hiring",
+    "url": "https://arxiv.org/abs/2612.38607",
+    "summary": "arXiv:2612.38607v1 Announce Type: new Abstract: We study the labor market consequences of technologies that affect signals in hiring across two contrasting settings: applicant use of generative AI since 2023 and firm adoption of automated assessments in the 20",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": null
    },
    {
-    "title": "A Model-Free Hansen-Scheinkman Decomposition for Sublinear Sub-Markov Semigroups",
-    "url": "https://arxiv.org/abs/2612.36160",
-    "summary": "arXiv:2612.36160v1 Announce Type: new Abstract: This paper develops a model-free Hansen--Scheinkman decomposition for sublinear sub-Markov semigroups. Starting from an axiomatically specified semigroup, we derive the decomposition without specifying a probabil",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Replications and specification range analyses with selectively blinded AI agents",
+    "url": "https://arxiv.org/abs/2612.38654",
+    "summary": "arXiv:2612.38654v1 Announce Type: new Abstract: Published scientific findings often reflect one of many defensible ways to analyse the same data. Reanalyses typically reveal the original findings to analysts, potentially influencing their analytical choices. H",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": null
    },
    {
-    "title": "What is a robust stochastic volatility model? Measure changes, martingality and a common pricing method",
-    "url": "https://arxiv.org/abs/2612.36323",
-    "summary": "arXiv:2612.36323v1 Announce Type: new Abstract: A stochastic-volatility model that is estimated under the physical measure must support the changes of measure for valuation of derivative securities under pricing measures. The standard price of volatility risk ",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Generative AI in diplomacy: Evidence from the United Nations",
+    "url": "https://arxiv.org/abs/2612.38665",
+    "summary": "arXiv:2612.38665v1 Announce Type: new Abstract: We examine the extent to which generative AI is used in diplomatic statements at the United Nations. We score more than 11,000 national statements from 2022 to 2026 with two commercial AI detectors, Pangram and G",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": null
    },
    {
-    "title": "Entropy and Randomness of Financial Time Series: Models, Tests, Applications",
-    "url": "https://arxiv.org/abs/2612.36754",
-    "summary": "arXiv:2612.36754v1 Announce Type: new Abstract: Entropy offers a quantitative way to study the uncertainty and temporal organization of financial time series. From the historical connection between information and capital growth, we introduce the principal ent",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
-    "strategy": null
-   },
-   {
-    "title": "Taming SANOS: Calibration by Discrete Local Volatility",
-    "url": "https://arxiv.org/abs/2612.36993",
-    "summary": "arXiv:2612.36993v1 Announce Type: new Abstract: SANOS represents the risk-neutral distribution at each expiry as a mixture of lognormal kernels centred at fixed nodes. Calibrating its weights by a linear program under convex-order constraints produces sparse s",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
-    "strategy": null
-   },
-   {
-    "title": "Spread Comparative Statics in Finite-Horizon Portfolio Choice with Constant Relative Risk Aversion and Consumption",
-    "url": "https://arxiv.org/abs/2612.37101",
-    "summary": "arXiv:2612.37101v1 Announce Type: new Abstract: We study how proportional transaction costs shape dynamic portfolio choice, intermediate consumption, and investor welfare over a finite horizon under constant relative risk aversion (CRRA). Marking stock at the ",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
-    "strategy": "rsi_reversion"
-   },
-   {
-    "title": "Brownian Information and Numerical Complexity of Markovian Approximations of the Volterra Square-Root Process",
-    "url": "https://arxiv.org/abs/2612.37253",
-    "summary": "arXiv:2612.37253v1 Announce Type: new Abstract: How often must we observe the driving Brownian motion to estimate the variance at maturity $T$ in a rough volatility model? One might expect integrated variance to be easier to estimate because integration averag",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
-    "strategy": null
-   },
-   {
-    "title": "Sorting Out the Weakest Link: Demand Sorting and the Market Value of Jagged AI Capabilities",
-    "url": "https://arxiv.org/abs/2612.37404",
-    "summary": "arXiv:2612.37404v1 Announce Type: new Abstract: When attributes are complements in production, do markets penalise uneven products? AI models offer a natural test: their capabilities are jagged, agentic work is widely argued to be O-ring in component skills, a",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Taking It to Heart: Calibration, Predictive Validity, and the Revision of Survival Expectations after a Cardiovascular Event",
+    "url": "https://arxiv.org/abs/2612.38850",
+    "summary": "arXiv:2612.38850v1 Announce Type: new Abstract: Women outlive men in every European country, yet at older ages they report worse health. We show that this health-survival paradox extends to survival beliefs. The Survey of Health, Ageing and Retirement in Europ",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": "ema_trend"
    },
    {
-    "title": "Beyond the Price at the Pump: Energy News and Inflation Expectations",
-    "url": "https://arxiv.org/abs/2612.37441",
-    "summary": "arXiv:2612.37441v1 Announce Type: new Abstract: How does news coverage of energy markets shape household and firm expectations? Drawing on a corpus of more than 100,000 newspaper articles spanning nearly five decades, I construct an energy inflation signal tha",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
-    "strategy": "ema_trend"
-   },
-   {
-    "title": "Forecasting Electricity Prices via a Smooth Transition Regression Model",
-    "url": "https://arxiv.org/abs/2612.37459",
-    "summary": "arXiv:2612.37459v1 Announce Type: new Abstract: Rising renewable penetration makes day-ahead electricity prices depend nonlinearly on residual load and fuel costs. Linear models miss these effects, while flexible machine-learning models offer little economic t",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Distance to Drift for Financial Boundary Monitoring",
+    "url": "https://arxiv.org/abs/2612.39067",
+    "summary": "arXiv:2612.39067v1 Announce Type: new Abstract: Effective financial monitoring should not only identify when a boundary is crossed, but also assess how close a series is to that boundary and how likely it is to reach it. To address this problem, we introduce t",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": null
    },
    {
-    "title": "Who Controls Global Production? Production and Ownership Networks in the Electronics Sector",
-    "url": "https://arxiv.org/abs/2612.37550",
-    "summary": "arXiv:2612.37550v1 Announce Type: new Abstract: Recent geopolitical shocks have exposed the fragility of global production systems and a conceptual limitation in how economists represent them: input--output reconstructions of global value chains map where prod",
-    "pubDate": "Wed, 23 Dec 2026 00:00:00 -0500",
-    "at": 1798002000000,
+    "title": "Periodic Performance Evaluation, Rebalancing Costs, and Fund Risk Taking",
+    "url": "https://arxiv.org/abs/2612.39081",
+    "summary": "arXiv:2612.39081v1 Announce Type: new Abstract: Periodic benchmark-based evaluation can induce fund managers to shift risk, while costly portfolio adjustment links investment decisions across evaluation periods. We study an infinite-horizon portfolio choice pr",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
+    "strategy": null
+   },
+   {
+    "title": "DeepCreditBench: A Benchmark for Corporate Credit Risk Assessment",
+    "url": "https://arxiv.org/abs/2612.39317",
+    "summary": "arXiv:2612.39317v1 Announce Type: new Abstract: Corporate credit assessment informs lending and investment decisions. Strong performance on individual financial tasks does not establish whether models can form and justify credit judgments across business envir",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
+    "strategy": null
+   },
+   {
+    "title": "The Missing First Rung: Young Workers in AI-Exposed Occupations Before and After ChatGPT",
+    "url": "https://arxiv.org/abs/2612.39375",
+    "summary": "arXiv:2612.39375v1 Announce Type: new Abstract: In the occupations where AI is now used most, the number of workers aged 20-24 for every worker aged 35-44 is a fifth lower than it was in 2014-19. In occupations with no measured AI use, it is 6% lower. Using pu",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
+    "strategy": null
+   },
+   {
+    "title": "Loss-Versus-Rebalancing for Proprietary AMMs: A Local-Time Comparison with Constant-Function Market Makers",
+    "url": "https://arxiv.org/abs/2612.39489",
+    "summary": "arXiv:2612.39489v1 Announce Type: new Abstract: Unlike constant-function market makers (CFMMs), which quote a fixed curve, proprietary automated market makers (PropAMMs) are on-chain pools repriced by one maker around its fair-value estimate. We study the loss",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
+    "strategy": null
+   },
+   {
+    "title": "Refining vulnerability assessment in flood catastrophe models with deep distributional regression",
+    "url": "https://arxiv.org/abs/2612.36566",
+    "summary": "arXiv:2612.36566v1 Announce Type: cross Abstract: In flood catastrophe models, risk is typically analysed through hazard, exposure, vulnerability, and financial loss modules. While hazard and exposure components have become increasingly sophisticated, vulnerab",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
+    "strategy": null
+   },
+   {
+    "title": "A Tell Is Not a Cartel: When Informative Prices Look Like Algorithmic Collusion",
+    "url": "https://arxiv.org/abs/2612.37828",
+    "summary": "arXiv:2612.37828v1 Announce Type: cross Abstract: When one pricing algorithm knows more about demand than its rival, its prices can reveal what it knows. It is tempting to conclude that the algorithms coordinate by signalling: the rival's price becomes informa",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
+    "strategy": "ema_trend"
+   },
+   {
+    "title": "SHARP: Structured Hierarchical Agentic Reasoning for Corporate Bond Pricing",
+    "url": "https://arxiv.org/abs/2612.37911",
+    "summary": "arXiv:2612.37911v1 Announce Type: cross Abstract: Corporate bond pricing is challenging due to wide variations in bond liquidity and high sensitivity to market volatility. We introduce a multi-agent LLM pipeline, SHARP, that adapts to a bond's liquidity and th",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
+    "strategy": null
+   },
+   {
+    "title": "A harmonised multiscale dataset of human and Earth systems across political jurisdictions",
+    "url": "https://arxiv.org/abs/2612.38928",
+    "summary": "arXiv:2612.38928v1 Announce Type: cross Abstract: Coupled human and Earth system processes unfold across nested geographical scales. However, environmental observations sit on regular grids whereas socioeconomic statistics follow political borders that change ",
+    "pubDate": "Thu, 24 Dec 2026 00:00:00 -0500",
+    "at": 1798088400000,
     "strategy": null
    }
   ],
-  "arxivUpdatedAt": 1798073952376,
+  "arxivUpdatedAt": 1798096843676,
   "youtubeVideos": [
    {
     "title": "Are Malls Making a Comeback? Holiday Spending Data and Retail Nostalgia",
@@ -6062,6 +6074,8 @@
   "יוטיוב גאן (Michael Jenkins): שילוב תזמון מחזורי זמן עם אישור מומנטום בחלונות היפוך (גאן + בקטסט) — \"How I Trade Stocks and Options  Michael S Jenkins\"",
   "יוטיוב גאן (W.D. Gann Explained): דיוק רמות תמיכה/התנגדות Sq9 (45°/90°/180°) עם שבירת סווינג וסטופ מובנה — \"The WD Gann Trading System, T=Time Factor of Trading Genius Formula by Khit\"",
   "יוטיוב גאן (Unit of Technical Analysis for trading): שילוב תזמון מחזורי זמן עם אישור מומנטום בחלונות היפוך (גאן + בקטסט) — \"WD Gann Trading Techniques: Time Factor: Equinox & Solstice Part 3: Years 2\"",
-  "יוטיוב גאן (Winning Street): דיוק רמות תמיכה/התנגדות Sq9 (45°/90°/180°) עם שבירת סווינג וסטופ מובנה — \"Gann Square of 9 | W D Gann | Gann Time Factor\""
+  "יוטיוב גאן (Winning Street): דיוק רמות תמיכה/התנגדות Sq9 (45°/90°/180°) עם שבירת סווינג וסטופ מובנה — \"Gann Square of 9 | W D Gann | Gann Time Factor\"",
+  "יוטיוב גאן (Henshiro123): שילוב תזמון מחזורי זמן עם אישור מומנטום בחלונות היפוך (גאן + בקטסט) — \"Michael Jackson's 45 degree angle lean explained\"",
+  "יוטיוב גאן (W.D.Gann Complete training): שילוב תזמון מחזורי זמן עם אישור מומנטום בחלונות היפוך (גאן + בקטסט) — \"W.D. Gann Trading & Astro-Finance Master Course | Course Introduction | Gan\""
  ]
 }
