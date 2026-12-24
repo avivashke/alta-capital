@@ -55,7 +55,7 @@ function loadEnvFile(filename) {
 loadEnvFile('.env');
 loadEnvFile('.env.local');
 
-const { handleDbRequest, readDbFile, writeDbFile, readCanonicalLocalState, getSupaEnv, isLocalSql } = await import('./netlify/functions/db.mjs');
+const { handleDbRequest, readDbFile, writeDbFile, readCanonicalLocalState, getSupaEnv, isLocalSql, getSqlDb } = await import('./netlify/functions/db.mjs');
 const {
   backfillExperimentsFromHistory,
   brainMetaGet,
@@ -775,15 +775,26 @@ let healthDbCache = {
 
 function refreshHealthDbCache() {
   try {
-    const db = readDbFile();
-    const st = db.state || {};
+    let st = {};
+    let updatedAt = null;
+    if (isLocalSql()) {
+      // Read the canonical SQLite row directly; parsing the 20MB JSON mirror here blocks health.
+      const sql = getSqlDb();
+      const row = sql.prepare('SELECT state, updated_at FROM firm_state WHERE id = ?').get('main');
+      st = row?.state ? JSON.parse(row.state) : {};
+      updatedAt = st.updatedAt || row?.updated_at || null;
+    } else {
+      const db = readDbFile();
+      st = db.state || {};
+      updatedAt = st.updatedAt || db.updatedAt || null;
+    }
     const pf = st.paperPortfolio || null;
     const pool = st.settings?.pool?.entries || [];
     const dir = st.aiDirector || null;
     healthDbCache = {
       at: Date.now(),
       revision: st.stateRevision || 0,
-      updatedAt: st.updatedAt || db.updatedAt || null,
+      updatedAt,
       portfolio: pf
         ? {
           initialBalance: pf.initialBalance ?? 100000,
