@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T15:17:17.538Z",
+ "at": "2026-12-25T20:42:59.103Z",
  "summary": [
   {
    "desk": "desk_eth_4h",
@@ -8,7 +8,7 @@
    "published": false,
    "version": "v1.4",
    "oos": null,
-   "robustness": 61
+   "robustness": 68
   },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
@@ -55,20 +55,29 @@
   }
  ],
  "stats": {
-  "cycles": 41166,
-  "backtests": 12968022,
+  "cycles": 41171,
+  "backtests": 12969157,
   "deployments": 6410,
-  "scans": 217229,
+  "scans": 217237,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 133463,
+  "durationMs": 80973,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "supertrend_adx",
+  "rationale": "השולחן נמצא בשלב מחקר ללא נתוני ביצועים, והמשפחה supertrend_adx מתאימה לזיהוי מגמות ברורות ב-ETH 4h תוך סינון רעש באמצעות ADX, בניגוד למגמות חלשות שפגעו באסטרטגיות אחרות.",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "accountId": null,
+  "fallbacks": [
+   "Z.ai (GLM)",
+   "OpenRouter"
+  ]
  }
 }
