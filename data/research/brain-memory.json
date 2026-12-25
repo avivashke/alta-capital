@@ -1,10 +1,10 @@
 {
   "version": "3.0-cumulative-learning",
-  "generation": 67,
+  "generation": 68,
   "createdAt": "2026-12-02T14:51:12.114Z",
-  "updatedAt": "2026-12-24T20:43:50.871Z",
-  "totalObservations": 357,
-  "totalFactoryExperiments": 231,
+  "updatedAt": "2026-12-25T00:55:14.803Z",
+  "totalObservations": 361,
+  "totalFactoryExperiments": 235,
   "seenEvidenceHashes": {
     "proof_ade8c9ebcbdf": {
       "at": "2026-12-02T14:51:35.833Z",
@@ -1790,6 +1790,26 @@
       "at": "2026-12-24T20:43:50.871Z",
       "status": "REJECTED_REALITY_GATE",
       "botId": "factory_quant_volatility_stack_SOLUSDT_1d"
+    },
+    "proof_10674828e214": {
+      "at": "2026-12-25T00:55:14.803Z",
+      "status": "REJECTED_REALITY_GATE",
+      "botId": "factory_macd_swing_SPY_1d"
+    },
+    "proof_532dd20d1ba4": {
+      "at": "2026-12-25T00:55:14.803Z",
+      "status": "REJECTED_REALITY_GATE",
+      "botId": "factory_macd_swing_AAPL_1d"
+    },
+    "proof_f0456ee7eb35": {
+      "at": "2026-12-25T00:55:14.803Z",
+      "status": "REJECTED_REALITY_GATE",
+      "botId": "factory_macd_swing_MSFT_1d"
+    },
+    "proof_049d8c691ea3": {
+      "at": "2026-12-25T00:55:14.803Z",
+      "status": "REJECTED_REALITY_GATE",
+      "botId": "factory_supertrend_adx_SPY_1d"
     }
   },
   "strategyPriors": {
@@ -1843,14 +1863,14 @@
       "strategyLabel": "פריצת תנודתיות (ATR/ER)",
       "assetClass": "crypto",
       "alpha": 8.478,
-      "beta": 30.095,
+      "beta": 30.595,
       "observations": 15,
       "graduated": 7,
       "rejected": 8,
       "emaHoldoutPct": -0.606,
       "ema2xPf": 1.48,
       "emaStabilityPct": 89.291,
-      "posteriorProb": 0.22,
+      "posteriorProb": 0.217,
       "lastSeenAt": "2026-12-12T19:45:20.393Z"
     },
     "macd_swing:crypto": {
@@ -1858,14 +1878,14 @@
       "strategyLabel": "MACD + פילטר מגמה",
       "assetClass": "crypto",
       "alpha": 6.97,
-      "beta": 29.774,
+      "beta": 30.274,
       "observations": 12,
       "graduated": 5,
       "rejected": 7,
       "emaHoldoutPct": -0.679,
       "ema2xPf": 1.867,
       "emaStabilityPct": 94.649,
-      "posteriorProb": 0.19,
+      "posteriorProb": 0.187,
       "lastSeenAt": "2026-12-12T19:45:20.393Z"
     },
     "supertrend_adx:crypto": {
@@ -1873,14 +1893,14 @@
       "strategyLabel": "Supertrend + ADX",
       "assetClass": "crypto",
       "alpha": 2.605,
-      "beta": 30.099,
+      "beta": 30.599,
       "observations": 10,
       "graduated": 1,
       "rejected": 9,
       "emaHoldoutPct": 0.007,
       "ema2xPf": 1.028,
       "emaStabilityPct": 25.891,
-      "posteriorProb": 0.08,
+      "posteriorProb": 0.078,
       "lastSeenAt": "2026-12-13T08:15:50.107Z"
     },
     "ignition_continuation:equity": {
@@ -1933,14 +1953,14 @@
       "strategyLabel": "פריצת תנודתיות (ATR/ER)",
       "assetClass": "equity",
       "alpha": 6.703,
-      "beta": 49.215,
+      "beta": 50.215,
       "observations": 11,
       "graduated": 4,
       "rejected": 7,
       "emaHoldoutPct": 0.195,
       "ema2xPf": 1.32,
       "emaStabilityPct": 85.054,
-      "posteriorProb": 0.12,
+      "posteriorProb": 0.118,
       "lastSeenAt": "2026-12-09T01:49:43.668Z"
     },
     "regime_trend:crypto": {
@@ -1992,16 +2012,16 @@
       "strategyId": "macd_swing",
       "strategyLabel": "MACD + פילטר מגמה",
       "assetClass": "equity",
-      "alpha": 5.995,
-      "beta": 14.63,
-      "observations": 14,
+      "alpha": 5.729,
+      "beta": 18.414,
+      "observations": 17,
       "graduated": 4,
-      "rejected": 10,
-      "emaHoldoutPct": -2.064,
-      "ema2xPf": 1.29,
-      "emaStabilityPct": 92.779,
-      "posteriorProb": 0.291,
-      "lastSeenAt": "2026-12-19T23:26:37.609Z"
+      "rejected": 13,
+      "emaHoldoutPct": -2.291,
+      "ema2xPf": 1.244,
+      "emaStabilityPct": 90.623,
+      "posteriorProb": 0.237,
+      "lastSeenAt": "2026-12-25T00:55:14.803Z"
     },
     "horizon_alignment:equity": {
       "strategyId": "horizon_alignment",
@@ -2083,14 +2103,14 @@
       "strategyLabel": "משיכה למבנה מגמה (Price Action · Pullback)",
       "assetClass": "crypto",
       "alpha": 3.375,
-      "beta": 49.479,
+      "beta": 50.479,
       "observations": 12,
       "graduated": 2,
       "rejected": 10,
       "emaHoldoutPct": -0.116,
       "ema2xPf": 0.925,
       "emaStabilityPct": 4.154,
-      "posteriorProb": 0.064,
+      "posteriorProb": 0.063,
       "lastSeenAt": "2026-12-24T15:05:10.554Z"
     },
     "ignition_continuation:crypto": {
@@ -2157,16 +2177,16 @@
       "strategyId": "supertrend_adx",
       "strategyLabel": "Supertrend + ADX",
       "assetClass": "equity",
-      "alpha": 3.963,
-      "beta": 12.174,
-      "observations": 10,
+      "alpha": 3.904,
+      "beta": 13.491,
+      "observations": 11,
       "graduated": 2,
-      "rejected": 8,
-      "emaHoldoutPct": 3.666,
-      "ema2xPf": 0.946,
-      "emaStabilityPct": 53.698,
-      "posteriorProb": 0.246,
-      "lastSeenAt": "2026-12-18T17:54:07.615Z"
+      "rejected": 9,
+      "emaHoldoutPct": 3.653,
+      "ema2xPf": 0.93,
+      "emaStabilityPct": 58.354,
+      "posteriorProb": 0.224,
+      "lastSeenAt": "2026-12-25T00:55:14.803Z"
     },
     "regime_trend:equity": {
       "strategyId": "regime_trend",
@@ -2278,14 +2298,14 @@
       "strategyLabel": "חזרה לממוצע (RSI)",
       "assetClass": "equity",
       "alpha": 1.826,
-      "beta": 29.727,
+      "beta": 30.227,
       "observations": 6,
       "graduated": 0,
       "rejected": 6,
       "emaHoldoutPct": 0,
       "ema2xPf": 0.447,
       "emaStabilityPct": 0,
-      "posteriorProb": 0.058,
+      "posteriorProb": 0.057,
       "lastSeenAt": "2026-12-21T17:52:08.671Z"
     }
   },
@@ -2316,12 +2336,12 @@
       "mutationId": "base",
       "label": "בסיס מקורי",
       "assetClass": "equity",
-      "tries": 100,
+      "tries": 104,
       "graduations": 11,
-      "rejections": 89,
-      "emaHoldoutPct": 0.278,
-      "emaScoreLift": 29.054,
-      "empiricalWeight": 1.153
+      "rejections": 93,
+      "emaHoldoutPct": 0.371,
+      "emaScoreLift": 14.085,
+      "empiricalWeight": 1.099
     },
     "hold10:crypto": {
       "mutationId": "hold10",
@@ -2703,23 +2723,23 @@
       "strategyId": "macd_swing",
       "symbol": "SPY",
       "tf": "1d",
-      "failStreak": 3,
+      "failStreak": 4,
       "passStreak": 0,
       "lastStatus": "REJECTED_REALITY_GATE",
       "lastReason": "עקביות Walk-Forward (≥2/3 חלונות חיוביים) (נמדד: 1/3 חלונות)",
-      "lastTestedAt": "2026-12-19T23:26:37.609Z",
-      "cooldownUntil": 1797981997609
+      "lastTestedAt": "2026-12-25T00:55:14.803Z",
+      "cooldownUntil": 1798419314803
     },
     "macd_swing:AAPL:1d": {
       "strategyId": "macd_swing",
       "symbol": "AAPL",
       "tf": "1d",
-      "failStreak": 3,
+      "failStreak": 4,
       "passStreak": 0,
       "lastStatus": "REJECTED_REALITY_GATE",
       "lastReason": "נפל ב-25% Holdout נעול (תשואה -3.55% · PF 0.47 · 2x -4.28%)",
-      "lastTestedAt": "2026-12-19T23:26:37.609Z",
-      "cooldownUntil": 1797981997609
+      "lastTestedAt": "2026-12-25T00:55:14.803Z",
+      "cooldownUntil": 1798419314803
     },
     "ema_trend:QQQ:1d": {
       "strategyId": "ema_trend",
@@ -2791,12 +2811,12 @@
       "strategyId": "supertrend_adx",
       "symbol": "SPY",
       "tf": "1d",
-      "failStreak": 6,
+      "failStreak": 7,
       "passStreak": 0,
       "lastStatus": "REJECTED_REALITY_GATE",
       "lastReason": "שרידות מבחן עומס ×2 עמלות/סליפג׳/מימון (נמדד: PF 0.9 · -0.88%)",
-      "lastTestedAt": "2026-12-18T17:54:07.615Z",
-      "cooldownUntil": 1797875647615
+      "lastTestedAt": "2026-12-25T00:55:14.803Z",
+      "cooldownUntil": 1798419314803
     },
     "multi_ema_stack:SPY:1d": {
       "strategyId": "multi_ema_stack",
@@ -3077,12 +3097,12 @@
       "strategyId": "macd_swing",
       "symbol": "MSFT",
       "tf": "1d",
-      "failStreak": 2,
+      "failStreak": 3,
       "passStreak": 0,
       "lastStatus": "REJECTED_REALITY_GATE",
-      "lastReason": "נפל ב-25% Holdout נעול (תשואה -2% · PF 0.46 · 2x -2.76%)",
-      "lastTestedAt": "2026-12-19T23:26:37.609Z",
-      "cooldownUntil": 1797852397609
+      "lastReason": "תוחלת נטו אחרי חיכוך (≥+0.12R) (נמדד: 0.095R)",
+      "lastTestedAt": "2026-12-25T00:55:14.803Z",
+      "cooldownUntil": 1798419314803
     },
     "gann_time_cycle:NVDA:1d": {
       "strategyId": "gann_time_cycle",
@@ -3437,7 +3457,7 @@
       "⚠️ סטיית Live-vs-Backtest ב-vol_breakout: 101 עסקאות חיות עם ממוצע -0.49% ו-WR 20.8% — המוח הוריד אמון והעביר לכיול מחדש.",
       "⚠️ סטיית Live-vs-Backtest ב-rsi_reversion: 61 עסקאות חיות עם ממוצע -0.03% ו-WR 0% — המוח הוריד אמון והעביר לכיול מחדש."
     ],
-    "updatedAt": "2026-12-24T20:43:50.871Z"
+    "updatedAt": "2026-12-25T00:55:14.803Z"
   },
   "autoDiscoveredLaws": [
     {
@@ -3467,25 +3487,11 @@
     {
       "id": "law_cooldown_efficiency",
       "kind": "efficiency",
-      "title": "זיכרון הימנעות מכשלים פעיל: 30 שילובים כושלים בהשהיה אוטומטית",
+      "title": "זיכרון הימנעות מכשלים פעיל: 34 שילובים כושלים בהשהיה אוטומטית",
       "detail": "המוח לא מבזבז מחזורי חישוב על מבוי סתום (BTCUSDT multi_ema_stack, BTCUSDT horizon_alignment, SOLUSDT quant_volatility_stack) ומפנה את האבולוציה לגבולות חדשים."
     }
   ],
   "history": [
-    {
-      "gen": 28,
-      "at": "2026-12-14T13:44:40.962Z",
-      "newObservations": 4,
-      "totalObservations": 249,
-      "totalAudited": 0,
-      "qualifiedRegular": 0,
-      "stress2xRatePct": 0,
-      "factoryGraduatedThisRun": 0,
-      "avgGraduatedHoldoutPct": 0,
-      "activeCooldowns": 14,
-      "livePaperTrades": 14,
-      "livePaperWinRatePct": 42.9
-    },
     {
       "gen": 29,
       "at": "2026-12-15T11:02:33.721Z",
@@ -4029,6 +4035,20 @@
       "factoryGraduatedThisRun": 0,
       "avgGraduatedHoldoutPct": 0,
       "activeCooldowns": 30,
+      "livePaperTrades": 383,
+      "livePaperWinRatePct": 22.2
+    },
+    {
+      "gen": 68,
+      "at": "2026-12-25T00:55:14.803Z",
+      "newObservations": 4,
+      "totalObservations": 361,
+      "totalAudited": 0,
+      "qualifiedRegular": 0,
+      "stress2xRatePct": 0,
+      "factoryGraduatedThisRun": 0,
+      "avgGraduatedHoldoutPct": 0,
+      "activeCooldowns": 34,
       "livePaperTrades": 383,
       "livePaperWinRatePct": 22.2
     }
