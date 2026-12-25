@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { mergeFirmStates, remoteHasMoreOrNewerData } from '../../src/state_merge.js';
+import { withSqliteLock, acquireSqliteLock, releaseSqliteLock } from '../../src/sqlite_lock.js';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
@@ -128,8 +129,40 @@ const SQL_FILE = path.join(DATA_DIR, 'alta.db');
 const SQL_TABLES = new Set(['firm_state', 'firm_versions', 'firm_trades', 'firm_cycles']);
 let sqlDb = null;
 
+// Guard every connection used by the base server worker and main thread with one shared
+// cross-thread lock. Transactions hold the lock from BEGIN to COMMIT/ROLLBACK.
+export function guardSqlDb(raw) {
+  let txDepth = 0;
+  const wrapStmt = (stmt) => ({
+    run: (...a) => (txDepth > 0 ? stmt.run(...a) : withSqliteLock(() => stmt.run(...a))),
+    get: (...a) => (txDepth > 0 ? stmt.get(...a) : withSqliteLock(() => stmt.get(...a))),
+    all: (...a) => (txDepth > 0 ? stmt.all(...a) : withSqliteLock(() => stmt.all(...a))),
+  });
+  return {
+    exec(sql) {
+      const s = String(sql);
+      if (/^\s*BEGIN\b/i.test(s)) {
+        acquireSqliteLock();
+        txDepth += 1;
+        try { return raw.exec(sql); } catch (err) { txDepth -= 1; releaseSqliteLock(); throw err; }
+      }
+      if (/^\s*(COMMIT|ROLLBACK)\b/i.test(s)) {
+        try { return txDepth > 0 ? raw.exec(sql) : withSqliteLock(() => raw.exec(sql)); }
+        finally { if (txDepth > 0) { txDepth -= 1; releaseSqliteLock(); } }
+      }
+      return txDepth > 0 ? raw.exec(sql) : withSqliteLock(() => raw.exec(sql));
+    },
+    prepare(sql) {
+      const stmt = txDepth > 0 ? raw.prepare(sql) : withSqliteLock(() => raw.prepare(sql));
+      return wrapStmt(stmt);
+    },
+  };
+}
+
+let guardedSqlDb = null;
+
 export function getSqlDb() {
-  if (sqlDb) return sqlDb;
+  if (guardedSqlDb) return guardedSqlDb;
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const d = new DatabaseSync(SQL_FILE);
   d.exec(`
@@ -152,6 +185,7 @@ export function getSqlDb() {
       id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
   `);
   sqlDb = d;
+  guardedSqlDb = guardSqlDb(d);
   // One-time import of the existing JSON database
   try {
     const has = d.prepare('SELECT 1 AS x FROM firm_state WHERE id = ?').get('main');
@@ -163,12 +197,12 @@ export function getSqlDb() {
       }
     }
   } catch { /* ignore import errors */ }
-  return d;
+  return guardedSqlDb;
 }
 
 function sqlUpsert(table, rec) {
   if (!rec) return;
-  const d = sqlDb;
+  const d = getSqlDb();
   if (table === 'firm_state') {
     d.prepare(`INSERT INTO firm_state (id,state,cycles,backtests,deployments,updated_at) VALUES (?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET state=excluded.state,cycles=excluded.cycles,backtests=excluded.backtests,deployments=excluded.deployments,updated_at=excluded.updated_at`)
@@ -183,12 +217,13 @@ function localSqlFetch(table, { method, body }) {
   if (!SQL_TABLES.has(table)) return { ok: false, error: `unknown table ${table}` };
   try {
     getSqlDb();
+    const db = getSqlDb();
     if (method === 'GET') {
       if (table === 'firm_state') {
-        const r = sqlDb.prepare('SELECT state, updated_at FROM firm_state WHERE id = ?').get('main');
+        const r = db.prepare('SELECT state, updated_at FROM firm_state WHERE id = ?').get('main');
         return { ok: true, data: r ? [{ state: JSON.parse(r.state), updated_at: r.updated_at }] : [] };
       }
-      const rows = sqlDb.prepare(`SELECT data FROM ${table} ORDER BY created_at DESC LIMIT 500`).all();
+      const rows = db.prepare(`SELECT data FROM ${table} ORDER BY created_at DESC LIMIT 500`).all();
       return { ok: true, data: rows.map((r) => JSON.parse(r.data)) };
     }
     for (const rec of Array.isArray(body) ? body : [body]) sqlUpsert(table, rec);
@@ -205,8 +240,8 @@ export function readCanonicalLocalState() {
   try { base = readDbFile()?.state || null; } catch { /* ignore */ }
   if (!isLocalSql()) return base;
   try {
-    getSqlDb();
-    const r = sqlDb.prepare('SELECT state FROM firm_state WHERE id = ?').get('main');
+    const sqlRead = getSqlDb();
+    const r = sqlRead.prepare('SELECT state FROM firm_state WHERE id = ?').get('main');
     if (r?.state) {
       const sqlState = JSON.parse(r.state);
       base = base ? mergeFirmStates(base, sqlState) : sqlState;

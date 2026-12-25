@@ -68,7 +68,7 @@ const {
   syncAiLessonsToBrain,
 } = await import('./brain_db.mjs');
 const { runFirmCronJob: runFirmCronJobInline } = await import('./netlify/functions/firm-cron.mjs');
-const { runFirmCronInWorker } = await import('./cron_worker.mjs');
+const { runFirmCronInWorker, mergeCronProgress } = await import('./cron_worker.mjs');
 // Heavy cycles run off the main thread; fall back to inline only if the worker cannot start.
 async function runFirmCronJob(opts) {
   try {
@@ -589,7 +589,16 @@ async function runScheduledBaseCron() {
   syncStatus.cronRunning = true;
   try {
     console.log(`[Base Server] Running autonomous 24/7 firm cycle (${CRON_CYCLES} desks)...`);
-    const res = await runFirmCronJob({ cycles: CRON_CYCLES, deep: false });
+    const res = await runFirmCronJob({
+      cycles: CRON_CYCLES,
+      deep: false,
+      onProgress: (p) => {
+        const cycles = Number(p?.cycles) || 0;
+        const lastTickAt = Number(p?.lastTickAt) || 0;
+        if (!cycles && !lastTickAt) return;
+        cronProgress = { cycles, lastTickAt };
+      },
+    });
     syncStatus.lastCronAt = new Date().toISOString();
     syncStatus.lastCronError = null;
     console.log(`[Base Server] Cycle finished in ${res.durationMs}ms · total cycles=${res.stats?.cycles || 0}`);
@@ -604,8 +613,12 @@ async function runScheduledBaseCron() {
   } finally {
     syncStatus.cronRunning = false;
     syncStatus.nextCronAt = Date.now() + CRON_INTERVAL_MS;
+    cronProgress = null;
   }
 }
+
+// Latest in-memory worker progress (cycles, lastTickAt). No DB write: health merges newer-of.
+let cronProgress = null;
 
 let localAiCache = { at: 0, data: null };
 let localAiProbeInFlight = false;
@@ -905,6 +918,7 @@ async function runOllamaWatchdog() {
 
 function buildHealthPayload() {
   if (!healthDbCache.at) refreshHealthDbCache();
+  const mergedFirm = healthDbCache.firm ? mergeCronProgress(healthDbCache.firm, cronProgress) : null;
   const supaEnv = getSupaEnv();
   return {
     ok: true,
@@ -957,11 +971,13 @@ function buildHealthPayload() {
       nextCronInSec: syncStatus.nextCronAt ? Math.max(0, Math.round((syncStatus.nextCronAt - Date.now()) / 1000)) : null,
     },
     portfolio: healthDbCache.portfolio,
-    stats: healthDbCache.stats,
+    stats: cronProgress && (Number(cronProgress.cycles) || 0) > (Number(healthDbCache.stats?.cycles) || 0)
+      ? { ...healthDbCache.stats, cycles: Number(cronProgress.cycles) }
+      : healthDbCache.stats,
     firm: healthDbCache.firm
       ? {
-        ...healthDbCache.firm,
-        lastTickAgeMin: healthDbCache.firm.lastTickAt ? Math.round((Date.now() - healthDbCache.firm.lastTickAt) / 60000) : null,
+        ...mergedFirm,
+        lastTickAgeMin: mergedFirm?.lastTickAt ? Math.round((Date.now() - mergedFirm.lastTickAt) / 60000) : null,
       }
       : null,
   };

@@ -34,16 +34,24 @@ const LEG_BY_BOT = Object.fromEntries(
   ]),
 );
 
-const IDENTITY_SUFFIX = /\s*\(([A-Za-z0-9.=:_-]+)\s+(5m|15m|1h|4h|1d|1w)\)\s*$/i;
-const LABEL_TF = /\(([A-Za-z0-9.=:_-]+)\s+(5m|15m|1h|4h|1d|1w)\)/i;
+const IDENTITY_SUFFIX = /\s*\(([A-Za-z0-9.^=:_-]+)\s+(5m|15m|1h|4h|1d|1w)\)\s*$/i;
+const LABEL_TF = /\(([A-Za-z0-9.^=:_-]+)\s+(5m|15m|1h|4h|1d|1w)\)/i;
 
 export function tfKind(tf) {
   return tf === '1d' || tf === '1w' ? 'swing' : 'intraday';
 }
 
-/** Rewrite a label so it ends with the asset + timeframe the desk really trades. */
+/** Rewrite a label so it ends with the asset + timeframe the desk really trades.
+ * Strips ALL repeated trailing identity suffixes (not only one) and caps the base
+ * length, so repeated migration can never grow a desk label without bound. */
 export function labelForIdentity(label, symbol, tf) {
-  const base = String(label || '').replace(IDENTITY_SUFFIX, '').trim();
+  let base = String(label || '').trim();
+  let prev;
+  do {
+    prev = base;
+    base = base.replace(IDENTITY_SUFFIX, '').trim();
+  } while (base !== prev);
+  if (base.length > 160) base = base.slice(0, 160).trim();
   return `${base || symbol} (${symbol} ${tf})`;
 }
 

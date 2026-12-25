@@ -14,7 +14,7 @@ import { handleTradersRequest } from './traders.mjs';
 
 const STORAGE_KEY = 'alta-capital-firm-v1';
 
-export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
+export async function runFirmCronJob({ cycles = 2, deep = false, onProgress = null } = {}) {
   const started = Date.now();
   const dataDir = path.resolve(process.cwd(), 'data');
   installFileStorage({
@@ -185,6 +185,11 @@ export async function runFirmCronJob({ cycles = 2, deep = false } = {}) {
       const result = await firm.runDeskCycle(desk, { deep: deep && i === 0 });
       store.state.stats.cycles = (store.state.stats.cycles || 0) + 1;
       store.state.lastTickAt = Date.now();
+      if (typeof onProgress === 'function') {
+        try {
+          onProgress({ cycles: store.state.stats.cycles || 0, lastTickAt: store.state.lastTickAt });
+        } catch { /* progress must never break the cycle */ }
+      }
       const cycleLog = {
         id: `cyc_${Date.now()}_${i}`,
         desk_id: desk.id,
