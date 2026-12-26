@@ -1,50 +1,50 @@
 {
- "at": "2026-12-26T14:05:28.065Z",
+ "at": "2026-12-26T18:56:05.531Z",
  "summary": [
   {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": "v1.0",
+   "version": "v1.4",
    "oos": null,
-   "robustness": 31
+   "robustness": 63
   },
   {
-   "desk": "factory_macd_swing_ETHUSDT_1d",
-   "timeframe": "1d",
-   "ok": true,
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "4h",
+   "ok": false,
    "published": false,
-   "version": "v1.0",
-   "oos": 0.94,
-   "robustness": 62
+   "version": "v1.1",
+   "oos": null,
+   "robustness": 64
   },
   {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "4h",
+   "ok": false,
    "published": false,
-   "version": "v1.0",
+   "version": "v1.1",
    "oos": null,
-   "robustness": 41
+   "robustness": 64
   },
   {
-   "desk": "factory_idea_momentum_ETHUSDT_1d",
-   "timeframe": "1d",
-   "ok": true,
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "4h",
+   "ok": false,
    "published": false,
-   "version": "v1.0",
+   "version": "v1.1",
    "oos": null,
-   "robustness": 69
+   "robustness": 64
   },
   {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
+   "timeframe": "4h",
+   "ok": false,
    "published": false,
-   "version": "v1.0",
+   "version": "v1.1",
    "oos": null,
-   "robustness": 34
+   "robustness": 64
   },
   {
    "lifecycle": true,
@@ -55,28 +55,27 @@
   }
  ],
  "stats": {
-  "cycles": 41186,
-  "backtests": 12972152,
+  "cycles": 41191,
+  "backtests": 12973292,
   "deployments": 6410,
-  "scans": 217261,
+  "scans": 217269,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 106666,
+  "durationMs": 69501,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "factory_idea_momentum_ETHUSDT_1d",
-  "strategyId": "momentum",
-  "rationale": "השולחן במצב מחקר ללא תוצאות, נדרש לבדוק מומנטום עם פרמטרים מבוקרים עקב נתוני נכס יציבים יחסית.",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "supertrend_adx",
+  "rationale": "השולחן נמצא בשלב מחקר ללא נתוני ביצוע, והוא משלים את חוסר הוודאות ב-ETH; העדפת Supertrend+ADX עם סטופים רחבים (ATR) מתאימה לסביבת VIX גבוהה ולצורך בסינון רעשים.",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
   "accountId": null,
   "fallbacks": [
-   "NVIDIA NIM",
    "Z.ai (GLM)"
   ]
  }
