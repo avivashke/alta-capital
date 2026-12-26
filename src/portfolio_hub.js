@@ -122,12 +122,23 @@ function save(book, pf, hubCfg) {
   book.updatedAt = Date.now();
 }
 
+// Record a mark together with its timestamp so stale marks can be detected and refreshed.
+function setBookMark(book, symbol, price, ts = Date.now()) {
+  const px = Number(price);
+  if (!book || !symbol || !(px > 0)) return;
+  book.marks = book.marks || {};
+  book.marksAt = book.marksAt || {};
+  book.marks[symbol] = px;
+  const t = Number(ts);
+  book.marksAt[symbol] = Number.isFinite(t) && t > 0 ? t : Date.now();
+}
+
 function newBook({ id, name, kind, initial, meta = {}, cfg = {} }) {
   const pf = new PaperPortfolio({ initialBalance: initial });
   pf.isActive = true;
   return {
     id, name, kind, initialBalance: initial, createdAt: Date.now(), updatedAt: Date.now(), meta, cfg,
-    pf: pf.toJSON(), marks: {}, track: {},
+    pf: pf.toJSON(), marks: {}, marksAt: {}, track: {},
     stats: { closed: 0, wins: 0, grossWin: 0, grossLoss: 0, sumPnl: 0, peak: initial, maxDdPct: 0, equity: initial, fees: 0, slip: 0, lastSnapAt: 0 },
   };
 }
@@ -316,7 +327,7 @@ function closeOnBook(book, hubCfg, o) {
   st.sumPnl += pnl;
   st.fees += res.trade.fee || 0;
   st.slip += Math.abs(fill - px) * qty;
-  book.marks[tr.symbol] = px;
+  setBookMark(book, tr.symbol, px, o.ts || Date.now());
   touchStats(book, pf.getEquity(book.marks));
   save(book, pf, hubCfg);
   const pct = tr.entry > 0 ? (tr.dir > 0 ? (fill / tr.entry - 1) : (1 - fill / tr.entry)) * 100 : null;
@@ -360,7 +371,7 @@ export function closeBookPosition(state, bookId, { symbol, price, reason = 'manu
         st.sumPnl += p;
         st.fees += res.trade?.fee || 0;
         st.slip += Math.abs(fill - px) * qty;
-        book.marks[sym] = px;
+        setBookMark(book, sym, px, Date.now());
         touchStats(book, pf.getEquity(book.marks));
         closed += 1;
         pnl += p;
@@ -370,6 +381,96 @@ export function closeBookPosition(state, bookId, { symbol, price, reason = 'manu
   }
   if (!closed) return { ok: false, reason: 'no-position' };
   return { ok: true, closed, pnl: Math.round(pnl * 100) / 100 };
+}
+
+// Close one lot by position key (used by the protection guard when a stop/target fires or protection is missing).
+function closeLotByKey(book, hubCfg, key, pos, price, reason, { marketPrice = price } = {}) {
+  const pf = load(book);
+  const sym = positionSymbol(key, pos);
+  const dir = num(pos.dir, 1) < 0 ? -1 : 1;
+  const trKey = Object.keys(book.track || {}).find((k) => k === key)
+    || Object.keys(book.track || {}).find((k) => {
+      const t = book.track[k];
+      return t && t.symbol === sym && (!t.deskId || t.deskId === pos.deskId);
+    }) || null;
+  const tr = trKey ? book.track[trKey] : null;
+  const slipBps = book.kind === 'mirror' ? hubCfg.mirror.slipBps : book.kind === 'strategy' ? hubCfg.strategy.slipBps : hubCfg.main.slipBps;
+  const slip = slipOf(assetClass(sym), slipBps);
+  let px = price;
+  if (/^(stop|trail)/.test(reason) && Number.isFinite(marketPrice)) {
+    px = dir > 0 ? Math.min(price, marketPrice) : Math.max(price, marketPrice);
+  }
+  const fill = dir > 0 ? px * (1 - slip) : px * (1 + slip);
+  const qty = Math.abs(num(pos.quantity));
+  const res = pf.sell({ symbol: sym, price: fill, quantity: qty, deskId: pos.deskId || tr?.deskId || book.meta?.deskId || null, key, reason, timestamp: Date.now() });
+  if (!res?.success) { save(book, pf, hubCfg); return { ok: false, reason: res?.error || 'rejected' }; }
+  if (trKey) delete book.track[trKey];
+  const pnl = num(res.realizedPnL ?? res.trade?.realizedPnL);
+  const st = book.stats;
+  st.closed += 1;
+  if (pnl > 0) { st.wins += 1; st.grossWin += pnl; } else { st.grossLoss += -pnl; }
+  st.sumPnl += pnl;
+  st.fees += res.trade?.fee || 0;
+  st.slip += Math.abs(fill - px) * qty;
+  setBookMark(book, sym, marketPrice, Date.now());
+  touchStats(book, pf.getEquity(book.marks));
+  save(book, pf, hubCfg);
+  return { ok: true, qty, fill, pnl, fee: res.trade?.fee || 0, symbol: sym, dir, bookId: book.id };
+}
+
+/**
+ * Protection guard (owner rule, 24 Dec 2026): every open position in every hub book must carry
+ * a stop-loss and take-profit. Missing protection is reported and stays open by the safe default;
+ * when closeHits is true, stop/target levels are enforced against the current marks.
+ */
+export function enforceBookProtection(state, { prices = {}, closeMissing = false, closeHits = true } = {}) {
+  const hub = ensureHub(state);
+  const report = { scanned: 0, missing: [], closedMissing: [], stopped: [], targeted: [], remainingMissing: [] };
+  if (!hub) return report;
+  const cfg = cfgOf(hub);
+  for (const [bookId, book] of Object.entries(hub.books || {})) {
+    const pf = load(book);
+    const entries = Object.entries(pf.positions || {});
+    for (const [key, pos] of entries) {
+      const qty = Math.abs(num(pos?.quantity));
+      if (!(qty > 0)) continue;
+      report.scanned += 1;
+      const sym = positionSymbol(key, pos);
+      const dir = num(pos.dir, 1) < 0 ? -1 : 1;
+      const tr = Object.entries(book.track || {}).find(([tk, t]) => t?.symbol === sym && (tk === key || (t.deskId && t.deskId === pos.deskId)))?.[1] || null;
+      const sl = Number(pos.stopLoss ?? tr?.stopLoss);
+      const tp = Number(pos.takeProfit ?? tr?.takeProfit);
+      const ref = Number(pos.averageEntryPrice) || 0;
+      const valid = Number.isFinite(sl) && Number.isFinite(tp) && sl > 0 && tp > 0 && ref > 0
+        && (dir < 0 ? (sl > ref && tp < ref) : (sl < ref && tp > ref));
+      if (!valid) {
+        report.missing.push({ bookId, key, symbol: sym, qty: +qty.toFixed(6), dir, entry: ref });
+        if (closeMissing) {
+          const m = num(prices[sym], num(book.marks?.[sym], ref));
+          const r = closeLotByKey(book, cfg, key, pos, m, 'missing_sl_tp_guard');
+          if (r.ok) report.closedMissing.push({ bookId, key, symbol: sym, qty: +qty.toFixed(6), pnl: r.pnl, price: m });
+          else report.remainingMissing.push({ bookId, key, symbol: sym, reason: r.reason });
+        }
+        continue;
+      }
+      const mark = num(prices[sym], num(book.marks?.[sym], ref));
+      let hit = null;
+      let fill = null;
+      if (dir < 0) {
+        if (mark >= sl) { hit = 'stop'; fill = sl; } else if (mark <= tp) { hit = 'target'; fill = tp; }
+      } else {
+        if (mark <= sl) { hit = 'stop'; fill = sl; } else if (mark >= tp) { hit = 'target'; fill = tp; }
+      }
+      if (hit && closeHits) {
+        const r = closeLotByKey(book, cfg, key, pos, fill, hit, { marketPrice: mark });
+        if (r.ok) {
+          const row = { bookId, key, symbol: sym, qty: +qty.toFixed(6), entry: ref, level: hit === 'stop' ? sl : tp, mark, fill: r.fill, pnl: r.pnl };
+          (hit === 'stop' ? report.stopped : report.targeted).push(row);
+        }
+      }
+    }
+  }
+  return report;
 }
 
 // ---------- desk hooks (called by the firm engine) ----------
@@ -618,7 +719,7 @@ export function hubMark(state, symbol, price, ts = Date.now()) {
   const cfg = cfgOf(hub);
   for (const book of Object.values(hub.books || {})) {
     if (book.marks?.[symbol] === undefined && !positionsForSymbol(book, symbol).length) continue;
-    book.marks[symbol] = price;
+    setBookMark(book, symbol, price, ts);
     const pf = load(book);
     const eq = pf.getEquity(book.marks);
     touchStats(book, eq);
@@ -628,6 +729,95 @@ export function hubMark(state, symbol, price, ts = Date.now()) {
       save(book, pf, cfg);
     }
   }
+}
+
+const STALE_MARK_MAX_AGE_MS = 60 * 60 * 1000;
+const STALE_MARK_MAX_BAR_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** Map a book mark symbol (BTC, BTCUSDT, ...) to its raw_bars symbol (BTCUSDT). */
+export function rawBarSymbolFor(symbol) {
+  const s = String(symbol || '').toUpperCase().trim().replace(/-SWAP$/, '');
+  if (!s) return '';
+  if (/(USDT|USDC|BUSD|FDUSD)$/.test(s)) return s;
+  if (CRYPTO_BASES.has(s)) return `${s}USDT`;
+  return s;
+}
+
+/**
+ * Refresh stale hub book marks from fresh raw_bars closes, before the protection guard.
+ * A mark is stale when its marksAt age is older than maxAgeMs. Legacy books without
+ * marksAt use the book updatedAt age. Only fresh raw_bars rows are used: ts <= now and
+ * now - ts <= maxBarAgeMs. This never opens, closes or resizes a position.
+ * Returns { ok, refreshed, skipped, staleUnresolved, errors, prices }.
+ */
+export async function refreshStaleHubMarks(state, {
+  now = Date.now(),
+  maxAgeMs = STALE_MARK_MAX_AGE_MS,
+  maxBarAgeMs = STALE_MARK_MAX_BAR_AGE_MS,
+  dbPath = null,
+} = {}) {
+  const hub = state?.portfolioHub;
+  const out = { ok: true, refreshed: [], skipped: [], staleUnresolved: [], errors: [], prices: {} };
+  if (!hub?.books) return out;
+  const need = new Map();
+  for (const [bookId, book] of Object.entries(hub.books || {})) {
+    const syms = new Set(Object.keys(book?.marks || {}));
+    for (const [key, pos] of Object.entries(book?.pf?.positions || {})) {
+      if (Math.abs(num(pos?.quantity)) > 0) syms.add(positionSymbol(key, pos));
+    }
+    for (const sym of syms) {
+      const raw = rawBarSymbolFor(sym);
+      if (!raw) continue;
+      if (!need.has(raw)) need.set(raw, []);
+      need.get(raw).push({ bookId, book, sym });
+    }
+  }
+  if (!need.size) return out;
+  let db = null;
+  try {
+    if (!dbPath) {
+      const pathMod = await import('node:path');
+      dbPath = pathMod.resolve(process.cwd(), 'data', 'alta.db');
+    }
+    const { DatabaseSync } = await import('node:sqlite');
+    db = new DatabaseSync(dbPath, { readOnly: true });
+    const minTs = Math.floor(now - maxBarAgeMs);
+    const stmt = db.prepare('SELECT close, ts, tf FROM raw_bars WHERE symbol = ? AND ts <= ? AND ts >= ? ORDER BY ts DESC LIMIT 1');
+    for (const [raw, holders] of need) {
+      const stale = [];
+      for (const h of holders) {
+        const at = num(h.book?.marksAt?.[h.sym], 0) || num(h.book?.updatedAt, 0);
+        const ageMs = at > 0 ? now - at : Infinity;
+        if (num(h.book?.marks?.[h.sym]) > 0 && ageMs <= maxAgeMs) {
+          out.skipped.push({ bookId: h.bookId, symbol: h.sym, rawSymbol: raw, ageMs });
+          continue;
+        }
+        stale.push({ ...h, ageMs });
+      }
+      if (!stale.length) continue;
+      let row = null;
+      try { row = stmt.get(raw, Math.floor(now), minTs); } catch { row = null; }
+      const close = num(row?.close);
+      const barAgeMs = row ? now - num(row?.ts) : Infinity;
+      if (!(close > 0) || !(barAgeMs <= maxBarAgeMs)) {
+        for (const h of stale) out.staleUnresolved.push({ bookId: h.bookId, symbol: h.sym, rawSymbol: raw, ageMs: h.ageMs, reason: 'no fresh raw_bars close' });
+        continue;
+      }
+      for (const h of stale) {
+        const oldMark = num(h.book?.marks?.[h.sym], 0);
+        setBookMark(h.book, h.sym, close, now);
+        h.book.updatedAt = Math.max(num(h.book.updatedAt) || 0, now);
+        out.prices[h.sym] = close;
+        out.refreshed.push({ bookId: h.bookId, symbol: h.sym, rawSymbol: raw, oldMark, mark: close, ageMs: h.ageMs, barTs: num(row.ts), tf: row.tf });
+      }
+    }
+  } catch (err) {
+    out.ok = false;
+    out.errors.push(err.message);
+  } finally {
+    try { db?.close(); } catch { /* ignore */ }
+  }
+  return out;
 }
 
 // ---------- bootstrap: main book + one book per live desk ----------
@@ -909,7 +1099,7 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
       const key = `${code}|${p.instId}`;
       live.add(key);
       const dir = p.side === 'short' ? -1 : 1;
-      book.marks[p.symbol] = p.mark || p.entry;
+      setBookMark(book, p.symbol, p.mark || p.entry, now);
       const tr = book.track[key];
       if (tr && tr.dir === dir) continue;
       if (tr && tr.dir !== dir) {
@@ -969,7 +1159,7 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
         if (main.track?.[k]) {
           liveSleeveKeys.add(k);
           const px = num(p.mark, num(p.entry));
-          if (px > 0) main.marks[p.symbol] = px;
+          if (px > 0) setBookMark(main, p.symbol, px, now);
         }
       }
     }
@@ -995,7 +1185,7 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
         const dir = p.side === 'short' ? -1 : 1;
         const px = num(p.mark, num(p.entry));
         if (!(px > 0)) continue;
-        main.marks[p.symbol] = px;
+        setBookMark(main, p.symbol, px, now);
 
         const tr = main.track?.[key];
         if (tr && tr.dir === dir) continue;

@@ -253,6 +253,28 @@ export async function runFirmCronJob({ cycles = 2, deep = false, onProgress = nu
   } catch (err) {
     portfolioHub = { ok: false, error: err.message };
   }
+  // Paper protection guard: enforce SL/TP each cycle; never auto-close positions missing protection.
+  let bookProtection = null;
+  try {
+    const { enforceBookProtection, refreshStaleHubMarks } = await import('../../src/portfolio_hub.js');
+    const markFresh = await refreshStaleHubMarks(store.state);
+    if (markFresh?.refreshed?.length) {
+      console.log('[book-marks]', JSON.stringify(markFresh.refreshed.map((r) => `${r.bookId}:${r.symbol} ${r.oldMark}->${r.mark}`)));
+    }
+    bookProtection = enforceBookProtection(store.state, { prices: markFresh?.prices || {}, closeMissing: false, closeHits: true });
+    if (bookProtection?.stopped?.length || bookProtection?.targeted?.length || bookProtection?.missing?.length) {
+      console.log('[book-guard]', JSON.stringify({
+        scanned: bookProtection.scanned,
+        stopped: bookProtection.stopped.length,
+        targeted: bookProtection.targeted.length,
+        missing: bookProtection.missing.length,
+        closed: [...bookProtection.stopped, ...bookProtection.targeted].map((r) => `${r.bookId}:${r.symbol}:${r.pnl}`),
+      }));
+    }
+  } catch (err) {
+    bookProtection = { ok: false, error: err.message };
+    console.warn('[book-guard] failed', err.message);
+  }
   // Autonomous profit proof in the 24/7 path: one FULL round (every desk measured,
   // every failure searched through the research library, winners promoted). Progress
   // is printed per desk so the cron log shows exactly where the round stands.

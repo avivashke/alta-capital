@@ -49,18 +49,30 @@ for (const [f, re] of Object.entries(need)) {
   rec(`file:${f}`, ok, ok ? 'present and marker found' : 'missing or marker not found');
 }
 
-// 3. safety gate: enforceBookProtection must NOT be called on the restart path
+// 3. safety gate: enforceBookProtection must be called ONLY with the safe flags
+//    (closeMissing: false, closeHits: true). Any closeMissing: true is still blocked.
 const firmCron = fs.readFileSync('netlify/functions/firm-cron.mjs', 'utf8');
-const ebpCall = /enforceBookProtection/.test(firmCron);
-rec('gate:enforceBookProtection', !ebpCall,
-  ebpCall
-    ? 'BLOCKED: netlify/functions/firm-cron.mjs still calls enforceBookProtection (can close positions without SL/TP). Remove that block first.'
-    : 'not called from firm-cron.mjs');
-const closeFlag = /closeMissing\s*:\s*true|closeHits\s*:\s*true/.test(firmCron);
-rec('gate:firm-cron-close-flags', !closeFlag,
-  closeFlag
-    ? 'BLOCKED: netlify/functions/firm-cron.mjs passes closeMissing: true or closeHits: true (can close positions on its own).'
-    : 'no closeMissing: true / closeHits: true in firm-cron.mjs');
+const ebpCalls = firmCron.match(/enforceBookProtection\s*\([^)]*\)/g) || [];
+const safeGuard = ebpCalls.length > 0
+  && ebpCalls.every((c) => /closeMissing\s*:\s*false/.test(c) && /closeHits\s*:\s*true/.test(c))
+  && !/closeMissing\s*:\s*true/.test(firmCron);
+rec('gate:enforceBookProtection', safeGuard,
+  safeGuard
+    ? `guard called ${ebpCalls.length}x with closeMissing:false, closeHits:true`
+    : 'BLOCKED: guard must be called with closeMissing:false, closeHits:true only (and never closeMissing:true)');
+
+// 3b. mark-freshness gate: stale book marks must refresh from raw_bars before the guard,
+//     and the guard must receive the refreshed prices (still never closeMissing:true).
+const hubSrc = fs.existsSync('src/portfolio_hub.js') ? fs.readFileSync('src/portfolio_hub.js', 'utf8') : '';
+const markGate = /export async function refreshStaleHubMarks\s*\(/.test(hubSrc)
+  && /marksAt/.test(hubSrc)
+  && /refreshStaleHubMarks\s*\(/.test(firmCron)
+  && ebpCalls.length > 0 && ebpCalls.every((c) => /prices\s*:/.test(c))
+  && firmCron.indexOf('refreshStaleHubMarks(') < firmCron.indexOf('enforceBookProtection(');
+rec('gate:mark-freshness', markGate,
+  markGate
+    ? 'stale book marks refresh from raw_bars before the guard; guard receives prices'
+    : 'BLOCKED: refreshStaleHubMarks must run before enforceBookProtection and pass prices');
 
 // 4. syntax checks
 for (const f of ['cron_worker.mjs', 'netlify/functions/db.mjs', 'src/identity.js', 'src/sqlite_lock.js', 'netlify/functions/firm-cron.mjs']) {

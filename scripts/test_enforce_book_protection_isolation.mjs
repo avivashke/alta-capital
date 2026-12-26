@@ -1,5 +1,6 @@
 // Isolation tests for enforceBookProtection (2026-12-25 plan).
-// Proves: the restart path (firm-cron.mjs) never calls the guard and never passes close flags;
+// Proves: the restart path (firm-cron.mjs) calls the guard once with the safe flags
+// (closeMissing: false, closeHits: true) and never passes closeMissing: true;
 // report-only calls keep positions open; only explicit closeMissing/closeHits close positions.
 // Uses in-memory state only. No DB, no server, no restart.
 import fs from 'node:fs';
@@ -30,17 +31,25 @@ function makeBook(id) {
   return { state, book };
 }
 
-t('1. restart path is clean: no guard call, no close flags, onProgress kept', () => {
-  const src = read('netlify/functions/firm-cron.mjs');
-  assert.ok(!/enforceBookProtection/.test(src), 'firm-cron.mjs must not mention enforceBookProtection');
-  assert.ok(!/closeMissing\s*:\s*true/.test(src), 'firm-cron.mjs must not pass closeMissing: true');
-  assert.ok(!/closeHits\s*:\s*true/.test(src), 'firm-cron.mjs must not pass closeHits: true');
+t('1. restart path calls the guard once with safe flags after maintainHub, onProgress kept', () => {
+  const src = read('netlify/functions/firm-cron.mjs').replace(/\r\n/g, '\n');
+  const calls = src.match(/enforceBookProtection\s*\([^)]*\)/g) || [];
+  assert.equal(calls.length, 1, 'firm-cron.mjs must have exactly one enforceBookProtection call');
+  assert.match(calls[0], /closeMissing\s*:\s*false/, 'call must pass closeMissing: false');
+  assert.match(calls[0], /closeHits\s*:\s*true/, 'call must pass closeHits: true');
+  assert.ok(!/closeMissing\s*:\s*true/.test(src), 'firm-cron.mjs must never pass closeMissing: true');
+  const callAt = src.indexOf('enforceBookProtection(store.state');
+  const maintainAt = src.indexOf('await maintainHub(');
+  const proofAt = src.indexOf('let proofSweep');
+  assert.ok(callAt > maintainAt && callAt < proofAt, 'call must appear after maintainHub and before proofSweep');
   assert.ok(src.includes('onProgress = null'), 'onProgress parameter missing');
-  assert.ok(/store\.state\.lastTickAt = Date\.now\(\);\s*\n\s*if \(typeof onProgress === 'function'\)/.test(src.replace(/\r\n/g, '\n')),
+  const tickAt = src.indexOf('store.state.lastTickAt = Date.now();');
+  const afterTick = src.slice(tickAt, tickAt + 140);
+  assert.ok(tickAt > -1 && afterTick.includes('if (typeof onProgress === ' + String.fromCharCode(39) + 'function' + String.fromCharCode(39) + ')'),
     'onProgress call after lastTickAt missing');
 });
 
-t('2. no runtime caller of enforceBookProtection outside tests and the export itself', () => {
+t('2. the only runtime caller of enforceBookProtection is netlify/functions/firm-cron.mjs', () => {
   const files = [];
   const addDir = (dir, ext) => {
     if (!fs.existsSync(new URL(dir, ROOT))) return;
@@ -58,7 +67,7 @@ t('2. no runtime caller of enforceBookProtection outside tests and the export it
     if (rel === 'src/portfolio_hub.js') continue;
     if (/enforceBookProtection/.test(read(rel))) callers.push(rel);
   }
-  assert.deepEqual(callers, [], `unexpected runtime callers: ${callers.join(', ')}`);
+  assert.deepEqual(callers, ['netlify/functions/firm-cron.mjs'], `unexpected runtime callers: ${callers.join(', ')}`);
 });
 
 t('3. protected position inside SL/TP, report-only: stays open, nothing closed', () => {
