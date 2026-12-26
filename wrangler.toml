@@ -11,9 +11,15 @@ main = "cloudflare/worker.js"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Explicitly no cron triggers: the ASUS Base Server owns all cycles (Cloudflare is a mirror).
+[triggers]
+crons = []
+
 # Static Assets (serves frontend SPA, strategies, state, and assets)
 # All autonomous trading, optimization, Nostro cooking & AI runs locally on the PC Base Server (server.mjs).
 # Cloudflare hosts the UI + read/mirror API only (zero edge cron compute).
+# No [triggers] crons block on purpose: the ASUS Base Server is the single source of truth,
+# so the Worker must not run any scheduled firm cycle.
 [assets]
 directory = "."
 binding = "ASSETS"

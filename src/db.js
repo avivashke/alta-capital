@@ -238,6 +238,18 @@ async function workerDbRequest(cfg, action, payload = {}, { keepalive = false } 
   return await res.json();
 }
 
+// Cache the last mirror state per endpoint+revision. The UI polls every 15 s; without this it
+// re-downloads the ~9 MB mirror state every poll even when nothing changed, which burns the
+// Worker's free-plan 10 ms CPU budget.
+let mirrorStateCache = { key: '', state: null };
+async function loadMirrorState(endpoint, meta = {}, opts = {}) {
+  const key = `${endpoint}|${meta.updatedAt || ''}|${meta.revision || 0}|${meta.bytes || 0}|${meta.chunkCount || 0}`;
+  if (mirrorStateCache.state && mirrorStateCache.key === key) return mirrorStateCache.state;
+  const state = await pullMirrorState(endpoint, opts);
+  mirrorStateCache = { key, state };
+  return state;
+}
+
 // Chunked mirror write to the Cloudflare Worker: gzip+base64 split into small D1 text rows.
 // The Worker never parses the state, so every request stays under the edge CPU limit.
 async function apiMirrorPush(endpoint, state, { token = '', keepalive = false, timeoutMs = 9000 } = {}) {
@@ -362,7 +374,7 @@ export async function pullFromDatabase() {
       const data = await workerDbRequest(cfg, 'pull');
       let state = data?.state || null;
       if (!state && data?.mirrorChunks) {
-        state = await pullMirrorState(cfg.workerDbUrl, { token: cfg.workerDbKey, timeoutMs: 20000 });
+        state = await loadMirrorState(cfg.workerDbUrl, data, { token: cfg.workerDbKey, timeoutMs: 20000 });
       }
       return {
         kind: 'worker',
@@ -381,7 +393,7 @@ export async function pullFromDatabase() {
       if (!data?.ok) return { kind: 'same-origin', ok: false, error: data?.error || 'no-data' };
       let state = data.state || null;
       if (!state && data.mirrorChunks) {
-        state = await pullMirrorState(cfg.apiEndpoint, { token: cfg.baseServerToken, timeoutMs: 20000 });
+        state = await loadMirrorState(cfg.apiEndpoint, data, { token: cfg.baseServerToken, timeoutMs: 20000 });
       }
       return {
         kind: 'same-origin',
@@ -405,7 +417,7 @@ export async function pullFromDatabase() {
       if (!data?.ok) return { kind: 'cloud-api', ok: false, error: data?.error || 'no-data' };
       let state = data.state || null;
       if (!state && data.mirrorChunks) {
-        state = await pullMirrorState(cfg.cloudApiUrl, { token: cfg.baseServerToken, timeoutMs: 20000 });
+        state = await loadMirrorState(cfg.cloudApiUrl, data, { token: cfg.baseServerToken, timeoutMs: 20000 });
       }
       return {
         kind: 'cloud-api',

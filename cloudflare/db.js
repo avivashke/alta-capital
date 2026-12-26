@@ -145,13 +145,31 @@ export async function handleCloudflareMirrorStateRequest(env = {}) {
   try {
     const meta = await env.DB.prepare('SELECT updated_at, rev, chunk_gen, chunk_count, encoding FROM mirror_meta WHERE id = ?').bind('main').first();
     if (meta?.chunk_gen) {
-      const rows = await env.DB.prepare('SELECT data FROM mirror_chunks WHERE gen = ? ORDER BY idx').bind(meta.chunk_gen).all();
-      const parts = (rows?.results || []).map((r) => r.data || '');
+      // Stream chunks one by one so the Worker never joins the ~9 MB state string in memory.
+      const count = Number(meta.chunk_count) || 0;
+      const gen = meta.chunk_gen;
+      const enc = new TextEncoder();
+      let nextIdx = 0;
+      const stream = new ReadableStream({
+        async pull(controller) {
+          try {
+            if (nextIdx >= count) { controller.close(); return; }
+            const idx = nextIdx;
+            nextIdx += 1;
+            const row = await env.DB.prepare('SELECT data FROM mirror_chunks WHERE gen = ? AND idx = ?').bind(gen, idx).first();
+            if (row?.data) controller.enqueue(enc.encode(row.data));
+            if (nextIdx >= count) controller.close();
+          } catch (err) {
+            controller.error(err);
+          }
+        },
+      });
       return {
         ok: true,
         isRaw: true,
+        isStream: true,
+        stream,
         contentType: 'text/plain; charset=utf-8',
-        text: parts.join(''),
         headers: {
           'X-Mirror-Encoding': meta.encoding || 'gzip+b64',
           'X-Mirror-Updated-At': meta.updated_at || '',
@@ -443,6 +461,11 @@ export async function handleCloudflareDbRequest(method, bodyObj = {}, env = {}, 
               recentTrades,
               recentCycles,
             };
+            // Large legacy row: never copy the full state into the Worker response.
+            // Return metadata only; clients then read /api/mirror/state.
+            if (row.state.length > 1000000) {
+              return { ...meta, state: null, mirrorChunks: true, chunkCount: 0 };
+            }
             return {
               isRaw: true,
               status: 200,

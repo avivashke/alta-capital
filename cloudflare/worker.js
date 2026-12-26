@@ -130,6 +130,16 @@ export default {
       if (request.method !== 'GET') return jsonResponse(request, env, { ok: false, error: 'Method not allowed' }, 405);
       try {
         const result = await handleCloudflareMirrorStateRequest(env);
+        if (result?.isStream) {
+          return new Response(result.stream, {
+            status: 200,
+            headers: {
+              'Content-Type': result.contentType || 'text/plain; charset=utf-8',
+              ...(result.headers || {}),
+              ...buildApiSecurityHeaders(request, env),
+            },
+          });
+        }
         if (result?.isRaw) {
           return new Response(result.text, {
             status: 200,
@@ -200,7 +210,16 @@ export default {
         if (!rl.allowed) return jsonResponse(request, env, { ok: false, error: 'Rate limit exceeded' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
       }
       try {
-        const bodyObj = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+        let bodyObj = {};
+        if (request.method === 'POST') {
+          // Large state writes must use the chunked mirror (/api/mirror/chunk).
+          // JSON.parse of a multi-MB body blows the free-plan 10 ms CPU limit.
+          const rawBody = await request.text().catch(() => '');
+          if (rawBody.length > 1000000) {
+            return jsonResponse(request, env, { ok: false, error: 'Payload too large for edge parse; use /api/mirror/chunk' }, 413);
+          }
+          try { bodyObj = rawBody ? JSON.parse(rawBody) : {}; } catch { bodyObj = {}; }
+        }
         const metaOnly = request.method === 'GET' && url.searchParams.get('meta') === '1';
         const result = await handleCloudflareDbRequest(request.method, bodyObj, env, { metaOnly });
         if (result?.isRaw) {
@@ -408,33 +427,9 @@ export default {
     return new Response('Not Found', { status: 404, headers: buildApiSecurityHeaders(request, env) });
   },
 
-  // 2. Scheduled Cron Handler (no-op in UI_ONLY_MODE; local PC Base Server runs the 24/7 engine)
+  // 2. Scheduled Cron Handler — disabled by design. The ASUS Base Server is the single source
+  // of truth and owns every firm cycle and mirror sync. Cloudflare is a mirror only.
   async scheduled(event, env, ctx) {
-    const edgeEngine = String(env.WORKER_EDGE_ENGINE || '').toLowerCase() === 'true';
-    if (String(env.UI_ONLY_MODE || '').toLowerCase() === 'true' || !edgeEngine) {
-      console.log('[cloudflare-cron] Skipped (thin edge relay; local PC Base Server is authoritative)');
-      return;
-    }
-    console.log(`[cloudflare-cron] Triggered at ${new Date().toISOString()}`);
-    ctx.waitUntil(
-      (async () => {
-        try {
-          const r = await runHubSyncCf(env);
-          console.log(`[cloudflare-hub] books=${r.books} ok=${r.ok} promoted=${r.promoted || 0} open=${r.main?.open || 0} eq=${r.main?.equity || 0}`);
-        } catch (err) {
-          console.warn('[cloudflare-hub] warn:', err?.message || err);
-        }
-        try {
-          const res = await runFirmCronJob({ cycles: 1, deep: false, env });
-          console.log(`[cloudflare-cron] Completed: ${res.summary?.length || 0} cycles in ${res.durationMs}ms`);
-        } catch (err) {
-          console.error('[cloudflare-cron] Failed:', err);
-        }
-      })(),
-    );
-    // The AI research analyst runs once an hour (first trigger of each hour)
-    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 15) {
-      ctx.waitUntil(runResearchPassCf(env).then((r) => console.log(`[cloudflare-research] `+ (r.ok ? 'ok' : r.reason))).catch(() => {}));
-    }
+    console.log('[cloudflare-cron] Skipped: Cloudflare is a mirror; the ASUS Base Server owns all cycles');
   },
 };
