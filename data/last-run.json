@@ -1,74 +1,82 @@
 {
- "at": "2026-12-26T00:41:46.370Z",
+ "at": "2026-12-26T06:48:22.985Z",
  "summary": [
   {
-   "desk": "desk_eth_4h",
+   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
    "timeframe": "4h",
    "ok": true,
    "published": false,
-   "version": "v1.4",
-   "oos": null,
-   "robustness": 63
-  },
-  {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "4h",
-   "ok": false,
-   "published": false,
    "version": "v1.1",
    "oos": null,
-   "robustness": 66
+   "robustness": 64
   },
   {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "4h",
-   "ok": false,
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
    "published": false,
-   "version": "v1.1",
+   "version": "v1.0",
    "oos": null,
-   "robustness": 66
+   "robustness": 33
   },
   {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "4h",
-   "ok": false,
+   "desk": "factory_macd_swing_ETHUSDT_1d",
+   "timeframe": "1d",
+   "ok": true,
    "published": false,
-   "version": "v1.1",
-   "oos": null,
-   "robustness": 66
+   "version": "v1.0",
+   "oos": 0.94,
+   "robustness": 58
   },
   {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "4h",
+   "desk": "factory_quant_volatility_stack_QQQ_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -6.42,
+   "robustness": 29
+  },
+  {
+   "desk": "factory_gann_time_cycle_SOLUSDT_1d",
+   "timeframe": "1d",
    "ok": false,
    "published": false,
-   "version": "v1.1",
+   "version": null,
    "oos": null,
-   "robustness": 66
+   "robustness": null
   },
   {
    "lifecycle": true,
    "champions": 5,
    "retuning": 32,
    "retired": 21,
-   "aiProvider": "gemini"
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 41176,
-  "backtests": 12970287,
+  "cycles": 41181,
+  "backtests": 12971122,
   "deployments": 6410,
-  "scans": 217245,
+  "scans": 217253,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 111285,
+  "durationMs": 154044,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "factory_quant_volatility_stack_NVDA_1d",
+  "strategyId": "gann_swing_sq9",
+  "rationale": "NVDA נמצא במגמת עלייה חזקה פונדמנטלית (P/E סביר, צמיחה גבוהה) אך האסטרטגיות הקודמות (vol_breakout, macd) נכשלו בגלל רעש ו-DD גבוה. מעבר לגאן (Gann) עם פרמטרים קבועים (lookback 10) יצמצם דרגות חופש ויאפשר לנצל את המבנה הזמני של המניה בלי תלות במאינדיקטורים דינמיים שספגו הפסדים.",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "accountId": null,
+  "fallbacks": [
+   "NVIDIA NIM"
+  ]
  }
 }
