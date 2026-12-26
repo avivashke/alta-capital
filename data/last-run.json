@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T18:56:05.531Z",
+ "at": "2026-12-26T22:42:56.724Z",
  "summary": [
   {
    "desk": "desk_eth_4h",
@@ -8,74 +8,75 @@
    "published": false,
    "version": "v1.4",
    "oos": null,
-   "robustness": 63
+   "robustness": 79
   },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
    "timeframe": "4h",
-   "ok": false,
+   "ok": true,
    "published": false,
    "version": "v1.1",
    "oos": null,
-   "robustness": 64
+   "robustness": 50
   },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
    "timeframe": "4h",
-   "ok": false,
+   "ok": true,
    "published": false,
    "version": "v1.1",
    "oos": null,
-   "robustness": 64
+   "robustness": 52
+  },
+  {
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 45
   },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
    "timeframe": "4h",
-   "ok": false,
+   "ok": true,
    "published": false,
    "version": "v1.1",
    "oos": null,
-   "robustness": 64
-  },
-  {
-   "desk": "yt_bot_matt_schoeneberger_structure_pullback",
-   "timeframe": "4h",
-   "ok": false,
-   "published": false,
-   "version": "v1.1",
-   "oos": null,
-   "robustness": 64
+   "robustness": 34
   },
   {
    "lifecycle": true,
    "champions": 5,
-   "retuning": 32,
+   "retuning": 33,
    "retired": 21,
-   "aiProvider": "gemini"
+   "aiProvider": "groq"
   }
  ],
  "stats": {
-  "cycles": 41191,
-  "backtests": 12973292,
+  "cycles": 41196,
+  "backtests": 12974702,
   "deployments": 6410,
-  "scans": 217269,
+  "scans": 217277,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 69501,
+  "durationMs": 115397,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "desk_eth_4h",
   "strategyId": "supertrend_adx",
-  "rationale": "השולחן נמצא בשלב מחקר ללא נתוני ביצוע, והוא משלים את חוסר הוודאות ב-ETH; העדפת Supertrend+ADX עם סטופים רחבים (ATR) מתאימה לסביבת VIX גבוהה ולצורך בסינון רעשים.",
+  "rationale": "השולחן נמצא בשלב מחקר ללא נתוני ביצוע; Supertrend+ADX מתאים ל-ETH ב-4H לסנן רעש ולזהות מגמות ברורות עם ניהול סיכון הדוק.",
   "provider": "groq",
   "model": "qwen/qwen3.8-27b",
   "accountId": null,
   "fallbacks": [
+   "NVIDIA NIM",
    "Z.ai (GLM)"
   ]
  }
