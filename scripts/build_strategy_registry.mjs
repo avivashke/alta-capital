@@ -302,6 +302,31 @@ push({
   status: 'in_forward_proof',
 });
 
+// ---------- Indicator-combination setups, batch 1 (pre-registered 2026-12-27) ----------
+{
+  const d = need('reports/indicator-combos-proof-2026-12-27.json', readJson('reports/indicator-combos-proof-2026-12-27.json'));
+  if (d) {
+    for (const r of d.results) {
+      const passed = r.verdict === 'PASS';
+      push({
+        id: r.series, name: `${r.setup} · ${r.symbol} ${r.tf} (indicator combos batch 1)`, family: 'indicator_combos',
+        instruments: [r.symbol], timeframe: r.tf,
+        origin: 'Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md',
+        gateClass: 'short_term',
+        backtest: {
+          status: passed ? 'pass' : 'fail', reused: false, evidence: 'reports/indicator-combos-proof-2026-12-27.json',
+          metrics: { trades: r.total.trades, hitRate: r.total.hitRate, netPnl: r.total.netPnl, oosNet: r.oosNet, profitFactor: r.total.profitFactor, placeboP: r.placebo.p, q: r.q },
+          note: r.failReasons?.length ? `Failed the gate: ${r.failReasons.join('; ')}. Setup: ${r.name}.` : `Passed all gates. Setup: ${r.name}.`,
+        },
+        forward: passed
+          ? { status: 'eligible', tradesClosed: 0, targetTrades: 30, note: 'Eligible for a forward paper ledger (gate passed).' }
+          : { status: 'blocked_by_gate', tradesClosed: 0, targetTrades: 30, note: 'No forward ledger: backtest gate failed.' },
+        status: passed ? 'in_forward_proof' : 'failed',
+      });
+    }
+  }
+}
+
 // ---------- MT prep worked example ----------
 const e1 = strategies.find((s) => s.id === 'E1_SPY_RSI2_1d');
 if (e1) e1.mtPrep = { state: 'spec_exported', note: 'Worked example for the MetaTrader bridge: mt-bridge/exports/E1_SPY_RSI2_1d.strategy.json (demo-only preparation).' };

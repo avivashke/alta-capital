@@ -66,6 +66,9 @@ export function createChartWorkspace({
       vwap: !!indicatorLayers?.vwap,
       bollinger: !!indicatorLayers?.bollinger,
       rsi: !!indicatorLayers?.rsi,
+      macd: !!indicatorLayers?.macd,
+      stochastic: !!indicatorLayers?.stochastic,
+      adx: !!indicatorLayers?.adx,
     },
   };
 
@@ -856,6 +859,9 @@ export function createChartWorkspace({
       createLayerRow('VWAP (כתום)', state.layers.vwap, (v) => { state.layers.vwap = v; tvEngine?.setIndicator('vwap', v); }),
       createLayerRow('Bollinger Bands', state.layers.bollinger, (v) => { state.layers.bollinger = v; tvEngine?.setIndicator('bollinger', v); }),
       createLayerRow('RSI (14)', state.layers.rsi, (v) => { state.layers.rsi = v; tvEngine?.setIndicator('rsi', v); }),
+      createLayerRow('MACD (12,26,9)', state.layers.macd, (v) => { state.layers.macd = v; tvEngine?.setIndicator('macd', v); }),
+      createLayerRow('Stochastic (14,3,3)', state.layers.stochastic, (v) => { state.layers.stochastic = v; tvEngine?.setIndicator('stochastic', v); }),
+      createLayerRow('ADX (14)', state.layers.adx, (v) => { state.layers.adx = v; tvEngine?.setIndicator('adx', v); }),
     );
     rightDrawer.appendChild(indSection);
   }
@@ -1124,6 +1130,10 @@ export function createChartWorkspace({
           { id: 'vwap', name: 'VWAP · ממוצע מחיר משוקלל נפח', cat: 'Volume' },
           { id: 'bollinger', name: 'Bollinger Bands (20, 2) · רצועות בולינג׳ר', cat: 'Volatility' },
           { id: 'rsi', name: 'RSI (14) · מדד עוצמה יחסית עם פסי 70/30', cat: 'Momentum' },
+          { id: 'macd', name: 'MACD (12,26,9) · קו, סיגנל והיסטוגרמה', cat: 'Momentum' },
+          { id: 'stochastic', name: 'Stochastic (14,3,3) · %K/%D עם פסי 80/20', cat: 'Momentum' },
+          { id: 'adx', name: 'ADX (14) · עוצמת מגמה עם קו 25', cat: 'Strength' },
+          { id: 'sma50', name: 'SMA 50 · ממוצע נע פשוט מגמתי', cat: 'Trend' },
         ].map((item) =>
           h('div', {
             style: {

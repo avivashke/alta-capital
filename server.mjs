@@ -1498,6 +1498,72 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  async function handleIndicatorsRequest(q) {
+    // Standard indicator series for one symbol/timeframe, computed from
+    // raw_bars (closed bars only) by the shared library src/indicators.js —
+    // the same code path the strategies and both chart UIs use.
+    const TF_MS = { '15m': 15 * 60e3, '1h': 3600e3, '4h': 4 * 3600e3, '1d': 24 * 3600e3 };
+    const symbol = String(q.symbol || 'BTCUSDT').toUpperCase();
+    const tf = TF_MS[q.tf] ? q.tf : '1d';
+    const limit = Math.min(2000, Math.max(50, Number(q.limit) || 500));
+    const { DatabaseSync } = await import('node:sqlite');
+    const ind = await import('./src/indicators.js');
+    const root = path.dirname(fileURLToPath(import.meta.url));
+    const db = new DatabaseSync(path.join(root, 'data', 'alta.db'), { readOnly: true });
+    let rows;
+    try {
+      rows = db.prepare('SELECT ts, open o, high h, low l, close c, volume v FROM raw_bars WHERE symbol = ? AND tf = ? ORDER BY ts DESC LIMIT ?')
+        .all(symbol, tf, limit).reverse();
+    } finally { db.close(); }
+    const now = Date.now();
+    const candles = rows.filter((r) => r.ts + TF_MS[tf] <= now);
+    if (candles.length < 30) return { ok: false, error: `not enough closed bars for ${symbol} ${tf}`, bars: candles.length };
+    const closes = candles.map((c) => c.c);
+    const pts = (arr) => candles
+      .map((c, i) => (arr[i] == null || !Number.isFinite(arr[i]) ? null : { time: Math.floor(c.ts / 1000), value: +arr[i].toFixed(4) }))
+      .filter(Boolean);
+    const lastOf = (arr) => { for (let i = arr.length - 1; i >= 0; i--) if (arr[i] != null && Number.isFinite(arr[i])) return +arr[i].toFixed(4); return null; };
+    const rsiS = ind.rsi(closes, 14);
+    const adxS = ind.adx(candles, 14);
+    const atrS = ind.atr(candles, 14);
+    const bb = ind.bollinger(closes, 20, 2);
+    const m = ind.macd(closes, 12, 26, 9);
+    const st = ind.stochastic(candles, 14, 3, 3);
+    return {
+      ok: true, symbol, tf, bars: candles.length,
+      source: 'raw_bars (closed bars only) · shared library src/indicators.js',
+      series: {
+        sma20: pts(ind.sma(closes, 20)), sma50: pts(ind.sma(closes, 50)),
+        ema20: pts(ind.ema(closes, 20)), ema50: pts(ind.ema(closes, 50)), ema200: pts(ind.ema(closes, 200)),
+        vwap: pts(ind.vwap(candles)),
+        bollingerUpper: pts(bb.upper), bollingerMid: pts(bb.mid), bollingerLower: pts(bb.lower),
+        rsi14: pts(rsiS),
+        macdLine: pts(m.line), macdSignal: pts(m.signal), macdHist: pts(m.hist),
+        stochK: pts(st.k), stochD: pts(st.d),
+        adx14: pts(adxS), atr14: pts(atrS),
+      },
+      last: {
+        close: closes[closes.length - 1],
+        ema20: lastOf(ind.ema(closes, 20)), ema50: lastOf(ind.ema(closes, 50)), ema200: lastOf(ind.ema(closes, 200)),
+        rsi14: lastOf(rsiS), adx14: lastOf(adxS), atr14: lastOf(atrS),
+        macdHist: lastOf(m.hist), stochK: lastOf(st.k), stochD: lastOf(st.d),
+      },
+    };
+  }
+
+  if (pathname === '/api/indicators') {
+    try {
+      const q = Object.fromEntries(urlObj.searchParams.entries());
+      const out = await handleIndicatorsRequest(q);
+      res.writeHead(200, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(out));
+    } catch (err) {
+      res.writeHead(502, { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   if (pathname === '/api/market' || pathname === '/.netlify/functions/market') {
     try {
       const q = Object.fromEntries(urlObj.searchParams.entries());

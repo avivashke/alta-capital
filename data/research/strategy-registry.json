@@ -1,6 +1,6 @@
 {
   "version": "strategy-registry-1.0.0",
-  "generatedAt": "2026-12-27T10:44:47.898Z",
+  "generatedAt": "2026-12-27T13:44:40.005Z",
   "paperOnly": true,
   "promotionAllowed": false,
   "honestyRule": "Backtest results are historical screening. Forward paper ledgers / challenge accounts are the proof surface. Nothing here is live.",
@@ -9,10 +9,10 @@
     "short_term": "bottom line: net > 0 after friction + positive expectancy + placebo p <= 0.05 + BH q <= 0.05 + n >= 30 (hit rate is not a criterion)"
   },
   "counts": {
-    "total": 99,
+    "total": 109,
     "byStatus": {
       "in_forward_proof": 37,
-      "failed": 53,
+      "failed": 63,
       "analysis_only": 2,
       "candidate": 2,
       "draft": 3,
@@ -3500,6 +3500,376 @@
         "note": "22 paper mirror books with a 60s planner (max $250/position, SL 1.5% / TP 3.5% per policy). Paper only."
       },
       "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC1_TrendPullbackRSI_BTC_1d",
+      "name": "IC1_TrendPullbackRSI · BTCUSDT 1d (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 85,
+          "hitRate": 0.235,
+          "netPnl": -6511.13,
+          "oosNet": -1961.38,
+          "profitFactor": 0.686,
+          "placeboP": 0.87824,
+          "q": 1
+        },
+        "note": "Failed the gate: placebo p 0.87824 > 0.05; BH q 1.0000 > 0.05; total net <= 0 after friction; out-of-sample net (folds 2-5) <= 0. Setup: Trend pullback: EMA50>EMA200 regime, RSI cross up through 45, exit RSI>70 or close<EMA50, 2xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC1_TrendPullbackRSI_ETH_1d",
+      "name": "IC1_TrendPullbackRSI · ETHUSDT 1d (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 68,
+          "hitRate": 0.338,
+          "netPnl": 752.63,
+          "oosNet": -3579.19,
+          "profitFactor": 1.047,
+          "placeboP": 0.71457,
+          "q": 1
+        },
+        "note": "Failed the gate: placebo p 0.71457 > 0.05; BH q 1.0000 > 0.05; out-of-sample net (folds 2-5) <= 0. Setup: Trend pullback: EMA50>EMA200 regime, RSI cross up through 45, exit RSI>70 or close<EMA50, 2xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC2_MacdAdxRegime_BTC_4h",
+      "name": "IC2_MacdAdxRegime · BTCUSDT 4h (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 93,
+          "hitRate": 0.29,
+          "netPnl": -4982.86,
+          "oosNet": -2659.79,
+          "profitFactor": 0.641,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate: placebo p 1 > 0.05; BH q 1.0000 > 0.05; total net <= 0 after friction; out-of-sample net (folds 2-5) <= 0. Setup: MACD line/signal cross with ADX>25 regime, exit cross down or ADX<20, 2xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC2_MacdAdxRegime_ETH_4h",
+      "name": "IC2_MacdAdxRegime · ETHUSDT 4h (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 80,
+          "hitRate": 0.325,
+          "netPnl": -2867.1,
+          "oosNet": -2740.41,
+          "profitFactor": 0.825,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate: placebo p 1 > 0.05; BH q 1.0000 > 0.05; total net <= 0 after friction; out-of-sample net (folds 2-5) <= 0. Setup: MACD line/signal cross with ADX>25 regime, exit cross down or ADX<20, 2xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC3_BollingerRsiConfirm_BTC_4h",
+      "name": "IC3_BollingerRsiConfirm · BTCUSDT 4h (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 114,
+          "hitRate": 0.482,
+          "netPnl": -1686.09,
+          "oosNet": 632.35,
+          "profitFactor": 0.882,
+          "placeboP": 0.002,
+          "q": 0.01
+        },
+        "note": "Failed the gate: total net <= 0 after friction. Setup: Bollinger lower-band re-entry with rising RSI<45 confirmation, exit mid band or RSI>65, 1.5xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC3_BollingerRsiConfirm_ETH_4h",
+      "name": "IC3_BollingerRsiConfirm · ETHUSDT 4h (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 111,
+          "hitRate": 0.486,
+          "netPnl": -2605.36,
+          "oosNet": -1365.03,
+          "profitFactor": 0.868,
+          "placeboP": 0.002,
+          "q": 0.01
+        },
+        "note": "Failed the gate: total net <= 0 after friction; out-of-sample net (folds 2-5) <= 0. Setup: Bollinger lower-band re-entry with rising RSI<45 confirmation, exit mid band or RSI>65, 1.5xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC4_StochTrendPullback_BTC_1d",
+      "name": "IC4_StochTrendPullback · BTCUSDT 1d (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 16,
+          "hitRate": 0.375,
+          "netPnl": -3850.82,
+          "oosNet": 150.79,
+          "profitFactor": 0.515,
+          "placeboP": 0.21756,
+          "q": 0.7252
+        },
+        "note": "Failed the gate: placebo p 0.21756 > 0.05; BH q 0.7252 > 0.05; total net <= 0 after friction; trades 16 < 30. Setup: Stochastic %K/%D oversold cross in EMA200 uptrend, exit overbought cross or close<EMA200, 2xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC4_StochTrendPullback_ETH_1d",
+      "name": "IC4_StochTrendPullback · ETHUSDT 1d (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 12,
+          "hitRate": 0.167,
+          "netPnl": -8713.49,
+          "oosNet": -3439.92,
+          "profitFactor": 0.181,
+          "placeboP": 0.6986,
+          "q": 1
+        },
+        "note": "Failed the gate: placebo p 0.6986 > 0.05; BH q 1.0000 > 0.05; total net <= 0 after friction; out-of-sample net (folds 2-5) <= 0; trades 12 < 30. Setup: Stochastic %K/%D oversold cross in EMA200 uptrend, exit overbought cross or close<EMA200, 2xATR stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC5_AdxDonchianBreakout_BTC_1d",
+      "name": "IC5_AdxDonchianBreakout · BTCUSDT 1d (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 54,
+          "hitRate": 0.333,
+          "netPnl": -7127.54,
+          "oosNet": -3668.07,
+          "profitFactor": 0.745,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate: placebo p 1 > 0.05; BH q 1.0000 > 0.05; total net <= 0 after friction; out-of-sample net (folds 2-5) <= 0. Setup: Donchian 20 breakout with ADX>25, exit Donchian 10 low, 3xATR trailing stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "IC5_AdxDonchianBreakout_ETH_1d",
+      "name": "IC5_AdxDonchianBreakout · ETHUSDT 1d (indicator combos batch 1)",
+      "family": "indicator_combos",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Indicator-combination programme (owner directive 2026-12-27) — pre-registered in reports/indicator-combos-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/indicator-combos-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 53,
+          "hitRate": 0.396,
+          "netPnl": -2436.92,
+          "oosNet": -6624.16,
+          "profitFactor": 0.904,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate: placebo p 1 > 0.05; BH q 1.0000 > 0.05; total net <= 0 after friction; out-of-sample net (folds 2-5) <= 0. Setup: Donchian 20 breakout with ADX>25, exit Donchian 10 low, 3xATR trailing stop."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
     }
   ]
 }

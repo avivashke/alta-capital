@@ -10,6 +10,8 @@ import {
   calculateBollinger,
   calculateRSI,
   calculateMACD,
+  calculateStochastic,
+  calculateADX,
 } from './indicators.js';
 
 function addSeriesCompat(chart, seriesTypeClass, fallbackMethodName, options) {
@@ -355,6 +357,67 @@ export class TVChartEngine {
         s.setData(data);
         s.createPriceLine({ price: 70, color: 'rgba(239, 68, 68, 0.5)', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'OB 70' });
         s.createPriceLine({ price: 30, color: 'rgba(16, 185, 129, 0.5)', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'OS 30' });
+        this.indicatorSeries.set(name, [s]);
+      } else if (name === 'macd') {
+        const { macdLine, signalLine, histogram } = calculateMACD(this.candles, 12, 26, 9);
+        const paneOpts = {
+          priceScaleId: 'macd_pane',
+          scaleMargins: { top: 0.85, bottom: 0 },
+        };
+        const sHist = addSeriesCompat(this.chart, LW.HistogramSeries, 'addHistogramSeries', {
+          ...paneOpts,
+          title: 'MACD Hist',
+        });
+        sHist.setData(histogram);
+        const sLine = addSeriesCompat(this.chart, LW.LineSeries, 'addLineSeries', {
+          ...paneOpts,
+          color: '#38bdf8',
+          lineWidth: 2,
+          title: 'MACD',
+        });
+        sLine.setData(macdLine);
+        const sSig = addSeriesCompat(this.chart, LW.LineSeries, 'addLineSeries', {
+          ...paneOpts,
+          color: '#f97316',
+          lineWidth: 1,
+          title: 'Signal',
+        });
+        sSig.setData(signalLine);
+        this.indicatorSeries.set(name, [sHist, sLine, sSig]);
+      } else if (name === 'stochastic') {
+        const { k, d } = calculateStochastic(this.candles, 14, 3, 3);
+        const paneOpts = {
+          priceScaleId: 'stoch_pane',
+          scaleMargins: { top: 0.85, bottom: 0 },
+        };
+        const sK = addSeriesCompat(this.chart, LW.LineSeries, 'addLineSeries', {
+          ...paneOpts,
+          color: '#22d3ee',
+          lineWidth: 2,
+          title: 'Stoch %K',
+        });
+        sK.setData(k);
+        const sD = addSeriesCompat(this.chart, LW.LineSeries, 'addLineSeries', {
+          ...paneOpts,
+          color: '#f472b6',
+          lineWidth: 1,
+          title: 'Stoch %D',
+        });
+        sD.setData(d);
+        sK.createPriceLine({ price: 80, color: 'rgba(239, 68, 68, 0.5)', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'OB 80' });
+        sK.createPriceLine({ price: 20, color: 'rgba(16, 185, 129, 0.5)', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'OS 20' });
+        this.indicatorSeries.set(name, [sK, sD]);
+      } else if (name === 'adx') {
+        const data = calculateADX(this.candles, 14);
+        const s = addSeriesCompat(this.chart, LW.LineSeries, 'addLineSeries', {
+          color: '#facc15',
+          lineWidth: 2,
+          priceScaleId: 'adx_pane',
+          scaleMargins: { top: 0.85, bottom: 0 },
+          title: 'ADX(14)',
+        });
+        s.setData(data);
+        s.createPriceLine({ price: 25, color: 'rgba(250, 204, 21, 0.5)', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'Trend 25' });
         this.indicatorSeries.set(name, [s]);
       }
     } catch (e) {

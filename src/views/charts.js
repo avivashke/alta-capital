@@ -8,7 +8,7 @@
 import { mount, h, num, pct, notice, tag, openModal, closeModal, toast } from '../ui.js';
 import { store } from '../store.js';
 import { marketState, getCandles, lastPrice, quotes, ASSET_CATALOG, groupAssetCatalog } from '../market.js';
-import { ema, sma, rsi, macd, donchian, bollinger, atr, supertrend, vwap, stochastic } from '../indicators.js';
+import { ema, sma, rsi, macd, donchian, bollinger, atr, supertrend, vwap, stochastic, adx } from '../indicators.js';
 import { createChartWorkspace } from '../chart_workspace/workspace.js';
 
 const MAX_BARS = 180;
@@ -45,6 +45,7 @@ let chartState = {
     macd: true,
     stoch: false,
     atr: false,
+    adx: false,
   },
   // Drawing & Analysis Tools
   tools: {
@@ -356,6 +357,7 @@ function resetDefaultSetup(ui) {
     macd: true,
     stoch: false,
     atr: false,
+    adx: false,
   };
   ui.rerender();
   toast('🔄 שוחזרה תצורת מסחר מקצועית (EMA + בולינגר + RSI/MACD)', 'ok');
@@ -870,6 +872,18 @@ function renderOscillatorSvg(candles, type = 'rsi') {
     const maxV = Math.max(...vals.filter(Boolean), 1);
     drawGrid(svg, width, height, 0, maxV, pad);
     polyline(svg, vals, start, show, 0, maxV, pad, height, '#eab308', 2.0);
+  } else if (type === 'adx') {
+    const vals = adx(candles, 14);
+    drawGrid(svg, width, height, 0, 100, pad);
+    [25, 50].forEach((v) => {
+      const y = yScale(v, 0, 100, pad, height);
+      svg.appendChild(svgEl('line', {
+        x1: 48, x2: width, y1: y, y2: y,
+        stroke: v === 25 ? 'rgba(250, 204, 21, 0.6)' : 'rgba(100, 116, 139, 0.45)',
+        'stroke-dasharray': '4,4',
+      }));
+    });
+    polyline(svg, vals, start, show, 0, 100, pad, height, '#facc15', 2.0);
   }
 
   const wrapper = h('div', {
@@ -918,6 +932,7 @@ export function openIndicatorSelectorModal(ui) {
         createCheckboxItem('MACD (12, 26, 9) היסטוגרמה', osc.macd, (v) => { osc.macd = v; ui.rerender(); }),
         createCheckboxItem('סטוכסטיק (14, 3, 3)', osc.stoch, (v) => { osc.stoch = v; ui.rerender(); }),
         createCheckboxItem('ATR (14) תנודתיות', osc.atr, (v) => { osc.atr = v; ui.rerender(); }),
+        createCheckboxItem('ADX (14) עוצמת מגמה', osc.adx, (v) => { osc.adx = v; ui.rerender(); }),
       ),
     ),
 
@@ -1373,7 +1388,7 @@ export function renderCharts(root, ui) {
       h('div', { class: 'row between wrap', style: { marginBottom: '8px', alignItems: 'center' } },
         h('b', { style: { color: '#94a3b8' }, text: 'מתנדים תחתונים (Oscillators):' }),
         h('div', { class: 'row', style: { gap: '6px' } },
-          [['rsi', 'RSI (14)'], ['macd', 'MACD'], ['stoch', 'סטוכסטיק'], ['atr', 'ATR']].map(([id, label]) => h('button', {
+          [['rsi', 'RSI (14)'], ['macd', 'MACD'], ['stoch', 'סטוכסטיק'], ['atr', 'ATR'], ['adx', 'ADX']].map(([id, label]) => h('button', {
             class: `btn btn-sm ${chartState.oscillators[id] ? 'btn-primary' : 'btn-ghost'}`,
             style: { padding: '2px 8px', fontSize: '11px' },
             onclick: () => { chartState.oscillators[id] = !chartState.oscillators[id]; ui.rerender(); },
@@ -1417,6 +1432,15 @@ export function renderCharts(root, ui) {
               sig.atrVal != null ? tag(`±${fmtPriceSmart(sig.atrVal)}`, 'opt') : null,
             ),
             safe(() => renderOscillatorSvg(candles, 'atr'), h('div', { class: 'empty', text: 'שגיאה ב-ATR' })),
+          )
+        : null,
+
+      chartState.oscillators.adx
+        ? h('div', { class: 'card', style: { marginBottom: '10px', padding: '10px 14px' } },
+            h('div', { class: 'row between', style: { marginBottom: '6px' } },
+              h('b', { style: { fontSize: '12px', color: '#facc15' }, text: 'ADX (14) · עוצמת מגמה (מעל 25 = מגמה)' }),
+            ),
+            safe(() => renderOscillatorSvg(candles, 'adx'), h('div', { class: 'empty', text: 'שגיאה ב-ADX' })),
           )
         : null,
     ),
