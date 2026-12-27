@@ -18,7 +18,7 @@
 //|   (AltaKillSwitch.txt) exists.                                   |
 //+------------------------------------------------------------------+
 #property strict
-#property version "0.10"
+#property version "1.000"
 #include <Trade/Trade.mqh>
 
 input string InpSignalFile          = "AltaSignals.json";   // signal file name (Files folder)
