@@ -251,6 +251,7 @@ export const NAV = [
   { id: 'nostro', label: 'נוסטרו וחיבור חי', icon: '🏆', group: 'מסחר ותיקים' },
   // 2. מחקר, גרפים וגאן
   { id: 'gann', label: 'מפת גאן (Optuma+)', icon: '◬', group: 'מחקר, גרפים וגאן' },
+  { id: 'gann-academy', label: 'אקדמיית גאן', icon: '🎓', group: 'מחקר, גרפים וגאן' },
   { id: 'charts', label: 'גרפים ושוק', icon: '📈', group: 'מחקר, גרפים וגאן' },
   { id: 'research', label: 'מחקר, מעבדה ושולחנות', icon: '⚗', group: 'מחקר, גרפים וגאן' },
   // 3. אוטומציה ומערכת

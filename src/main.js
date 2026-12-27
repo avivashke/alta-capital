@@ -35,6 +35,7 @@ import { renderFundamentals } from './views/fundamentals.js';
 import { renderNostro } from './views/nostro.js';
 import { renderInvo } from './views/invo.js';
 import { renderAcademy } from './views/academy.js';
+import { renderGannAcademy } from './views/gann_academy.js';
 import { renderTraderSkill } from './views/trader_skill.js';
 import { renderDayTrader } from './views/day_trader.js';
 import { renderStrategies } from './views/strategies.js';
@@ -50,6 +51,7 @@ const VIEWS = {
   sentiment: renderSentiment,
   advisor: renderAdvisor,
   academy: renderAcademy,
+  'gann-academy': renderGannAcademy,
   gann: renderGann,
   fundamentals: renderFundamentals,
   nostro: renderNostro,
@@ -64,7 +66,7 @@ const VIEWS = {
 };
 
 const STATIC_ROUTES = new Set([
-  'proven', 'gann', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'advisor', 'strategies',
+  'proven', 'gann', 'gann-academy', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'advisor', 'strategies',
 ]);
 const BG_RENDER_MIN_MS = 4000;
 const BG_RENDER_AGENTS_MS = 10000;
