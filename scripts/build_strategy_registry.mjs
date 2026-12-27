@@ -87,6 +87,35 @@ for (const st of a2Studies) {
   }
 }
 
+// ---------- 2b. Ziv weekly retest (full-corpus spec, pre-registered 2026-12-27) ----------
+{
+  const d = need('reports/ziv-wk-retest-proof-v2-2026-12-27.json', readJson('reports/ziv-wk-retest-proof-v2-2026-12-27.json'));
+  if (d) {
+    for (const r of d.results) {
+      const t = r.total;
+      const fails = [];
+      if (!(t.trades >= 30)) fails.push(`n ${t.trades} < 30`);
+      if (!(t.netPnl > 0)) fails.push(`net ${t.netPnl} <= 0`);
+      if (!(t.hitRate >= 0.70)) fails.push(`hit ${(t.hitRate ?? 0).toFixed(3)} < 0.70 (gann_swing class)`);
+      if (!(r.placebo.p <= 0.05)) fails.push(`placebo p ${r.placebo.p} > 0.05`);
+      if (!(r.q <= 0.05)) fails.push(`BH q ${r.q} > 0.05`);
+      push({
+        id: r.id, name: `Ziv weekly retest \u00b7 ${r.symbol} 1w`, family: 'ziv_cycles',
+        instruments: r.symbol === 'POOLED' ? ['SPY', 'QQQ', 'NVDA', 'AAPL', 'MSFT'] : [r.symbol], timeframe: '1w',
+        origin: 'Ziv Hakshorian (Cycles Trading) \u2014 weekly retest system, full teaching corpus (METHOD-KB 2026-12-27)',
+        gateClass: 'gann_swing',
+        backtest: {
+          status: 'fail', reused: false, evidence: 'reports/ziv-wk-retest-proof-v2-2026-12-27.json',
+          metrics: { trades: t.trades, hitRate: t.hitRate, netPnl: t.netPnl, expectancy: t.expectancy, placeboP: r.placebo.p, q: r.q },
+          note: `Failed the gate: ${fails.join('; ')}. Prereg: reports/ziv-wk-retest-preregistration-v2-2026-12-27.md. Pooled net is positive (+$99,954, PF 8.67, hit 0.407 \u2014 close to Ziv's own stated ~40% model) but the shift-placebo cannot distinguish the system from random-entry long holds in the same names (pooled placebo mean +$139,580 > real net), n=27 pooled is below 30, and the profit is concentrated in AAPL/MSFT long holds (survivorship-prone universe). No forward ledger, no MT5 export.`,
+        },
+        forward: { status: 'blocked_by_gate', tradesClosed: 0, targetTrades: 30, note: 'No forward ledger: backtest gate failed.' },
+        status: 'failed',
+      });
+    }
+  }
+}
+
 // ---------- 3. Box Theory (fresh run 2026-12-27) ----------
 for (const [file, variant] of [['reports/a2-box-a-2026-12-27.json', 'A (blind)'], ['reports/a2-box-b-2026-12-27.json', 'B (confirmation)']]) {
   const d = need(file, readJson(file));

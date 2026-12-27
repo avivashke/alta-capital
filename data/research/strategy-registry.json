@@ -1,6 +1,6 @@
 {
   "version": "strategy-registry-1.0.0",
-  "generatedAt": "2026-12-27T09:01:20.907Z",
+  "generatedAt": "2026-12-27T10:44:47.898Z",
   "paperOnly": true,
   "promotionAllowed": false,
   "honestyRule": "Backtest results are historical screening. Forward paper ledgers / challenge accounts are the proof surface. Nothing here is live.",
@@ -9,10 +9,10 @@
     "short_term": "bottom line: net > 0 after friction + positive expectancy + placebo p <= 0.05 + BH q <= 0.05 + n >= 30 (hit rate is not a criterion)"
   },
   "counts": {
-    "total": 93,
+    "total": 99,
     "byStatus": {
       "in_forward_proof": 37,
-      "failed": 47,
+      "failed": 53,
       "analysis_only": 2,
       "candidate": 2,
       "draft": 3,
@@ -1683,6 +1683,226 @@
           "q": 0.82634
         },
         "note": "net P&L <= 0 after friction; placebo p 0.64271 > 0.05; BH q 0.8263 > 0.05; expectancy -17.62 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_WK_RETEST_SPY",
+      "name": "Ziv weekly retest · SPY 1w",
+      "family": "ziv_cycles",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1w",
+      "origin": "Ziv Hakshorian (Cycles Trading) — weekly retest system, full teaching corpus (METHOD-KB 2026-12-27)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/ziv-wk-retest-proof-v2-2026-12-27.json",
+        "metrics": {
+          "trades": 9,
+          "hitRate": 0.444,
+          "netPnl": 4004.08,
+          "expectancy": 444.9,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate: n 9 < 30; hit 0.444 < 0.70 (gann_swing class); placebo p 1 > 0.05; BH q 1 > 0.05. Prereg: reports/ziv-wk-retest-preregistration-v2-2026-12-27.md. Pooled net is positive (+$99,954, PF 8.67, hit 0.407 — close to Ziv's own stated ~40% model) but the shift-placebo cannot distinguish the system from random-entry long holds in the same names (pooled placebo mean +$139,580 > real net), n=27 pooled is below 30, and the profit is concentrated in AAPL/MSFT long holds (survivorship-prone universe). No forward ledger, no MT5 export."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_WK_RETEST_QQQ",
+      "name": "Ziv weekly retest · QQQ 1w",
+      "family": "ziv_cycles",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1w",
+      "origin": "Ziv Hakshorian (Cycles Trading) — weekly retest system, full teaching corpus (METHOD-KB 2026-12-27)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/ziv-wk-retest-proof-v2-2026-12-27.json",
+        "metrics": {
+          "trades": 3,
+          "hitRate": 0.333,
+          "netPnl": -917.11,
+          "expectancy": -305.7,
+          "placeboP": 0.94212,
+          "q": 1
+        },
+        "note": "Failed the gate: n 3 < 30; net -917.11 <= 0; hit 0.333 < 0.70 (gann_swing class); placebo p 0.94212 > 0.05; BH q 1 > 0.05. Prereg: reports/ziv-wk-retest-preregistration-v2-2026-12-27.md. Pooled net is positive (+$99,954, PF 8.67, hit 0.407 — close to Ziv's own stated ~40% model) but the shift-placebo cannot distinguish the system from random-entry long holds in the same names (pooled placebo mean +$139,580 > real net), n=27 pooled is below 30, and the profit is concentrated in AAPL/MSFT long holds (survivorship-prone universe). No forward ledger, no MT5 export."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_WK_RETEST_NVDA",
+      "name": "Ziv weekly retest · NVDA 1w",
+      "family": "ziv_cycles",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1w",
+      "origin": "Ziv Hakshorian (Cycles Trading) — weekly retest system, full teaching corpus (METHOD-KB 2026-12-27)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/ziv-wk-retest-proof-v2-2026-12-27.json",
+        "metrics": {
+          "trades": 2,
+          "hitRate": 0,
+          "netPnl": -1531.61,
+          "expectancy": -765.81,
+          "placeboP": 0.56088,
+          "q": 1
+        },
+        "note": "Failed the gate: n 2 < 30; net -1531.61 <= 0; hit 0.000 < 0.70 (gann_swing class); placebo p 0.56088 > 0.05; BH q 1 > 0.05. Prereg: reports/ziv-wk-retest-preregistration-v2-2026-12-27.md. Pooled net is positive (+$99,954, PF 8.67, hit 0.407 — close to Ziv's own stated ~40% model) but the shift-placebo cannot distinguish the system from random-entry long holds in the same names (pooled placebo mean +$139,580 > real net), n=27 pooled is below 30, and the profit is concentrated in AAPL/MSFT long holds (survivorship-prone universe). No forward ledger, no MT5 export."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_WK_RETEST_AAPL",
+      "name": "Ziv weekly retest · AAPL 1w",
+      "family": "ziv_cycles",
+      "instruments": [
+        "AAPL"
+      ],
+      "timeframe": "1w",
+      "origin": "Ziv Hakshorian (Cycles Trading) — weekly retest system, full teaching corpus (METHOD-KB 2026-12-27)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/ziv-wk-retest-proof-v2-2026-12-27.json",
+        "metrics": {
+          "trades": 9,
+          "hitRate": 0.333,
+          "netPnl": 44196.06,
+          "expectancy": 4910.67,
+          "placeboP": 0.998,
+          "q": 1
+        },
+        "note": "Failed the gate: n 9 < 30; hit 0.333 < 0.70 (gann_swing class); placebo p 0.998 > 0.05; BH q 1 > 0.05. Prereg: reports/ziv-wk-retest-preregistration-v2-2026-12-27.md. Pooled net is positive (+$99,954, PF 8.67, hit 0.407 — close to Ziv's own stated ~40% model) but the shift-placebo cannot distinguish the system from random-entry long holds in the same names (pooled placebo mean +$139,580 > real net), n=27 pooled is below 30, and the profit is concentrated in AAPL/MSFT long holds (survivorship-prone universe). No forward ledger, no MT5 export."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_WK_RETEST_MSFT",
+      "name": "Ziv weekly retest · MSFT 1w",
+      "family": "ziv_cycles",
+      "instruments": [
+        "MSFT"
+      ],
+      "timeframe": "1w",
+      "origin": "Ziv Hakshorian (Cycles Trading) — weekly retest system, full teaching corpus (METHOD-KB 2026-12-27)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/ziv-wk-retest-proof-v2-2026-12-27.json",
+        "metrics": {
+          "trades": 4,
+          "hitRate": 0.75,
+          "netPnl": 54202.08,
+          "expectancy": 13550.52,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate: n 4 < 30; placebo p 1 > 0.05; BH q 1 > 0.05. Prereg: reports/ziv-wk-retest-preregistration-v2-2026-12-27.md. Pooled net is positive (+$99,954, PF 8.67, hit 0.407 — close to Ziv's own stated ~40% model) but the shift-placebo cannot distinguish the system from random-entry long holds in the same names (pooled placebo mean +$139,580 > real net), n=27 pooled is below 30, and the profit is concentrated in AAPL/MSFT long holds (survivorship-prone universe). No forward ledger, no MT5 export."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_WK_RETEST_POOLED",
+      "name": "Ziv weekly retest · POOLED 1w",
+      "family": "ziv_cycles",
+      "instruments": [
+        "SPY",
+        "QQQ",
+        "NVDA",
+        "AAPL",
+        "MSFT"
+      ],
+      "timeframe": "1w",
+      "origin": "Ziv Hakshorian (Cycles Trading) — weekly retest system, full teaching corpus (METHOD-KB 2026-12-27)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/ziv-wk-retest-proof-v2-2026-12-27.json",
+        "metrics": {
+          "trades": 27,
+          "hitRate": 0.407,
+          "netPnl": 99953.5,
+          "expectancy": 3701.98,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate: n 27 < 30; hit 0.407 < 0.70 (gann_swing class); placebo p 1 > 0.05; BH q 1 > 0.05. Prereg: reports/ziv-wk-retest-preregistration-v2-2026-12-27.md. Pooled net is positive (+$99,954, PF 8.67, hit 0.407 — close to Ziv's own stated ~40% model) but the shift-placebo cannot distinguish the system from random-entry long holds in the same names (pooled placebo mean +$139,580 > real net), n=27 pooled is below 30, and the profit is concentrated in AAPL/MSFT long holds (survivorship-prone universe). No forward ledger, no MT5 export."
       },
       "forward": {
         "status": "blocked_by_gate",

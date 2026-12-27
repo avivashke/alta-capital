@@ -1,0 +1,248 @@
+{
+ "spec": "ZIV_WK_RETEST",
+ "prereg": "reports/ziv-wk-retest-preregistration-2026-12-27.md",
+ "runAt": "2026-12-27T10:42:04.064Z",
+ "paperOnly": true,
+ "promotionAllowed": false,
+ "results": [
+  {
+   "id": "ZIV_WK_RETEST_SPY",
+   "symbol": "SPY",
+   "tf": "1w",
+   "window": {
+    "from": "1993-01-25",
+    "to": "2026-12-14",
+    "weeklyBars": 1769,
+    "dailyBars": 8535
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/SPY_1d.json",
+    "sha256_16": "ba629c8c00f0c864"
+   },
+   "seed": 2628277730,
+   "folds": [
+    {
+     "fold": 1,
+     "testStart": "2006-08-14",
+     "testEnd": "2010-08-30",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 2,
+     "testStart": "2010-09-06",
+     "testEnd": "2014-09-22",
+     "trades": 1,
+     "netPnl": -295.73,
+     "hitRate": 0,
+     "expectancy": -295.73,
+     "maxDrawdown": 295.73,
+     "profitFactor": 0
+    },
+    {
+     "fold": 3,
+     "testStart": "2014-09-29",
+     "testEnd": "2018-10-15",
+     "trades": 2,
+     "netPnl": 835.11,
+     "hitRate": 0.5,
+     "expectancy": 417.56,
+     "maxDrawdown": 416.05,
+     "profitFactor": 3.007
+    },
+    {
+     "fold": 4,
+     "testStart": "2018-10-22",
+     "testEnd": "2022-11-07",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 5,
+     "testStart": "2022-11-14",
+     "testEnd": "2026-12-14",
+     "trades": 1,
+     "netPnl": -554.4,
+     "hitRate": 0,
+     "expectancy": -554.4,
+     "maxDrawdown": 554.4,
+     "profitFactor": 0
+    }
+   ],
+   "total": {
+    "trades": 4,
+    "netPnl": -15.02,
+    "hitRate": 0.25,
+    "expectancy": -3.75,
+    "maxDrawdown": 711.78,
+    "profitFactor": 0.988
+   },
+   "oosNet": -15.02,
+   "placebo": {
+    "runs": 500,
+    "meanNet": 2483.33,
+    "p": 1
+   },
+   "trades": [
+    {
+     "entry": "2014-09-22",
+     "exit": "2014-09-29",
+     "reason": "stop",
+     "entryPx": 163.64,
+     "exitPx": 159.02,
+     "net": -295.73,
+     "netAfterTax": -295.73
+    },
+    {
+     "entry": "2016-08-08",
+     "exit": "2016-11-07",
+     "reason": "structure",
+     "entryPx": 184.97,
+     "exitPx": 177.52,
+     "net": -416.05,
+     "netAfterTax": -416.05
+    },
+    {
+     "entry": "2017-06-26",
+     "exit": "2018-10-29",
+     "reason": "structure",
+     "entryPx": 210.77,
+     "exitPx": 237.7,
+     "net": 1251.16,
+     "netAfterTax": 938.37
+    },
+    {
+     "entry": "2024-06-17",
+     "exit": "2024-08-05",
+     "reason": "stop",
+     "entryPx": 524.82,
+     "exitPx": 496.36,
+     "net": -554.4,
+     "netAfterTax": -554.4
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  },
+  {
+   "id": "ZIV_WK_RETEST_QQQ",
+   "symbol": "QQQ",
+   "tf": "1w",
+   "window": {
+    "from": "1999-03-08",
+    "to": "2026-12-14",
+    "weeklyBars": 1450,
+    "dailyBars": 6993
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/QQQ_1d.json",
+    "sha256_16": "d638a22cc17f2a22"
+   },
+   "seed": 2043654541,
+   "folds": [
+    {
+     "fold": 1,
+     "testStart": "2010-04-19",
+     "testEnd": "2013-08-12",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 2,
+     "testStart": "2013-08-19",
+     "testEnd": "2016-12-12",
+     "trades": 1,
+     "netPnl": -460.98,
+     "hitRate": 0,
+     "expectancy": -460.98,
+     "maxDrawdown": 460.98,
+     "profitFactor": 0
+    },
+    {
+     "fold": 3,
+     "testStart": "2016-12-19",
+     "testEnd": "2020-04-13",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 4,
+     "testStart": "2020-04-20",
+     "testEnd": "2023-08-14",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 5,
+     "testStart": "2023-08-21",
+     "testEnd": "2026-12-14",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    }
+   ],
+   "total": {
+    "trades": 1,
+    "netPnl": -460.98,
+    "hitRate": 0,
+    "expectancy": -460.98,
+    "maxDrawdown": 460.98,
+    "profitFactor": 0
+   },
+   "oosNet": -460.98,
+   "placebo": {
+    "runs": 500,
+    "meanNet": 288.78,
+    "p": 1
+   },
+   "trades": [
+    {
+     "entry": "2014-09-22",
+     "exit": "2014-10-06",
+     "reason": "stop",
+     "entryPx": 91.03,
+     "exitPx": 86.92,
+     "net": -460.98,
+     "netAfterTax": -460.98
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  }
+ ]
+}

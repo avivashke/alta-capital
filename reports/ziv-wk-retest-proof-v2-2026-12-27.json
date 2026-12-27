@@ -1,0 +1,1070 @@
+{
+ "spec": "ZIV_WK_RETEST",
+ "prereg": "reports/ziv-wk-retest-preregistration-v2-2026-12-27.md (amends v1)",
+ "runAt": "2026-12-27T10:44:15.167Z",
+ "paperOnly": true,
+ "promotionAllowed": false,
+ "survivorshipCaveat": "Universe = large caps Ziv analyses today, tested over full history; survivorship bias applies.",
+ "results": [
+  {
+   "id": "ZIV_WK_RETEST_SPY",
+   "symbol": "SPY",
+   "tf": "1w",
+   "window": {
+    "from": "1993-01-25",
+    "to": "2026-12-14",
+    "weeklyBars": 1769,
+    "dailyBars": 8535
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/SPY_1d.json",
+    "sha256_16": "04b157908302c8cb"
+   },
+   "seed": 2628277730,
+   "folds": [
+    {
+     "fold": 1,
+     "testStart": "2006-08-14",
+     "testEnd": "2010-08-30",
+     "trades": 1,
+     "netPnl": -607.93,
+     "hitRate": 0,
+     "expectancy": -607.93,
+     "maxDrawdown": 607.93,
+     "profitFactor": 0
+    },
+    {
+     "fold": 2,
+     "testStart": "2010-09-06",
+     "testEnd": "2014-09-22",
+     "trades": 1,
+     "netPnl": 2792.34,
+     "hitRate": 1,
+     "expectancy": 2792.34,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 3,
+     "testStart": "2014-09-29",
+     "testEnd": "2018-10-15",
+     "trades": 2,
+     "netPnl": 955.82,
+     "hitRate": 0.5,
+     "expectancy": 477.91,
+     "maxDrawdown": 829.68,
+     "profitFactor": 2.152
+    },
+    {
+     "fold": 4,
+     "testStart": "2018-10-22",
+     "testEnd": "2022-11-07",
+     "trades": 1,
+     "netPnl": 1753.38,
+     "hitRate": 1,
+     "expectancy": 1753.38,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 5,
+     "testStart": "2022-11-14",
+     "testEnd": "2026-12-14",
+     "trades": 3,
+     "netPnl": -1115.67,
+     "hitRate": 0,
+     "expectancy": -371.89,
+     "maxDrawdown": 1115.67,
+     "profitFactor": 0
+    }
+   ],
+   "total": {
+    "trades": 9,
+    "netPnl": 4004.08,
+    "hitRate": 0.444,
+    "expectancy": 444.9,
+    "maxDrawdown": 1115.67,
+    "profitFactor": 2.568
+   },
+   "oosNet": 4385.87,
+   "placebo": {
+    "runs": 500,
+    "meanNet": 9676.58,
+    "p": 1
+   },
+   "trades": [
+    {
+     "entry": "2003-11-03",
+     "exit": "2004-08-09",
+     "reason": "structure",
+     "entryPx": 69.29,
+     "exitPx": 70.96,
+     "net": 226.14,
+     "netAfterTax": 169.61
+    },
+    {
+     "entry": "2007-07-02",
+     "exit": "2007-08-13",
+     "reason": "stop",
+     "entryPx": 105.78,
+     "exitPx": 99.46,
+     "net": -607.93,
+     "netAfterTax": -607.93
+    },
+    {
+     "entry": "2013-03-04",
+     "exit": "2014-10-20",
+     "reason": "structure",
+     "entryPx": 119.83,
+     "exitPx": 153.66,
+     "net": 2792.34,
+     "netAfterTax": 2094.25
+    },
+    {
+     "entry": "2014-12-08",
+     "exit": "2015-08-24",
+     "reason": "structure",
+     "entryPx": 169.5,
+     "exitPx": 155.42,
+     "net": -829.68,
+     "netAfterTax": -829.68
+    },
+    {
+     "entry": "2016-09-12",
+     "exit": "2018-12-24",
+     "reason": "structure",
+     "entryPx": 179.88,
+     "exitPx": 212.62,
+     "net": 1785.5,
+     "netAfterTax": 1339.12
+    },
+    {
+     "entry": "2020-12-28",
+     "exit": "2022-01-24",
+     "reason": "structure",
+     "entryPx": 343.2,
+     "exitPx": 404.18,
+     "net": 1753.38,
+     "netAfterTax": 1315.03
+    },
+    {
+     "entry": "2024-06-17",
+     "exit": "2024-08-05",
+     "reason": "stop",
+     "entryPx": 524.82,
+     "exitPx": 496.36,
+     "net": -554.39,
+     "netAfterTax": -554.39
+    },
+    {
+     "entry": "2024-10-28",
+     "exit": "2025-03-17",
+     "reason": "structure",
+     "entryPx": 567.59,
+     "exitPx": 550.15,
+     "net": -309.8,
+     "netAfterTax": -309.8
+    },
+    {
+     "entry": "2026-02-09",
+     "exit": "2026-03-02",
+     "reason": "stop",
+     "entryPx": 681.85,
+     "exitPx": 664.84,
+     "net": -251.48,
+     "netAfterTax": -251.48
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  },
+  {
+   "id": "ZIV_WK_RETEST_QQQ",
+   "symbol": "QQQ",
+   "tf": "1w",
+   "window": {
+    "from": "1999-03-08",
+    "to": "2026-12-14",
+    "weeklyBars": 1450,
+    "dailyBars": 6993
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/QQQ_1d.json",
+    "sha256_16": "0f344689196fde4a"
+   },
+   "seed": 2043654541,
+   "folds": [
+    {
+     "fold": 1,
+     "testStart": "2010-04-19",
+     "testEnd": "2013-08-12",
+     "trades": 1,
+     "netPnl": -357.2,
+     "hitRate": 0,
+     "expectancy": -357.2,
+     "maxDrawdown": 357.2,
+     "profitFactor": 0
+    },
+    {
+     "fold": 2,
+     "testStart": "2013-08-19",
+     "testEnd": "2016-12-12",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 3,
+     "testStart": "2016-12-19",
+     "testEnd": "2020-04-13",
+     "trades": 1,
+     "netPnl": 118.5,
+     "hitRate": 1,
+     "expectancy": 118.5,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 4,
+     "testStart": "2020-04-20",
+     "testEnd": "2023-08-14",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 5,
+     "testStart": "2023-08-21",
+     "testEnd": "2026-12-14",
+     "trades": 1,
+     "netPnl": -678.41,
+     "hitRate": 0,
+     "expectancy": -678.41,
+     "maxDrawdown": 678.41,
+     "profitFactor": 0
+    }
+   ],
+   "total": {
+    "trades": 3,
+    "netPnl": -917.11,
+    "hitRate": 0.333,
+    "expectancy": -305.7,
+    "maxDrawdown": 917.11,
+    "profitFactor": 0.114
+   },
+   "oosNet": -559.91,
+   "placebo": {
+    "runs": 500,
+    "meanNet": 909.64,
+    "p": 0.94212
+   },
+   "trades": [
+    {
+     "entry": "2012-10-08",
+     "exit": "2012-10-15",
+     "reason": "stop",
+     "entryPx": 60.82,
+     "exitPx": 58.73,
+     "net": -357.2,
+     "netAfterTax": -357.2
+    },
+    {
+     "entry": "2017-10-02",
+     "exit": "2018-12-24",
+     "reason": "structure",
+     "entryPx": 137.25,
+     "exitPx": 139.09,
+     "net": 118.5,
+     "netAfterTax": 88.87
+    },
+    {
+     "entry": "2024-12-23",
+     "exit": "2025-03-03",
+     "reason": "stop",
+     "entryPx": 514.28,
+     "exitPx": 479.27,
+     "net": -678.41,
+     "netAfterTax": -678.41
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  },
+  {
+   "id": "ZIV_WK_RETEST_NVDA",
+   "symbol": "NVDA",
+   "tf": "1w",
+   "window": {
+    "from": "1999-01-18",
+    "to": "2026-12-14",
+    "weeklyBars": 1457,
+    "dailyBars": 7025
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/NVDA_1d.json",
+    "sha256_16": "c090fe7f6ec283d4"
+   },
+   "seed": 4086260973,
+   "folds": [
+    {
+     "fold": 1,
+     "testStart": "2010-03-15",
+     "testEnd": "2013-07-15",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 2,
+     "testStart": "2013-07-22",
+     "testEnd": "2016-11-21",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 3,
+     "testStart": "2016-11-28",
+     "testEnd": "2020-03-30",
+     "trades": 1,
+     "netPnl": -184.91,
+     "hitRate": 0,
+     "expectancy": -184.91,
+     "maxDrawdown": 184.91,
+     "profitFactor": 0
+    },
+    {
+     "fold": 4,
+     "testStart": "2020-04-06",
+     "testEnd": "2023-08-07",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 5,
+     "testStart": "2023-08-14",
+     "testEnd": "2026-12-14",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    }
+   ],
+   "total": {
+    "trades": 2,
+    "netPnl": -1531.61,
+    "hitRate": 0,
+    "expectancy": -765.81,
+    "maxDrawdown": 1531.61,
+    "profitFactor": 0
+   },
+   "oosNet": -184.91,
+   "placebo": {
+    "runs": 500,
+    "meanNet": -152.26,
+    "p": 0.56088
+   },
+   "trades": [
+    {
+     "entry": "2010-01-18",
+     "exit": "2010-01-25",
+     "reason": "stop",
+     "entryPx": 0.39,
+     "exitPx": 0.35,
+     "net": -1346.7,
+     "netAfterTax": -1346.7
+    },
+    {
+     "entry": "2018-02-12",
+     "exit": "2018-10-22",
+     "reason": "structure",
+     "entryPx": 5.8,
+     "exitPx": 5.71,
+     "net": -184.91,
+     "netAfterTax": -184.91
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  },
+  {
+   "id": "ZIV_WK_RETEST_AAPL",
+   "symbol": "AAPL",
+   "tf": "1w",
+   "window": {
+    "from": "1980-12-08",
+    "to": "2026-12-14",
+    "weeklyBars": 2402,
+    "dailyBars": 11602
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/AAPL_1d.json",
+    "sha256_16": "bc2389afb9d847a7"
+   },
+   "seed": 1468966704,
+   "folds": [
+    {
+     "fold": 1,
+     "testStart": "1999-05-03",
+     "testEnd": "2004-11-01",
+     "trades": 1,
+     "netPnl": 28275.06,
+     "hitRate": 1,
+     "expectancy": 28275.06,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 2,
+     "testStart": "2004-11-08",
+     "testEnd": "2010-05-10",
+     "trades": 2,
+     "netPnl": 8613.95,
+     "hitRate": 0.5,
+     "expectancy": 4306.97,
+     "maxDrawdown": 1871.52,
+     "profitFactor": 5.603
+    },
+    {
+     "fold": 3,
+     "testStart": "2010-05-17",
+     "testEnd": "2015-11-16",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 4,
+     "testStart": "2015-11-23",
+     "testEnd": "2021-05-24",
+     "trades": 3,
+     "netPnl": -2354,
+     "hitRate": 0,
+     "expectancy": -784.67,
+     "maxDrawdown": 2354,
+     "profitFactor": 0
+    },
+    {
+     "fold": 5,
+     "testStart": "2021-05-31",
+     "testEnd": "2026-12-14",
+     "trades": 1,
+     "netPnl": -1313.22,
+     "hitRate": 0,
+     "expectancy": -1313.22,
+     "maxDrawdown": 1313.22,
+     "profitFactor": 0
+    }
+   ],
+   "total": {
+    "trades": 9,
+    "netPnl": 44196.06,
+    "hitRate": 0.333,
+    "expectancy": 4910.67,
+    "maxDrawdown": 3667.22,
+    "profitFactor": 7.095
+   },
+   "oosNet": 4946.73,
+   "placebo": {
+    "runs": 500,
+    "meanNet": 62784.21,
+    "p": 0.998
+   },
+   "trades": [
+    {
+     "entry": "1983-07-04",
+     "exit": "1983-07-18",
+     "reason": "stop",
+     "entryPx": 0.17,
+     "exitPx": 0.15,
+     "net": -1712.72,
+     "netAfterTax": -1712.72
+    },
+    {
+     "entry": "1998-09-07",
+     "exit": "2000-05-29",
+     "reason": "structure",
+     "entryPx": 0.28,
+     "exitPx": 0.65,
+     "net": 12686.99,
+     "netAfterTax": 9515.24
+    },
+    {
+     "entry": "2004-07-12",
+     "exit": "2006-06-19",
+     "reason": "structure",
+     "entryPx": 0.45,
+     "exitPx": 1.73,
+     "net": 28275.06,
+     "netAfterTax": 21206.29
+    },
+    {
+     "entry": "2007-11-19",
+     "exit": "2008-01-21",
+     "reason": "stop",
+     "entryPx": 4.96,
+     "exitPx": 4.05,
+     "net": -1871.52,
+     "netAfterTax": -1871.52
+    },
+    {
+     "entry": "2010-05-10",
+     "exit": "2012-12-17",
+     "reason": "structure",
+     "entryPx": 7.48,
+     "exitPx": 15.35,
+     "net": 10485.47,
+     "netAfterTax": 7864.1
+    },
+    {
+     "entry": "2017-09-11",
+     "exit": "2017-09-18",
+     "reason": "stop",
+     "entryPx": 37.32,
+     "exitPx": 35.03,
+     "net": -626.59,
+     "netAfterTax": -626.59
+    },
+    {
+     "entry": "2017-12-04",
+     "exit": "2018-02-05",
+     "reason": "stop",
+     "entryPx": 40.25,
+     "exitPx": 36.94,
+     "net": -835.18,
+     "netAfterTax": -835.18
+    },
+    {
+     "entry": "2018-06-04",
+     "exit": "2018-11-19",
+     "reason": "stop",
+     "entryPx": 45.08,
+     "exitPx": 41.1,
+     "net": -892.23,
+     "netAfterTax": -892.23
+    },
+    {
+     "entry": "2022-01-31",
+     "exit": "2022-05-09",
+     "reason": "stop",
+     "entryPx": 166.09,
+     "exitPx": 144.42,
+     "net": -1313.22,
+     "netAfterTax": -1313.22
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  },
+  {
+   "id": "ZIV_WK_RETEST_MSFT",
+   "symbol": "MSFT",
+   "tf": "1w",
+   "window": {
+    "from": "1986-03-10",
+    "to": "2026-12-14",
+    "weeklyBars": 2128,
+    "dailyBars": 10276
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/MSFT_1d.json",
+    "sha256_16": "d819cdfa9056eeeb"
+   },
+   "seed": 4071000560,
+   "folds": [
+    {
+     "fold": 1,
+     "testStart": "2002-07-01",
+     "testEnd": "2007-05-14",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 2,
+     "testStart": "2007-05-21",
+     "testEnd": "2012-04-02",
+     "trades": 0,
+     "netPnl": 0,
+     "hitRate": null,
+     "expectancy": null,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 3,
+     "testStart": "2012-04-09",
+     "testEnd": "2017-02-20",
+     "trades": 1,
+     "netPnl": 1333.9,
+     "hitRate": 1,
+     "expectancy": 1333.9,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 4,
+     "testStart": "2017-02-27",
+     "testEnd": "2022-01-10",
+     "trades": 1,
+     "netPnl": 20764.95,
+     "hitRate": 1,
+     "expectancy": 20764.95,
+     "maxDrawdown": 0,
+     "profitFactor": null
+    },
+    {
+     "fold": 5,
+     "testStart": "2022-01-17",
+     "testEnd": "2026-12-14",
+     "trades": 1,
+     "netPnl": -662.28,
+     "hitRate": 0,
+     "expectancy": -662.28,
+     "maxDrawdown": 662.28,
+     "profitFactor": 0
+    }
+   ],
+   "total": {
+    "trades": 4,
+    "netPnl": 54202.08,
+    "hitRate": 0.75,
+    "expectancy": 13550.52,
+    "maxDrawdown": 662.28,
+    "profitFactor": 82.842
+   },
+   "oosNet": 21436.57,
+   "placebo": {
+    "runs": 500,
+    "meanNet": 66362.16,
+    "p": 1
+   },
+   "trades": [
+    {
+     "entry": "1994-09-12",
+     "exit": "1997-12-29",
+     "reason": "structure",
+     "entryPx": 2.16,
+     "exitPx": 9.27,
+     "net": 32765.51,
+     "netAfterTax": 24574.13
+    },
+    {
+     "entry": "2013-12-16",
+     "exit": "2015-02-02",
+     "reason": "structure",
+     "entryPx": 30.22,
+     "exitPx": 34.31,
+     "net": 1333.9,
+     "netAfterTax": 1000.42
+    },
+    {
+     "entry": "2018-02-12",
+     "exit": "2022-05-16",
+     "reason": "structure",
+     "entryPx": 80.95,
+     "exitPx": 249.98,
+     "net": 20764.95,
+     "netAfterTax": 15573.71
+    },
+    {
+     "entry": "2024-07-22",
+     "exit": "2024-07-29",
+     "reason": "stop",
+     "entryPx": 433.3,
+     "exitPx": 405.1,
+     "net": -662.28,
+     "netAfterTax": -662.28
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  },
+  {
+   "id": "ZIV_WK_RETEST_POOLED",
+   "symbol": "POOLED",
+   "tf": "1w",
+   "window": {
+    "from": "1980-12-08",
+    "to": "2026-12-14",
+    "weeklyBars": null,
+    "dailyBars": null
+   },
+   "snapshot": {
+    "file": "data/raw/ziv/<SYM>_1d.json (per symbol)",
+    "sha256_16": null
+   },
+   "seed": null,
+   "folds": [
+    {
+     "fold": 1,
+     "netPnl": 27309.93
+    },
+    {
+     "fold": 2,
+     "netPnl": 11406.29
+    },
+    {
+     "fold": 3,
+     "netPnl": 2223.31
+    },
+    {
+     "fold": 4,
+     "netPnl": 20164.33
+    },
+    {
+     "fold": 5,
+     "netPnl": -3769.58
+    }
+   ],
+   "total": {
+    "trades": 27,
+    "netPnl": 99953.5,
+    "hitRate": 0.407,
+    "expectancy": 3701.98,
+    "maxDrawdown": 5277.11,
+    "profitFactor": 8.669
+   },
+   "oosNet": 30024.35,
+   "placebo": {
+    "runs": 500,
+    "meanNet": 139580.34,
+    "p": 1
+   },
+   "trades": [
+    {
+     "symbol": "SPY",
+     "entry": "2003-11-03",
+     "exit": "2004-08-09",
+     "reason": "structure",
+     "entryPx": 69.29,
+     "exitPx": 70.96,
+     "net": 226.14,
+     "netAfterTax": 169.61
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2007-07-02",
+     "exit": "2007-08-13",
+     "reason": "stop",
+     "entryPx": 105.78,
+     "exitPx": 99.46,
+     "net": -607.93,
+     "netAfterTax": -607.93
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2013-03-04",
+     "exit": "2014-10-20",
+     "reason": "structure",
+     "entryPx": 119.83,
+     "exitPx": 153.66,
+     "net": 2792.34,
+     "netAfterTax": 2094.25
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2014-12-08",
+     "exit": "2015-08-24",
+     "reason": "structure",
+     "entryPx": 169.5,
+     "exitPx": 155.42,
+     "net": -829.68,
+     "netAfterTax": -829.68
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2016-09-12",
+     "exit": "2018-12-24",
+     "reason": "structure",
+     "entryPx": 179.88,
+     "exitPx": 212.62,
+     "net": 1785.5,
+     "netAfterTax": 1339.12
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2020-12-28",
+     "exit": "2022-01-24",
+     "reason": "structure",
+     "entryPx": 343.2,
+     "exitPx": 404.18,
+     "net": 1753.38,
+     "netAfterTax": 1315.03
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2024-06-17",
+     "exit": "2024-08-05",
+     "reason": "stop",
+     "entryPx": 524.82,
+     "exitPx": 496.36,
+     "net": -554.39,
+     "netAfterTax": -554.39
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2024-10-28",
+     "exit": "2025-03-17",
+     "reason": "structure",
+     "entryPx": 567.59,
+     "exitPx": 550.15,
+     "net": -309.8,
+     "netAfterTax": -309.8
+    },
+    {
+     "symbol": "SPY",
+     "entry": "2026-02-09",
+     "exit": "2026-03-02",
+     "reason": "stop",
+     "entryPx": 681.85,
+     "exitPx": 664.84,
+     "net": -251.48,
+     "netAfterTax": -251.48
+    },
+    {
+     "symbol": "QQQ",
+     "entry": "2012-10-08",
+     "exit": "2012-10-15",
+     "reason": "stop",
+     "entryPx": 60.82,
+     "exitPx": 58.73,
+     "net": -357.2,
+     "netAfterTax": -357.2
+    },
+    {
+     "symbol": "QQQ",
+     "entry": "2017-10-02",
+     "exit": "2018-12-24",
+     "reason": "structure",
+     "entryPx": 137.25,
+     "exitPx": 139.09,
+     "net": 118.5,
+     "netAfterTax": 88.87
+    },
+    {
+     "symbol": "QQQ",
+     "entry": "2024-12-23",
+     "exit": "2025-03-03",
+     "reason": "stop",
+     "entryPx": 514.28,
+     "exitPx": 479.27,
+     "net": -678.41,
+     "netAfterTax": -678.41
+    },
+    {
+     "symbol": "NVDA",
+     "entry": "2010-01-18",
+     "exit": "2010-01-25",
+     "reason": "stop",
+     "entryPx": 0.39,
+     "exitPx": 0.35,
+     "net": -1346.7,
+     "netAfterTax": -1346.7
+    },
+    {
+     "symbol": "NVDA",
+     "entry": "2018-02-12",
+     "exit": "2018-10-22",
+     "reason": "structure",
+     "entryPx": 5.8,
+     "exitPx": 5.71,
+     "net": -184.91,
+     "netAfterTax": -184.91
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "1983-07-04",
+     "exit": "1983-07-18",
+     "reason": "stop",
+     "entryPx": 0.17,
+     "exitPx": 0.15,
+     "net": -1712.72,
+     "netAfterTax": -1712.72
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "1998-09-07",
+     "exit": "2000-05-29",
+     "reason": "structure",
+     "entryPx": 0.28,
+     "exitPx": 0.65,
+     "net": 12686.99,
+     "netAfterTax": 9515.24
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "2004-07-12",
+     "exit": "2006-06-19",
+     "reason": "structure",
+     "entryPx": 0.45,
+     "exitPx": 1.73,
+     "net": 28275.06,
+     "netAfterTax": 21206.29
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "2007-11-19",
+     "exit": "2008-01-21",
+     "reason": "stop",
+     "entryPx": 4.96,
+     "exitPx": 4.05,
+     "net": -1871.52,
+     "netAfterTax": -1871.52
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "2010-05-10",
+     "exit": "2012-12-17",
+     "reason": "structure",
+     "entryPx": 7.48,
+     "exitPx": 15.35,
+     "net": 10485.47,
+     "netAfterTax": 7864.1
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "2017-09-11",
+     "exit": "2017-09-18",
+     "reason": "stop",
+     "entryPx": 37.32,
+     "exitPx": 35.03,
+     "net": -626.59,
+     "netAfterTax": -626.59
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "2017-12-04",
+     "exit": "2018-02-05",
+     "reason": "stop",
+     "entryPx": 40.25,
+     "exitPx": 36.94,
+     "net": -835.18,
+     "netAfterTax": -835.18
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "2018-06-04",
+     "exit": "2018-11-19",
+     "reason": "stop",
+     "entryPx": 45.08,
+     "exitPx": 41.1,
+     "net": -892.23,
+     "netAfterTax": -892.23
+    },
+    {
+     "symbol": "AAPL",
+     "entry": "2022-01-31",
+     "exit": "2022-05-09",
+     "reason": "stop",
+     "entryPx": 166.09,
+     "exitPx": 144.42,
+     "net": -1313.22,
+     "netAfterTax": -1313.22
+    },
+    {
+     "symbol": "MSFT",
+     "entry": "1994-09-12",
+     "exit": "1997-12-29",
+     "reason": "structure",
+     "entryPx": 2.16,
+     "exitPx": 9.27,
+     "net": 32765.51,
+     "netAfterTax": 24574.13
+    },
+    {
+     "symbol": "MSFT",
+     "entry": "2013-12-16",
+     "exit": "2015-02-02",
+     "reason": "structure",
+     "entryPx": 30.22,
+     "exitPx": 34.31,
+     "net": 1333.9,
+     "netAfterTax": 1000.42
+    },
+    {
+     "symbol": "MSFT",
+     "entry": "2018-02-12",
+     "exit": "2022-05-16",
+     "reason": "structure",
+     "entryPx": 80.95,
+     "exitPx": 249.98,
+     "net": 20764.95,
+     "netAfterTax": 15573.71
+    },
+    {
+     "symbol": "MSFT",
+     "entry": "2024-07-22",
+     "exit": "2024-07-29",
+     "reason": "stop",
+     "entryPx": 433.3,
+     "exitPx": 405.1,
+     "net": -662.28,
+     "netAfterTax": -662.28
+    }
+   ],
+   "q": 1,
+   "bottomLine": {
+    "pass": false
+   },
+   "gannSwing": {
+    "pass": false
+   },
+   "verdict": "fail"
+  }
+ ]
+}
