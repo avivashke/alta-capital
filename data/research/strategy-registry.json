@@ -1,6 +1,6 @@
 {
   "version": "strategy-registry-1.0.0",
-  "generatedAt": "2026-12-27T13:44:40.005Z",
+  "generatedAt": "2026-12-27T13:57:02.489Z",
   "paperOnly": true,
   "promotionAllowed": false,
   "honestyRule": "Backtest results are historical screening. Forward paper ledgers / challenge accounts are the proof surface. Nothing here is live.",
@@ -9,12 +9,12 @@
     "short_term": "bottom line: net > 0 after friction + positive expectancy + placebo p <= 0.05 + BH q <= 0.05 + n >= 30 (hit rate is not a criterion)"
   },
   "counts": {
-    "total": 109,
+    "total": 123,
     "byStatus": {
-      "in_forward_proof": 37,
-      "failed": 63,
-      "analysis_only": 2,
-      "candidate": 2,
+      "in_forward_proof": 38,
+      "failed": 72,
+      "analysis_only": 4,
+      "candidate": 4,
       "draft": 3,
       "paper_book": 2
     }
@@ -3870,6 +3870,518 @@
         "note": "No forward ledger: backtest gate failed."
       },
       "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS1_EmaFastCrossRsi_BTC_1h",
+      "name": "HS1 · BTCUSDT 1h (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1h",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 43,
+          "hitRate": 0.163,
+          "netPnl": -954.19,
+          "oosNet": -1312,
+          "expectancy": -22.19,
+          "profitFactor": 0.687,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "EMA(9/21) cross + EMA200 regime + RSI<70 veto, 1.5xATR stop. Verdict FAIL: total net <= 0 after friction; expectancy <= 0; placebo p 1 > 0.05; BH q 1 > 0.05."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS1_EmaFastCrossRsi_ETH_1h",
+      "name": "HS1 · ETHUSDT 1h (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "1h",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 58,
+          "hitRate": 0.19,
+          "netPnl": 371.18,
+          "oosNet": -338.52,
+          "expectancy": 6.4,
+          "profitFactor": 1.083,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "EMA(9/21) cross + EMA200 regime + RSI<70 veto, 1.5xATR stop. Verdict FAIL: placebo p 1 > 0.05; BH q 1 > 0.05."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS2_SqueezeBreakout_BTC_1h",
+      "name": "HS2 · BTCUSDT 1h (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1h",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 40,
+          "hitRate": 0.3,
+          "netPnl": -297.82,
+          "oosNet": 10.28,
+          "expectancy": -7.45,
+          "profitFactor": 0.837,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Bollinger squeeze (bandwidth < trailing-100 20th pct) breakout above upper band, exit mid band, 1.5xATR stop. Verdict FAIL: total net <= 0 after friction; expectancy <= 0; placebo p 1 > 0.05; BH q 1 > 0.05."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS2_SqueezeBreakout_ETH_1h",
+      "name": "HS2 · ETHUSDT 1h (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "1h",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 38,
+          "hitRate": 0.237,
+          "netPnl": -794.68,
+          "oosNet": -619.36,
+          "expectancy": -20.91,
+          "profitFactor": 0.653,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Bollinger squeeze (bandwidth < trailing-100 20th pct) breakout above upper band, exit mid band, 1.5xATR stop. Verdict FAIL: total net <= 0 after friction; expectancy <= 0; placebo p 1 > 0.05; BH q 1 > 0.05."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS3_ConnorsRsi2_BTC_4h",
+      "name": "HS3 · BTCUSDT 4h (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "4h",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 95,
+          "hitRate": 0.558,
+          "netPnl": -2722.45,
+          "oosNet": -499.53,
+          "expectancy": -28.66,
+          "profitFactor": 0.561,
+          "placeboP": 0.00599,
+          "q": 0.03594
+        },
+        "note": "Connors RSI(2)<10 above EMA200, exit close>EMA(5) or RSI(2)>70, 2xATR stop. Verdict FAIL: total net <= 0 after friction; expectancy <= 0."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS3_ConnorsRsi2_ETH_4h",
+      "name": "HS3 · ETHUSDT 4h (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 106,
+          "hitRate": 0.594,
+          "netPnl": -4629.63,
+          "oosNet": -1451.44,
+          "expectancy": -43.68,
+          "profitFactor": 0.583,
+          "placeboP": 0.01198,
+          "q": 0.03594
+        },
+        "note": "Connors RSI(2)<10 above EMA200, exit close>EMA(5) or RSI(2)>70, 2xATR stop. Verdict FAIL: total net <= 0 after friction; expectancy <= 0."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS4_DonchianIgnition15m_BTC_15m",
+      "name": "HS4 · BTCUSDT 15m (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "15m",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "reports/horizon-programme-preregistration-2026-12-27.md",
+        "metrics": null,
+        "note": "Frozen spec, awaiting data sufficiency: BTCUSDT 5647/17280 bars. The programme runner tests it in the first run where its BH family is fully sufficient."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No ledger until the frozen spec passes its gate."
+      },
+      "status": "candidate"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HS4_DonchianIgnition15m_ETH_15m",
+      "name": "HS4 · ETHUSDT 15m (horizon programme, short)",
+      "family": "horizon_programme",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "15m",
+      "horizon": "short",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "reports/horizon-programme-preregistration-2026-12-27.md",
+        "metrics": null,
+        "note": "Frozen spec, awaiting data sufficiency: ETHUSDT 5647/17280 bars. The programme runner tests it in the first run where its BH family is fully sufficient."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No ledger until the frozen spec passes its gate."
+      },
+      "status": "candidate"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HM1_Rsi2AltSwing_SOL_1d",
+      "name": "HM1 · SOLUSDT 1d (horizon programme, medium)",
+      "family": "horizon_programme",
+      "instruments": [
+        "SOLUSDT"
+      ],
+      "timeframe": "1d",
+      "horizon": "medium",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 49,
+          "hitRate": 0.571,
+          "netPnl": -3278.17,
+          "oosNet": -3842.58,
+          "expectancy": -66.9,
+          "profitFactor": 0.832,
+          "placeboP": 0.13373,
+          "q": 0.13373
+        },
+        "note": "RSI(2)<10 above EMA200, exit close>EMA(5) or 10 bars, 2xATR stop (swing gate). Verdict FAIL: hit 0.571 < 0.70; total net <= 0 after friction; placebo p 0.13373 > 0.05; BH q 0.13373 > 0.05."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HM1_Rsi2AltSwing_BNB_1d",
+      "name": "HM1 · BNBUSDT 1d (horizon programme, medium)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BNBUSDT"
+      ],
+      "timeframe": "1d",
+      "horizon": "medium",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "pass",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 77,
+          "hitRate": 0.727,
+          "netPnl": 10434.11,
+          "oosNet": 3171.27,
+          "expectancy": 135.51,
+          "profitFactor": 1.736,
+          "placeboP": 0.002,
+          "q": 0.004
+        },
+        "note": "RSI(2)<10 above EMA200, exit close>EMA(5) or 10 bars, 2xATR stop (swing gate). Passed the family gate."
+      },
+      "forward": {
+        "status": "eligible",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "Eligible for a forward paper ledger (gate passed). Ledger wiring is a separate step under the existing rules."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HM2_BollingerSnapback_BTC_1d",
+      "name": "HM2 · BTCUSDT 1d (horizon programme, medium)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1d",
+      "horizon": "medium",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 100,
+          "hitRate": 0.36,
+          "netPnl": -12642.72,
+          "oosNet": -657.7,
+          "expectancy": -126.43,
+          "profitFactor": 0.701,
+          "placeboP": 0.00399,
+          "q": 0.00532
+        },
+        "note": "Close below Bollinger(20,2) lower band, exit mid band or 10 bars, 1.5xATR stop (swing gate). Verdict FAIL: hit 0.36 < 0.70; total net <= 0 after friction."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HM2_BollingerSnapback_ETH_1d",
+      "name": "HM2 · ETHUSDT 1d (horizon programme, medium)",
+      "family": "horizon_programme",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "1d",
+      "horizon": "medium",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/horizon-programme-proof-2026-12-27.json",
+        "metrics": {
+          "trades": 109,
+          "hitRate": 0.413,
+          "netPnl": -15005.51,
+          "oosNet": -6774.99,
+          "expectancy": -137.67,
+          "profitFactor": 0.73,
+          "placeboP": 0.002,
+          "q": 0.004
+        },
+        "note": "Close below Bollinger(20,2) lower band, exit mid band or 10 bars, 1.5xATR stop (swing gate). Verdict FAIL: hit 0.413 < 0.70; total net <= 0 after friction."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HL1_WeeklyEmaTrend_POOLED_1w",
+      "name": "HL1 · BTCUSDT+ETHUSDT 1w (horizon programme, long)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "1w",
+      "horizon": "long",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "observation",
+        "reused": false,
+        "evidence": "reports/horizon-programme-preregistration-2026-12-27.md",
+        "metrics": null,
+        "note": "Frozen LONG spec in backtest observation: pooled trades 14/30 on current history. The frozen gate runs once when both LONG-1 series reach pooled n >= 30."
+      },
+      "forward": {
+        "status": "not_applicable",
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "Observation only — no ledger."
+      },
+      "status": "analysis_only"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "HL2_WeeklyDonchianTrend_POOLED_1w",
+      "name": "HL2 · BTCUSDT+ETHUSDT 1w (horizon programme, long)",
+      "family": "horizon_programme",
+      "instruments": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "1w",
+      "horizon": "long",
+      "origin": "Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "observation",
+        "reused": false,
+        "evidence": "reports/horizon-programme-preregistration-2026-12-27.md",
+        "metrics": null,
+        "note": "Frozen LONG spec in backtest observation: pooled trades 12/30 on current history. The frozen gate runs once when both LONG-1 series reach pooled n >= 30."
+      },
+      "forward": {
+        "status": "not_applicable",
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "Observation only — no ledger."
+      },
+      "status": "analysis_only"
     }
   ]
 }

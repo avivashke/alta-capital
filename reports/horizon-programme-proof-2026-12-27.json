@@ -1,0 +1,6127 @@
+{
+  "programme": "Horizon Programme — continuous multi-horizon strategy testing",
+  "date": "2026-12-27",
+  "charter": "reports/horizon-programme-charter-2026-12-27.md",
+  "preregistration": "reports/horizon-programme-preregistration-2026-12-27.md",
+  "engine": "scripts/horizon_programme.mjs (simulate/makeTrade/summarize + splitWalkForward + matched shift-placebo; benjaminiHochberg per BH family)",
+  "familiesRun": [
+    "SHORT-1",
+    "MEDIUM-1"
+  ],
+  "fdrAlpha": 0.05,
+  "placeboRuns": 500,
+  "notionalUsd": 10000,
+  "cutoffUtc": "2026-12-27T13:55:54.024Z",
+  "results": [
+    {
+      "series": "HS1_EmaFastCrossRsi_BTC_1h",
+      "spec": "HS1",
+      "horizon": "short",
+      "bhFamily": "SHORT-1",
+      "gateClass": "short_term",
+      "name": "EMA(9/21) cross + EMA200 regime + RSI<70 veto, 1.5xATR stop",
+      "symbol": "BTCUSDT",
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "tf": "1h",
+      "pooled": false,
+      "window": {
+        "from": "2026-05-26T12:00:00.000Z",
+        "to": "2026-12-27T12:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "BTCUSDT",
+            "bars": 5161
+          }
+        ]
+      },
+      "seed": 4056537962,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2026-08-20",
+          "testEnd": "2026-09-15",
+          "trades": 10,
+          "netPnl": -773.1,
+          "hitRate": 0.1,
+          "maxDrawdown": 773.1,
+          "profitFactor": 0.045
+        },
+        {
+          "fold": 2,
+          "testStart": "2026-09-15",
+          "testEnd": "2026-10-11",
+          "trades": 13,
+          "netPnl": -764.38,
+          "hitRate": 0.154,
+          "maxDrawdown": 764.38,
+          "profitFactor": 0.039
+        },
+        {
+          "fold": 3,
+          "testStart": "2026-10-11",
+          "testEnd": "2026-11-05",
+          "trades": 3,
+          "netPnl": -317.71,
+          "hitRate": 0,
+          "maxDrawdown": 317.71,
+          "profitFactor": 0
+        },
+        {
+          "fold": 4,
+          "testStart": "2026-11-05",
+          "testEnd": "2026-12-01",
+          "trades": 0,
+          "netPnl": 0,
+          "hitRate": null,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 5,
+          "testStart": "2026-12-01",
+          "testEnd": "2026-12-27",
+          "trades": 3,
+          "netPnl": -229.91,
+          "hitRate": 0.333,
+          "maxDrawdown": 245.23,
+          "profitFactor": 0.062
+        }
+      ],
+      "total": {
+        "trades": 43,
+        "netPnl": -954.19,
+        "hitRate": 0.163,
+        "maxDrawdown": 2100.43,
+        "profitFactor": 0.687,
+        "expectancy": -22.19
+      },
+      "oosNet": -1312,
+      "placebo": {
+        "runs": 500,
+        "meanNet": 1795.66,
+        "p": 1
+      },
+      "bySymbol": [
+        {
+          "symbol": "BTCUSDT",
+          "bars": 5161,
+          "trades": 43,
+          "netPnl": -954.19,
+          "hitRate": 0.163,
+          "maxDrawdown": 2100.43,
+          "profitFactor": 0.687
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-22",
+          "exit": "2026-06-22",
+          "side": 1,
+          "net": -66.27
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-05",
+          "exit": "2026-07-06",
+          "side": 1,
+          "net": -83.18
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-06",
+          "exit": "2026-07-07",
+          "side": 1,
+          "net": -144.2
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-07",
+          "exit": "2026-07-07",
+          "side": 1,
+          "net": -124.63
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-09",
+          "exit": "2026-07-12",
+          "side": 1,
+          "net": 107.55
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-12",
+          "exit": "2026-07-12",
+          "side": 1,
+          "net": -69.38
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-17",
+          "exit": "2026-07-19",
+          "side": 1,
+          "net": -3.09
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-19",
+          "exit": "2026-07-20",
+          "side": 1,
+          "net": -74.38
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-20",
+          "exit": "2026-07-20",
+          "side": 1,
+          "net": -67.87
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-20",
+          "exit": "2026-07-22",
+          "side": 1,
+          "net": 10.27
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-24",
+          "exit": "2026-07-24",
+          "side": 1,
+          "net": -80.33
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-03",
+          "exit": "2026-08-03",
+          "side": 1,
+          "net": -102.88
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-07",
+          "exit": "2026-08-07",
+          "side": 1,
+          "net": -68.87
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-19",
+          "exit": "2026-08-22",
+          "side": 1,
+          "net": 1898.19
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-22",
+          "exit": "2026-08-22",
+          "side": 1,
+          "net": -74.33
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-23",
+          "exit": "2026-08-24",
+          "side": 1,
+          "net": -114.57
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-27",
+          "exit": "2026-08-28",
+          "side": 1,
+          "net": 36.2
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-29",
+          "exit": "2026-08-30",
+          "side": 1,
+          "net": -67.58
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-31",
+          "exit": "2026-08-31",
+          "side": 1,
+          "net": -126.01
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-31",
+          "exit": "2026-09-01",
+          "side": 1,
+          "net": -122.04
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-03",
+          "exit": "2026-09-03",
+          "side": 1,
+          "net": -106.36
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-05",
+          "exit": "2026-09-05",
+          "side": 1,
+          "net": -51.11
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-06",
+          "exit": "2026-09-07",
+          "side": 1,
+          "net": -64.57
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-09",
+          "exit": "2026-09-09",
+          "side": 1,
+          "net": -82.72
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-20",
+          "exit": "2026-09-20",
+          "side": 1,
+          "net": -78.47
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-24",
+          "exit": "2026-09-25",
+          "side": 1,
+          "net": -60.31
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-25",
+          "exit": "2026-09-25",
+          "side": 1,
+          "net": -86.13
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-26",
+          "exit": "2026-09-26",
+          "side": 1,
+          "net": -59.34
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-26",
+          "exit": "2026-09-26",
+          "side": 1,
+          "net": -39.04
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-26",
+          "exit": "2026-09-28",
+          "side": 1,
+          "net": 11.93
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-29",
+          "exit": "2026-09-29",
+          "side": 1,
+          "net": -96.31
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-30",
+          "exit": "2026-09-30",
+          "side": 1,
+          "net": -83.89
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-01",
+          "exit": "2026-10-01",
+          "side": 1,
+          "net": -78.59
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-01",
+          "exit": "2026-10-01",
+          "side": 1,
+          "net": -88.77
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-03",
+          "exit": "2026-10-03",
+          "side": 1,
+          "net": -44.83
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-04",
+          "exit": "2026-10-05",
+          "side": 1,
+          "net": 19.27
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-06",
+          "exit": "2026-10-06",
+          "side": 1,
+          "net": -79.91
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-13",
+          "exit": "2026-10-14",
+          "side": 1,
+          "net": -128.24
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-19",
+          "exit": "2026-10-19",
+          "side": 1,
+          "net": -90.14
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-29",
+          "exit": "2026-10-29",
+          "side": 1,
+          "net": -99.34
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-20",
+          "exit": "2026-12-20",
+          "side": 1,
+          "net": -140.78
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-26",
+          "exit": "2026-12-26",
+          "side": 1,
+          "net": -104.46
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-27",
+          "exit": "2026-12-27",
+          "side": 1,
+          "net": 15.33
+        }
+      ],
+      "q": 1,
+      "verdict": "FAIL",
+      "failReasons": [
+        "total net <= 0 after friction",
+        "expectancy <= 0",
+        "placebo p 1 > 0.05",
+        "BH q 1 > 0.05"
+      ]
+    },
+    {
+      "series": "HS1_EmaFastCrossRsi_ETH_1h",
+      "spec": "HS1",
+      "horizon": "short",
+      "bhFamily": "SHORT-1",
+      "gateClass": "short_term",
+      "name": "EMA(9/21) cross + EMA200 regime + RSI<70 veto, 1.5xATR stop",
+      "symbol": "ETHUSDT",
+      "symbols": [
+        "ETHUSDT"
+      ],
+      "tf": "1h",
+      "pooled": false,
+      "window": {
+        "from": "2026-05-26T12:00:00.000Z",
+        "to": "2026-12-27T12:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "ETHUSDT",
+            "bars": 5161
+          }
+        ]
+      },
+      "seed": 20158230,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2026-08-20",
+          "testEnd": "2026-09-15",
+          "trades": 10,
+          "netPnl": -815.1,
+          "hitRate": 0.1,
+          "maxDrawdown": 815.1,
+          "profitFactor": 0.042
+        },
+        {
+          "fold": 2,
+          "testStart": "2026-09-15",
+          "testEnd": "2026-10-11",
+          "trades": 15,
+          "netPnl": -667.29,
+          "hitRate": 0.133,
+          "maxDrawdown": 1045.05,
+          "profitFactor": 0.368
+        },
+        {
+          "fold": 3,
+          "testStart": "2026-10-11",
+          "testEnd": "2026-11-05",
+          "trades": 3,
+          "netPnl": -71.32,
+          "hitRate": 0.333,
+          "maxDrawdown": 247.3,
+          "profitFactor": 0.712
+        },
+        {
+          "fold": 4,
+          "testStart": "2026-11-05",
+          "testEnd": "2026-12-01",
+          "trades": 0,
+          "netPnl": 0,
+          "hitRate": null,
+          "maxDrawdown": 0,
+          "profitFactor": null
+        },
+        {
+          "fold": 5,
+          "testStart": "2026-12-01",
+          "testEnd": "2026-12-27",
+          "trades": 6,
+          "netPnl": 400.09,
+          "hitRate": 0.5,
+          "maxDrawdown": 321.1,
+          "profitFactor": 1.862
+        }
+      ],
+      "total": {
+        "trades": 58,
+        "netPnl": 371.18,
+        "hitRate": 0.19,
+        "maxDrawdown": 1729.7,
+        "profitFactor": 1.083,
+        "expectancy": 6.4
+      },
+      "oosNet": -338.52,
+      "placebo": {
+        "runs": 500,
+        "meanNet": 5162.52,
+        "p": 1
+      },
+      "bySymbol": [
+        {
+          "symbol": "ETHUSDT",
+          "bars": 5161,
+          "trades": 58,
+          "netPnl": 371.18,
+          "hitRate": 0.19,
+          "maxDrawdown": 1729.7,
+          "profitFactor": 1.083
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-21",
+          "exit": "2026-06-21",
+          "side": 1,
+          "net": -92.86
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-22",
+          "exit": "2026-06-22",
+          "side": 1,
+          "net": -39.54
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-05",
+          "exit": "2026-07-06",
+          "side": 1,
+          "net": -66.03
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-06",
+          "exit": "2026-07-07",
+          "side": 1,
+          "net": -166.63
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-07",
+          "exit": "2026-07-07",
+          "side": 1,
+          "net": -150.21
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-09",
+          "exit": "2026-07-09",
+          "side": 1,
+          "net": -118.71
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-09",
+          "exit": "2026-07-12",
+          "side": 1,
+          "net": 219.03
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-12",
+          "exit": "2026-07-12",
+          "side": 1,
+          "net": -99.9
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-14",
+          "exit": "2026-07-16",
+          "side": 1,
+          "net": 517.34
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-18",
+          "exit": "2026-07-18",
+          "side": 1,
+          "net": -73.1
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-20",
+          "exit": "2026-07-20",
+          "side": 1,
+          "net": -155.48
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-22",
+          "exit": "2026-07-22",
+          "side": 1,
+          "net": -105.18
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-22",
+          "exit": "2026-07-22",
+          "side": 1,
+          "net": -116.61
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-28",
+          "exit": "2026-07-29",
+          "side": 1,
+          "net": -161.56
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-30",
+          "exit": "2026-07-30",
+          "side": 1,
+          "net": -69.92
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-30",
+          "exit": "2026-07-30",
+          "side": 1,
+          "net": -48.38
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-30",
+          "exit": "2026-07-31",
+          "side": 1,
+          "net": -80.79
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-07",
+          "exit": "2026-08-09",
+          "side": 1,
+          "net": -10.76
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-09",
+          "exit": "2026-08-09",
+          "side": 1,
+          "net": -57.37
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-10",
+          "exit": "2026-08-10",
+          "side": 1,
+          "net": -53.65
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-10",
+          "exit": "2026-08-10",
+          "side": 1,
+          "net": -105.42
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-13",
+          "exit": "2026-08-13",
+          "side": 1,
+          "net": -87.72
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-17",
+          "exit": "2026-08-18",
+          "side": 1,
+          "net": 1.03
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-18",
+          "exit": "2026-08-22",
+          "side": 1,
+          "net": 2647.26
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-23",
+          "exit": "2026-08-23",
+          "side": 1,
+          "net": -163.85
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-26",
+          "exit": "2026-08-28",
+          "side": 1,
+          "net": 36.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-28",
+          "exit": "2026-08-28",
+          "side": 1,
+          "net": -120.75
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-29",
+          "exit": "2026-08-30",
+          "side": 1,
+          "net": -73.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-31",
+          "exit": "2026-09-01",
+          "side": 1,
+          "net": -85.94
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-05",
+          "exit": "2026-09-06",
+          "side": 1,
+          "net": -63.73
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-08",
+          "exit": "2026-09-08",
+          "side": 1,
+          "net": -100.3
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-08",
+          "exit": "2026-09-08",
+          "side": 1,
+          "net": -76.32
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-08",
+          "exit": "2026-09-09",
+          "side": 1,
+          "net": -54.88
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-14",
+          "exit": "2026-09-14",
+          "side": 1,
+          "net": -112.28
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-20",
+          "exit": "2026-09-23",
+          "side": 1,
+          "net": 377.75
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-24",
+          "exit": "2026-09-25",
+          "side": 1,
+          "net": -106.41
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-25",
+          "exit": "2026-09-25",
+          "side": 1,
+          "net": -101.16
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-26",
+          "exit": "2026-09-26",
+          "side": 1,
+          "net": -38.12
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-26",
+          "exit": "2026-09-26",
+          "side": 1,
+          "net": -39.76
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-26",
+          "exit": "2026-09-26",
+          "side": 1,
+          "net": -51.94
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-27",
+          "exit": "2026-09-27",
+          "side": 1,
+          "net": -70.19
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-28",
+          "exit": "2026-09-29",
+          "side": 1,
+          "net": -134.91
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-29",
+          "exit": "2026-09-29",
+          "side": 1,
+          "net": -135.74
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-30",
+          "exit": "2026-09-30",
+          "side": 1,
+          "net": -96.22
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-01",
+          "exit": "2026-10-01",
+          "side": 1,
+          "net": -60.04
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-01",
+          "exit": "2026-10-02",
+          "side": 1,
+          "net": -65.44
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-04",
+          "exit": "2026-10-05",
+          "side": 1,
+          "net": 10.13
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-05",
+          "exit": "2026-10-06",
+          "side": 1,
+          "net": -73.44
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-06",
+          "exit": "2026-10-06",
+          "side": 1,
+          "net": -81.82
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-28",
+          "exit": "2026-10-29",
+          "side": 1,
+          "net": -122.51
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-29",
+          "exit": "2026-10-29",
+          "side": 1,
+          "net": -124.79
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-04",
+          "exit": "2026-11-05",
+          "side": 1,
+          "net": 175.98
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-14",
+          "exit": "2026-12-14",
+          "side": 1,
+          "net": -143.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-18",
+          "exit": "2026-12-20",
+          "side": 1,
+          "net": 555.02
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-20",
+          "exit": "2026-12-20",
+          "side": 1,
+          "net": -120.97
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-22",
+          "exit": "2026-12-23",
+          "side": 1,
+          "net": -200.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-23",
+          "exit": "2026-12-26",
+          "side": 1,
+          "net": 233.82
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-26",
+          "exit": "2026-12-27",
+          "side": 1,
+          "net": 75.44
+        }
+      ],
+      "q": 1,
+      "verdict": "FAIL",
+      "failReasons": [
+        "placebo p 1 > 0.05",
+        "BH q 1 > 0.05"
+      ]
+    },
+    {
+      "series": "HS2_SqueezeBreakout_BTC_1h",
+      "spec": "HS2",
+      "horizon": "short",
+      "bhFamily": "SHORT-1",
+      "gateClass": "short_term",
+      "name": "Bollinger squeeze (bandwidth < trailing-100 20th pct) breakout above upper band, exit mid band, 1.5xATR stop",
+      "symbol": "BTCUSDT",
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "tf": "1h",
+      "pooled": false,
+      "window": {
+        "from": "2026-05-26T12:00:00.000Z",
+        "to": "2026-12-27T12:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "BTCUSDT",
+            "bars": 5161
+          }
+        ]
+      },
+      "seed": 3367464317,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2026-08-20",
+          "testEnd": "2026-09-15",
+          "trades": 5,
+          "netPnl": -76.41,
+          "hitRate": 0.2,
+          "maxDrawdown": 146.34,
+          "profitFactor": 0.478
+        },
+        {
+          "fold": 2,
+          "testStart": "2026-09-15",
+          "testEnd": "2026-10-11",
+          "trades": 7,
+          "netPnl": 282.73,
+          "hitRate": 0.286,
+          "maxDrawdown": 230.68,
+          "profitFactor": 2.065
+        },
+        {
+          "fold": 3,
+          "testStart": "2026-10-11",
+          "testEnd": "2026-11-05",
+          "trades": 4,
+          "netPnl": -154.04,
+          "hitRate": 0.25,
+          "maxDrawdown": 154.04,
+          "profitFactor": 0.129
+        },
+        {
+          "fold": 4,
+          "testStart": "2026-11-05",
+          "testEnd": "2026-12-01",
+          "trades": 2,
+          "netPnl": -190.35,
+          "hitRate": 0,
+          "maxDrawdown": 190.35,
+          "profitFactor": 0
+        },
+        {
+          "fold": 5,
+          "testStart": "2026-12-01",
+          "testEnd": "2026-12-27",
+          "trades": 7,
+          "netPnl": 71.94,
+          "hitRate": 0.571,
+          "maxDrawdown": 334.2,
+          "profitFactor": 1.147
+        }
+      ],
+      "total": {
+        "trades": 40,
+        "netPnl": -297.82,
+        "hitRate": 0.3,
+        "maxDrawdown": 909.27,
+        "profitFactor": 0.837,
+        "expectancy": -7.45
+      },
+      "oosNet": 10.28,
+      "placebo": {
+        "runs": 500,
+        "meanNet": 2635.36,
+        "p": 1
+      },
+      "bySymbol": [
+        {
+          "symbol": "BTCUSDT",
+          "bars": 5161,
+          "trades": 40,
+          "netPnl": -297.82,
+          "hitRate": 0.3,
+          "maxDrawdown": 909.27,
+          "profitFactor": 0.837
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-07",
+          "exit": "2026-06-07",
+          "side": 1,
+          "net": -48.91
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-12",
+          "exit": "2026-06-12",
+          "side": 1,
+          "net": -108.75
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-13",
+          "exit": "2026-06-14",
+          "side": 1,
+          "net": -0.42
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-20",
+          "exit": "2026-06-21",
+          "side": 1,
+          "net": -46.86
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-27",
+          "exit": "2026-06-27",
+          "side": 1,
+          "net": -85.78
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-03",
+          "exit": "2026-07-04",
+          "side": 1,
+          "net": 66.11
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-04",
+          "exit": "2026-07-05",
+          "side": 1,
+          "net": -69.97
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-05",
+          "exit": "2026-07-06",
+          "side": 1,
+          "net": -41.49
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-09",
+          "exit": "2026-07-10",
+          "side": 1,
+          "net": 170.5
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-18",
+          "exit": "2026-07-19",
+          "side": 1,
+          "net": 7.96
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-20",
+          "exit": "2026-07-20",
+          "side": 1,
+          "net": -66.5
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-25",
+          "exit": "2026-07-27",
+          "side": 1,
+          "net": 79.07
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-04",
+          "exit": "2026-08-05",
+          "side": 1,
+          "net": -25.48
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-05",
+          "exit": "2026-08-06",
+          "side": 1,
+          "net": -20.78
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-08",
+          "exit": "2026-08-08",
+          "side": 1,
+          "net": -40.38
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-24",
+          "exit": "2026-08-25",
+          "side": 1,
+          "net": 69.93
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-29",
+          "exit": "2026-08-30",
+          "side": 1,
+          "net": -16.61
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-30",
+          "exit": "2026-08-30",
+          "side": 1,
+          "net": -61.11
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-05",
+          "exit": "2026-09-06",
+          "side": 1,
+          "net": -26.55
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-12",
+          "exit": "2026-09-12",
+          "side": 1,
+          "net": -42.08
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-18",
+          "exit": "2026-09-19",
+          "side": 1,
+          "net": 513.41
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-23",
+          "exit": "2026-09-23",
+          "side": 1,
+          "net": -89.26
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-26",
+          "exit": "2026-09-26",
+          "side": 1,
+          "net": -60.87
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-27",
+          "exit": "2026-09-27",
+          "side": 1,
+          "net": -20.42
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-03",
+          "exit": "2026-10-03",
+          "side": 1,
+          "net": -45.97
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-04",
+          "exit": "2026-10-05",
+          "side": 1,
+          "net": 34.72
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-10",
+          "exit": "2026-10-11",
+          "side": 1,
+          "net": -48.88
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-16",
+          "exit": "2026-10-16",
+          "side": 1,
+          "net": -83.95
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-27",
+          "exit": "2026-10-28",
+          "side": 1,
+          "net": 22.74
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-11-01",
+          "exit": "2026-11-01",
+          "side": 1,
+          "net": -27.47
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-11-02",
+          "exit": "2026-11-02",
+          "side": 1,
+          "net": -65.36
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-11-23",
+          "exit": "2026-11-23",
+          "side": 1,
+          "net": -73.74
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-11-27",
+          "exit": "2026-11-27",
+          "side": 1,
+          "net": -116.61
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-07",
+          "exit": "2026-12-07",
+          "side": 1,
+          "net": -231.36
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-12",
+          "exit": "2026-12-13",
+          "side": 1,
+          "net": 7.15
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-13",
+          "exit": "2026-12-13",
+          "side": 1,
+          "net": -109.99
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-18",
+          "exit": "2026-12-19",
+          "side": 1,
+          "net": 200.92
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-22",
+          "exit": "2026-12-22",
+          "side": 1,
+          "net": -147.19
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-24",
+          "exit": "2026-12-25",
+          "side": 1,
+          "net": 337.09
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-27",
+          "exit": "2026-12-27",
+          "side": 1,
+          "net": 15.33
+        }
+      ],
+      "q": 1,
+      "verdict": "FAIL",
+      "failReasons": [
+        "total net <= 0 after friction",
+        "expectancy <= 0",
+        "placebo p 1 > 0.05",
+        "BH q 1 > 0.05"
+      ]
+    },
+    {
+      "series": "HS2_SqueezeBreakout_ETH_1h",
+      "spec": "HS2",
+      "horizon": "short",
+      "bhFamily": "SHORT-1",
+      "gateClass": "short_term",
+      "name": "Bollinger squeeze (bandwidth < trailing-100 20th pct) breakout above upper band, exit mid band, 1.5xATR stop",
+      "symbol": "ETHUSDT",
+      "symbols": [
+        "ETHUSDT"
+      ],
+      "tf": "1h",
+      "pooled": false,
+      "window": {
+        "from": "2026-05-26T12:00:00.000Z",
+        "to": "2026-12-27T12:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "ETHUSDT",
+            "bars": 5161
+          }
+        ]
+      },
+      "seed": 61167369,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2026-08-20",
+          "testEnd": "2026-09-15",
+          "trades": 5,
+          "netPnl": -294.66,
+          "hitRate": 0.2,
+          "maxDrawdown": 365.8,
+          "profitFactor": 0.194
+        },
+        {
+          "fold": 2,
+          "testStart": "2026-09-15",
+          "testEnd": "2026-10-11",
+          "trades": 7,
+          "netPnl": 190.93,
+          "hitRate": 0.286,
+          "maxDrawdown": 380.2,
+          "profitFactor": 1.49
+        },
+        {
+          "fold": 3,
+          "testStart": "2026-10-11",
+          "testEnd": "2026-11-05",
+          "trades": 4,
+          "netPnl": -110.72,
+          "hitRate": 0.25,
+          "maxDrawdown": 125.27,
+          "profitFactor": 0.116
+        },
+        {
+          "fold": 4,
+          "testStart": "2026-11-05",
+          "testEnd": "2026-12-01",
+          "trades": 4,
+          "netPnl": -451.97,
+          "hitRate": 0,
+          "maxDrawdown": 451.97,
+          "profitFactor": 0
+        },
+        {
+          "fold": 5,
+          "testStart": "2026-12-01",
+          "testEnd": "2026-12-27",
+          "trades": 4,
+          "netPnl": -247.6,
+          "hitRate": 0,
+          "maxDrawdown": 247.6,
+          "profitFactor": 0
+        }
+      ],
+      "total": {
+        "trades": 38,
+        "netPnl": -794.68,
+        "hitRate": 0.237,
+        "maxDrawdown": 1190.5,
+        "profitFactor": 0.653,
+        "expectancy": -20.91
+      },
+      "oosNet": -619.36,
+      "placebo": {
+        "runs": 500,
+        "meanNet": 2232.06,
+        "p": 1
+      },
+      "bySymbol": [
+        {
+          "symbol": "ETHUSDT",
+          "bars": 5161,
+          "trades": 38,
+          "netPnl": -794.68,
+          "hitRate": 0.237,
+          "maxDrawdown": 1190.5,
+          "profitFactor": 0.653
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-07",
+          "exit": "2026-06-07",
+          "side": 1,
+          "net": 120.11
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-13",
+          "exit": "2026-06-14",
+          "side": 1,
+          "net": -26.39
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-20",
+          "exit": "2026-06-20",
+          "side": 1,
+          "net": -109.17
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-27",
+          "exit": "2026-06-27",
+          "side": 1,
+          "net": -83.67
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-03",
+          "exit": "2026-07-05",
+          "side": 1,
+          "net": 241.79
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-05",
+          "exit": "2026-07-06",
+          "side": 1,
+          "net": -109.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-09",
+          "exit": "2026-07-09",
+          "side": 1,
+          "net": -120.58
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-10",
+          "exit": "2026-07-11",
+          "side": 1,
+          "net": 96.33
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-11",
+          "exit": "2026-07-11",
+          "side": 1,
+          "net": -80.84
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-18",
+          "exit": "2026-07-19",
+          "side": 1,
+          "net": 50.44
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-20",
+          "exit": "2026-07-20",
+          "side": 1,
+          "net": -75.99
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-25",
+          "exit": "2026-07-27",
+          "side": 1,
+          "net": 319.87
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-01",
+          "exit": "2026-08-01",
+          "side": 1,
+          "net": -51.76
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-08",
+          "exit": "2026-08-08",
+          "side": 1,
+          "net": -51.7
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-23",
+          "exit": "2026-08-23",
+          "side": 1,
+          "net": -163.85
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-24",
+          "exit": "2026-08-24",
+          "side": 1,
+          "net": -179.17
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-29",
+          "exit": "2026-08-30",
+          "side": 1,
+          "net": -4.18
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-30",
+          "exit": "2026-08-30",
+          "side": 1,
+          "net": -18.6
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-05",
+          "exit": "2026-09-06",
+          "side": 1,
+          "net": 71.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-18",
+          "exit": "2026-09-19",
+          "side": 1,
+          "net": 571.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-23",
+          "exit": "2026-09-23",
+          "side": 1,
+          "net": -93.38
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-25",
+          "exit": "2026-09-25",
+          "side": 1,
+          "net": -103.92
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-27",
+          "exit": "2026-09-27",
+          "side": 1,
+          "net": -70.19
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-02",
+          "exit": "2026-10-02",
+          "side": 1,
+          "net": -64.91
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-04",
+          "exit": "2026-10-05",
+          "side": 1,
+          "net": 9.25
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-10",
+          "exit": "2026-10-11",
+          "side": 1,
+          "net": -57.06
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-16",
+          "exit": "2026-10-16",
+          "side": 1,
+          "net": -115.02
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-21",
+          "exit": "2026-10-22",
+          "side": 1,
+          "net": -5.7
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-27",
+          "exit": "2026-10-28",
+          "side": 1,
+          "net": -4.55
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-31",
+          "exit": "2026-11-01",
+          "side": 1,
+          "net": 14.55
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-07",
+          "exit": "2026-11-07",
+          "side": 1,
+          "net": -45.52
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-16",
+          "exit": "2026-11-16",
+          "side": 1,
+          "net": -180.77
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-22",
+          "exit": "2026-11-23",
+          "side": 1,
+          "net": -88.05
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-27",
+          "exit": "2026-11-27",
+          "side": 1,
+          "net": -137.64
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-07",
+          "exit": "2026-12-07",
+          "side": 1,
+          "net": -121.95
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-09",
+          "exit": "2026-12-10",
+          "side": 1,
+          "net": -15.62
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-13",
+          "exit": "2026-12-13",
+          "side": 1,
+          "net": -98.71
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-27",
+          "exit": "2026-12-27",
+          "side": 1,
+          "net": -11.33
+        }
+      ],
+      "q": 1,
+      "verdict": "FAIL",
+      "failReasons": [
+        "total net <= 0 after friction",
+        "expectancy <= 0",
+        "placebo p 1 > 0.05",
+        "BH q 1 > 0.05"
+      ]
+    },
+    {
+      "series": "HS3_ConnorsRsi2_BTC_4h",
+      "spec": "HS3",
+      "horizon": "short",
+      "bhFamily": "SHORT-1",
+      "gateClass": "short_term",
+      "name": "Connors RSI(2)<10 above EMA200, exit close>EMA(5) or RSI(2)>70, 2xATR stop",
+      "symbol": "BTCUSDT",
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "tf": "4h",
+      "pooled": false,
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-27T08:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "BTCUSDT",
+            "bars": 5040
+          }
+        ]
+      },
+      "seed": 782905314,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2025-08-10",
+          "testEnd": "2025-11-19",
+          "trades": 8,
+          "netPnl": -173.18,
+          "hitRate": 0.375,
+          "maxDrawdown": 322.04,
+          "profitFactor": 0.486
+        },
+        {
+          "fold": 2,
+          "testStart": "2025-11-19",
+          "testEnd": "2026-02-27",
+          "trades": 6,
+          "netPnl": -127.15,
+          "hitRate": 0.5,
+          "maxDrawdown": 293.94,
+          "profitFactor": 0.651
+        },
+        {
+          "fold": 3,
+          "testStart": "2026-02-27",
+          "testEnd": "2026-06-08",
+          "trades": 9,
+          "netPnl": -17.43,
+          "hitRate": 0.667,
+          "maxDrawdown": 368.35,
+          "profitFactor": 0.968
+        },
+        {
+          "fold": 4,
+          "testStart": "2026-06-08",
+          "testEnd": "2026-09-17",
+          "trades": 17,
+          "netPnl": -92.22,
+          "hitRate": 0.588,
+          "maxDrawdown": 571.89,
+          "profitFactor": 0.866
+        },
+        {
+          "fold": 5,
+          "testStart": "2026-09-17",
+          "testEnd": "2026-12-27",
+          "trades": 5,
+          "netPnl": -262.73,
+          "hitRate": 0.4,
+          "maxDrawdown": 317.24,
+          "profitFactor": 0.172
+        }
+      ],
+      "total": {
+        "trades": 95,
+        "netPnl": -2722.45,
+        "hitRate": 0.558,
+        "maxDrawdown": 2800.68,
+        "profitFactor": 0.561,
+        "expectancy": -28.66
+      },
+      "oosNet": -499.53,
+      "placebo": {
+        "runs": 500,
+        "meanNet": -6327.33,
+        "p": 0.00599
+      },
+      "bySymbol": [
+        {
+          "symbol": "BTCUSDT",
+          "bars": 5040,
+          "trades": 95,
+          "netPnl": -2722.45,
+          "hitRate": 0.558,
+          "maxDrawdown": 2800.68,
+          "profitFactor": 0.561
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-10-13",
+          "exit": "2024-10-13",
+          "side": 1,
+          "net": 58.56
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-10-17",
+          "exit": "2024-10-17",
+          "side": 1,
+          "net": 19.67
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-10-21",
+          "exit": "2024-10-22",
+          "side": 1,
+          "net": -4.44
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-10-23",
+          "exit": "2024-10-23",
+          "side": 1,
+          "net": -259.91
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-10-26",
+          "exit": "2024-10-26",
+          "side": 1,
+          "net": 42.35
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-10-31",
+          "exit": "2024-11-02",
+          "side": 1,
+          "net": -170.78
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-11-03",
+          "exit": "2024-11-03",
+          "side": 1,
+          "net": 19.69
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-11-04",
+          "exit": "2024-11-05",
+          "side": 1,
+          "net": 33.97
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-11-18",
+          "exit": "2024-11-18",
+          "side": 1,
+          "net": 67.83
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-11-23",
+          "exit": "2024-11-24",
+          "side": 1,
+          "net": -43.79
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-11-24",
+          "exit": "2024-11-25",
+          "side": 1,
+          "net": 185.16
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-11-25",
+          "exit": "2024-11-25",
+          "side": 1,
+          "net": -279.08
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-11-26",
+          "exit": "2024-11-27",
+          "side": 1,
+          "net": -70.82
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-12-02",
+          "exit": "2024-12-02",
+          "side": 1,
+          "net": 86.05
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-12-06",
+          "exit": "2024-12-06",
+          "side": 1,
+          "net": 219.62
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-12-09",
+          "exit": "2024-12-09",
+          "side": 1,
+          "net": -296.01
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-12-18",
+          "exit": "2024-12-18",
+          "side": 1,
+          "net": -337.1
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-12-19",
+          "exit": "2024-12-19",
+          "side": 1,
+          "net": 200.4
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-12-19",
+          "exit": "2024-12-20",
+          "side": 1,
+          "net": -471.75
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-01-07",
+          "exit": "2025-01-08",
+          "side": 1,
+          "net": -302.49
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-01-22",
+          "exit": "2025-01-23",
+          "side": 1,
+          "net": 78.89
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-01-27",
+          "exit": "2025-01-27",
+          "side": 1,
+          "net": -202.76
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-01-27",
+          "exit": "2025-01-27",
+          "side": 1,
+          "net": -219.13
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-01-29",
+          "exit": "2025-01-29",
+          "side": 1,
+          "net": 117
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-01-31",
+          "exit": "2025-01-31",
+          "side": 1,
+          "net": 29.99
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-02-01",
+          "exit": "2025-02-02",
+          "side": 1,
+          "net": -256.18
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-04-18",
+          "exit": "2025-04-19",
+          "side": 1,
+          "net": 36.77
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-04-24",
+          "exit": "2025-04-24",
+          "side": 1,
+          "net": 85.23
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-03",
+          "exit": "2025-05-03",
+          "side": 1,
+          "net": 27.13
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-05",
+          "exit": "2025-05-05",
+          "side": 1,
+          "net": -17.13
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-12",
+          "exit": "2025-05-13",
+          "side": 1,
+          "net": -10.53
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-15",
+          "exit": "2025-05-15",
+          "side": 1,
+          "net": 121.4
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-17",
+          "exit": "2025-05-18",
+          "side": 1,
+          "net": 5.24
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-23",
+          "exit": "2025-05-24",
+          "side": 1,
+          "net": -12.89
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-25",
+          "exit": "2025-05-25",
+          "side": 1,
+          "net": 47.45
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-28",
+          "exit": "2025-05-29",
+          "side": 1,
+          "net": 63.94
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-30",
+          "exit": "2025-05-31",
+          "side": 1,
+          "net": -255.61
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-05-31",
+          "exit": "2025-05-31",
+          "side": 1,
+          "net": 60.52
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-06-12",
+          "exit": "2025-06-13",
+          "side": 1,
+          "net": -230.53
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-06-14",
+          "exit": "2025-06-15",
+          "side": 1,
+          "net": 50.9
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-01",
+          "exit": "2025-07-02",
+          "side": 1,
+          "net": -62.52
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-04",
+          "exit": "2025-07-05",
+          "side": 1,
+          "net": 30.49
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-07",
+          "exit": "2025-07-08",
+          "side": 1,
+          "net": 16.06
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-15",
+          "exit": "2025-07-16",
+          "side": 1,
+          "net": 27.48
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-18",
+          "exit": "2025-07-19",
+          "side": 1,
+          "net": 15.68
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-25",
+          "exit": "2025-07-25",
+          "side": 1,
+          "net": 85.82
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-28",
+          "exit": "2025-07-29",
+          "side": 1,
+          "net": 26.37
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-29",
+          "exit": "2025-07-30",
+          "side": 1,
+          "net": 41.32
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-07-31",
+          "exit": "2025-08-01",
+          "side": 1,
+          "net": -220.22
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-08-01",
+          "exit": "2025-08-01",
+          "side": 1,
+          "net": -227.04
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-08-11",
+          "exit": "2025-08-12",
+          "side": 1,
+          "net": 46.27
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-08-14",
+          "exit": "2025-08-16",
+          "side": 1,
+          "net": -77.04
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-09-14",
+          "exit": "2025-09-14",
+          "side": 1,
+          "net": 13.13
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-09-19",
+          "exit": "2025-09-20",
+          "side": 1,
+          "net": -61.07
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-09-22",
+          "exit": "2025-09-22",
+          "side": 1,
+          "net": -97.06
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-09-22",
+          "exit": "2025-09-22",
+          "side": 1,
+          "net": -100
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-10-08",
+          "exit": "2025-10-08",
+          "side": 1,
+          "net": 104.2
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-10-28",
+          "exit": "2025-10-28",
+          "side": 1,
+          "net": -1.61
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-01-06",
+          "exit": "2026-01-07",
+          "side": 1,
+          "net": 155.74
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-01-07",
+          "exit": "2026-01-08",
+          "side": 1,
+          "net": -70.61
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-01-11",
+          "exit": "2026-01-11",
+          "side": 1,
+          "net": 2.75
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-01-16",
+          "exit": "2026-01-17",
+          "side": 1,
+          "net": 78.91
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-01-19",
+          "exit": "2026-01-19",
+          "side": 1,
+          "net": -136.99
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-01-19",
+          "exit": "2026-01-20",
+          "side": 1,
+          "net": -156.95
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-03-18",
+          "exit": "2026-03-19",
+          "side": 1,
+          "net": -368.35
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-04-12",
+          "exit": "2026-04-13",
+          "side": 1,
+          "net": 112.32
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-04-18",
+          "exit": "2026-04-19",
+          "side": 1,
+          "net": -50.78
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-04-20",
+          "exit": "2026-04-20",
+          "side": 1,
+          "net": 117.14
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-04-28",
+          "exit": "2026-04-29",
+          "side": 1,
+          "net": 98.42
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-05-07",
+          "exit": "2026-05-07",
+          "side": 1,
+          "net": 61.98
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-05-12",
+          "exit": "2026-05-12",
+          "side": 1,
+          "net": 39.58
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-05-13",
+          "exit": "2026-05-14",
+          "side": 1,
+          "net": 92.43
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-05-15",
+          "exit": "2026-05-17",
+          "side": 1,
+          "net": -120.17
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-16",
+          "exit": "2026-07-16",
+          "side": 1,
+          "net": 49.58
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-23",
+          "exit": "2026-07-24",
+          "side": 1,
+          "net": 53.13
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-07-27",
+          "exit": "2026-07-27",
+          "side": 1,
+          "net": 44.04
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-07",
+          "exit": "2026-08-07",
+          "side": 1,
+          "net": 86.19
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-09",
+          "exit": "2026-08-09",
+          "side": 1,
+          "net": 1.86
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-10",
+          "exit": "2026-08-11",
+          "side": 1,
+          "net": -10.58
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-23",
+          "exit": "2026-08-23",
+          "side": 1,
+          "net": 148.86
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-26",
+          "exit": "2026-08-27",
+          "side": 1,
+          "net": 106.6
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-08-28",
+          "exit": "2026-08-29",
+          "side": 1,
+          "net": -84.4
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-01",
+          "exit": "2026-09-01",
+          "side": 1,
+          "net": -231.6
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-01",
+          "exit": "2026-09-02",
+          "side": 1,
+          "net": -21.19
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-07",
+          "exit": "2026-09-07",
+          "side": 1,
+          "net": 46.42
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-08",
+          "exit": "2026-09-08",
+          "side": 1,
+          "net": 37.87
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-10",
+          "exit": "2026-09-11",
+          "side": 1,
+          "net": -102.77
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-13",
+          "exit": "2026-09-13",
+          "side": 1,
+          "net": 22.05
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-15",
+          "exit": "2026-09-15",
+          "side": 1,
+          "net": -222.6
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-15",
+          "exit": "2026-09-16",
+          "side": 1,
+          "net": -15.67
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-20",
+          "exit": "2026-09-20",
+          "side": 1,
+          "net": 29.32
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-23",
+          "exit": "2026-09-24",
+          "side": 1,
+          "net": 25.19
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-09-28",
+          "exit": "2026-09-29",
+          "side": 1,
+          "net": -5.15
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-07",
+          "exit": "2026-10-08",
+          "side": 1,
+          "net": -245.06
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-22",
+          "exit": "2026-10-23",
+          "side": 1,
+          "net": -67.03
+        }
+      ],
+      "q": 0.03594,
+      "verdict": "FAIL",
+      "failReasons": [
+        "total net <= 0 after friction",
+        "expectancy <= 0"
+      ]
+    },
+    {
+      "series": "HS3_ConnorsRsi2_ETH_4h",
+      "spec": "HS3",
+      "horizon": "short",
+      "bhFamily": "SHORT-1",
+      "gateClass": "short_term",
+      "name": "Connors RSI(2)<10 above EMA200, exit close>EMA(5) or RSI(2)>70, 2xATR stop",
+      "symbol": "ETHUSDT",
+      "symbols": [
+        "ETHUSDT"
+      ],
+      "tf": "4h",
+      "pooled": false,
+      "window": {
+        "from": "2024-09-08T12:00:00.000Z",
+        "to": "2026-12-27T08:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "ETHUSDT",
+            "bars": 5040
+          }
+        ]
+      },
+      "seed": 290281718,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2025-08-10",
+          "testEnd": "2025-11-19",
+          "trades": 19,
+          "netPnl": 53.59,
+          "hitRate": 0.684,
+          "maxDrawdown": 642.04,
+          "profitFactor": 1.042
+        },
+        {
+          "fold": 2,
+          "testStart": "2025-11-19",
+          "testEnd": "2026-02-27",
+          "trades": 3,
+          "netPnl": -278.21,
+          "hitRate": 0.333,
+          "maxDrawdown": 397.56,
+          "profitFactor": 0.3
+        },
+        {
+          "fold": 3,
+          "testStart": "2026-02-27",
+          "testEnd": "2026-06-08",
+          "trades": 14,
+          "netPnl": -863.79,
+          "hitRate": 0.571,
+          "maxDrawdown": 863.79,
+          "profitFactor": 0.434
+        },
+        {
+          "fold": 4,
+          "testStart": "2026-06-08",
+          "testEnd": "2026-09-17",
+          "trades": 19,
+          "netPnl": -310.09,
+          "hitRate": 0.632,
+          "maxDrawdown": 606.83,
+          "profitFactor": 0.722
+        },
+        {
+          "fold": 5,
+          "testStart": "2026-09-17",
+          "testEnd": "2026-12-27",
+          "trades": 5,
+          "netPnl": 0.65,
+          "hitRate": 0.8,
+          "maxDrawdown": 269.88,
+          "profitFactor": 1.002
+        }
+      ],
+      "total": {
+        "trades": 106,
+        "netPnl": -4629.63,
+        "hitRate": 0.594,
+        "maxDrawdown": 4835.33,
+        "profitFactor": 0.583,
+        "expectancy": -43.68
+      },
+      "oosNet": -1451.44,
+      "placebo": {
+        "runs": 500,
+        "meanNet": -9334.6,
+        "p": 0.01198
+      },
+      "bySymbol": [
+        {
+          "symbol": "ETHUSDT",
+          "bars": 5040,
+          "trades": 106,
+          "netPnl": -4629.63,
+          "hitRate": 0.594,
+          "maxDrawdown": 4835.33,
+          "profitFactor": 0.583
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-10-15",
+          "exit": "2024-10-15",
+          "side": 1,
+          "net": 50.05
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-10-21",
+          "exit": "2024-10-22",
+          "side": 1,
+          "net": -244.74
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-10-22",
+          "exit": "2024-10-23",
+          "side": 1,
+          "net": -280.96
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-10-23",
+          "exit": "2024-10-23",
+          "side": 1,
+          "net": -276.21
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-10-31",
+          "exit": "2024-10-31",
+          "side": 1,
+          "net": -329.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-10-31",
+          "exit": "2024-11-01",
+          "side": 1,
+          "net": -384.07
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-11-13",
+          "exit": "2024-11-13",
+          "side": 1,
+          "net": 291.9
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-11-14",
+          "exit": "2024-11-15",
+          "side": 1,
+          "net": 61.87
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-11-22",
+          "exit": "2024-11-23",
+          "side": 1,
+          "net": 115.63
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-11-24",
+          "exit": "2024-11-25",
+          "side": 1,
+          "net": 179.61
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-11-26",
+          "exit": "2024-11-27",
+          "side": 1,
+          "net": 90.23
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-02",
+          "exit": "2024-12-02",
+          "side": 1,
+          "net": -8.7
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-03",
+          "exit": "2024-12-04",
+          "side": 1,
+          "net": 96.44
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-08",
+          "exit": "2024-12-08",
+          "side": 1,
+          "net": 25.13
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-09",
+          "exit": "2024-12-09",
+          "side": 1,
+          "net": -253.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-09",
+          "exit": "2024-12-09",
+          "side": 1,
+          "net": -307.88
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-10",
+          "exit": "2024-12-10",
+          "side": 1,
+          "net": -435.48
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-10",
+          "exit": "2024-12-11",
+          "side": 1,
+          "net": 249.4
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-14",
+          "exit": "2024-12-15",
+          "side": 1,
+          "net": 23.89
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-18",
+          "exit": "2024-12-18",
+          "side": 1,
+          "net": -460.76
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-19",
+          "exit": "2024-12-19",
+          "side": 1,
+          "net": -526.68
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-01-07",
+          "exit": "2025-01-07",
+          "side": 1,
+          "net": -279.2
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-03",
+          "exit": "2025-05-03",
+          "side": 1,
+          "net": 34.62
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-05",
+          "exit": "2025-05-05",
+          "side": 1,
+          "net": 74.85
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-07",
+          "exit": "2025-05-08",
+          "side": 1,
+          "net": 562.49
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-12",
+          "exit": "2025-05-13",
+          "side": 1,
+          "net": 120.13
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-15",
+          "exit": "2025-05-16",
+          "side": 1,
+          "net": 174.45
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-17",
+          "exit": "2025-05-18",
+          "side": 1,
+          "net": -135.61
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-24",
+          "exit": "2025-05-24",
+          "side": 1,
+          "net": 122.12
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-25",
+          "exit": "2025-05-25",
+          "side": 1,
+          "net": -39.54
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-30",
+          "exit": "2025-05-31",
+          "side": 1,
+          "net": -495.71
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-05-31",
+          "exit": "2025-05-31",
+          "side": 1,
+          "net": 65.15
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-06-01",
+          "exit": "2025-06-01",
+          "side": 1,
+          "net": 33.65
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-06-05",
+          "exit": "2025-06-05",
+          "side": 1,
+          "net": -396.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-06-12",
+          "exit": "2025-06-13",
+          "side": 1,
+          "net": -523.95
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-06-13",
+          "exit": "2025-06-14",
+          "side": 1,
+          "net": 233.22
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-06-14",
+          "exit": "2025-06-15",
+          "side": 1,
+          "net": 70.2
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-07-04",
+          "exit": "2025-07-05",
+          "side": 1,
+          "net": -90.15
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-07-07",
+          "exit": "2025-07-08",
+          "side": 1,
+          "net": 53.31
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-07-12",
+          "exit": "2025-07-13",
+          "side": 1,
+          "net": 110.3
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-07-22",
+          "exit": "2025-07-23",
+          "side": 1,
+          "net": 164.27
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-07-23",
+          "exit": "2025-07-24",
+          "side": 1,
+          "net": 125.82
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-07-28",
+          "exit": "2025-07-29",
+          "side": 1,
+          "net": 157.65
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-07-31",
+          "exit": "2025-08-01",
+          "side": 1,
+          "net": -433.46
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-01",
+          "exit": "2025-08-01",
+          "side": 1,
+          "net": -464.42
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-02",
+          "exit": "2025-08-03",
+          "side": 1,
+          "net": -151.73
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-14",
+          "exit": "2025-08-15",
+          "side": 1,
+          "net": 10.24
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-15",
+          "exit": "2025-08-17",
+          "side": 1,
+          "net": 22.89
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-18",
+          "exit": "2025-08-18",
+          "side": 1,
+          "net": 35
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-19",
+          "exit": "2025-08-19",
+          "side": 1,
+          "net": 190.79
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-20",
+          "exit": "2025-08-20",
+          "side": 1,
+          "net": 245.72
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-21",
+          "exit": "2025-08-22",
+          "side": 1,
+          "net": 106.66
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-25",
+          "exit": "2025-08-25",
+          "side": 1,
+          "net": -441.57
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-26",
+          "exit": "2025-08-26",
+          "side": 1,
+          "net": 302.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-08-28",
+          "exit": "2025-08-30",
+          "side": 1,
+          "net": -107.74
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-02",
+          "exit": "2025-09-02",
+          "side": 1,
+          "net": 99.3
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-02",
+          "exit": "2025-09-03",
+          "side": 1,
+          "net": 99.21
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-06",
+          "exit": "2025-09-07",
+          "side": 1,
+          "net": 38.89
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-14",
+          "exit": "2025-09-15",
+          "side": 1,
+          "net": 94.15
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-15",
+          "exit": "2025-09-17",
+          "side": 1,
+          "net": -23.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-19",
+          "exit": "2025-09-20",
+          "side": 1,
+          "net": -172.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-21",
+          "exit": "2025-09-21",
+          "side": 1,
+          "net": 27.26
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-10-04",
+          "exit": "2025-10-05",
+          "side": 1,
+          "net": 48.93
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-10-07",
+          "exit": "2025-10-08",
+          "side": 1,
+          "net": -79.16
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-10-09",
+          "exit": "2025-10-10",
+          "side": 1,
+          "net": -443.84
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-12-11",
+          "exit": "2025-12-12",
+          "side": 1,
+          "net": 119.35
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-01-07",
+          "exit": "2026-01-09",
+          "side": 1,
+          "net": -168.88
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-01-19",
+          "exit": "2026-01-20",
+          "side": 1,
+          "net": -228.68
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-03-18",
+          "exit": "2026-03-18",
+          "side": 1,
+          "net": -456.96
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-03-18",
+          "exit": "2026-03-21",
+          "side": 1,
+          "net": -218.31
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-09",
+          "exit": "2026-04-09",
+          "side": 1,
+          "net": 103.71
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-12",
+          "exit": "2026-04-13",
+          "side": 1,
+          "net": 79.21
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-14",
+          "exit": "2026-04-15",
+          "side": 1,
+          "net": 80.06
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-18",
+          "exit": "2026-04-19",
+          "side": 1,
+          "net": -377.92
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-20",
+          "exit": "2026-04-20",
+          "side": 1,
+          "net": 133.81
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-21",
+          "exit": "2026-04-22",
+          "side": 1,
+          "net": 102.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-23",
+          "exit": "2026-04-24",
+          "side": 1,
+          "net": -80.28
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-25",
+          "exit": "2026-04-26",
+          "side": 1,
+          "net": 26.38
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-04-27",
+          "exit": "2026-04-28",
+          "side": 1,
+          "net": 92.56
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-05-06",
+          "exit": "2026-05-06",
+          "side": 1,
+          "net": 45.41
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-05-07",
+          "exit": "2026-05-08",
+          "side": 1,
+          "net": -142.17
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-05-12",
+          "exit": "2026-05-12",
+          "side": 1,
+          "net": -251.66
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-06",
+          "exit": "2026-07-06",
+          "side": 1,
+          "net": 141.73
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-08",
+          "exit": "2026-07-09",
+          "side": 1,
+          "net": -16.6
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-13",
+          "exit": "2026-07-14",
+          "side": 1,
+          "net": -7.61
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-16",
+          "exit": "2026-07-17",
+          "side": 1,
+          "net": -364.94
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-17",
+          "exit": "2026-07-18",
+          "side": 1,
+          "net": 70.77
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-23",
+          "exit": "2026-07-24",
+          "side": 1,
+          "net": 84.82
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-25",
+          "exit": "2026-07-25",
+          "side": 1,
+          "net": 40.78
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-07-31",
+          "exit": "2026-08-01",
+          "side": 1,
+          "net": -330
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-07",
+          "exit": "2026-08-07",
+          "side": 1,
+          "net": 76.5
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-10",
+          "exit": "2026-08-11",
+          "side": 1,
+          "net": 60.49
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-14",
+          "exit": "2026-08-14",
+          "side": 1,
+          "net": 20.51
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-26",
+          "exit": "2026-08-26",
+          "side": 1,
+          "net": 71.19
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-08-28",
+          "exit": "2026-08-29",
+          "side": 1,
+          "net": 12.7
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-01",
+          "exit": "2026-09-02",
+          "side": 1,
+          "net": -325.43
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-02",
+          "exit": "2026-09-03",
+          "side": 1,
+          "net": 65.83
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-07",
+          "exit": "2026-09-07",
+          "side": 1,
+          "net": 80.77
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-09",
+          "exit": "2026-09-10",
+          "side": 1,
+          "net": -36.91
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-13",
+          "exit": "2026-09-13",
+          "side": 1,
+          "net": 77.53
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-15",
+          "exit": "2026-09-16",
+          "side": 1,
+          "net": -32.2
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-20",
+          "exit": "2026-09-20",
+          "side": 1,
+          "net": 73.3
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-23",
+          "exit": "2026-09-24",
+          "side": 1,
+          "net": 116.27
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-09-28",
+          "exit": "2026-09-28",
+          "side": 1,
+          "net": 40.69
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-02",
+          "exit": "2026-10-03",
+          "side": 1,
+          "net": 40.26
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-07",
+          "exit": "2026-10-07",
+          "side": 1,
+          "net": -269.88
+        }
+      ],
+      "q": 0.03594,
+      "verdict": "FAIL",
+      "failReasons": [
+        "total net <= 0 after friction",
+        "expectancy <= 0"
+      ]
+    },
+    {
+      "series": "HM1_Rsi2AltSwing_SOL_1d",
+      "spec": "HM1",
+      "horizon": "medium",
+      "bhFamily": "MEDIUM-1",
+      "gateClass": "gann_swing",
+      "name": "RSI(2)<10 above EMA200, exit close>EMA(5) or 10 bars, 2xATR stop (swing gate)",
+      "symbol": "SOLUSDT",
+      "symbols": [
+        "SOLUSDT"
+      ],
+      "tf": "1d",
+      "pooled": false,
+      "window": {
+        "from": "2020-08-11T00:00:00.000Z",
+        "to": "2026-12-26T00:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "SOLUSDT",
+            "bars": 2329
+          }
+        ]
+      },
+      "seed": 2204765449,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2023-02-28",
+          "testEnd": "2023-12-03",
+          "trades": 3,
+          "netPnl": 884.11,
+          "hitRate": 0.667,
+          "maxDrawdown": 77.7,
+          "profitFactor": 12.379
+        },
+        {
+          "fold": 2,
+          "testStart": "2023-12-04",
+          "testEnd": "2024-09-07",
+          "trades": 14,
+          "netPnl": -5393.75,
+          "hitRate": 0.5,
+          "maxDrawdown": 7295.91,
+          "profitFactor": 0.372
+        },
+        {
+          "fold": 3,
+          "testStart": "2024-09-08",
+          "testEnd": "2025-06-13",
+          "trades": 11,
+          "netPnl": 1433.38,
+          "hitRate": 0.727,
+          "maxDrawdown": 1137.92,
+          "profitFactor": 2.038
+        },
+        {
+          "fold": 4,
+          "testStart": "2025-06-14",
+          "testEnd": "2026-03-19",
+          "trades": 5,
+          "netPnl": 1043.81,
+          "hitRate": 0.6,
+          "maxDrawdown": 1047.34,
+          "profitFactor": 1.675
+        },
+        {
+          "fold": 5,
+          "testStart": "2026-03-20",
+          "testEnd": "2026-12-26",
+          "trades": 4,
+          "netPnl": -926.02,
+          "hitRate": 0.25,
+          "maxDrawdown": 1283.7,
+          "profitFactor": 0.279
+        }
+      ],
+      "total": {
+        "trades": 49,
+        "netPnl": -3278.17,
+        "hitRate": 0.571,
+        "maxDrawdown": 7295.91,
+        "profitFactor": 0.832,
+        "expectancy": -66.9
+      },
+      "oosNet": -3842.58,
+      "placebo": {
+        "runs": 500,
+        "meanNet": -9324.4,
+        "p": 0.13373
+      },
+      "bySymbol": [
+        {
+          "symbol": "SOLUSDT",
+          "bars": 2329,
+          "trades": 49,
+          "netPnl": -3278.17,
+          "hitRate": 0.571,
+          "maxDrawdown": 7295.91,
+          "profitFactor": 0.832
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-03-26",
+          "exit": "2021-03-27",
+          "side": 1,
+          "net": 1357.42
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-06-19",
+          "exit": "2021-06-21",
+          "side": 1,
+          "net": -2628.76
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-06-22",
+          "exit": "2021-06-25",
+          "side": 1,
+          "net": 1676.71
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-07-14",
+          "exit": "2021-07-15",
+          "side": 1,
+          "net": 732.55
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-09-14",
+          "exit": "2021-09-19",
+          "side": 1,
+          "net": -55.85
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-10-12",
+          "exit": "2021-10-13",
+          "side": 1,
+          "net": 496.56
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-11-13",
+          "exit": "2021-11-14",
+          "side": 1,
+          "net": 548.65
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-11-17",
+          "exit": "2021-11-21",
+          "side": 1,
+          "net": -100.11
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-12-07",
+          "exit": "2021-12-13",
+          "side": 1,
+          "net": -2342.5
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-12-14",
+          "exit": "2021-12-16",
+          "side": 1,
+          "net": 1473.57
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2021-12-29",
+          "exit": "2022-01-02",
+          "side": 1,
+          "net": 66.3
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2022-01-06",
+          "exit": "2022-01-10",
+          "side": 1,
+          "net": -1544.23
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2023-07-25",
+          "exit": "2023-07-27",
+          "side": 1,
+          "net": 750.25
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2023-08-04",
+          "exit": "2023-08-07",
+          "side": 1,
+          "net": 211.56
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2023-10-10",
+          "exit": "2023-10-15",
+          "side": 1,
+          "net": -77.7
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-01-08",
+          "exit": "2024-01-09",
+          "side": 1,
+          "net": 917.61
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-01-23",
+          "exit": "2024-01-25",
+          "side": 1,
+          "net": 559.38
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-02-22",
+          "exit": "2024-02-27",
+          "side": 1,
+          "net": 425.17
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-04-06",
+          "exit": "2024-04-12",
+          "side": 1,
+          "net": -1479.19
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-04-13",
+          "exit": "2024-04-13",
+          "side": 1,
+          "net": -1729.83
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-04-14",
+          "exit": "2024-04-19",
+          "side": 1,
+          "net": 223.42
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-04-27",
+          "exit": "2024-05-03",
+          "side": 1,
+          "net": -158.38
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-05-27",
+          "exit": "2024-05-28",
+          "side": 1,
+          "net": 386.37
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-06-03",
+          "exit": "2024-06-05",
+          "side": 1,
+          "net": 501.02
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-06-09",
+          "exit": "2024-06-14",
+          "side": 1,
+          "net": -1016.09
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-06-21",
+          "exit": "2024-06-26",
+          "side": 1,
+          "net": 188.88
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-08-01",
+          "exit": "2024-08-03",
+          "side": 1,
+          "net": -1317.04
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-08-04",
+          "exit": "2024-08-05",
+          "side": 1,
+          "net": -1755.76
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-08-29",
+          "exit": "2024-09-01",
+          "side": 1,
+          "net": -1139.31
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-10-02",
+          "exit": "2024-10-07",
+          "side": 1,
+          "net": 55.92
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-11-02",
+          "exit": "2024-11-06",
+          "side": 1,
+          "net": -2.73
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-11-26",
+          "exit": "2024-11-28",
+          "side": 1,
+          "net": 303.86
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-12-03",
+          "exit": "2024-12-06",
+          "side": 1,
+          "net": 416.39
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-12-10",
+          "exit": "2024-12-12",
+          "side": 1,
+          "net": 464.03
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2024-12-20",
+          "exit": "2024-12-25",
+          "side": 1,
+          "net": 131.53
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-01-10",
+          "exit": "2025-01-16",
+          "side": 1,
+          "net": 1088.73
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-01-28",
+          "exit": "2025-01-31",
+          "side": 1,
+          "net": 113.58
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-02-03",
+          "exit": "2025-02-09",
+          "side": 1,
+          "net": -246.14
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-02-14",
+          "exit": "2025-02-15",
+          "side": 1,
+          "net": 240.36
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-05-30",
+          "exit": "2025-06-05",
+          "side": 1,
+          "net": -1132.14
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-07-31",
+          "exit": "2025-08-05",
+          "side": 1,
+          "net": -498.89
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-08-20",
+          "exit": "2025-08-21",
+          "side": 1,
+          "net": 639.91
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-09-23",
+          "exit": "2025-09-25",
+          "side": 1,
+          "net": -1047.34
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-09-26",
+          "exit": "2025-09-29",
+          "side": 1,
+          "net": 907.1
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2025-10-11",
+          "exit": "2025-10-14",
+          "side": 1,
+          "net": 1043.02
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2026-09-11",
+          "exit": "2026-09-12",
+          "side": 1,
+          "net": 357.67
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2026-10-08",
+          "exit": "2026-10-08",
+          "side": 1,
+          "net": -787.83
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2026-10-09",
+          "exit": "2026-10-20",
+          "side": 1,
+          "net": -468.7
+        },
+        {
+          "symbol": "SOLUSDT",
+          "entry": "2026-10-25",
+          "exit": "2026-10-29",
+          "side": 1,
+          "net": -27.17
+        }
+      ],
+      "q": 0.13373,
+      "verdict": "FAIL",
+      "failReasons": [
+        "hit 0.571 < 0.70",
+        "total net <= 0 after friction",
+        "placebo p 0.13373 > 0.05",
+        "BH q 0.13373 > 0.05"
+      ]
+    },
+    {
+      "series": "HM1_Rsi2AltSwing_BNB_1d",
+      "spec": "HM1",
+      "horizon": "medium",
+      "bhFamily": "MEDIUM-1",
+      "gateClass": "gann_swing",
+      "name": "RSI(2)<10 above EMA200, exit close>EMA(5) or 10 bars, 2xATR stop (swing gate)",
+      "symbol": "BNBUSDT",
+      "symbols": [
+        "BNBUSDT"
+      ],
+      "tf": "1d",
+      "pooled": false,
+      "window": {
+        "from": "2017-11-06T00:00:00.000Z",
+        "to": "2026-12-26T00:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "BNBUSDT",
+            "bars": 3338
+          }
+        ]
+      },
+      "seed": 1524843089,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2021-07-03",
+          "testEnd": "2022-08-06",
+          "trades": 8,
+          "netPnl": 250.74,
+          "hitRate": 0.625,
+          "maxDrawdown": 2112.41,
+          "profitFactor": 1.098
+        },
+        {
+          "fold": 2,
+          "testStart": "2022-08-07",
+          "testEnd": "2023-09-10",
+          "trades": 5,
+          "netPnl": 1017.29,
+          "hitRate": 0.8,
+          "maxDrawdown": 94.12,
+          "profitFactor": 11.809
+        },
+        {
+          "fold": 3,
+          "testStart": "2023-09-11",
+          "testEnd": "2024-10-14",
+          "trades": 15,
+          "netPnl": -721.09,
+          "hitRate": 0.6,
+          "maxDrawdown": 2791.23,
+          "profitFactor": 0.775
+        },
+        {
+          "fold": 4,
+          "testStart": "2024-10-15",
+          "testEnd": "2025-11-18",
+          "trades": 16,
+          "netPnl": 2866.7,
+          "hitRate": 0.813,
+          "maxDrawdown": 1070.73,
+          "profitFactor": 2.488
+        },
+        {
+          "fold": 5,
+          "testStart": "2025-11-19",
+          "testEnd": "2026-12-26",
+          "trades": 2,
+          "netPnl": 8.37,
+          "hitRate": 0.5,
+          "maxDrawdown": 108.6,
+          "profitFactor": 1.077
+        }
+      ],
+      "total": {
+        "trades": 77,
+        "netPnl": 10434.11,
+        "hitRate": 0.727,
+        "maxDrawdown": 2791.23,
+        "profitFactor": 1.736,
+        "expectancy": 135.51
+      },
+      "oosNet": 3171.27,
+      "placebo": {
+        "runs": 500,
+        "meanNet": -9749.72,
+        "p": 0.002
+      },
+      "bySymbol": [
+        {
+          "symbol": "BNBUSDT",
+          "bars": 3338,
+          "trades": 77,
+          "netPnl": 10434.11,
+          "hitRate": 0.727,
+          "maxDrawdown": 2791.23,
+          "profitFactor": 1.736
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2018-05-29",
+          "exit": "2018-05-30",
+          "side": 1,
+          "net": 565.25
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2018-06-11",
+          "exit": "2018-06-12",
+          "side": 1,
+          "net": 883.73
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2018-06-25",
+          "exit": "2018-06-30",
+          "side": 1,
+          "net": 9.63
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2018-07-06",
+          "exit": "2018-07-08",
+          "side": 1,
+          "net": 258.46
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2018-07-11",
+          "exit": "2018-07-17",
+          "side": 1,
+          "net": 430.66
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2018-08-08",
+          "exit": "2018-08-11",
+          "side": 1,
+          "net": -1424.12
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-02-26",
+          "exit": "2019-03-01",
+          "side": 1,
+          "net": 567.51
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-03-22",
+          "exit": "2019-03-23",
+          "side": 1,
+          "net": 528.63
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-04-09",
+          "exit": "2019-04-13",
+          "side": 1,
+          "net": 140.46
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-05-08",
+          "exit": "2019-05-12",
+          "side": 1,
+          "net": 27.35
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-06-05",
+          "exit": "2019-06-08",
+          "side": 1,
+          "net": 687.16
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-06-28",
+          "exit": "2019-06-30",
+          "side": 1,
+          "net": 312.05
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-07-11",
+          "exit": "2019-07-13",
+          "side": 1,
+          "net": 180.18
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-07-17",
+          "exit": "2019-07-19",
+          "side": 1,
+          "net": 1524.98
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-07-28",
+          "exit": "2019-08-01",
+          "side": 1,
+          "net": -35.3
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-08-15",
+          "exit": "2019-08-20",
+          "side": 1,
+          "net": 625.41
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2019-08-25",
+          "exit": "2019-08-28",
+          "side": 1,
+          "net": -1020.27
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-02-26",
+          "exit": "2020-03-03",
+          "side": 1,
+          "net": -237.46
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-07-17",
+          "exit": "2020-07-20",
+          "side": 1,
+          "net": 464.76
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-09-04",
+          "exit": "2020-09-07",
+          "side": 1,
+          "net": 1319.54
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-09-22",
+          "exit": "2020-09-25",
+          "side": 1,
+          "net": 594.24
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-10-21",
+          "exit": "2020-10-23",
+          "side": 1,
+          "net": 603.07
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-10-31",
+          "exit": "2020-11-03",
+          "side": 1,
+          "net": -993.55
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-11-04",
+          "exit": "2020-11-07",
+          "side": 1,
+          "net": 774.49
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2020-12-09",
+          "exit": "2020-12-13",
+          "side": 1,
+          "net": 142.82
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-01-12",
+          "exit": "2021-01-15",
+          "side": 1,
+          "net": 940.04
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-01-22",
+          "exit": "2021-01-25",
+          "side": 1,
+          "net": 787.4
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-03-23",
+          "exit": "2021-03-27",
+          "side": 1,
+          "net": -28.08
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-05-18",
+          "exit": "2021-05-19",
+          "side": 1,
+          "net": -2531.85
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-05-20",
+          "exit": "2021-05-25",
+          "side": 1,
+          "net": 286.42
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-06-09",
+          "exit": "2021-06-10",
+          "side": 1,
+          "net": 628.46
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-09-08",
+          "exit": "2021-09-15",
+          "side": 1,
+          "net": -147.97
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-09-21",
+          "exit": "2021-09-23",
+          "side": 1,
+          "net": 378.03
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-10-11",
+          "exit": "2021-10-13",
+          "side": 1,
+          "net": 963.48
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-10-28",
+          "exit": "2021-10-29",
+          "side": 1,
+          "net": 938.95
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-11-17",
+          "exit": "2021-11-21",
+          "side": 1,
+          "net": 230.65
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-12-04",
+          "exit": "2021-12-04",
+          "side": 1,
+          "net": -1370.71
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2021-12-05",
+          "exit": "2021-12-07",
+          "side": 1,
+          "net": 305.85
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2022-01-06",
+          "exit": "2022-01-08",
+          "side": 1,
+          "net": -1047.54
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2023-02-10",
+          "exit": "2023-02-16",
+          "side": 1,
+          "net": 328.63
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2023-02-25",
+          "exit": "2023-02-27",
+          "side": 1,
+          "net": 183.48
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2023-04-04",
+          "exit": "2023-04-06",
+          "side": 1,
+          "net": 140.21
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2023-04-30",
+          "exit": "2023-05-01",
+          "side": 1,
+          "net": 459.09
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2023-05-09",
+          "exit": "2023-05-15",
+          "side": 1,
+          "net": -94.12
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-01-08",
+          "exit": "2024-01-11",
+          "side": 1,
+          "net": 74.67
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-01-24",
+          "exit": "2024-01-27",
+          "side": 1,
+          "net": 82.66
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-03-20",
+          "exit": "2024-03-21",
+          "side": 1,
+          "net": 939.08
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-04-03",
+          "exit": "2024-04-05",
+          "side": 1,
+          "net": 587.93
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-04-14",
+          "exit": "2024-04-19",
+          "side": 1,
+          "net": -55.06
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-05-01",
+          "exit": "2024-05-04",
+          "side": 1,
+          "net": 117.52
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-05-15",
+          "exit": "2024-05-18",
+          "side": 1,
+          "net": 212.08
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-06-01",
+          "exit": "2024-06-02",
+          "side": 1,
+          "net": 111.26
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-06-11",
+          "exit": "2024-06-22",
+          "side": 1,
+          "net": -676.62
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-06-25",
+          "exit": "2024-06-28",
+          "side": 1,
+          "net": 209.89
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-07-05",
+          "exit": "2024-07-05",
+          "side": 1,
+          "net": -747.53
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-07-26",
+          "exit": "2024-07-27",
+          "side": 1,
+          "net": 153.53
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-08-03",
+          "exit": "2024-08-04",
+          "side": 1,
+          "net": -780.69
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-08-27",
+          "exit": "2024-09-02",
+          "side": 1,
+          "net": -835.35
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-10-01",
+          "exit": "2024-10-06",
+          "side": 1,
+          "net": -114.46
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-10-24",
+          "exit": "2024-10-25",
+          "side": 1,
+          "net": 138.95
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-11-02",
+          "exit": "2024-11-07",
+          "side": 1,
+          "net": 296.26
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-11-21",
+          "exit": "2024-11-22",
+          "side": 1,
+          "net": 246.76
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-12-11",
+          "exit": "2024-12-12",
+          "side": 1,
+          "net": 482.72
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2024-12-19",
+          "exit": "2024-12-24",
+          "side": 1,
+          "net": 76.08
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-05-18",
+          "exit": "2025-05-19",
+          "side": 1,
+          "net": 163.06
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-05-31",
+          "exit": "2025-06-03",
+          "side": 1,
+          "net": 130.11
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-06-06",
+          "exit": "2025-06-08",
+          "side": 1,
+          "net": 247.86
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-06-15",
+          "exit": "2025-06-22",
+          "side": 1,
+          "net": -605.7
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-08-02",
+          "exit": "2025-08-05",
+          "side": 1,
+          "net": 121.26
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-09-02",
+          "exit": "2025-09-04",
+          "side": 1,
+          "net": 79.25
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-10-11",
+          "exit": "2025-10-13",
+          "side": 1,
+          "net": 1784.67
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-10-18",
+          "exit": "2025-10-24",
+          "side": 1,
+          "net": 478.12
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-11-04",
+          "exit": "2025-11-04",
+          "side": 1,
+          "net": -1070.73
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-11-05",
+          "exit": "2025-11-08",
+          "side": 1,
+          "net": 548.53
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2025-11-13",
+          "exit": "2025-11-19",
+          "side": 1,
+          "net": -250.5
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2026-01-21",
+          "exit": "2026-01-28",
+          "side": 1,
+          "net": 116.97
+        },
+        {
+          "symbol": "BNBUSDT",
+          "entry": "2026-10-09",
+          "exit": "2026-10-20",
+          "side": 1,
+          "net": -108.6
+        }
+      ],
+      "q": 0.004,
+      "verdict": "PASS",
+      "failReasons": []
+    },
+    {
+      "series": "HM2_BollingerSnapback_BTC_1d",
+      "spec": "HM2",
+      "horizon": "medium",
+      "bhFamily": "MEDIUM-1",
+      "gateClass": "gann_swing",
+      "name": "Close below Bollinger(20,2) lower band, exit mid band or 10 bars, 1.5xATR stop (swing gate)",
+      "symbol": "BTCUSDT",
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "tf": "1d",
+      "pooled": false,
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-26T00:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "BTCUSDT",
+            "bars": 3419
+          }
+        ]
+      },
+      "seed": 2724257375,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2021-05-15",
+          "testEnd": "2022-06-28",
+          "trades": 17,
+          "netPnl": -3980.79,
+          "hitRate": 0.294,
+          "maxDrawdown": 6178.73,
+          "profitFactor": 0.514
+        },
+        {
+          "fold": 2,
+          "testStart": "2022-06-29",
+          "testEnd": "2023-08-12",
+          "trades": 8,
+          "netPnl": 2976.39,
+          "hitRate": 0.625,
+          "maxDrawdown": 1241.97,
+          "profitFactor": 3.258
+        },
+        {
+          "fold": 3,
+          "testStart": "2023-08-13",
+          "testEnd": "2024-09-25",
+          "trades": 12,
+          "netPnl": 378.17,
+          "hitRate": 0.417,
+          "maxDrawdown": 2265.57,
+          "profitFactor": 1.104
+        },
+        {
+          "fold": 4,
+          "testStart": "2024-09-26",
+          "testEnd": "2025-11-09",
+          "trades": 11,
+          "netPnl": 930.51,
+          "hitRate": 0.455,
+          "maxDrawdown": 1618.83,
+          "profitFactor": 1.423
+        },
+        {
+          "fold": 5,
+          "testStart": "2025-11-10",
+          "testEnd": "2026-12-26",
+          "trades": 18,
+          "netPnl": -4942.77,
+          "hitRate": 0.278,
+          "maxDrawdown": 4942.77,
+          "profitFactor": 0.322
+        }
+      ],
+      "total": {
+        "trades": 100,
+        "netPnl": -12642.72,
+        "hitRate": 0.36,
+        "maxDrawdown": 17383.93,
+        "profitFactor": 0.701,
+        "expectancy": -126.43
+      },
+      "oosNet": -657.7,
+      "placebo": {
+        "runs": 500,
+        "meanNet": -33648.86,
+        "p": 0.00399
+      },
+      "bySymbol": [
+        {
+          "symbol": "BTCUSDT",
+          "bars": 3419,
+          "trades": 100,
+          "netPnl": -12642.72,
+          "hitRate": 0.36,
+          "maxDrawdown": 17383.93,
+          "profitFactor": 0.701
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2017-09-15",
+          "exit": "2017-09-26",
+          "side": 1,
+          "net": 2263.61
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-01-17",
+          "exit": "2018-01-28",
+          "side": 1,
+          "net": 494.84
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-02-03",
+          "exit": "2018-02-05",
+          "side": 1,
+          "net": -2165.94
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-02-06",
+          "exit": "2018-02-15",
+          "side": 1,
+          "net": 3564.43
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-03-11",
+          "exit": "2018-03-18",
+          "side": 1,
+          "net": -1404.27
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-03-30",
+          "exit": "2018-04-10",
+          "side": 1,
+          "net": -489.79
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-05-12",
+          "exit": "2018-05-23",
+          "side": 1,
+          "net": -564.58
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-06-11",
+          "exit": "2018-06-13",
+          "side": 1,
+          "net": -748.45
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-06-14",
+          "exit": "2018-06-24",
+          "side": 1,
+          "net": -840.44
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-08-09",
+          "exit": "2018-08-20",
+          "side": 1,
+          "net": 253.83
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-10-12",
+          "exit": "2018-10-16",
+          "side": 1,
+          "net": 764.44
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-11-15",
+          "exit": "2018-11-15",
+          "side": 1,
+          "net": -408.37
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-11-16",
+          "exit": "2018-11-19",
+          "side": 1,
+          "net": -507.22
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-11-20",
+          "exit": "2018-11-20",
+          "side": 1,
+          "net": -767.82
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-11-21",
+          "exit": "2018-11-24",
+          "side": 1,
+          "net": -980.7
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2018-11-25",
+          "exit": "2018-12-06",
+          "side": 1,
+          "net": -474.6
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-01-30",
+          "exit": "2019-02-09",
+          "side": 1,
+          "net": 681
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-07-17",
+          "exit": "2019-07-28",
+          "side": 1,
+          "net": -3.36
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-09-22",
+          "exit": "2019-09-24",
+          "side": 1,
+          "net": -498.71
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-09-25",
+          "exit": "2019-09-26",
+          "side": 1,
+          "net": -759.01
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-09-27",
+          "exit": "2019-10-08",
+          "side": 1,
+          "net": 102.74
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-10-24",
+          "exit": "2019-10-26",
+          "side": 1,
+          "net": 1560.15
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-11-16",
+          "exit": "2019-11-19",
+          "side": 1,
+          "net": -570.14
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-11-22",
+          "exit": "2019-11-22",
+          "side": 1,
+          "net": -668.86
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-11-23",
+          "exit": "2019-11-25",
+          "side": 1,
+          "net": -761.87
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2019-12-17",
+          "exit": "2019-12-18",
+          "side": 1,
+          "net": -595.94
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2020-02-26",
+          "exit": "2020-02-26",
+          "side": 1,
+          "net": -706.03
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2020-02-27",
+          "exit": "2020-03-08",
+          "side": 1,
+          "net": -837.12
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2020-03-09",
+          "exit": "2020-03-12",
+          "side": 1,
+          "net": -823.33
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2020-03-13",
+          "exit": "2020-03-13",
+          "side": 1,
+          "net": -1973.02
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2020-03-14",
+          "exit": "2020-03-16",
+          "side": 1,
+          "net": -2034.63
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2020-08-26",
+          "exit": "2020-08-31",
+          "side": 1,
+          "net": 309.62
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2020-09-04",
+          "exit": "2020-09-15",
+          "side": 1,
+          "net": 470.62
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-04-23",
+          "exit": "2021-05-01",
+          "side": 1,
+          "net": 1114.69
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-05-16",
+          "exit": "2021-05-19",
+          "side": 1,
+          "net": -1316.45
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-05-20",
+          "exit": "2021-05-31",
+          "side": 1,
+          "net": -335.56
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-06-22",
+          "exit": "2021-06-30",
+          "side": 1,
+          "net": 1311.9
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-07-17",
+          "exit": "2021-07-24",
+          "side": 1,
+          "net": 673.22
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-09-22",
+          "exit": "2021-10-02",
+          "side": 1,
+          "net": 1764.5
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-11-19",
+          "exit": "2021-11-30",
+          "side": 1,
+          "net": 100.32
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2021-12-05",
+          "exit": "2021-12-16",
+          "side": 1,
+          "net": -113.42
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-01-06",
+          "exit": "2022-01-10",
+          "side": 1,
+          "net": -804.66
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-01-22",
+          "exit": "2022-01-24",
+          "side": 1,
+          "net": -875.08
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-04-12",
+          "exit": "2022-04-23",
+          "side": 1,
+          "net": -9.83
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-04-27",
+          "exit": "2022-05-05",
+          "side": 1,
+          "net": 367.41
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-05-06",
+          "exit": "2022-05-08",
+          "side": 1,
+          "net": -761.5
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-05-09",
+          "exit": "2022-05-09",
+          "side": 1,
+          "net": -852.17
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-05-10",
+          "exit": "2022-05-12",
+          "side": 1,
+          "net": -1028.03
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-05-13",
+          "exit": "2022-05-24",
+          "side": 1,
+          "net": -27.68
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-06-13",
+          "exit": "2022-06-13",
+          "side": 1,
+          "net": -903.74
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-06-14",
+          "exit": "2022-06-18",
+          "side": 1,
+          "net": -1170.02
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-08-20",
+          "exit": "2022-08-31",
+          "side": 1,
+          "net": -544.69
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-11-09",
+          "exit": "2022-11-09",
+          "side": 1,
+          "net": -697.28
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2022-11-10",
+          "exit": "2022-11-21",
+          "side": 1,
+          "net": 168.85
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2023-02-10",
+          "exit": "2023-02-16",
+          "side": 1,
+          "net": 1117.12
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2023-03-10",
+          "exit": "2023-03-14",
+          "side": 1,
+          "net": 1805.65
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2023-06-06",
+          "exit": "2023-06-07",
+          "side": 1,
+          "net": 558.1
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2023-06-15",
+          "exit": "2023-06-20",
+          "side": 1,
+          "net": 645.04
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2023-07-25",
+          "exit": "2023-08-05",
+          "side": 1,
+          "net": -76.4
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2023-08-17",
+          "exit": "2023-08-17",
+          "side": 1,
+          "net": -264.73
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2023-08-18",
+          "exit": "2023-08-22",
+          "side": 1,
+          "net": -419.42
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-04-14",
+          "exit": "2024-04-23",
+          "side": 1,
+          "net": 403.35
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-05-02",
+          "exit": "2024-05-05",
+          "side": 1,
+          "net": 914.94
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-06-15",
+          "exit": "2024-06-23",
+          "side": 1,
+          "net": -478.14
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-06-25",
+          "exit": "2024-07-04",
+          "side": 1,
+          "net": -563.62
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-07-05",
+          "exit": "2024-07-05",
+          "side": 1,
+          "net": -571.5
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-07-06",
+          "exit": "2024-07-15",
+          "side": 1,
+          "net": 686.41
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-08-03",
+          "exit": "2024-08-04",
+          "side": 1,
+          "net": -630.12
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-08-05",
+          "exit": "2024-08-05",
+          "side": 1,
+          "net": -708.6
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-08-06",
+          "exit": "2024-08-17",
+          "side": 1,
+          "net": 842.91
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2024-09-07",
+          "exit": "2024-09-14",
+          "side": 1,
+          "net": 1166.69
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-02-05",
+          "exit": "2025-02-16",
+          "side": 1,
+          "net": -74.77
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-02-25",
+          "exit": "2025-02-25",
+          "side": 1,
+          "net": -460.32
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-02-26",
+          "exit": "2025-02-26",
+          "side": 1,
+          "net": -509.28
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-02-27",
+          "exit": "2025-02-28",
+          "side": 1,
+          "net": -574.46
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-03-01",
+          "exit": "2025-03-03",
+          "side": 1,
+          "net": 1146.76
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-04-07",
+          "exit": "2025-04-12",
+          "side": 1,
+          "net": 599.02
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-06-06",
+          "exit": "2025-06-10",
+          "side": 1,
+          "net": 827.47
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-08-01",
+          "exit": "2025-08-08",
+          "side": 1,
+          "net": 104.37
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-08-26",
+          "exit": "2025-09-06",
+          "side": 1,
+          "net": -5.29
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-09-26",
+          "exit": "2025-09-30",
+          "side": 1,
+          "net": 453.33
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-11-05",
+          "exit": "2025-11-14",
+          "side": 1,
+          "net": -576.34
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-11-15",
+          "exit": "2025-11-20",
+          "side": 1,
+          "net": -726.98
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-11-21",
+          "exit": "2025-12-02",
+          "side": 1,
+          "net": -95.49
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2025-12-16",
+          "exit": "2025-12-27",
+          "side": 1,
+          "net": 53.35
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-02-01",
+          "exit": "2026-02-03",
+          "side": 1,
+          "net": -639.13
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-02-05",
+          "exit": "2026-02-05",
+          "side": 1,
+          "net": -797.4
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-02-06",
+          "exit": "2026-02-17",
+          "side": 1,
+          "net": 894.93
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-05-23",
+          "exit": "2026-05-28",
+          "side": 1,
+          "net": -427.22
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-02",
+          "exit": "2026-06-02",
+          "side": 1,
+          "net": -410.47
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-03",
+          "exit": "2026-06-04",
+          "side": 1,
+          "net": -500.56
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-05",
+          "exit": "2026-06-05",
+          "side": 1,
+          "net": -588.76
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-06",
+          "exit": "2026-06-17",
+          "side": 1,
+          "net": 700.61
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-06-26",
+          "exit": "2026-07-04",
+          "side": 1,
+          "net": 419.85
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-10-30",
+          "exit": "2026-11-05",
+          "side": 1,
+          "net": 281.75
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-11-13",
+          "exit": "2026-11-13",
+          "side": 1,
+          "net": -522.98
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-11-14",
+          "exit": "2026-11-14",
+          "side": 1,
+          "net": -568.91
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-11-15",
+          "exit": "2026-11-20",
+          "side": 1,
+          "net": -690.36
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-04",
+          "exit": "2026-12-04",
+          "side": 1,
+          "net": -1007.95
+        },
+        {
+          "symbol": "BTCUSDT",
+          "entry": "2026-12-05",
+          "exit": "2026-12-16",
+          "side": 1,
+          "net": -317.05
+        }
+      ],
+      "q": 0.00532,
+      "verdict": "FAIL",
+      "failReasons": [
+        "hit 0.36 < 0.70",
+        "total net <= 0 after friction"
+      ]
+    },
+    {
+      "series": "HM2_BollingerSnapback_ETH_1d",
+      "spec": "HM2",
+      "horizon": "medium",
+      "bhFamily": "MEDIUM-1",
+      "gateClass": "gann_swing",
+      "name": "Close below Bollinger(20,2) lower band, exit mid band or 10 bars, 1.5xATR stop (swing gate)",
+      "symbol": "ETHUSDT",
+      "symbols": [
+        "ETHUSDT"
+      ],
+      "tf": "1d",
+      "pooled": false,
+      "window": {
+        "from": "2017-08-17T00:00:00.000Z",
+        "to": "2026-12-26T00:00:00.000Z",
+        "bars": [
+          {
+            "symbol": "ETHUSDT",
+            "bars": 3419
+          }
+        ]
+      },
+      "seed": 2231042235,
+      "folds": [
+        {
+          "fold": 1,
+          "testStart": "2021-05-15",
+          "testEnd": "2022-06-28",
+          "trades": 17,
+          "netPnl": -3538.56,
+          "hitRate": 0.412,
+          "maxDrawdown": 7581.45,
+          "profitFactor": 0.634
+        },
+        {
+          "fold": 2,
+          "testStart": "2022-06-29",
+          "testEnd": "2023-08-12",
+          "trades": 8,
+          "netPnl": 3531.98,
+          "hitRate": 0.75,
+          "maxDrawdown": 577.71,
+          "profitFactor": 6.661
+        },
+        {
+          "fold": 3,
+          "testStart": "2023-08-13",
+          "testEnd": "2024-09-25",
+          "trades": 14,
+          "netPnl": -422.61,
+          "hitRate": 0.429,
+          "maxDrawdown": 2197.6,
+          "profitFactor": 0.903
+        },
+        {
+          "fold": 4,
+          "testStart": "2024-09-26",
+          "testEnd": "2025-11-09",
+          "trades": 14,
+          "netPnl": -4049.64,
+          "hitRate": 0.357,
+          "maxDrawdown": 6585.41,
+          "profitFactor": 0.494
+        },
+        {
+          "fold": 5,
+          "testStart": "2025-11-10",
+          "testEnd": "2026-12-26",
+          "trades": 16,
+          "netPnl": -5834.72,
+          "hitRate": 0.25,
+          "maxDrawdown": 6010.1,
+          "profitFactor": 0.345
+        }
+      ],
+      "total": {
+        "trades": 109,
+        "netPnl": -15005.51,
+        "hitRate": 0.413,
+        "maxDrawdown": 18331.13,
+        "profitFactor": 0.73,
+        "expectancy": -137.67
+      },
+      "oosNet": -6774.99,
+      "placebo": {
+        "runs": 500,
+        "meanNet": -43477.44,
+        "p": 0.002
+      },
+      "bySymbol": [
+        {
+          "symbol": "ETHUSDT",
+          "bars": 3419,
+          "trades": 109,
+          "netPnl": -15005.51,
+          "hitRate": 0.413,
+          "maxDrawdown": 18331.13,
+          "profitFactor": 0.73
+        }
+      ],
+      "trades": [
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2017-09-15",
+          "exit": "2017-09-24",
+          "side": 1,
+          "net": 3150.24
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-02-05",
+          "exit": "2018-02-06",
+          "side": 1,
+          "net": -2611
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-03-08",
+          "exit": "2018-03-09",
+          "side": 1,
+          "net": -1035.89
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-03-10",
+          "exit": "2018-03-14",
+          "side": 1,
+          "net": -1067.94
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-03-15",
+          "exit": "2018-03-18",
+          "side": 1,
+          "net": -1487.99
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-03-30",
+          "exit": "2018-04-10",
+          "side": 1,
+          "net": 345.22
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-05-24",
+          "exit": "2018-06-04",
+          "side": 1,
+          "net": 680
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-06-11",
+          "exit": "2018-06-13",
+          "side": 1,
+          "net": -1161.63
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-06-14",
+          "exit": "2018-06-24",
+          "side": 1,
+          "net": -1209.43
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-08-02",
+          "exit": "2018-08-07",
+          "side": 1,
+          "net": -866.6
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-08-08",
+          "exit": "2018-08-10",
+          "side": 1,
+          "net": -879.64
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-08-11",
+          "exit": "2018-08-13",
+          "side": 1,
+          "net": -1087.35
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-08-14",
+          "exit": "2018-08-25",
+          "side": 1,
+          "net": -152.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-09-06",
+          "exit": "2018-09-08",
+          "side": 1,
+          "net": -1108.47
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-09-09",
+          "exit": "2018-09-12",
+          "side": 1,
+          "net": -1502.51
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-10-12",
+          "exit": "2018-10-23",
+          "side": 1,
+          "net": 733.48
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-11-15",
+          "exit": "2018-11-15",
+          "side": 1,
+          "net": -740.54
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-11-16",
+          "exit": "2018-11-19",
+          "side": 1,
+          "net": -851.03
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-11-20",
+          "exit": "2018-11-20",
+          "side": 1,
+          "net": -1181.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2018-11-21",
+          "exit": "2018-11-24",
+          "side": 1,
+          "net": -1460.08
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-01-30",
+          "exit": "2019-02-09",
+          "side": 1,
+          "net": 1374.45
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-04-26",
+          "exit": "2019-05-04",
+          "side": 1,
+          "net": 819.24
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-06-10",
+          "exit": "2019-06-13",
+          "side": 1,
+          "net": 1270.92
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-07-12",
+          "exit": "2019-07-14",
+          "side": 1,
+          "net": -1260.38
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-07-15",
+          "exit": "2019-07-16",
+          "side": 1,
+          "net": -1449.69
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-07-17",
+          "exit": "2019-07-28",
+          "side": 1,
+          "net": 364.76
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-08-15",
+          "exit": "2019-08-26",
+          "side": 1,
+          "net": -83.83
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-08-30",
+          "exit": "2019-09-09",
+          "side": 1,
+          "net": 666.02
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-10-24",
+          "exit": "2019-10-26",
+          "side": 1,
+          "net": 1152.1
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-11-19",
+          "exit": "2019-11-21",
+          "side": 1,
+          "net": -586.97
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-11-22",
+          "exit": "2019-11-22",
+          "side": 1,
+          "net": -663.75
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-11-23",
+          "exit": "2019-11-25",
+          "side": 1,
+          "net": -844.12
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-12-17",
+          "exit": "2019-12-17",
+          "side": 1,
+          "net": -644.72
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2019-12-18",
+          "exit": "2019-12-29",
+          "side": 1,
+          "net": 455.6
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2020-03-13",
+          "exit": "2020-03-24",
+          "side": 1,
+          "net": 2563.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2020-06-28",
+          "exit": "2020-07-07",
+          "side": 1,
+          "net": 885.07
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2020-09-06",
+          "exit": "2020-09-17",
+          "side": 1,
+          "net": 839.43
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2020-09-24",
+          "exit": "2020-10-05",
+          "side": 1,
+          "net": 929.82
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-02-26",
+          "exit": "2021-03-08",
+          "side": 1,
+          "net": 1595.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-03-26",
+          "exit": "2021-03-30",
+          "side": 1,
+          "net": 1420.61
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-05-20",
+          "exit": "2021-05-31",
+          "side": 1,
+          "net": -272.48
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-06-20",
+          "exit": "2021-06-21",
+          "side": 1,
+          "net": -1387.38
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-06-22",
+          "exit": "2021-07-01",
+          "side": 1,
+          "net": 2019.57
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-09-21",
+          "exit": "2021-10-02",
+          "side": 1,
+          "net": 1060.85
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-11-19",
+          "exit": "2021-11-26",
+          "side": 1,
+          "net": 1275.52
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-12-11",
+          "exit": "2021-12-22",
+          "side": 1,
+          "net": 242.49
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2021-12-30",
+          "exit": "2022-01-06",
+          "side": 1,
+          "net": -798.34
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-01-07",
+          "exit": "2022-01-07",
+          "side": 1,
+          "net": -843.03
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-01-08",
+          "exit": "2022-01-19",
+          "side": 1,
+          "net": -176.26
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-01-22",
+          "exit": "2022-01-24",
+          "side": 1,
+          "net": -1326.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-04-27",
+          "exit": "2022-05-05",
+          "side": 1,
+          "net": 419.63
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-05-09",
+          "exit": "2022-05-09",
+          "side": 1,
+          "net": -993.03
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-05-10",
+          "exit": "2022-05-12",
+          "side": 1,
+          "net": -1159.32
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-05-13",
+          "exit": "2022-05-24",
+          "side": 1,
+          "net": 11.81
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-06-12",
+          "exit": "2022-06-13",
+          "side": 1,
+          "net": -1147.89
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-06-14",
+          "exit": "2022-06-15",
+          "side": 1,
+          "net": -1568.92
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-06-17",
+          "exit": "2022-06-28",
+          "side": 1,
+          "net": 1104.32
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-09-19",
+          "exit": "2022-09-30",
+          "side": 1,
+          "net": -46.17
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-11-10",
+          "exit": "2022-11-21",
+          "side": 1,
+          "net": 302.63
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2022-12-17",
+          "exit": "2022-12-28",
+          "side": 1,
+          "net": 327.93
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-02-11",
+          "exit": "2023-02-16",
+          "side": 1,
+          "net": 1031.65
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-03-10",
+          "exit": "2023-03-14",
+          "side": 1,
+          "net": 1606.97
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-05-12",
+          "exit": "2023-05-23",
+          "side": 1,
+          "net": 73.32
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-06-11",
+          "exit": "2023-06-14",
+          "side": 1,
+          "net": -577.71
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-06-15",
+          "exit": "2023-06-21",
+          "side": 1,
+          "net": 813.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-08-17",
+          "exit": "2023-08-17",
+          "side": 1,
+          "net": -248.31
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-08-18",
+          "exit": "2023-08-22",
+          "side": 1,
+          "net": -418.49
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2023-09-12",
+          "exit": "2023-09-16",
+          "side": 1,
+          "net": 541.84
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-03-20",
+          "exit": "2024-03-31",
+          "side": 1,
+          "net": 1042.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-04-14",
+          "exit": "2024-04-25",
+          "side": 1,
+          "net": 389.4
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-06-12",
+          "exit": "2024-06-23",
+          "side": 1,
+          "net": -59.48
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-07-04",
+          "exit": "2024-07-04",
+          "side": 1,
+          "net": -518.44
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-07-05",
+          "exit": "2024-07-05",
+          "side": 1,
+          "net": -599.55
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-07-06",
+          "exit": "2024-07-15",
+          "side": 1,
+          "net": 833.42
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-08-03",
+          "exit": "2024-08-04",
+          "side": 1,
+          "net": -773.57
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-08-05",
+          "exit": "2024-08-05",
+          "side": 1,
+          "net": -964.44
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-08-06",
+          "exit": "2024-08-17",
+          "side": 1,
+          "net": 659
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-08-28",
+          "exit": "2024-09-06",
+          "side": 1,
+          "net": -774.53
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-09-07",
+          "exit": "2024-09-18",
+          "side": 1,
+          "net": 468.19
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2024-12-20",
+          "exit": "2024-12-31",
+          "side": 1,
+          "net": -216.31
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-01-29",
+          "exit": "2025-02-01",
+          "side": 1,
+          "net": 693.64
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-02-03",
+          "exit": "2025-02-03",
+          "side": 1,
+          "net": -1050.81
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-02-04",
+          "exit": "2025-02-09",
+          "side": 1,
+          "net": -1239.45
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-02-25",
+          "exit": "2025-02-26",
+          "side": 1,
+          "net": -962.77
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-02-27",
+          "exit": "2025-02-28",
+          "side": 1,
+          "net": -1060.62
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-03-01",
+          "exit": "2025-03-10",
+          "side": 1,
+          "net": -1186.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-04-07",
+          "exit": "2025-04-07",
+          "side": 1,
+          "net": -1085.4
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-04-08",
+          "exit": "2025-04-19",
+          "side": 1,
+          "net": 173.72
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-06-06",
+          "exit": "2025-06-10",
+          "side": 1,
+          "net": 1067.14
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-06-22",
+          "exit": "2025-06-30",
+          "side": 1,
+          "net": 843.24
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-09-26",
+          "exit": "2025-10-02",
+          "side": 1,
+          "net": 1181.26
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-11-04",
+          "exit": "2025-11-04",
+          "side": 1,
+          "net": -789.75
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2025-11-05",
+          "exit": "2025-11-16",
+          "side": 1,
+          "net": -417.18
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-01-21",
+          "exit": "2026-01-29",
+          "side": 1,
+          "net": -666.41
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-02-01",
+          "exit": "2026-02-02",
+          "side": 1,
+          "net": -1074.39
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-02-06",
+          "exit": "2026-02-17",
+          "side": 1,
+          "net": 882.81
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-05-16",
+          "exit": "2026-05-17",
+          "side": 1,
+          "net": -504.88
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-05-18",
+          "exit": "2026-05-23",
+          "side": 1,
+          "net": -570.92
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-03",
+          "exit": "2026-06-04",
+          "side": 1,
+          "net": -628.41
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-05",
+          "exit": "2026-06-05",
+          "side": 1,
+          "net": -736.5
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-06-06",
+          "exit": "2026-06-16",
+          "side": 1,
+          "net": 1290.09
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-08",
+          "exit": "2026-10-08",
+          "side": 1,
+          "net": -460.18
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-09",
+          "exit": "2026-10-15",
+          "side": 1,
+          "net": -525.21
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-10-30",
+          "exit": "2026-11-05",
+          "side": 1,
+          "net": 720.19
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-09",
+          "exit": "2026-11-13",
+          "side": 1,
+          "net": -710.68
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-14",
+          "exit": "2026-11-14",
+          "side": 1,
+          "net": -805.36
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-11-15",
+          "exit": "2026-11-20",
+          "side": 1,
+          "net": -994.39
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-05",
+          "exit": "2026-12-05",
+          "side": 1,
+          "net": -1225.87
+        },
+        {
+          "symbol": "ETHUSDT",
+          "entry": "2026-12-06",
+          "exit": "2026-12-17",
+          "side": 1,
+          "net": 175.39
+        }
+      ],
+      "q": 0.004,
+      "verdict": "FAIL",
+      "failReasons": [
+        "hit 0.413 < 0.70",
+        "total net <= 0 after friction"
+      ]
+    }
+  ]
+}

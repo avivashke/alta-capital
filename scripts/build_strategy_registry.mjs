@@ -327,6 +327,80 @@ push({
   }
 }
 
+
+// ---------- Horizon Programme (continuous multi-horizon testing, charter 2026-12-27) ----------
+{
+  const stateH = readJson('data/research/horizon-programme-state.json');
+  const proofFiles = fs.readdirSync(path.join(ROOT, 'reports')).filter((f) => /^horizon-programme-proof-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+  const bySeries = {};
+  for (const f of proofFiles) {
+    const d = readJson(`reports/${f}`);
+    if (!d) continue;
+    for (const r of d.results || []) bySeries[r.series] = { ...r, evidence: `reports/${f}` };
+  }
+  // Catalogue mirrors SPECS in scripts/horizon_programme.mjs — sync is asserted
+  // by scripts/test_horizon_programme.mjs.
+  const HSPECS = [
+    { series: 'HS1_EmaFastCrossRsi_BTC_1h', spec: 'HS1', horizon: 'short', gateClass: 'short_term', symbols: ['BTCUSDT'], tf: '1h' },
+    { series: 'HS1_EmaFastCrossRsi_ETH_1h', spec: 'HS1', horizon: 'short', gateClass: 'short_term', symbols: ['ETHUSDT'], tf: '1h' },
+    { series: 'HS2_SqueezeBreakout_BTC_1h', spec: 'HS2', horizon: 'short', gateClass: 'short_term', symbols: ['BTCUSDT'], tf: '1h' },
+    { series: 'HS2_SqueezeBreakout_ETH_1h', spec: 'HS2', horizon: 'short', gateClass: 'short_term', symbols: ['ETHUSDT'], tf: '1h' },
+    { series: 'HS3_ConnorsRsi2_BTC_4h', spec: 'HS3', horizon: 'short', gateClass: 'short_term', symbols: ['BTCUSDT'], tf: '4h' },
+    { series: 'HS3_ConnorsRsi2_ETH_4h', spec: 'HS3', horizon: 'short', gateClass: 'short_term', symbols: ['ETHUSDT'], tf: '4h' },
+    { series: 'HS4_DonchianIgnition15m_BTC_15m', spec: 'HS4', horizon: 'short', gateClass: 'short_term', symbols: ['BTCUSDT'], tf: '15m' },
+    { series: 'HS4_DonchianIgnition15m_ETH_15m', spec: 'HS4', horizon: 'short', gateClass: 'short_term', symbols: ['ETHUSDT'], tf: '15m' },
+    { series: 'HM1_Rsi2AltSwing_SOL_1d', spec: 'HM1', horizon: 'medium', gateClass: 'gann_swing', symbols: ['SOLUSDT'], tf: '1d' },
+    { series: 'HM1_Rsi2AltSwing_BNB_1d', spec: 'HM1', horizon: 'medium', gateClass: 'gann_swing', symbols: ['BNBUSDT'], tf: '1d' },
+    { series: 'HM2_BollingerSnapback_BTC_1d', spec: 'HM2', horizon: 'medium', gateClass: 'gann_swing', symbols: ['BTCUSDT'], tf: '1d' },
+    { series: 'HM2_BollingerSnapback_ETH_1d', spec: 'HM2', horizon: 'medium', gateClass: 'gann_swing', symbols: ['ETHUSDT'], tf: '1d' },
+    { series: 'HL1_WeeklyEmaTrend_POOLED_1w', spec: 'HL1', horizon: 'long', gateClass: 'gann_swing', symbols: ['BTCUSDT', 'ETHUSDT'], tf: '1w' },
+    { series: 'HL2_WeeklyDonchianTrend_POOLED_1w', spec: 'HL2', horizon: 'long', gateClass: 'gann_swing', symbols: ['BTCUSDT', 'ETHUSDT'], tf: '1w' },
+  ];
+  const HORIZON_ORIGIN = 'Horizon Programme (owner directive 2026-12-27) — charter reports/horizon-programme-charter-2026-12-27.md, pre-registered in reports/horizon-programme-preregistration-2026-12-27.md';
+  for (const sp of HSPECS) {
+    const r = bySeries[sp.series];
+    const st = stateH?.series?.[sp.series];
+    if (r) {
+      const passed = r.verdict === 'PASS';
+      const observing = r.verdict === 'OBSERVATION';
+      push({
+        id: r.series, name: `${r.spec} · ${r.symbol} ${r.tf} (horizon programme, ${r.horizon})`, family: 'horizon_programme',
+        instruments: r.symbols, timeframe: r.tf, horizon: r.horizon, origin: HORIZON_ORIGIN, gateClass: r.gateClass,
+        backtest: {
+          status: passed ? 'pass' : observing ? 'observation' : 'fail', reused: false, evidence: r.evidence,
+          metrics: { trades: r.total.trades, hitRate: r.total.hitRate, netPnl: r.total.netPnl, oosNet: r.oosNet, expectancy: r.total.expectancy, profitFactor: r.total.profitFactor, placeboP: r.placebo.p, q: r.q },
+          note: `${r.name}. ${passed ? 'Passed the family gate.' : `Verdict ${r.verdict}: ${(r.failReasons || []).join('; ')}.`}`,
+        },
+        forward: passed
+          ? { status: 'eligible', tradesClosed: 0, targetTrades: 30, note: 'Eligible for a forward paper ledger (gate passed). Ledger wiring is a separate step under the existing rules.' }
+          : observing
+            ? { status: 'not_applicable', tradesClosed: 0, targetTrades: null, note: 'Backtest observation only (pooled n < 30): no gate verdict, no ledger. Re-counted by the programme runner as history grows.' }
+            : { status: 'blocked_by_gate', tradesClosed: 0, targetTrades: 30, note: 'No forward ledger: backtest gate failed.' },
+        status: passed ? 'in_forward_proof' : observing ? 'analysis_only' : 'failed',
+      });
+    } else if (st) {
+      const awaiting = st.status === 'awaiting_data';
+      const observing = st.status === 'observing';
+      push({
+        id: sp.series, name: `${sp.spec} · ${sp.symbols.join('+')} ${sp.tf} (horizon programme, ${sp.horizon})`, family: 'horizon_programme',
+        instruments: sp.symbols, timeframe: sp.tf, horizon: sp.horizon, origin: HORIZON_ORIGIN, gateClass: sp.gateClass,
+        backtest: {
+          status: observing ? 'observation' : 'not_run', reused: false, evidence: 'reports/horizon-programme-preregistration-2026-12-27.md', metrics: null,
+          note: awaiting
+            ? `Frozen spec, awaiting data sufficiency: ${(st.shortfalls || []).map((x) => `${x.symbol} ${x.have}/${x.need} bars`).join(', ')}. The programme runner tests it in the first run where its BH family is fully sufficient.`
+            : observing
+              ? `Frozen LONG spec in backtest observation: pooled trades ${st.pooledTrades ?? '—'}/30 on current history. The frozen gate runs once when both LONG-1 series reach pooled n >= 30.`
+              : 'Frozen spec; data-sufficient, awaiting its family run.',
+        },
+        forward: observing
+          ? { status: 'not_applicable', tradesClosed: 0, targetTrades: null, note: 'Observation only — no ledger.' }
+          : { status: 'blocked_by_gate', tradesClosed: 0, targetTrades: 30, note: 'No ledger until the frozen spec passes its gate.' },
+        status: observing ? 'analysis_only' : 'candidate',
+      });
+    }
+  }
+}
+
 // ---------- MT prep worked example ----------
 const e1 = strategies.find((s) => s.id === 'E1_SPY_RSI2_1d');
 if (e1) e1.mtPrep = { state: 'spec_exported', note: 'Worked example for the MetaTrader bridge: mt-bridge/exports/E1_SPY_RSI2_1d.strategy.json (demo-only preparation).' };
