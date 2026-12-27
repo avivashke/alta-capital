@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T01:59:00.693Z",
+ "at": "2026-12-27T08:41:04.776Z",
  "summary": [
   {
    "desk": "desk_eth_4h",
@@ -8,7 +8,7 @@
    "published": false,
    "version": "v1.4",
    "oos": null,
-   "robustness": 45
+   "robustness": 65
   },
   {
    "desk": "yt_bot_matt_schoeneberger_structure_pullback",
@@ -55,20 +55,28 @@
   }
  ],
  "stats": {
-  "cycles": 41201,
-  "backtests": 12975847,
+  "cycles": 41206,
+  "backtests": 12976997,
   "deployments": 6410,
-  "scans": 217285,
+  "scans": 217293,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 74890,
+  "durationMs": 145493,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "factory_vol_breakout_QQQ_1d",
+  "strategyId": "vol_breakout",
+  "rationale": "שולחן עם הפסדים שליליים OOS (-10.72) ותיקון גבוה (52.94%), אך חלונות מעורבים; התמקדות בפרמטרים שמרניים יותר לצמצום הסיכון.",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "accountId": null,
+  "fallbacks": [
+   "NVIDIA NIM"
+  ]
  }
 }
