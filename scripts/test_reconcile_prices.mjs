@@ -65,7 +65,7 @@ await check('reconcilePaperBook never closes an orphan without a real price (no 
   delete quotes.STABLEYYY;
   const pf = new PaperPortfolio({ initialBalance: 10000 });
   pf.isActive = true;
-  pf.buy({ symbol: 'STABLEYYY', price: 100, quantity: 2, dir: 1, deskId: 'desk_orphan' });
+  pf.buy({ symbol: 'STABLEYYY', price: 100, quantity: 2, dir: 1, deskId: 'desk_orphan', stopLoss: 90, takeProfit: 120 });
   const before = {
     cash: pf.cash,
     trades: pf.trades.length,
@@ -89,7 +89,7 @@ await check('closePaperTrade rejects a non-positive price (no settle, no realize
   delete quotes.NVDA;
   const pf = new PaperPortfolio({ initialBalance: 10000 });
   pf.isActive = true;
-  pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 1, dir: 1, deskId: 'desk_c' });
+  pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 1, dir: 1, deskId: 'desk_c', stopLoss: 45000, takeProfit: 60000 });
   store.state.desks = [{ id: 'desk_c', label: 'C', symbol: 'BTCUSDT', tf: '1h', status: 'live', params: {}, openTrade: { entry: 50000, dir: 1, quantity: 1, stop: 49000, target: 52000, at: Date.now() } }];
   store.state.paperPortfolio = pf.toJSON();
   store._revision = (store._revision || 0) + 1;

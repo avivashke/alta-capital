@@ -170,7 +170,7 @@ if (runTests) {
     ['scripts/test_sqlite_lock.mjs', 5],
     ['scripts/test_identity_label_bloat.mjs', 4],
     ['scripts/test_cron_progress_fix.mjs', 4],
-    ['scripts/test_enforce_book_protection_isolation.mjs', 6],
+    ['scripts/test_enforce_book_protection_isolation.mjs', 13],
     ['scripts/crash_fix_verification.mjs', 12],
   ];
   for (const [script, expect] of suites) {

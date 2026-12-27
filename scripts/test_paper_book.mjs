@@ -30,8 +30,8 @@ function freshPf(initial = 10000) {
 // --- 1. Two desks on the same symbol never share one position -----------------
 check('two desks on BTCUSDT hold separate positions and one close leaves the other intact', () => {
   const pf = freshPf(10000);
-  const a = pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.04, dir: -1, deskId: 'desk_a' });
-  const b = pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.02, dir: -1, deskId: 'desk_b' });
+  const a = pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.04, dir: -1, deskId: 'desk_a', stopLoss: 52500, takeProfit: 45000 });
+  const b = pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.02, dir: -1, deskId: 'desk_b', stopLoss: 52500, takeProfit: 45000 });
   assert.ok(a.success && b.success);
   assert.ok(pf.positions[positionKey('BTCUSDT', 'desk_a')], 'desk a keyed position');
   assert.ok(pf.positions[positionKey('BTCUSDT', 'desk_b')], 'desk b keyed position');
@@ -47,8 +47,8 @@ check('two desks on BTCUSDT hold separate positions and one close leaves the oth
 
 check('desk B close after desk A close still works and only removes its own quantity', () => {
   const pf = freshPf(10000);
-  pf.buy({ symbol: 'ETHUSDT', price: 2000, quantity: 1, dir: 1, deskId: 'desk_a' });
-  pf.buy({ symbol: 'ETHUSDT', price: 2000, quantity: 2, dir: 1, deskId: 'desk_b' });
+  pf.buy({ symbol: 'ETHUSDT', price: 2000, quantity: 1, dir: 1, deskId: 'desk_a', stopLoss: 1800, takeProfit: 2400 });
+  pf.buy({ symbol: 'ETHUSDT', price: 2000, quantity: 2, dir: 1, deskId: 'desk_b', stopLoss: 1800, takeProfit: 2400 });
   pf.sell({ symbol: 'ETHUSDT', price: 2100, quantity: 1, deskId: 'desk_a' });
   const res = pf.sell({ symbol: 'ETHUSDT', price: 2100, quantity: 2, deskId: 'desk_b' });
   assert.ok(res.success);
@@ -72,9 +72,9 @@ check('legacy symbol-keyed desk position migrates to symbol@desk when asked', ()
 // --- 3. Opposite direction never silently overwrites a position ---------------
 check('opposite-direction buy on the same desk key is rejected without touching cash', () => {
   const pf = freshPf(10000);
-  pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.05, dir: 1, deskId: 'desk_a' });
+  pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.05, dir: 1, deskId: 'desk_a', stopLoss: 45000, takeProfit: 60000 });
   const cashBefore = pf.cash;
-  const res = pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.05, dir: -1, deskId: 'desk_a' });
+  const res = pf.buy({ symbol: 'BTCUSDT', price: 50000, quantity: 0.05, dir: -1, deskId: 'desk_a', stopLoss: 52500, takeProfit: 45000 });
   assert.equal(res.success, false);
   assert.equal(res.error, 'opposite-position-open');
   assert.equal(pf.cash, cashBefore);
@@ -145,7 +145,7 @@ check('closeBookPosition closes remaining orphan lots and returns cash to the bo
   const pf = new PaperPortfolio({ initialBalance: main.initialBalance });
   pf.fromJSON(main.pf);
   pf.isActive = true;
-  pf.buy({ symbol: 'SOLUSDT', price: 100, quantity: 10, dir: 1, key: 'orphan_lot' });
+  pf.buy({ symbol: 'SOLUSDT', price: 100, quantity: 10, dir: 1, key: 'orphan_lot', stopLoss: 90, takeProfit: 120 });
   main.pf = pf.toJSON();
   const res = closeBookPosition(state, MAIN_BOOK_ID, { symbol: 'SOLUSDT', price: 110, reason: 'manual' });
   assert.ok(res.ok, res.reason);

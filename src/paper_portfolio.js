@@ -131,7 +131,7 @@ export class PaperPortfolio {
     return { key: k, pos: null };
   }
 
-  buy({ symbol, price, quantity, timestamp = Date.now(), isTaker = true, dir = 1, deskId = null, reason = '', key = null }) {
+  buy({ symbol, price, quantity, timestamp = Date.now(), isTaker = true, dir = 1, deskId = null, reason = '', key = null, stopLoss = null, takeProfit = null, tpAbsentByMethod = false }) {
     if (!this.isActive) {
       return { success: false, error: 'תיק הדמה לא פעיל — יש לעבור בדיקת עבר רווחית קודם' };
     }
@@ -145,6 +145,29 @@ export class PaperPortfolio {
     if (existing && (existing.dir || 1) !== direction) {
       // Never overwrite an opposite position: that silently drops its cost basis.
       return { success: false, error: 'opposite-position-open' };
+    }
+
+    // Protection gate (owner rule, 24 Dec 2026): a position may only open carrying
+    // explicit stop-loss / take-profit levels on the correct side of the fill price.
+    // A method whose design has no take-profit (its stop IS the exit) must pass
+    // tpAbsentByMethod: true explicitly — the stop stays mandatory. An add-on to an
+    // already-protected position may omit levels and keeps the existing ones.
+    const levelsOk = (sl, tp, ref, exempt) => {
+      const s = Number(sl);
+      const t = Number(tp);
+      const r = Number(ref);
+      if (!(r > 0) || !Number.isFinite(s) || !(s > 0)) return false;
+      if (direction < 0 ? !(s > r) : !(s < r)) return false;
+      if (exempt === true) return true;
+      if (!Number.isFinite(t) || !(t > 0)) return false;
+      return direction < 0 ? t < r : t > r;
+    };
+    const newLevelsOk = levelsOk(stopLoss, takeProfit, price, tpAbsentByMethod);
+    const oldLevelsOk = existing
+      ? levelsOk(existing.stopLoss, existing.takeProfit, existing.averageEntryPrice, existing.tpAbsentByMethod)
+      : false;
+    if (!newLevelsOk && !oldLevelsOk) {
+      return { success: false, error: 'stop-loss and take-profit required' };
     }
 
     const notional = price * quantity;
@@ -177,6 +200,20 @@ export class PaperPortfolio {
         openedAt: timestamp,
         deskId: deskId || null,
       };
+    }
+    // Stamp the explicit protection levels on the position record.
+    const posNow = this.positions[pKey];
+    if (newLevelsOk) {
+      posNow.stopLoss = +Number(stopLoss).toFixed(6);
+      if (tpAbsentByMethod === true) {
+        posNow.tpAbsentByMethod = true;
+        delete posNow.takeProfit;
+      } else {
+        posNow.takeProfit = +Number(takeProfit).toFixed(6);
+        delete posNow.tpAbsentByMethod;
+      }
+    } else if (existing?.tpAbsentByMethod === true) {
+      posNow.tpAbsentByMethod = true;
     }
 
     const equityAfter = this.getEquity({ [symbol]: price });

@@ -22,7 +22,7 @@ function tradeTimes(pf, n) {
   for (let i = 0; i < n; i++) {
     const ts = NOW + i * 1000;
     const price = 100 + (i % 5);
-    const r1 = pf.buy({ symbol: 'TEST', price, quantity: 1, timestamp: ts, dir: 1, deskId: 'd1', key: 'd1', reason: 'open' });
+    const r1 = pf.buy({ symbol: 'TEST', price, quantity: 1, timestamp: ts, dir: 1, deskId: 'd1', key: 'd1', reason: 'open', stopLoss: price * 0.9, takeProfit: price * 1.2 });
     assert.equal(r1.success, true, 'buy ok');
     const r2 = pf.sell({ symbol: 'TEST', price: price + 1, quantity: 1, timestamp: ts + 500, dir: 1, deskId: 'd1', key: 'd1', reason: 'close' });
     assert.equal(r2.success, true, 'sell ok');

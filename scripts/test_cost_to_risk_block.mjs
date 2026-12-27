@@ -47,7 +47,12 @@ assert.equal(res.mainRes.reason, 'cost-to-risk');
 assert.equal(JSON.stringify(state.portfolioHub?.books?.main_50k?.pf?.positions || {}), before);
 ok('hubOnDeskOpen blocks high-cost open and opens nothing');
 
-// 6. Universal openOnBook + H1 mirror gates: 15 bps mirror slippage + 10 bps paper fee (>50 bps RT vs 2% implied 1R > 25%) blocks high-churn mirror open & records costBlocks
+// 6. Universal openOnBook + H1 mirror gates. NOTE (2026-12-27, explicit-SL/TP fix): mirror
+// opens now carry the hub mirror protection policy (10% stop, 2R target), so the 15 bps
+// mirror friction (~55 bps RT) is ~5.5% of the REAL 1R — under the 25% block — and the
+// open proceeds WITH explicit SL/TP stamped. The old assertion relied on a fictitious
+// 2% implied stop from the era when mirror positions had no stop at all. The universal
+// cost-to-risk block itself is still proven by check 5 (a genuinely tiny real stop).
 const mirState = { settings: {}, desks: [] };
 bootstrapBooks(mirState);
 mirState.portfolioHub.mirror.traders = {
@@ -78,10 +83,16 @@ await syncMirrorBooks(mirState, {
 
 assert.equal(mirState.portfolioHub.books.mirror_BLEEDER30.pausedByRule, 'pre-reg-2026-12-22-H1 mirror>=30 net<0');
 assert.equal(Object.keys(mirState.portfolioHub.books.mirror_BLEEDER30.pf.positions).length, 0, '30-trade negative mirror book paused');
-// POS_LEADER attempted open on mirror_POS_LEADER & main_50k with 15 bps mirror slip + 10 bps fee (~55 bps RT / 200 bps 1R = 27.5% > 25%) -> blocked by openOnBook cost-to-risk!
-assert.equal(mirState.portfolioHub.books.mirror_POS_LEADER.stats.costBlocks, 1, 'high-friction 15bps mirror open blocked by openOnBook cost-to-risk > 25%');
-assert.equal(mirState.portfolioHub.books.main_50k.stats.costBlocks, 1, 'main_50k sleeve 15bps mirror open blocked by cost-to-risk > 25% and NEG_LEADER excluded');
+// POS_LEADER mirror open: friction is ~5.5% of the real (policy) 1R -> NOT cost-blocked;
+// it must open WITH explicit SL/TP on the mirror book AND on the main_50k sleeve.
+const mirPos = Object.values(mirState.portfolioHub.books.mirror_POS_LEADER.pf.positions)[0];
+assert.ok(mirPos, 'POS_LEADER mirror position opened');
+assert.ok(mirPos.stopLoss > 0 && mirPos.stopLoss < mirPos.averageEntryPrice, `mirror SL below entry: ${mirPos.stopLoss} vs ${mirPos.averageEntryPrice}`);
+assert.ok(mirPos.takeProfit > mirPos.averageEntryPrice, 'mirror TP above entry');
+const sleevePos = Object.entries(mirState.portfolioHub.books.main_50k.pf.positions).find(([k]) => k.includes('POS_LEADER'))?.[1];
+assert.ok(sleevePos, 'POS_LEADER main_50k sleeve position opened');
+assert.ok(sleevePos.stopLoss > 0 && sleevePos.stopLoss < sleevePos.averageEntryPrice && sleevePos.takeProfit > sleevePos.averageEntryPrice, 'main sleeve position carries explicit SL/TP');
 assert.ok(!Object.keys(mirState.portfolioHub.books.main_50k.track).some((k) => k.includes('NEG_LEADER')), 'net-negative paper leader excluded from main_50k');
-ok('openOnBook cost-to-risk + H1 mirror 30-trade pause + main_50k positive-paper-mirror gate proven');
+ok('mirror opens carry explicit SL/TP (policy stop) + H1 mirror 30-trade pause + main_50k positive-paper-mirror gate proven');
 
 console.log(`\n${n} checks passed`);

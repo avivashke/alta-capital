@@ -289,6 +289,10 @@ export async function reconcileBookDeterministically({
           deskId,
           key: pKey,
           reason: 'reconcile_mid_cycle_fill',
+          // Same protection convention as the openTrade reconstructed just below
+          // (4% stop / 8% target) — a reconstructed position is still protected.
+          stopLoss: dir > 0 ? fillPx * 0.96 : fillPx * 1.04,
+          takeProfit: dir > 0 ? fillPx * 1.08 : fillPx * 0.92,
         });
       }
       if (book?.track) {

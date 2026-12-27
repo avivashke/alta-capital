@@ -70,7 +70,7 @@ check('drawdown stop blocks new entries at -20% from peak', () => {
 
 check('single-symbol exposure cap blocks an over-concentrated symbol', () => {
   const pf = freshPf(10000);
-  pf.buy({ symbol: 'BTCUSDT', price: 100, quantity: 26, dir: 1, deskId: 'd1' });
+  pf.buy({ symbol: 'BTCUSDT', price: 100, quantity: 26, dir: 1, deskId: 'd1', stopLoss: 90, takeProfit: 120 });
   pf.cash = 10000 - 2600;
   const r = evaluateTradeRisk(baseArgs({ pf }));
   assert.equal(r.allow, false);
@@ -80,7 +80,7 @@ check('single-symbol exposure cap blocks an over-concentrated symbol', () => {
 check('open-position cap blocks the 13th position', () => {
   const pf = freshPf(100000);
   for (let i = 0; i < RISK_ENGINE.maxOpenPositions; i++) {
-    pf.buy({ symbol: `SYM${i}USDT`, price: 10, quantity: 1, dir: 1, deskId: `d${i}` });
+    pf.buy({ symbol: `SYM${i}USDT`, price: 10, quantity: 1, dir: 1, deskId: `d${i}`, stopLoss: 9, takeProfit: 12 });
   }
   const r = evaluateTradeRisk(baseArgs({ pf, symbol: 'NEWUSDT', price: 10, stopDist: 0.2 }));
   assert.equal(r.allow, false);
@@ -89,7 +89,7 @@ check('open-position cap blocks the 13th position', () => {
 
 check('order is capped so the new symbol stays inside the symbol exposure cap', () => {
   const pf = freshPf(10000);
-  pf.buy({ symbol: 'BTCUSDT', price: 100, quantity: 20, dir: 1, deskId: 'd1' });
+  pf.buy({ symbol: 'BTCUSDT', price: 100, quantity: 20, dir: 1, deskId: 'd1', stopLoss: 90, takeProfit: 120 });
   pf.cash = 8000;
   // room = 25% of 10000 - 2000 = 500 notional => 5 units at price 100
   const r = evaluateTradeRisk(baseArgs({ pf }));

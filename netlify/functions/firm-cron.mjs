@@ -261,13 +261,15 @@ export async function runFirmCronJob({ cycles = 2, deep = false, onProgress = nu
     if (markFresh?.refreshed?.length) {
       console.log('[book-marks]', JSON.stringify(markFresh.refreshed.map((r) => `${r.bookId}:${r.symbol} ${r.oldMark}->${r.mark}`)));
     }
-    bookProtection = enforceBookProtection(store.state, { prices: markFresh?.prices || {}, closeMissing: false, closeHits: true });
-    if (bookProtection?.stopped?.length || bookProtection?.targeted?.length || bookProtection?.missing?.length) {
+    bookProtection = enforceBookProtection(store.state, { prices: markFresh?.prices || {}, closeMissing: false, closeHits: true, repairMissing: true });
+    if (bookProtection?.stopped?.length || bookProtection?.targeted?.length || bookProtection?.missing?.length || bookProtection?.repaired?.length || bookProtection?.orphanTracks?.length) {
       console.log('[book-guard]', JSON.stringify({
         scanned: bookProtection.scanned,
         stopped: bookProtection.stopped.length,
         targeted: bookProtection.targeted.length,
         missing: bookProtection.missing.length,
+        repaired: (bookProtection.repaired || []).map((r) => `${r.bookId}:${r.symbol}:SL${r.stopLoss}/TP${r.takeProfit}`),
+        orphanTracks: (bookProtection.orphanTracks || []).map((r) => `${r.bookId}:${r.key}`),
         closed: [...bookProtection.stopped, ...bookProtection.targeted].map((r) => `${r.bookId}:${r.symbol}:${r.pnl}`),
       }));
     }

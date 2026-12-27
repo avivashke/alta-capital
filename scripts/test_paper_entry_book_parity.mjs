@@ -101,6 +101,7 @@ await t('dir=1 sized on main_50k fills on main_50k despite legacy $2,346.64 cash
     assert.ok(legacyCapQty < execQty, `legacyCapQty (${legacyCapQty}) must be < main_50k execQty (${execQty})`);
     const mirrorRes = legacyPf.buy({
       symbol: desk.symbol, price: execPrice, quantity: legacyCapQty, timestamp: NOW, isTaker: true, dir: 1, deskId: desk.id, reason: 'open_paper',
+      stopLoss: execPrice * 0.9, takeProfit: execPrice * 1.2,
     });
     assert.equal(mirrorRes?.success, true, 'capped legacy mirror buy must succeed without rejecting');
     assert.ok(legacyPf.cash >= 0, `legacy cash must stay >= 0, got ${legacyPf.cash}`);

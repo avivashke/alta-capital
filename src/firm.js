@@ -1589,7 +1589,7 @@ export async function tickLive() {
         let hubRes = null;
         const barTs = candles[candles.length - 1]?.t || Date.now();
         if (riskBook.bookId === 'main_50k') {
-          try { hubRes = hubOnDeskOpen(store.state, desk, { price, dir, stopDist, trendRef: es }); } catch {}
+          try { hubRes = hubOnDeskOpen(store.state, desk, { price, dir, stopDist, rr, trendRef: es }); } catch {}
           const authRes = hubRes?.mainRes?.ok ? hubRes.mainRes : (hubRes?.deskRes?.ok ? hubRes.deskRes : null);
           const execQty = Number(authRes?.qty || binanceQuantity || 0);
           const execPrice = Number(authRes?.fill || price);
@@ -1607,6 +1607,9 @@ export async function tickLive() {
                 dir,
                 deskId: desk.id,
                 reason: 'open_paper',
+                // The desk's own strategy-built levels (its stop distance + R multiple).
+                stopLoss: dir > 0 ? execPrice - stopDist : execPrice + stopDist,
+                takeProfit: dir > 0 ? execPrice + stopDist * rr : execPrice - stopDist * rr,
               });
             }
           }
@@ -1635,13 +1638,16 @@ export async function tickLive() {
               dir,
               deskId: desk.id,
               reason: 'open_paper',
+              // The desk's own strategy-built levels (its stop distance + R multiple).
+              stopLoss: dir > 0 ? price - stopDist : price + stopDist,
+              takeProfit: dir > 0 ? price + stopDist * rr : price - stopDist * rr,
             });
             binanceQuantity = +paperQty.toFixed(6);
             savePaperPortfolio();
             tradeChanged = true;
             layerLog('logOrder', { intentId: `open:${desk.id}:${barTs}:${dir}`, deskId: desk.id, symbol: desk.symbol, side: dir > 0 ? 'buy' : 'sell', qty: paperQty, price, status: buyRes?.success === false ? 'rejected' : 'filled', broker: 'paper', payload: { dir, strategyId: desk.strategyId, book: 'paperPortfolio' } });
           }
-          try { hubOnDeskOpen(store.state, desk, { price, dir, stopDist, trendRef: es }); } catch {}
+          try { hubOnDeskOpen(store.state, desk, { price, dir, stopDist, rr, trendRef: es }); } catch {}
         }
 
         // ביצוע פקודה אמת ב-Binance Testnet אם מוגדרו מפתחות API

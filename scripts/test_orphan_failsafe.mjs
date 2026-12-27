@@ -8,7 +8,7 @@ const NOW = Date.UTC(2026, 11, 16, 12, 0, 0); // Wednesday
 const bars = (n = 40, px = 100) => Array.from({ length: n }, (_, i) => ({ t: NOW - (n - i) * 3600_000, o: px, h: px * 1.005, l: px * 0.995, c: px, v: 1 }));
 function mk(sym = 'AAPL', dir = 1, desk = 'ghost') {
   const pf = new PaperPortfolio({ initialBalance: 10000 }); pf.activate({ reason: 't' });
-  const r = pf.buy({ symbol: sym, price: 100, quantity: 10, dir, deskId: desk, timestamp: NOW - 86400_000 });
+  const r = pf.buy({ symbol: sym, price: 100, quantity: 10, dir, deskId: desk, timestamp: NOW - 86400_000, stopLoss: dir < 0 ? 110 : 90, takeProfit: dir < 0 ? 80 : 120 });
   assert.ok(r?.success, 'seed buy ' + JSON.stringify(r));
   return pf;
 }

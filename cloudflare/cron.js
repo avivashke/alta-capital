@@ -259,7 +259,7 @@ export async function runHubSyncCf(env = {}) {
           markPct: 0,
           stopDist,
         };
-        hubOnDeskOpen(state, desk, { price, dir, stopDist, trendRef: es });
+        hubOnDeskOpen(state, desk, { price, dir, stopDist, rr, stopLoss: desk.openTrade.stop, takeProfit: desk.openTrade.target, trendRef: es });
         edgeOpened += 1;
       }
     }

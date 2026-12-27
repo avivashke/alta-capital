@@ -146,6 +146,10 @@ export async function syncMirrors({ reason = 'manual' } = {}) {
           deskId: DESK_ID,
           dir,
           reason: `חיקוי חי · ${pos.instId} · ${code}`,
+          // Mirror protection policy (same as the hub's): leaders publish no stops,
+          // so the system imposes its own — 10% adverse stop, target at 2R.
+          stopLoss: dir > 0 ? price * 0.9 : price * 1.1,
+          takeProfit: dir > 0 ? price * 1.2 : price * 0.8,
         });
         if (res?.success) {
           mirrors[key] = {

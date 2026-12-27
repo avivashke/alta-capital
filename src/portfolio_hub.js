@@ -38,7 +38,13 @@ export const HUB_DEFAULTS = {
     slipBps: { crypto: 5, stock: 3 },
   },
   strategy: { maxPosPct: 0.25, slipBps: { crypto: 5, stock: 3 } },
-  mirror: { posPct: 0.04, maxOpen: 12, slipBps: 15, minLeadDays: 30, maxTraders: 8, refreshHours: 6 },
+  mirror: {
+    posPct: 0.04, maxOpen: 12, slipBps: 15, minLeadDays: 30, maxTraders: 8, refreshHours: 6,
+    // Mirror protection policy (owner rule, 24 Dec 2026): copied leaders do not publish
+    // their own stops, so the hub imposes its own on every mirrored position — a 10%
+    // adverse stop and a target at 2R — stamped explicitly at open like any strategy's.
+    stopPct: 0.10, rr: 2,
+  },
   ladder: [{ dd: 20, f: 0 }, { dd: 15, f: 0.25 }, { dd: 10, f: 0.5 }],
   maxTrades: 5000,
   // Per-book retention caps (trade events = opens + closes). Bounded so state stays small:
@@ -230,6 +236,44 @@ function hasOppositePosition(pf, symbol, dir) {
 
 // ---------- order primitives (with slippage) ----------
 
+// ---------- explicit SL/TP protection (owner rule, 24 Dec 2026) ----------
+// Every open position in every hub book must carry a strategy-built stop-loss and
+// take-profit, as explicit price levels stored on the position (and its track
+// record) from the moment it opens. A bare stopDist is NOT protection: it only
+// becomes protection when it is turned into levels here. Resolution order:
+//   1) explicit levels supplied by the caller (the strategy's own stop/target);
+//   2) levels derived from the caller's stop distance and R multiple;
+//   3) neither available -> null, and the caller must BLOCK the open.
+const PROTECTION_DEFAULT_RR = 2;
+function validProtectionLevels(sl, tp, ref, dir, { tpExempt = false } = {}) {
+  const r = Number(ref);
+  if (!(r > 0)) return false;
+  const s = Number(sl);
+  const t = Number(tp);
+  const d = dir < 0 ? -1 : 1;
+  const slOk = Number.isFinite(s) && s > 0 && (d < 0 ? s > r : s < r);
+  const tpOk = tpExempt || (Number.isFinite(t) && t > 0 && (d < 0 ? t < r : t > r));
+  return slOk && tpOk;
+}
+function protectionFor({ dir, ref, stopDist = 0, rr = 0, stopLoss = null, takeProfit = null } = {}) {
+  const d = dir < 0 ? -1 : 1;
+  const r = Number(ref);
+  if (!(r > 0)) return null;
+  const mult = Number(rr) > 0 ? Number(rr) : PROTECTION_DEFAULT_RR;
+  let sl = Number(stopLoss);
+  let tp = Number(takeProfit);
+  if (!validProtectionLevels(sl, tp, r, d)) {
+    let dist = Math.abs(Number(stopDist) || 0);
+    if (!(dist > 0) && Number.isFinite(sl) && sl > 0) dist = Math.abs(r - sl);
+    if (!(dist > 0) && Number.isFinite(tp) && tp > 0) dist = Math.abs(r - tp) / mult;
+    if (!(dist > 0)) return null;
+    sl = d > 0 ? r - dist : r + dist;
+    tp = d > 0 ? r + dist * mult : r - dist * mult;
+  }
+  if (!validProtectionLevels(sl, tp, r, d)) return null;
+  return { stopLoss: +sl.toFixed(6), takeProfit: +tp.toFixed(6), rr: mult, stopDist: +Math.abs(r - sl).toFixed(6) };
+}
+
 function openOnBook(book, hubCfg, o) {
   const pf = load(book);
   const equity = pf.getEquity(book.marks || {});
@@ -289,10 +333,52 @@ function openOnBook(book, hubCfg, o) {
     return { ok: false, reason: 'cost-to-risk', costToRiskPct: cr.costToRiskPct };
   }
 
-  const res = pf.buy({ symbol: o.symbol, price: fill, quantity: qty, dir, deskId: o.deskId || null, key: pKey, reason: o.reason || 'open', timestamp: o.ts || Date.now() });
+  // Protection gate (owner rule, 24 Dec 2026): no hub position opens without explicit
+  // strategy-built SL/TP. An add-on to an already-protected position keeps its levels;
+  // anything else must resolve levels from the caller's explicit stop/target or from
+  // its stop distance + R multiple — otherwise the open is BLOCKED, never silent.
+  const existingProt = existing && validProtectionLevels(existing.stopLoss, existing.takeProfit, existing.averageEntryPrice, dir)
+    ? {
+      stopLoss: existing.stopLoss, takeProfit: existing.takeProfit,
+      stopDist: +Math.abs(existing.averageEntryPrice - existing.stopLoss).toFixed(6),
+      rr: num(book.track?.[pKey]?.rr) > 0 ? num(book.track[pKey].rr) : PROTECTION_DEFAULT_RR,
+    }
+    : null;
+  const prot = existingProt || protectionFor({
+    dir, ref: fill, stopDist: Math.abs(num(o.stopDist)) || 0, rr: o.rr,
+    stopLoss: o.stopLoss, takeProfit: o.takeProfit,
+  });
+  if (!prot) {
+    book.stats = book.stats || {};
+    book.stats.protectionBlocks = num(book.stats.protectionBlocks) + 1;
+    book.stats.lastProtectionBlock = { at: o.ts || Date.now(), symbol: o.symbol, deskId: o.deskId || o.trackKey || null };
+    if (typeof console !== 'undefined' && console.log) {
+      console.log(`[hub] protection BLOCK ${book.id} ${o.deskId || o.trackKey || o.symbol} ${o.symbol}: no explicit SL/TP and no stopDist to derive them from`);
+    }
+    return { ok: false, reason: 'missing-protection' };
+  }
+
+  const res = pf.buy({ symbol: o.symbol, price: fill, quantity: qty, dir, deskId: o.deskId || null, key: pKey, reason: o.reason || 'open', timestamp: o.ts || Date.now(), stopLoss: prot.stopLoss, takeProfit: prot.takeProfit });
   if (!res?.success) return { ok: false, reason: res?.error || 'rejected' };
+  // Stamp the explicit levels on the position itself (based on its real average
+  // entry after any merge) and mirror them onto the track record.
+  const posAfter = pf.positions[pKey];
+  if (posAfter && !validProtectionLevels(posAfter.stopLoss, posAfter.takeProfit, posAfter.averageEntryPrice, dir)) {
+    const p2 = protectionFor({
+      dir, ref: posAfter.averageEntryPrice, stopDist: Math.abs(num(o.stopDist)) || 0, rr: o.rr,
+      stopLoss: o.stopLoss, takeProfit: o.takeProfit,
+    }) || prot;
+    posAfter.stopLoss = p2.stopLoss;
+    posAfter.takeProfit = p2.takeProfit;
+  }
+  const finalSl = posAfter ? posAfter.stopLoss : prot.stopLoss;
+  const finalTp = posAfter ? posAfter.takeProfit : prot.takeProfit;
   book.marks[o.symbol] = o.price;
-  book.track[pKey] = { symbol: o.symbol, dir, entry: fill, qty, at: o.ts || Date.now(), stopDist: o.stopDist || 0, deskId: o.deskId || null };
+  book.track[pKey] = {
+    symbol: o.symbol, dir, entry: fill, qty, at: o.ts || Date.now(),
+    stopDist: prot.stopDist, stopLoss: finalSl, takeProfit: finalTp, rr: prot.rr,
+    deskId: o.deskId || null,
+  };
   book.stats.fees += res.trade.fee || 0;
   book.stats.slip += Math.abs(fill - o.price) * qty;
   touchStats(book, pf.getEquity(book.marks));
@@ -420,12 +506,21 @@ function closeLotByKey(book, hubCfg, key, pos, price, reason, { marketPrice = pr
 
 /**
  * Protection guard (owner rule, 24 Dec 2026): every open position in every hub book must carry
- * a stop-loss and take-profit. Missing protection is reported and stays open by the safe default;
- * when closeHits is true, stop/target levels are enforced against the current marks.
+ * an explicit stop-loss and take-profit. Opens are gated in openOnBook; this guard is the
+ * backstop for positions that predate the gate or arrived by another path:
+ *   - repairMissing: derive the strategy's levels (track stopDist + R, or the mirror
+ *     policy for mirror books) and STAMP them onto the position and its track record;
+ *   - a position with no derivation basis stays in `missing` (and is closed only when
+ *     closeMissing is explicitly true);
+ *   - when closeHits is true, stop/target levels are enforced against the current marks.
+ * A method whose design has no take-profit (its stop IS the exit) must carry the explicit
+ * flag tpAbsentByMethod on the position, its track record, or the book meta — the SL is
+ * still mandatory; the TP is then not invented, and the position is listed in tpExempt.
+ * Track records with no backing position are reported in orphanTracks (never auto-deleted).
  */
-export function enforceBookProtection(state, { prices = {}, closeMissing = false, closeHits = true } = {}) {
+export function enforceBookProtection(state, { prices = {}, closeMissing = false, closeHits = true, repairMissing = false } = {}) {
   const hub = ensureHub(state);
-  const report = { scanned: 0, missing: [], closedMissing: [], stopped: [], targeted: [], remainingMissing: [] };
+  const report = { scanned: 0, missing: [], repaired: [], closedMissing: [], stopped: [], targeted: [], remainingMissing: [], tpExempt: [], orphanTracks: [] };
   if (!hub) return report;
   const cfg = cfgOf(hub);
   for (const [bookId, book] of Object.entries(hub.books || {})) {
@@ -437,12 +532,40 @@ export function enforceBookProtection(state, { prices = {}, closeMissing = false
       report.scanned += 1;
       const sym = positionSymbol(key, pos);
       const dir = num(pos.dir, 1) < 0 ? -1 : 1;
-      const tr = Object.entries(book.track || {}).find(([tk, t]) => t?.symbol === sym && (tk === key || (t.deskId && t.deskId === pos.deskId)))?.[1] || null;
-      const sl = Number(pos.stopLoss ?? tr?.stopLoss);
-      const tp = Number(pos.takeProfit ?? tr?.takeProfit);
+      const trPair = Object.entries(book.track || {}).find(([tk, t]) => t?.symbol === sym && (tk === key || (t.deskId && t.deskId === pos.deskId))) || null;
+      const tr = trPair ? trPair[1] : null;
+      const trKey = trPair ? trPair[0] : null;
+      let sl = Number(pos.stopLoss ?? tr?.stopLoss);
+      let tp = Number(pos.takeProfit ?? tr?.takeProfit);
       const ref = Number(pos.averageEntryPrice) || 0;
-      const valid = Number.isFinite(sl) && Number.isFinite(tp) && sl > 0 && tp > 0 && ref > 0
-        && (dir < 0 ? (sl > ref && tp < ref) : (sl < ref && tp > ref));
+      const tpExempt = pos.tpAbsentByMethod === true || tr?.tpAbsentByMethod === true || book.meta?.tpAbsentByMethod === true;
+      let valid = validProtectionLevels(sl, tp, ref, dir, { tpExempt });
+      if (!valid && repairMissing) {
+        const basis = protectionFor({ dir, ref, stopDist: 0, rr: tr?.rr, stopLoss: tr?.stopLoss, takeProfit: tr?.takeProfit })
+          || (tr && Math.abs(num(tr.stopDist)) > 0
+            ? protectionFor({ dir, ref, stopDist: Math.abs(num(tr.stopDist)), rr: tr.rr })
+            : null)
+          || (book.kind === 'mirror'
+            ? protectionFor({ dir, ref, stopDist: ref * num(cfg.mirror.stopPct, 0.10), rr: num(cfg.mirror.rr, PROTECTION_DEFAULT_RR) })
+            : null);
+        if (basis) {
+          pos.stopLoss = basis.stopLoss;
+          if (!tpExempt) pos.takeProfit = basis.takeProfit;
+          if (tr) {
+            tr.stopLoss = basis.stopLoss;
+            if (!tpExempt) tr.takeProfit = basis.takeProfit;
+            if (!(Math.abs(num(tr.stopDist)) > 0)) tr.stopDist = basis.stopDist;
+            if (!(num(tr.rr) > 0)) tr.rr = basis.rr;
+          }
+          sl = basis.stopLoss;
+          tp = tpExempt ? tp : basis.takeProfit;
+          valid = validProtectionLevels(sl, tp, ref, dir, { tpExempt });
+          if (valid) {
+            report.repaired.push({ bookId, key, symbol: sym, qty: +qty.toFixed(6), dir, entry: ref, stopLoss: sl, takeProfit: tpExempt ? null : tp, tpExempt });
+            save(book, pf, cfg);
+          }
+        }
+      }
       if (!valid) {
         report.missing.push({ bookId, key, symbol: sym, qty: +qty.toFixed(6), dir, entry: ref });
         if (closeMissing) {
@@ -453,13 +576,14 @@ export function enforceBookProtection(state, { prices = {}, closeMissing = false
         }
         continue;
       }
+      if (tpExempt) report.tpExempt.push({ bookId, key, symbol: sym, stopLoss: sl });
       const mark = num(prices[sym], num(book.marks?.[sym], ref));
       let hit = null;
       let fill = null;
       if (dir < 0) {
-        if (mark >= sl) { hit = 'stop'; fill = sl; } else if (mark <= tp) { hit = 'target'; fill = tp; }
+        if (mark >= sl) { hit = 'stop'; fill = sl; } else if (!tpExempt && mark <= tp) { hit = 'target'; fill = tp; }
       } else {
-        if (mark <= sl) { hit = 'stop'; fill = sl; } else if (mark >= tp) { hit = 'target'; fill = tp; }
+        if (mark <= sl) { hit = 'stop'; fill = sl; } else if (!tpExempt && mark >= tp) { hit = 'target'; fill = tp; }
       }
       if (hit && closeHits) {
         const r = closeLotByKey(book, cfg, key, pos, fill, hit, { marketPrice: mark });
@@ -467,6 +591,17 @@ export function enforceBookProtection(state, { prices = {}, closeMissing = false
           const row = { bookId, key, symbol: sym, qty: +qty.toFixed(6), entry: ref, level: hit === 'stop' ? sl : tp, mark, fill: r.fill, pnl: r.pnl };
           (hit === 'stop' ? report.stopped : report.targeted).push(row);
         }
+      }
+    }
+    // Orphan track records: a track entry with quantity but no backing position is a
+    // stale shadow of a position that closed elsewhere. It reads as an open position
+    // (with no protection) to any track-based consumer, so surface it — never delete here.
+    for (const [tk, t] of Object.entries(book.track || {})) {
+      if (!t || !(Math.abs(num(t.qty)) > 0)) continue;
+      const backed = entries.some(([k, pos]) => k === tk
+        || (positionSymbol(k, pos) === t.symbol && (!t.deskId || t.deskId === pos.deskId || k === t.symbol)));
+      if (!backed) {
+        report.orphanTracks.push({ bookId, key: tk, symbol: t.symbol, qty: t.qty, dir: t.dir, entry: t.entry, hasLevels: !!(t.stopLoss && t.takeProfit) });
       }
     }
   }
@@ -568,10 +703,19 @@ export function hubOnDeskOpen(state, desk, ctx) {
     return { deskRes: { ok: false, reason: 'cost-to-risk' }, mainRes: { ok: false, reason: 'cost-to-risk' } };
   }
 
+  // The strategy's own protection basis: explicit stop/target when the caller
+  // computed them, else its stop distance + R multiple (desk params as fallback).
+  const rr = num(ctx.rr) > 0 ? num(ctx.rr) : (num(desk.params?.rr) > 0 ? num(desk.params.rr) : PROTECTION_DEFAULT_RR);
+  const protCtx = {
+    rr,
+    stopLoss: num(ctx.stopLoss) > 0 ? num(ctx.stopLoss) : null,
+    takeProfit: num(ctx.takeProfit) > 0 ? num(ctx.takeProfit) : null,
+  };
+
   // 1) the desk's own book
   const own = ensureDeskBook(state, desk);
   const deskRes = openOnBook(own, cfg, {
-    symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist, riskPct: riskDesk,
+    symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist, riskPct: riskDesk, ...protCtx,
     maxPosPct: cfg.strategy.maxPosPct, slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'open_desk',
   });
 
@@ -581,7 +725,7 @@ export function hubOnDeskOpen(state, desk, ctx) {
     const gFactor = ladderFactor(gannBook, cfg);
     if (gannBook && gFactor > 0) {
       openOnBook(gannBook, cfg, {
-        symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist,
+        symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist, ...protCtx,
         riskPct: 0.0075 * gFactor,
         maxPosPct: 0.25, assetCapPct: 0.3, cryptoCapPct: 0.55, maxOpen: 6,
         slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id,
@@ -605,7 +749,7 @@ export function hubOnDeskOpen(state, desk, ctx) {
   if (factor <= 0) return { deskRes, mainRes: { ok: false, reason: 'ladder-paused' } };
   const dirScale = dir < 0 ? num(cfg.main.shortRiskScale, 0.75) : 1;
   const mainRes = openOnBook(main, cfg, {
-    symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist,
+    symbol: desk.symbol, price: ctx.price, dir, stopDist: ctx.stopDist, ...protCtx,
     riskPct: cfg.main.baseRiskPct * elig.weight * factor * dirScale,
     maxPosPct: cfg.main.maxPosPct, assetCapPct: cfg.main.assetCapPct, cryptoCapPct: cfg.main.cryptoCapPct, maxOpen: cfg.main.maxOpen,
     slipBps: cfg.main.slipBps, deskId: desk.id, trackKey: desk.id, reason: dir > 0 ? 'open_main_long' : 'open_main_short',
@@ -634,12 +778,18 @@ export function syncLiveDesksToMain(state, liveDataByDesk = {}) {
     const dir = t.dir < 0 ? -1 : 1;
     const stopDist = num(liveInfo.stopDist, num(t.stopDist, Math.abs(price - num(t.stop, price * 0.97)) || price * 0.03));
     const trendRef = num(liveInfo.trendRef, 0);
+    // The desk trade's own explicit stop/target are the strategy-built levels.
+    const protCtx = {
+      stopLoss: num(t.stop) > 0 ? num(t.stop) : null,
+      takeProfit: num(t.target) > 0 ? num(t.target) : null,
+      rr: num(desk.params?.rr) > 0 ? num(desk.params.rr) : PROTECTION_DEFAULT_RR,
+    };
 
     const own = ensureDeskBook(state, desk);
     if (own && !own.track?.[desk.id]) {
       const riskDesk = Math.min(0.015, num(desk.riskPerTrade, num(state.settings?.riskPerTrade, 0.015)));
       const r = openOnBook(own, cfg, {
-        symbol: desk.symbol, price, dir, stopDist, riskPct: riskDesk,
+        symbol: desk.symbol, price, dir, stopDist, riskPct: riskDesk, ...protCtx,
         maxPosPct: cfg.strategy.maxPosPct, slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id, reason: 'sync_live_desk',
       });
       if (r.ok) adoptedDesk += 1;
@@ -650,7 +800,7 @@ export function syncLiveDesksToMain(state, liveDataByDesk = {}) {
       const gFactor = ladderFactor(gannBook, cfg);
       if (gannBook && gFactor > 0 && !gannBook.track?.[desk.id]) {
         openOnBook(gannBook, cfg, {
-          symbol: desk.symbol, price, dir, stopDist,
+          symbol: desk.symbol, price, dir, stopDist, ...protCtx,
           riskPct: 0.0075 * gFactor,
           maxPosPct: 0.25, assetCapPct: 0.3, cryptoCapPct: 0.55, maxOpen: 6,
           slipBps: cfg.strategy.slipBps, deskId: desk.id, trackKey: desk.id,
@@ -667,7 +817,7 @@ export function syncLiveDesksToMain(state, liveDataByDesk = {}) {
       if (elig.ok && !(cfg.main.longOnly && dir < 0) && trendOk && factor > 0) {
         const dirScale = dir < 0 ? num(cfg.main.shortRiskScale, 0.75) : 1;
         const r = openOnBook(main, cfg, {
-          symbol: desk.symbol, price, dir, stopDist,
+          symbol: desk.symbol, price, dir, stopDist, ...protCtx,
           riskPct: cfg.main.baseRiskPct * elig.weight * factor * dirScale,
           maxPosPct: cfg.main.maxPosPct, assetCapPct: cfg.main.assetCapPct, cryptoCapPct: cfg.main.cryptoCapPct, maxOpen: cfg.main.maxOpen,
           slipBps: cfg.main.slipBps, deskId: desk.id, trackKey: desk.id, reason: dir > 0 ? 'sync_main_long' : 'sync_main_short',
@@ -1109,6 +1259,8 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
       const eq = bookEquity(book);
       const r = openOnBook(book, cfg, {
         symbol: p.symbol, price: p.mark || p.entry, dir, notional: eq * cfg.mirror.posPct, maxPosPct: cfg.mirror.posPct * 1.5,
+        // Mirror protection policy: the hub's own stop distance + R for copied positions.
+        stopDist: (p.mark || p.entry) * num(cfg.mirror.stopPct, 0.10), rr: num(cfg.mirror.rr, PROTECTION_DEFAULT_RR),
         maxOpen: cfg.mirror.maxOpen, slipBps: cfg.mirror.slipBps, trackKey: key, reason: `mirror ${p.instId}`,
       });
       if (r.ok) {
@@ -1202,6 +1354,8 @@ export async function syncMirrorBooks(state, traders, { force = false } = {}) {
           symbol: p.symbol,
           price: px,
           dir,
+          // Mirror protection policy (hub-imposed stop + 2R target), as on mirror books.
+          stopDist: px * num(cfg.mirror.stopPct, 0.10), rr: num(cfg.mirror.rr, PROTECTION_DEFAULT_RR),
           notional: targetNotional,
           maxPosPct: cfg.main.maxPosPct,
           assetCapPct: cfg.main.assetCapPct,
