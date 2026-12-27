@@ -6,7 +6,7 @@
 # OOS: 1.87% · Sharpe -0.86
 # Params: {"fast":12,"slow":40,"signal":11,"atrStop":3.7,"rr":3}
 # Target platform: Freqtrade
-# Generated: 2026-12-27T08:41:04.674Z
+# Generated: 2026-12-27T15:44:46.950Z
 # Research artifact only — no warranty, no live order routing.
 # ============================================================
 # Drop this file in freqtrade/user_data/strategies/ and run:
