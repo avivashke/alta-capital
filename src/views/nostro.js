@@ -56,6 +56,94 @@ import {
 
 let runningFleet = false;
 let runningBooks = false;
+
+// --- Forward challenge simulation (the real proof surface) -------------------
+// Fed by the standalone 24/7 paper runner (src/nostro_challenge.js) through its
+// snapshot file. Backtest cards below this section are historical screening only.
+let challengeSimCache = null;
+let challengeSimAttempted = false;
+let challengeSimLoading = false;
+
+async function loadChallengeSim(ui) {
+  if (challengeSimLoading) return;
+  challengeSimLoading = true;
+  challengeSimAttempted = true;
+  try {
+    const r = await fetch('./data/research/nostro-challenge-status.json', { cache: 'no-store' });
+    if (r.ok) challengeSimCache = await r.json();
+  } catch { /* snapshot not written yet */ } finally {
+    challengeSimLoading = false;
+    if (ui) ui.rerender();
+  }
+}
+
+function challengeStatusChip(a) {
+  if (a.status === 'passed') return tag('🏆 עבר את האתגר', 'live');
+  if (a.status === 'failed') return tag(`❌ נפסל · שלב ${a.failPhase || a.phase}`, 'bad');
+  if (a.status === 'phase2') return tag('✅ שלב 1 עבר · רץ בשלב 2', 'live');
+  return tag('⏳ רץ · שלב 1', '');
+}
+
+function renderNostroChallengeSimSection(ui) {
+  if (!challengeSimCache && !challengeSimAttempted) loadChallengeSim(ui);
+  const wrap = h('div', {
+    class: 'card',
+    'data-subtab': 'truth',
+    style: {
+      marginTop: '14px',
+      border: '2px solid rgba(59, 130, 246, 0.65)',
+      background: 'linear-gradient(180deg, rgba(10, 22, 40, 0.95), rgba(10, 16, 28, 0.95))',
+      padding: '16px 20px',
+    },
+  });
+  const head = h('div', { style: { marginBottom: '10px' } },
+    h('div', { class: 'row wrap center', style: { gap: '8px' } },
+      h('span', { style: { fontSize: '20px' }, text: '🧪' }),
+      h('h2', { style: { color: '#93c5fd', margin: 0, fontSize: '18px', fontWeight: '800' }, text: 'סימולציית אתגר נוסטרו קדימה — מסחר נייר חי 24/7 (ההוכחה האמיתית)' }),
+      tag('Forward Paper · Live Data', 'live'),
+    ),
+    h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: 'כל בוט רץ ברציפות על נתוני שוק חיים מול סימולציה נאמנה של מבחני החברות (יעדי שלב, הפסד יומי, Drawdown סטטי/נגרר, ימי מסחר מינימליים ועקביות). חריגה = פסילה סופית עם סיבה וחותמת זמן; מעבר כל השלבים = עבר באמת. פסק דין יכול לקחת חודש–חודשיים לבוט. הכרטיסים שמתחת הם בקטסט על נתוני עבר — סינון בלבד, לא הוכחה.' }),
+  );
+  wrap.appendChild(head);
+  if (!challengeSimCache) {
+    wrap.appendChild(h('div', { class: 'small muted', text: challengeSimLoading ? 'טוען נתוני סימולציה…' : 'ממתין לצילום המצב הראשון של הרץ…' }));
+    return wrap;
+  }
+  const s = challengeSimCache.summary || {};
+  wrap.appendChild(h('div', { class: 'small', style: { marginBottom: '10px' }, text: `${s.total || 0} חשבונות אתגר פעילים · רצים: ${(s.running || 0) + (s.phase2 || 0)} · עברו: ${s.passed || 0} · נפסלו: ${s.failed || 0} · עודכן ${timeAgo(challengeSimCache.generatedAt)}` }));
+  const byBot = new Map();
+  for (const a of challengeSimCache.accounts || []) {
+    if (!byBot.has(a.botId)) byBot.set(a.botId, { name: a.botName, symbol: a.symbol, tf: a.tf, rows: [] });
+    byBot.get(a.botId).rows.push(a);
+  }
+  for (const [, group] of byBot) {
+    const box = h('div', { style: { background: 'rgba(8, 14, 26, 0.85)', borderRadius: '10px', border: '1px solid rgba(147, 197, 253, 0.25)', padding: '12px 14px', marginBottom: '10px' } },
+      h('div', { style: { fontSize: '15px', fontWeight: '800', color: '#f8fafc', marginBottom: '8px' }, text: `${group.name} (${group.symbol} ${group.tf})` }),
+    );
+    for (const a of group.rows) {
+      const targetTxt = a.status === 'passed'
+        ? 'הושלם 🏆'
+        : `יעד שלב ${a.phase}: +${a.targetPct}% · התקדמות ${a.progressToTargetPct}%`;
+      box.appendChild(h('div', { style: { borderTop: '1px solid rgba(255,255,255,0.06)', padding: '8px 0' } },
+        h('div', { class: 'row between wrap', style: { gap: '8px', alignItems: 'center' } },
+          h('span', { style: { fontWeight: '700' }, text: `${a.firmName} · ${a.program}` }),
+          challengeStatusChip(a),
+        ),
+        gaugeBar('התקדמות ליעד השלב', targetTxt, a.progressToTargetPct, a.status === 'failed' ? '#f87171' : '#34d399'),
+        h('div', { class: 'tiny muted', style: { display: 'flex', gap: '12px', flexWrap: 'wrap' } },
+          h('span', { text: `הון: $${num(a.equity, 0)} (${a.phaseEquityPct >= 0 ? '+' : ''}${a.phaseEquityPct}%)` }),
+          h('span', { text: `ימי מסחר: ${a.phaseTradingDays}/${a.rules.minTradingDays} · עסקאות: ${a.phaseTradesCount}/${a.rules.minTrades}` }),
+          h('span', { text: `מרווח הפסד יומי: ${a.dailyHeadroomPct}% · מרווח DD כולל: ${a.totalHeadroomPct}%` }),
+          a.openPosition ? h('span', { text: `פוזיציה פתוחה: ${a.openPosition.dir > 0 ? 'LONG' : 'SHORT'} @ ${a.openPosition.entry}` }) : null,
+          a.status === 'failed' && a.failReason ? h('span', { style: { color: '#fca5a5' }, text: `סיבת פסילה: ${a.failReason}` }) : null,
+          h('span', { text: `התחיל ${timeAgo(a.startedAt)}` }),
+        ),
+      ));
+    }
+    wrap.appendChild(box);
+  }
+  return wrap;
+}
 let tickingRoom = false;
 let showInfographic = false;
 let showDetailedReport = true;
@@ -826,7 +914,7 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
           h('div', {
             style: { fontSize: '15px', fontWeight: '700', color: bestSquad ? '#34d399' : '#fbbf24' },
             text: bestSquad
-              ? `⚡ נבחרת Alpha Squad מאומתת למשיכה (${bestSquad.firmName}: ${bestSquad.payoutSuccessRatePct}% הצלחה · שריפה ${bestSquad.blownRatePct}% · EV +$${bestSquad.expectedValuePerAttemptUsd.toLocaleString('en-US')})`
+              ? `⚡ נבחרת Alpha Squad בבקטסט בלבד (${bestSquad.firmName}: ${bestSquad.payoutSuccessRatePct}% הצלחה · שריפה ${bestSquad.blownRatePct}% · EV +$${bestSquad.expectedValuePerAttemptUsd.toLocaleString('en-US')}) — נתוני עבר, לא הוכחה חיה`
               : '⏳ בדיקת חוקי נוסטרו: בוטים יחידים בבישול מתגלגל',
           }),
           h('div', {
@@ -869,18 +957,18 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
       h('div', {},
         h('div', { class: 'row wrap center', style: { gap: '8px' } },
           h('span', { style: { fontSize: '22px' }, text: '🚨' }),
-          h('h2', { style: { color: '#34d399', margin: 0, fontSize: '19px', fontWeight: '800' }, text: 'אות VIP מאומת: אותר בוט שעובר את מבחני הנוסטרו וזכאי למשיכת רווחים!' }),
-          tag(`${audit.checklist.filter((c) => c.passed).length}/${audit.checklist.length} חוקים מאומתים`, 'live'),
-          tag('Real Market Data', 'live'),
+          h('h2', { style: { color: '#34d399', margin: 0, fontSize: '19px', fontWeight: '800' }, text: 'תוצאות בקטסט (נתוני עבר): בוט שעבר את חוקי הנוסטרו בבדיקה היסטורית' }),
+          tag(`${audit.checklist.filter((c) => c.passed).length}/${audit.checklist.length} חוקים בבקטסט`, ''),
+          tag('Backtest · נתוני עבר', ''),
         ),
-        h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: 'עמידה מלאה ומאומתת בכל 8 חוקי חברות הנוסטרו (FTMO, The5ers, FundedNext, Topstep, Apex) על נתוני אמת מהבורסה. תיק מאושר למשיכת רווחים.' }),
+        h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: '⚠️ אלו תוצאות בקטסט על נתוני עבר בלבד — לא הוכחה חיה, לא מעבר מבחן אמיתי ולא זכאות למשיכת רווחים. ההוכחה האמיתית נבנית בסימולציית האתגר הקדימה (מסחר נייר חי 24/7) שבראש העמוד.' }),
       ),
       h('div', { class: 'row wrap', style: { gap: '8px' } },
         h('button', {
           class: 'btn btn-primary',
           style: { background: '#10b981', borderColor: '#059669', fontWeight: '700', boxShadow: '0 0 14px rgba(16, 185, 129, 0.4)' },
           onclick: () => openNostroPayoutModal(bot, audit, rules, ui),
-        }, `💸 בצע משיכת רווחים ($${audit.withdrawableUsd.toLocaleString('en-US')})`),
+        }, `💸 משיכה היפותטית מהבקטסט ($${audit.withdrawableUsd.toLocaleString('en-US')})`),
         h('button', {
           class: 'btn btn-sm',
           onclick: () => downloadHtmlProofReport(store.state.nostro),
@@ -894,7 +982,7 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
 
     // Multi-bot switcher tabs (if more than 1 passed)
     passed.length > 1 ? h('div', { class: 'row wrap', style: { gap: '6px', marginBottom: '14px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '10px' } },
-      h('span', { class: 'small muted', style: { alignSelf: 'center', marginLeft: '6px' }, text: `בוטים שעברו (${passed.length}):` }),
+      h('span', { class: 'small muted', style: { alignSelf: 'center', marginLeft: '6px' }, text: `בוטים שעברו בבקטסט (${passed.length}):` }),
       ...passed.map((p) => h('button', {
         class: `btn btn-sm ${p.bot.id === bot.id ? 'btn-primary' : ''}`,
         onclick: () => { selectedPassedBotId = p.bot.id; ui.rerender(); },
@@ -924,7 +1012,7 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
       // 6 Key Results KPI Cards
       h('div', { class: 'grid cols-3', style: { gap: '8px', marginBottom: '14px' } },
         h('div', { class: 'metric', style: { background: 'rgba(16, 185, 129, 0.1)', borderColor: 'rgba(16, 185, 129, 0.4)' } },
-          h('span', { text: 'רווח זכאי למשיכה מיידית (Funded Payout)' }),
+          h('span', { text: 'רווח היפותטי בבקטסט (Funded Payout — לא ניתן למשיכה)' }),
           h('b', { class: 'mono green', style: { fontSize: '20px' }, text: `+$${audit.withdrawableUsd.toLocaleString('en-US')}` }),
           h('span', { class: 'tiny muted', text: `${audit.profitSplitPct}% מסך רווח של $${audit.grossProfitUsd.toLocaleString('en-US')}` }),
         ),
@@ -949,9 +1037,9 @@ function renderNostroPassedSignalCard(bots, rules, ui) {
           h('span', { class: 'tiny muted', text: 'אף עסקה לא חורגת מתקרת 45% מסך הרווח' }),
         ),
         h('div', { class: 'metric' },
-          h('span', { text: 'אימות נתוני שוק חיים' }),
-          h('b', { class: 'mono green', style: { fontSize: '16px' }, text: 'אמת (ללא סינתטיות)' }),
-          h('span', { class: 'tiny muted', text: `${bot.dataProvider || 'Live'} · ${bot.candlesCount || 0} נרות שוק` }),
+          h('span', { text: 'מקור הנתונים' }),
+          h('b', { class: 'mono green', style: { fontSize: '16px' }, text: 'בקטסט · נתוני עבר' }),
+          h('span', { class: 'tiny muted', text: `${bot.dataProvider || 'Live'} · ${bot.candlesCount || 0} נרות שוק (היסטורי)` }),
         ),
       ),
 
@@ -1341,7 +1429,7 @@ export function renderNostro(root, ui) {
 
   if (readyBots.length) {
     const verdict = readyBots.map((b) => `${b.name} (${b.symbol}) → ${b.readyFirms.join(', ')}`).join(' | ');
-    const bEl = notice(`🏆 מוכנות מאומתת (${liveCount}/${activeBots.length} בוטים פעילים על נתוני שוק חיים): ${verdict}${bestSquad ? ` · נבחרת Alpha Squad: ${bestSquad.payoutSuccessRatePct}% הגעה למשיכה ב-${bestSquad.firmName}` : ''}`, 'ok');
+    const bEl = notice(`📊 מוכנות לפי בקטסט בלבד (${liveCount}/${activeBots.length} בוטים פעילים, נתוני עבר — לא הוכחה חיה): ${verdict}${bestSquad ? ` · נבחרת Alpha Squad בבקטסט: ${bestSquad.payoutSuccessRatePct}% הגעה למשיכה ב-${bestSquad.firmName}` : ''} · ההוכחה האמיתית היא סימולציית האתגר הקדימה בראש העמוד`, 'ok');
     bEl.dataset.pinned = '1';
     mount(root, bEl);
   } else if (runningFleet) {
@@ -1358,7 +1446,10 @@ export function renderNostro(root, ui) {
     mount(root, bEl);
   }
 
-  // TAB 1 (truth): VIP NOSTRO PASSED SIGNAL CARD + TRUTH FEED (scored on activeBots so disabled OOS bots never distort counts!)
+  // TAB 1 (truth): FORWARD CHALLENGE SIMULATION first — the only real proof.
+  mount(root, renderNostroChallengeSimSection(ui));
+
+  // TAB 1b: BACKTEST card (historical screening only, labeled as such) + TRUTH FEED
   const passedCard = renderNostroPassedSignalCard(activeBots, rules, ui);
   if (passedCard) mount(root, passedCard);
   mount(root, renderNostroTruthFeed(activeBots, rules, ui));
