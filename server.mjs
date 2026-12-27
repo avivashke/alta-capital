@@ -24,6 +24,7 @@ import { handleLaunchDeskRequest } from './cloudflare/launch-desk.js';
 import { handleTop10TradersRequest } from './cloudflare/top10-traders.js';
 import { handleTraderSkillRequest } from './cloudflare/trader-skill.js';
 import { createRawIngestScheduler } from './src/raw_ingest.js';
+import { FORWARD_LEDGERS_ENV, forwardLedgersAutoEnabled, shouldRunForwardLedgers } from './src/forward_ledgers_timer.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 process.chdir(ROOT);
@@ -2262,10 +2263,43 @@ const gannDailyTimer = setInterval(async () => {
   }
 }, 60_000);
 
+// Forward-ledgers scheduler (paper only): opt-in via FORWARD_LEDGERS_AUTO=1.
+// Runs the 5 asset-TA + 2 Gann paper ledgers once per UTC weekday at/after 22:00 UTC.
+const FORWARD_LEDGERS_AUTO = forwardLedgersAutoEnabled(process.env);
+let forwardLedgersJob = { lastUtcDate: null, running: false };
+const forwardLedgersTimer = FORWARD_LEDGERS_AUTO ? setInterval(async () => {
+  if (forwardLedgersJob.running) return;
+  try {
+    const decision = shouldRunForwardLedgers({
+      now: Date.now(), lastUtcDate: forwardLedgersJob.lastUtcDate,
+      running: forwardLedgersJob.running, env: process.env,
+    });
+    if (!decision.run) return;
+    forwardLedgersJob.running = true;
+    console.log(`[Base Server] Running scheduled forward-ledgers run (${FORWARD_LEDGERS_ENV}=1)...`);
+    const child = spawn(process.execPath, [path.join(ROOT, 'scripts', 'asset_ta_forward_ledgers_run.mjs')], {
+      cwd: ROOT, stdio: 'ignore', windowsHide: true, env: { ...process.env },
+    });
+    child.on('exit', (code) => {
+      forwardLedgersJob.running = false;
+      if (code === 0) forwardLedgersJob.lastUtcDate = decision.today;
+      console.log(`[Base Server] Forward-ledgers run finished (code=${code})`);
+    });
+    child.on('error', (err) => {
+      forwardLedgersJob.running = false;
+      console.log(`[Base Server] Forward-ledgers run failed: ${err.message}`);
+    });
+  } catch (err) {
+    forwardLedgersJob.running = false;
+    console.log(`[Base Server] Forward-ledgers scheduler error: ${err.message}`);
+  }
+}, 60_000) : null;
+
 function shutdown(sig) {
   console.log(`[Base Server] Received ${sig}, shutting down cleanly...`);
   clearInterval(syncTimer);
   clearInterval(gannDailyTimer);
+  if (forwardLedgersTimer) clearInterval(forwardLedgersTimer);
   if (cloudPollTimer) clearInterval(cloudPollTimer);
   if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
   if (cronTimer) clearInterval(cronTimer);

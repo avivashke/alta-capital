@@ -29,6 +29,15 @@ export const ALLOWED_MODES = Object.freeze(['paper-dry']);
 export const DEFAULT_LOCK_FILE = 'reports/.gann-forward-ledgers.lock';
 export const DEFAULT_LOG_FILE = 'reports/gann-forward-ledgers-run-log.jsonl';
 export const DEFAULT_LOCK_MAX_AGE_MS = 2 * 3600000;
+export const DEFAULT_RECOVERY_DIR = 'reports/.gann-forward-ledgers-recovery';
+
+/** Atomic file write: write to a unique temp file in the same folder, then rename. */
+export function writeFileAtomic(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  fs.writeFileSync(tmp, data);
+  fs.renameSync(tmp, file);
+}
 
 export const LEDGER_TARGETS = Object.freeze([
   Object.freeze({
@@ -208,6 +217,34 @@ function defaultSpawn(script, args, opts) {
   return spawnSync(script, args, opts);
 }
 
+function recoveryFileFor(cwd, target) {
+  const safe = String(target.id || 'ledger').replace(/[^a-zA-Z0-9._-]/g, '_');
+  return path.resolve(cwd, DEFAULT_RECOVERY_DIR, `${safe}.json`);
+}
+
+function readRecovery(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+function restoreRecovery(file, outJson, outMd) {
+  const rec = fs.existsSync(file) ? readRecovery(file) : null;
+  if (!rec || !rec.jsonBase64) return false;
+  writeFileAtomic(outJson, Buffer.from(rec.jsonBase64, 'base64'));
+  if (rec.mdBase64 && outMd) writeFileAtomic(outMd, Buffer.from(rec.mdBase64, 'base64'));
+  return true;
+}
+
+function saveRecovery(file, outJson, outMd, savedAt) {
+  if (!fs.existsSync(outJson)) return;
+  const jsonBytes = fs.readFileSync(outJson);
+  const mdBytes = outMd && fs.existsSync(outMd) ? fs.readFileSync(outMd) : null;
+  writeFileAtomic(file, JSON.stringify({
+    savedAt: new Date(savedAt).toISOString(),
+    jsonBase64: jsonBytes.toString('base64'),
+    mdBase64: mdBytes ? mdBytes.toString('base64') : null,
+  }));
+}
+
 /**
  * Run one ledger target: verify the registered spec hash, invoke the existing
  * read-only runner, compare before/after state, and restore the old report bytes
@@ -223,11 +260,14 @@ export function runLedgerTarget({
   const outMd = abs(target.outMd);
 
   const specCheck = preregVerifier({ preregPath, liveSpec: target.liveSpec });
+  const recoveryFile = recoveryFileFor(cwd, target);
   const before = readReportState(outJson);
   const beforeBytes = {
     json: fs.existsSync(outJson) ? fs.readFileSync(outJson) : null,
     md: fs.existsSync(outMd) ? fs.readFileSync(outMd) : null,
   };
+  // Keep the last-known-good report bytes so a crash mid-run can be restored.
+  if (beforeBytes.json) saveRecovery(recoveryFile, outJson, outMd, now);
 
   const base = {
     id: target.id,
@@ -260,31 +300,64 @@ export function runLedgerTarget({
     cwd, env, encoding: 'utf8', timeout: 120000,
   });
   const exitCode = typeof res?.status === 'number' ? res.status : null;
-  const after = readReportState(outJson);
+  let after = readReportState(outJson);
+  let recovered = false;
 
   if (!after) {
-    return {
-      ...base,
-      invoked: true,
-      ok: false,
-      refused: false,
-      exitCode,
-      error: 'report_missing_after_run',
-      stderrTail: String(res?.stderr || '').slice(-400),
-      stateChanged: false,
-      reportsRewritten: false,
-      reportBytesRestored: false,
-      duplicates: 0,
-      tradesLost: 0,
-      after: null,
-    };
+    // Crash safeguard: restore the last-known-good report so no recorded trade is lost.
+    recovered = restoreRecovery(recoveryFile, outJson, outMd);
+    after = readReportState(outJson);
+    if (!after) {
+      return {
+        ...base,
+        invoked: true,
+        ok: false,
+        refused: false,
+        exitCode,
+        error: 'report_missing_after_run',
+        stderrTail: String(res?.stderr || '').slice(-400),
+        stateChanged: false,
+        reportsRewritten: false,
+        reportBytesRestored: false,
+        recovered: false,
+        preservedTrades: 0,
+        duplicates: 0,
+        tradesLost: 0,
+        after: null,
+      };
+    }
   }
 
-  const afterKeys = new Set(after.tradeKeys);
-  const tradesLost = before ? before.tradeKeys.filter((k) => !afterKeys.has(k)).length : 0;
-  const duplicates = after.duplicateTrades;
-  const stateChanged = !before || before.signature !== after.signature;
+  let afterKeys = new Set(after.tradeKeys);
+  let tradesLost = before ? before.tradeKeys.filter((k) => !afterKeys.has(k)).length : 0;
+  let duplicates = after.duplicateTrades;
   const refused = typeof after.status === 'string' && after.status.startsWith('refuse_');
+  let preservedTrades = 0;
+
+  // Recovery safeguard: a stale/gap refusal (or crashed exit) recomputes zero trades.
+  // Keep the trades already recorded in the previous report instead of dropping them.
+  if ((refused || exitCode !== 0) && tradesLost > 0 && beforeBytes.json) {
+    try {
+      const afterReport = JSON.parse(fs.readFileSync(outJson, 'utf8'));
+      const beforeReport = JSON.parse(beforeBytes.json.toString('utf8'));
+      const beforeTrades = Array.isArray(beforeReport.trades) ? beforeReport.trades : [];
+      const afterTrades = Array.isArray(afterReport.trades) ? afterReport.trades : [];
+      const have = new Set(afterTrades.map(tradeKeyOf));
+      for (const t of beforeTrades) {
+        const k = tradeKeyOf(t);
+        if (!have.has(k)) { afterTrades.push(t); have.add(k); preservedTrades += 1; }
+      }
+      afterReport.trades = afterTrades;
+      if (afterReport.verdict?.metrics) afterReport.verdict.metrics.closedTrades = afterTrades.length;
+      writeFileAtomic(outJson, JSON.stringify(afterReport, null, 2));
+      after = readReportState(outJson);
+      afterKeys = new Set(after.tradeKeys);
+      tradesLost = before ? before.tradeKeys.filter((k) => !afterKeys.has(k)).length : 0;
+      duplicates = after.duplicateTrades;
+    } catch { /* keep the original runner output when repair is not possible */ }
+  }
+
+  const stateChanged = !before || before.signature !== after.signature;
   const clean = exitCode === 0 && duplicates === 0 && tradesLost === 0;
 
   // Idempotent repeat: same state, no duplicate or lost trades, runner exited 0.
@@ -292,10 +365,13 @@ export function runLedgerTarget({
   let reportBytesRestored = false;
   let reportsRewritten = true;
   if (clean && !stateChanged && beforeBytes.json && before) {
-    fs.writeFileSync(outJson, beforeBytes.json);
-    if (beforeBytes.md) fs.writeFileSync(outMd, beforeBytes.md);
+    writeFileAtomic(outJson, beforeBytes.json);
+    if (beforeBytes.md) writeFileAtomic(outMd, beforeBytes.md);
     reportBytesRestored = true;
     reportsRewritten = false;
+  } else if (clean || preservedTrades > 0) {
+    // Refresh the last-known-good backup with the merged (loss-free) report.
+    saveRecovery(recoveryFile, outJson, outMd, now);
   }
 
   return {
@@ -308,6 +384,8 @@ export function runLedgerTarget({
     stateChanged: clean && !stateChanged ? false : stateChanged,
     reportsRewritten,
     reportBytesRestored,
+    recovered,
+    preservedTrades,
     duplicates,
     tradesLost,
     stderrTail: exitCode === 0 ? '' : String(res?.stderr || '').slice(-400),
@@ -363,7 +441,7 @@ export function runAllLedgers({
     const anySpecRefused = results.some((r) => r.refusal === 'refuse_spec_mismatch');
     const anyRefused = results.some((r) => r.refused);
     const anyStateChanged = results.some((r) => r.stateChanged);
-    const anyError = results.some((r) => !r.ok && !r.refused);
+    const anyError = results.some((r) => !r.ok && (!r.refused || r.recovered || (r.exitCode != null && r.exitCode !== 0)));
     const code = anySpecRefused ? 'refuse_spec_mismatch'
       : anyError ? 'runner_error'
         : anyRefused ? 'refused_data'
