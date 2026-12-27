@@ -1,0 +1,3285 @@
+{
+  "version": "strategy-registry-1.0.0",
+  "generatedAt": "2026-12-27T09:01:20.907Z",
+  "paperOnly": true,
+  "promotionAllowed": false,
+  "honestyRule": "Backtest results are historical screening. Forward paper ledgers / challenge accounts are the proof surface. Nothing here is live.",
+  "gatePolicy": {
+    "gann_swing": "hit >= 0.70 + net > 0 after friction + placebo p <= 0.05 + BH q <= 0.05 + n >= 30",
+    "short_term": "bottom line: net > 0 after friction + positive expectancy + placebo p <= 0.05 + BH q <= 0.05 + n >= 30 (hit rate is not a criterion)"
+  },
+  "counts": {
+    "total": 93,
+    "byStatus": {
+      "in_forward_proof": 37,
+      "failed": 47,
+      "analysis_only": 2,
+      "candidate": 2,
+      "draft": 3,
+      "paper_book": 2
+    }
+  },
+  "warnings": [],
+  "strategies": [
+    {
+      "mtPrep": {
+        "state": "spec_exported",
+        "note": "Worked example for the MetaTrader bridge: mt-bridge/exports/E1_SPY_RSI2_1d.strategy.json (demo-only preparation)."
+      },
+      "id": "E1_SPY_RSI2_1d",
+      "name": "E1 · US_EQUITIES_SPY (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "pass",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 317,
+          "hitRate": 0.662,
+          "netPnl": 7395.9,
+          "expectancy": 23.33,
+          "placeboP": 0.002,
+          "q": 0.009
+        },
+        "note": "Passed the owner-approved revised gate (failed only the old flat 75% hit gate). Forward ledger opened 2026-12-25."
+      },
+      "forward": {
+        "status": "forward-paper-open",
+        "ref": "data/forward-ledgers/asset-ta-forward-E1_SPY_RSI2_1d.json",
+        "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Runs in the A1 forward-ledgers scheduler (weekdays after US close)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E1_QQQ_RSI2_1d",
+      "name": "E1 · US_EQUITIES_QQQ (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_QQQ"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "pass",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 259,
+          "hitRate": 0.61,
+          "netPnl": 5867.16,
+          "expectancy": 22.65,
+          "placeboP": 0.002,
+          "q": 0.009
+        },
+        "note": "Passed the owner-approved revised gate (failed only the old flat 75% hit gate). Forward ledger opened 2026-12-25."
+      },
+      "forward": {
+        "status": "forward-paper-open",
+        "ref": "data/forward-ledgers/asset-ta-forward-E1_QQQ_RSI2_1d.json",
+        "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Runs in the A1 forward-ledgers scheduler (weekdays after US close)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E1_NVDA_RSI2_1d",
+      "name": "E1 · US_EQUITIES_NVDA (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_NVDA"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 260,
+          "hitRate": 0.458,
+          "netPnl": -44970.09,
+          "expectancy": -172.96,
+          "placeboP": 0.002,
+          "q": 0.009
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E2_SPY_DONCHIAN_1d",
+      "name": "E2 · US_EQUITIES_SPY (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 466,
+          "hitRate": 0.388,
+          "netPnl": -7297.14,
+          "expectancy": -15.66,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E2_QQQ_DONCHIAN_1d",
+      "name": "E2 · US_EQUITIES_QQQ (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_QQQ"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 390,
+          "hitRate": 0.39,
+          "netPnl": -12788.6,
+          "expectancy": -32.79,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E2_NVDA_DONCHIAN_1d",
+      "name": "E2 · US_EQUITIES_NVDA (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_NVDA"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 390,
+          "hitRate": 0.415,
+          "netPnl": -84170.99,
+          "expectancy": -215.82,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E3_SPY_ORB_60m",
+      "name": "E3 · US_EQUITIES_SPY (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_SPY"
+      ],
+      "timeframe": "60m",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 422,
+          "hitRate": 0.351,
+          "netPnl": -4044.15,
+          "expectancy": -9.58,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E3_QQQ_ORB_60m",
+      "name": "E3 · US_EQUITIES_QQQ (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_QQQ"
+      ],
+      "timeframe": "60m",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 396,
+          "hitRate": 0.369,
+          "netPnl": -4469.23,
+          "expectancy": -11.29,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "E3_NVDA_ORB_60m",
+      "name": "E3 · US_EQUITIES_NVDA (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "US_EQUITIES_NVDA"
+      ],
+      "timeframe": "60m",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 325,
+          "hitRate": 0.462,
+          "netPnl": -4281.3,
+          "expectancy": -13.17,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "J1_USDJPY_DONCHIAN_1d",
+      "name": "J1 · USDJPY (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "USDJPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 311,
+          "hitRate": 0.389,
+          "netPnl": -3430,
+          "expectancy": -11.03,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "J2_USDJPY_EMA_1d",
+      "name": "J2 · USDJPY (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "USDJPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 90,
+          "hitRate": 0.389,
+          "netPnl": -50.68,
+          "expectancy": -0.56,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "J3_USDJPY_MACD_1d",
+      "name": "J3 · USDJPY (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "USDJPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 326,
+          "hitRate": 0.38,
+          "netPnl": -676.62,
+          "expectancy": -2.08,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "A1_AUDUSD_RSI14_1d",
+      "name": "A1 · AUDUSD (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "AUDUSD"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 4,
+          "hitRate": 0.5,
+          "netPnl": 99.86,
+          "expectancy": 24.96,
+          "placeboP": 0.20359,
+          "q": 0.73292
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "A2_AUDUSD_BOLL_1d",
+      "name": "A2 · AUDUSD (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "AUDUSD"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "pass",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 66,
+          "hitRate": 0.561,
+          "netPnl": 1517.07,
+          "expectancy": 22.99,
+          "placeboP": 0.002,
+          "q": 0.009
+        },
+        "note": "Passed the owner-approved revised gate (failed only the old flat 75% hit gate). Forward ledger opened 2026-12-25."
+      },
+      "forward": {
+        "status": "forward-paper-open",
+        "ref": "data/forward-ledgers/asset-ta-forward-A2_AUDUSD_BOLL_1d.json",
+        "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Runs in the A1 forward-ledgers scheduler (weekdays after US close)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "A3_AUDUSD_DONCHIAN_1d",
+      "name": "A3 · AUDUSD (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "AUDUSD"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 195,
+          "hitRate": 0.41,
+          "netPnl": -198.74,
+          "expectancy": -1.02,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "G1_XAUUSD_DONCHIAN_1d",
+      "name": "G1 · XAUUSD (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "XAUUSD"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 411,
+          "hitRate": 0.406,
+          "netPnl": 1351.7,
+          "expectancy": 3.29,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "G2_XAUUSD_EMA_1d",
+      "name": "G2 · XAUUSD (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "XAUUSD"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 76,
+          "hitRate": 0.395,
+          "netPnl": -572.52,
+          "expectancy": -7.53,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "G3_XAUUSD_MACD_1d",
+      "name": "G3 · XAUUSD (R1)",
+      "family": "asset_ta",
+      "instruments": [
+        "XAUUSD"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R1 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 258,
+          "hitRate": 0.372,
+          "netPnl": 2760.02,
+          "expectancy": 10.7,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R2_EMA_SPY_1d",
+      "name": "EMA · SPY (R2)",
+      "family": "asset_ta",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R2 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 83,
+          "hitRate": 0.398,
+          "netPnl": -99.89,
+          "expectancy": -1.2,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R2_EMA_QQQ_1d",
+      "name": "EMA · QQQ (R2)",
+      "family": "asset_ta",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R2 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 82,
+          "hitRate": 0.451,
+          "netPnl": 1122.29,
+          "expectancy": 13.69,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R2_EMA_NVDA_1d",
+      "name": "EMA · NVDA (R2)",
+      "family": "asset_ta",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R2 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 63,
+          "hitRate": 0.397,
+          "netPnl": -6497.43,
+          "expectancy": -103.13,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R2_MACD_SPY_1d",
+      "name": "MACD · SPY (R2)",
+      "family": "asset_ta",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R2 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 356,
+          "hitRate": 0.41,
+          "netPnl": 2243.05,
+          "expectancy": 6.3,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R2_MACD_QQQ_1d",
+      "name": "MACD · QQQ (R2)",
+      "family": "asset_ta",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R2 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 269,
+          "hitRate": 0.435,
+          "netPnl": 490.8,
+          "expectancy": 1.82,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R2_MACD_NVDA_1d",
+      "name": "MACD · NVDA (R2)",
+      "family": "asset_ta",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R2 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 262,
+          "hitRate": 0.366,
+          "netPnl": -56023.27,
+          "expectancy": -213.83,
+          "placeboP": 1,
+          "q": 1
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R3_MR_SPY_1d",
+      "name": "RSI(2) mean reversion with EMA200 regime filter (long/short); exit on close vs SMA5, SL 2.5xATR14, TP 1.0xATR14, max hold 5 bars · SPY (R3)",
+      "family": "asset_ta",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R3 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "pass",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 381,
+          "hitRate": 0.717,
+          "netPnl": 9068.48,
+          "expectancy": 23.8,
+          "placeboP": 0.002,
+          "q": 0.002
+        },
+        "note": "Passed the owner-approved revised gate (failed only the old flat 75% hit gate). Forward ledger opened 2026-12-25."
+      },
+      "forward": {
+        "status": "forward-paper-open",
+        "ref": "data/forward-ledgers/asset-ta-forward-R3_MR_SPY_1d.json",
+        "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Runs in the A1 forward-ledgers scheduler (weekdays after US close)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R3_MR_QQQ_1d",
+      "name": "RSI(2) mean reversion with EMA200 regime filter (long/short); exit on close vs SMA5, SL 2.5xATR14, TP 1.0xATR14, max hold 5 bars · QQQ (R3)",
+      "family": "asset_ta",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R3 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 312,
+          "hitRate": 0.631,
+          "netPnl": 2899.31,
+          "expectancy": 9.29,
+          "placeboP": 0.002,
+          "q": 0.002
+        },
+        "note": "Failed even the revised breakeven gate."
+      },
+      "forward": {
+        "status": "forward-paper-open",
+        "ref": "data/forward-ledgers/asset-ta-forward-R3_MR_QQQ_1d.json",
+        "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Runs in the A1 forward-ledgers scheduler (weekdays after US close)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R3_MR_NVDA_1d",
+      "name": "RSI(2) mean reversion with EMA200 regime filter (long/short); exit on close vs SMA5, SL 2.5xATR14, TP 1.0xATR14, max hold 5 bars · NVDA (R3)",
+      "family": "asset_ta",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA programme R3 (pre-registered rounds)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+        "metrics": {
+          "trades": 326,
+          "hitRate": 0.613,
+          "netPnl": -12274.78,
+          "expectancy": -37.65,
+          "placeboP": 0.002,
+          "q": 0.002
+        },
+        "note": "Failed the gate audit (see audit file for per-spec reasons)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: gate policy opens ledgers only for passed specs."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "RUMERS_SPY_1h",
+      "name": "Sneaky Pivot SPY 60m session",
+      "family": "rumers",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1h",
+      "origin": "The Rumers (Doug) — Sneaky Pivot, recreated spec, 60m adaptation",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-rumers-sneaky-pivot-2026-12-27.json",
+        "metrics": {
+          "trades": 105,
+          "hitRate": 0.286,
+          "netPnl": -1255.11,
+          "expectancy": -11.95,
+          "placeboP": 0.28144,
+          "q": 0.42216
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.28144 > 0.05; BH q 0.4222 > 0.05; expectancy -11.95 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "RUMERS_QQQ_1h",
+      "name": "Sneaky Pivot QQQ 60m session",
+      "family": "rumers",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1h",
+      "origin": "The Rumers (Doug) — Sneaky Pivot, recreated spec, 60m adaptation",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-rumers-sneaky-pivot-2026-12-27.json",
+        "metrics": {
+          "trades": 109,
+          "hitRate": 0.239,
+          "netPnl": -2422.12,
+          "expectancy": -22.22,
+          "placeboP": 0.9002,
+          "q": 0.9002
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.9002 > 0.05; BH q 0.9002 > 0.05; expectancy -22.22 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "RUMERS_NVDA_1h",
+      "name": "Sneaky Pivot NVDA 60m session",
+      "family": "rumers",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1h",
+      "origin": "The Rumers (Doug) — Sneaky Pivot, recreated spec, 60m adaptation",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-rumers-sneaky-pivot-2026-12-27.json",
+        "metrics": {
+          "trades": 122,
+          "hitRate": 0.434,
+          "netPnl": -950.34,
+          "expectancy": -7.79,
+          "placeboP": 0.26547,
+          "q": 0.42216
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.26547 > 0.05; BH q 0.4222 > 0.05; expectancy -7.79 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_SPY_1d",
+      "name": "Ziv cyclic pullback SPY 1d",
+      "family": "ziv_cycles",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Ziv Hakshorian (Cycles Trading) — cyclic pullback, public method summaries",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-ziv-hakshorian-2026-12-27.json",
+        "metrics": {
+          "trades": 44,
+          "hitRate": 0.432,
+          "netPnl": 2067.78,
+          "expectancy": 46.99,
+          "placeboP": 0.04391,
+          "q": 0.15368
+        },
+        "note": "BH q 0.1537 > 0.05; hit rate 0.432 < 0.70"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_QQQ_1d",
+      "name": "Ziv cyclic pullback QQQ 1d",
+      "family": "ziv_cycles",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1d",
+      "origin": "Ziv Hakshorian (Cycles Trading) — cyclic pullback, public method summaries",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-ziv-hakshorian-2026-12-27.json",
+        "metrics": {
+          "trades": 42,
+          "hitRate": 0.5,
+          "netPnl": 1318.86,
+          "expectancy": 31.4,
+          "placeboP": 0.3014,
+          "q": 0.42196
+        },
+        "note": "placebo p 0.3014 > 0.05; BH q 0.4220 > 0.05; hit rate 0.5 < 0.70"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_NVDA_1d",
+      "name": "Ziv cyclic pullback NVDA 1d",
+      "family": "ziv_cycles",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1d",
+      "origin": "Ziv Hakshorian (Cycles Trading) — cyclic pullback, public method summaries",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-ziv-hakshorian-2026-12-27.json",
+        "metrics": {
+          "trades": 43,
+          "hitRate": 0.535,
+          "netPnl": 11081.4,
+          "expectancy": 257.71,
+          "placeboP": 0.02595,
+          "q": 0.15368
+        },
+        "note": "BH q 0.1537 > 0.05; hit rate 0.535 < 0.70"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_AAPL_1d",
+      "name": "Ziv cyclic pullback AAPL 1d",
+      "family": "ziv_cycles",
+      "instruments": [
+        "AAPL"
+      ],
+      "timeframe": "1d",
+      "origin": "Ziv Hakshorian (Cycles Trading) — cyclic pullback, public method summaries",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-ziv-hakshorian-2026-12-27.json",
+        "metrics": {
+          "trades": 72,
+          "hitRate": 0.417,
+          "netPnl": -1249.35,
+          "expectancy": -17.35,
+          "placeboP": 0.56886,
+          "q": 0.66367
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.56886 > 0.05; BH q 0.6637 > 0.05; hit rate 0.417 < 0.70"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_MSFT_1d",
+      "name": "Ziv cyclic pullback MSFT 1d",
+      "family": "ziv_cycles",
+      "instruments": [
+        "MSFT"
+      ],
+      "timeframe": "1d",
+      "origin": "Ziv Hakshorian (Cycles Trading) — cyclic pullback, public method summaries",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-ziv-hakshorian-2026-12-27.json",
+        "metrics": {
+          "trades": 53,
+          "hitRate": 0.415,
+          "netPnl": -760.63,
+          "expectancy": -14.35,
+          "placeboP": 0.69062,
+          "q": 0.69062
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.69062 > 0.05; BH q 0.6906 > 0.05; hit rate 0.415 < 0.70"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_BTCUSDT_1d",
+      "name": "Ziv cyclic pullback BTCUSDT 1d",
+      "family": "ziv_cycles",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Ziv Hakshorian (Cycles Trading) — cyclic pullback, public method summaries",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-ziv-hakshorian-2026-12-27.json",
+        "metrics": {
+          "trades": 23,
+          "hitRate": 0.435,
+          "netPnl": 4193.8,
+          "expectancy": 182.34,
+          "placeboP": 0.10379,
+          "q": 0.18163
+        },
+        "note": "trades 23 < 30; placebo p 0.10379 > 0.05; BH q 0.1816 > 0.05; hit rate 0.435 < 0.70"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "ZIV_ETHUSDT_1d",
+      "name": "Ziv cyclic pullback ETHUSDT 1d",
+      "family": "ziv_cycles",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Ziv Hakshorian (Cycles Trading) — cyclic pullback, public method summaries",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-ziv-hakshorian-2026-12-27.json",
+        "metrics": {
+          "trades": 22,
+          "hitRate": 0.636,
+          "netPnl": 6544.82,
+          "expectancy": 297.49,
+          "placeboP": 0.06786,
+          "q": 0.15834
+        },
+        "note": "trades 22 < 30; placebo p 0.06786 > 0.05; BH q 0.1583 > 0.05; hit rate 0.636 < 0.70"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U1_SPY_60m",
+      "name": "U1 US-open SPY 60m",
+      "family": "us_open",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 332,
+          "hitRate": 0.392,
+          "netPnl": -5363.03,
+          "expectancy": -16.15,
+          "placeboP": 0.7505,
+          "q": 0.84431
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.7505 > 0.05; BH q 0.8443 > 0.05; expectancy -16.15 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U2_SPY_60m",
+      "name": "U2 US-open SPY 60m",
+      "family": "us_open",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 375,
+          "hitRate": 0.405,
+          "netPnl": -4150.63,
+          "expectancy": -11.07,
+          "placeboP": 0.07385,
+          "q": 0.22155
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.07385 > 0.05; BH q 0.2215 > 0.05; expectancy -11.07 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U3_SPY_60m",
+      "name": "U3 US-open SPY 60m",
+      "family": "us_open",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 429,
+          "hitRate": 0.38,
+          "netPnl": -4798.97,
+          "expectancy": -11.19,
+          "placeboP": 0.0479,
+          "q": 0.21555
+        },
+        "note": "net P&L <= 0 after friction; BH q 0.2155 > 0.05; expectancy -11.19 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U1_QQQ_60m",
+      "name": "U1 US-open QQQ 60m",
+      "family": "us_open",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 389,
+          "hitRate": 0.424,
+          "netPnl": -5564.39,
+          "expectancy": -14.3,
+          "placeboP": 0.53693,
+          "q": 0.80539
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.53693 > 0.05; BH q 0.8054 > 0.05; expectancy -14.3 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U2_QQQ_60m",
+      "name": "U2 US-open QQQ 60m",
+      "family": "us_open",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 426,
+          "hitRate": 0.434,
+          "netPnl": -3886.6,
+          "expectancy": -9.12,
+          "placeboP": 0.04192,
+          "q": 0.21555
+        },
+        "note": "net P&L <= 0 after friction; BH q 0.2155 > 0.05; expectancy -9.12 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U3_QQQ_60m",
+      "name": "U3 US-open QQQ 60m",
+      "family": "us_open",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 402,
+          "hitRate": 0.386,
+          "netPnl": -4741.48,
+          "expectancy": -11.79,
+          "placeboP": 0.21357,
+          "q": 0.48053
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.21357 > 0.05; BH q 0.4805 > 0.05; expectancy -11.79 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U1_NVDA_60m",
+      "name": "U1 US-open NVDA 60m",
+      "family": "us_open",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 442,
+          "hitRate": 0.414,
+          "netPnl": -11361.41,
+          "expectancy": -25.7,
+          "placeboP": 0.86826,
+          "q": 0.86826
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.86826 > 0.05; BH q 0.8683 > 0.05; expectancy -25.7 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U2_NVDA_60m",
+      "name": "U2 US-open NVDA 60m",
+      "family": "us_open",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 472,
+          "hitRate": 0.441,
+          "netPnl": -6645.66,
+          "expectancy": -14.08,
+          "placeboP": 0.37325,
+          "q": 0.67185
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.37325 > 0.05; BH q 0.6718 > 0.05; expectancy -14.08 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "U3_NVDA_60m",
+      "name": "U3 US-open NVDA 60m",
+      "family": "us_open",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1h",
+      "origin": "US cash-open family (16:30 IST), house research queue",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-us-open-2026-12-27.json",
+        "metrics": {
+          "trades": 331,
+          "hitRate": 0.444,
+          "netPnl": -5831.39,
+          "expectancy": -17.62,
+          "placeboP": 0.64271,
+          "q": 0.82634
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.64271 > 0.05; BH q 0.8263 > 0.05; expectancy -17.62 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "BOX_A_SPY_1h",
+      "name": "Box Theory A (blind) · SPY 1h",
+      "family": "rumers_box",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1h",
+      "origin": "Doug (The Rumers) — Box Theory, 60-minute adaptation (pre-registered 2026-12-27)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/a2-box-a-2026-12-27.json",
+        "metrics": {
+          "trades": 666,
+          "hitRate": 0.419,
+          "netPnl": -1915.24,
+          "expectancy": -2.88,
+          "placeboP": 0.002,
+          "q": 0.003
+        },
+        "note": "net P&L <= 0 after friction; expectancy -2.88 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "BOX_A_QQQ_1h",
+      "name": "Box Theory A (blind) · QQQ 1h",
+      "family": "rumers_box",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1h",
+      "origin": "Doug (The Rumers) — Box Theory, 60-minute adaptation (pre-registered 2026-12-27)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "pass",
+        "reused": false,
+        "evidence": "reports/a2-box-a-2026-12-27.json",
+        "metrics": {
+          "trades": 682,
+          "hitRate": 0.46,
+          "netPnl": 2442.33,
+          "expectancy": 3.58,
+          "placeboP": 0.002,
+          "q": 0.003
+        },
+        "note": "Passed all gates. Expectancy is thin (+$3.58/trade on $10k) — the forward ledger is the arbiter."
+      },
+      "forward": {
+        "status": "forward-paper-open — 0/30 closed trades, net $0.00 (paper)",
+        "ref": "data/research/a2-forward-ledgers/box-a-BOX_A_QQQ_1h.json",
+        "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Forward runner: scripts/research/a2/box_forward_run.mjs (systemd timer, hourly on weekdays)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "BOX_A_BTCUSDT_1h",
+      "name": "Box Theory A (blind) · BTCUSDT 1h",
+      "family": "rumers_box",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1h",
+      "origin": "Doug (The Rumers) — Box Theory, 60-minute adaptation (pre-registered 2026-12-27)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/a2-box-a-2026-12-27.json",
+        "metrics": {
+          "trades": 661,
+          "hitRate": 0.363,
+          "netPnl": -12933.25,
+          "expectancy": -19.57,
+          "placeboP": 0.00798,
+          "q": 0.00798
+        },
+        "note": "net P&L <= 0 after friction; expectancy -19.57 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "BOX_B_SPY_1h",
+      "name": "Box Theory B (confirmation) · SPY 1h",
+      "family": "rumers_box",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1h",
+      "origin": "Doug (The Rumers) — Box Theory, 60-minute adaptation (pre-registered 2026-12-27)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/a2-box-b-2026-12-27.json",
+        "metrics": {
+          "trades": 80,
+          "hitRate": 0.225,
+          "netPnl": -1217.8,
+          "expectancy": -15.22,
+          "placeboP": 0.57086,
+          "q": 0.85629
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.57086 > 0.05; BH q 0.8563 > 0.05; expectancy -15.22 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "BOX_B_QQQ_1h",
+      "name": "Box Theory B (confirmation) · QQQ 1h",
+      "family": "rumers_box",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1h",
+      "origin": "Doug (The Rumers) — Box Theory, 60-minute adaptation (pre-registered 2026-12-27)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/a2-box-b-2026-12-27.json",
+        "metrics": {
+          "trades": 63,
+          "hitRate": 0.349,
+          "netPnl": -441.68,
+          "expectancy": -7.01,
+          "placeboP": 0.16966,
+          "q": 0.50898
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.16966 > 0.05; BH q 0.5090 > 0.05; expectancy -7.01 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "BOX_B_BTCUSDT_1h",
+      "name": "Box Theory B (confirmation) · BTCUSDT 1h",
+      "family": "rumers_box",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1h",
+      "origin": "Doug (The Rumers) — Box Theory, 60-minute adaptation (pre-registered 2026-12-27)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "fail",
+        "reused": false,
+        "evidence": "reports/a2-box-b-2026-12-27.json",
+        "metrics": {
+          "trades": 200,
+          "hitRate": 0.26,
+          "netPnl": -7306.1,
+          "expectancy": -36.53,
+          "placeboP": 0.98004,
+          "q": 0.98004
+        },
+        "note": "net P&L <= 0 after friction; placebo p 0.98004 > 0.05; BH q 0.9800 > 0.05; expectancy -36.53 <= 0"
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: backtest gate failed."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_iron_vol_eth4h",
+      "name": "Nostro Iron · ETH 4h Vol Breakout",
+      "family": "nostro",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Nostro desk template (engine strategy: vol_breakout)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "The5ers",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "3 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_btc_st_4h",
+      "name": "Nostro Alpha · BTC 4h Supertrend ADX",
+      "family": "nostro",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Nostro desk template (engine strategy: supertrend_adx)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "The5ers",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "3 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_nvda_macd_1d",
+      "name": "Nostro Turbo · NVDA 1d MACD Swing",
+      "family": "nostro",
+      "instruments": [
+        "NVDA"
+      ],
+      "timeframe": "1d",
+      "origin": "Nostro desk template (engine strategy: macd_swing)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "2 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_gann_pro_gld1d",
+      "name": "Nostro Gold · GLD 1d Gann Pro",
+      "family": "nostro",
+      "instruments": [
+        "GLD"
+      ],
+      "timeframe": "1d",
+      "origin": "Nostro desk template (engine strategy: gann_pro_confluence)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "2 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_gann_pro_btc4h",
+      "name": "Nostro Gann Pro · BTC 4h Confluence",
+      "family": "nostro",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Nostro desk template (engine strategy: gann_pro_confluence)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "The5ers",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "3 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_eth_st_4h",
+      "name": "Nostro Gamma · ETH 4h Supertrend ADX",
+      "family": "nostro",
+      "instruments": [
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Nostro desk template (engine strategy: supertrend_adx)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "The5ers",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "3 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_spy_ema_1d",
+      "name": "Nostro Index · SPY 1d EMA Trend",
+      "family": "nostro",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Nostro desk template (engine strategy: ema_trend)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "Lucid Trading",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "The5ers",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "4 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "nostro_gann_pro_sol1d",
+      "name": "Nostro Gann Pro · SOL 1d Confluence",
+      "family": "nostro",
+      "instruments": [
+        "SOLUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Nostro desk template (engine strategy: gann_pro_confluence)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": "src/views/nostro.js (backtest section)",
+        "metrics": null,
+        "note": "The UI backtest banner numbers are historical screening output, relabeled as backtests on 2026-12-27. They are NOT proof. The proof surface is the forward challenge simulation."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/research/nostro-challenge-status.json",
+        "accounts": [
+          {
+            "firm": "FTMO",
+            "status": "running",
+            "equity": 100000
+          },
+          {
+            "firm": "FundedNext",
+            "status": "running",
+            "equity": 100000
+          }
+        ],
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "2 simulated prop-firm challenge account(s) running 24/7 on live paper data (FTMO-style rules per firm)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "cycle_49_type_btcusdt_4h",
+      "name": "Gann Cycle-49 type · BTCUSDT 4h",
+      "family": "gann",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "4h",
+      "origin": "Gann programme (pre-registered 2026-12-21)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json",
+        "metrics": null,
+        "note": "Owner-directed forward testing under the Gann programme; judged on the forward ledger (70% gate class), not on a standalone backtest."
+      },
+      "forward": {
+        "status": "open",
+        "ref": "data/forward-ledgers/cycle_49_type_btcusdt_4h.json",
+        "tradesClosed": 1,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Runs in the A1 forward-ledgers scheduler (Gann wrapper)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "gann_time_cycle_voltarget_5x1d",
+      "name": "Gann time-cycle vol-target · 5×1d basket",
+      "family": "gann",
+      "instruments": [
+        "BTCUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "Gann programme (pre-registered 2026-12-21)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "reports/gann-forward-preregistration-btcusdt-4h-cycle-49-type-2026-12-21.json",
+        "metrics": null,
+        "note": "Owner-directed forward testing under the Gann programme; judged on the forward ledger (70% gate class), not on a standalone backtest."
+      },
+      "forward": {
+        "status": "open",
+        "ref": "data/forward-ledgers/gann_time_cycle_voltarget_5x1d.json",
+        "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
+        "targetTrades": 30,
+        "note": "Runs in the A1 forward-ledgers scheduler (Gann wrapper)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "gann_proof_rule_families",
+      "name": "Gann rule families (proof engine: price/time rules, all TFs)",
+      "family": "gann",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "1d/4h/1w",
+      "origin": "Gann doctrine as codified in src/gann + gann_proof_engine",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/gann-proof-1d-2026-12-21.json (+4h, 1w)",
+        "metrics": {
+          "trades": null,
+          "hitRate": null,
+          "netPnl": null,
+          "expectancy": null,
+          "placeboP": null,
+          "q": null
+        },
+        "note": "391 rule tests across 1d/4h/1w: 0 passed after BH FDR (lift >= 1.15 vs both controls, p <= 0.05, q <= 0.05 required)."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No forward ledger: proof failed. The two owner-directed Gann ledgers above are the exception and are tracked separately."
+      },
+      "status": "failed"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "pltr_144_gann",
+      "name": "PLTR 144 (Gann 144 count, analysis)",
+      "family": "gann",
+      "instruments": [
+        "PLTR"
+      ],
+      "timeframe": "1d",
+      "origin": "Gann 144 analysis pipeline (Gannalyst course material)",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/gann-proof-1d-2026-12-21.json",
+        "metrics": null,
+        "note": "330 samples: no symbol beat placebos under BH FDR. Remains analysis-only; count-3 reaction pending to ~26 Jan 2027."
+      },
+      "forward": {
+        "status": "not_applicable",
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "Analysis-only by owner decision; no trading ledger."
+      },
+      "status": "analysis_only"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "gann_calculation_methods",
+      "name": "Gann calculation methods (Square of 9 / Hexagon, MSJ Jenkins, angles, time cycles)",
+      "family": "gann",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "Integrated calculation engines incl. MSJ_GannSQ9 (see inventory)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "reports/gann-calculation-inventory-2026-12-27.md",
+        "metrics": null,
+        "note": "Calculation/teaching engines feeding the Academy and the Gann map. Not standalone trading strategies; trading rules derived from them enter only through the proof pipeline (see gann_proof_rule_families)."
+      },
+      "forward": {
+        "status": "not_applicable",
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "Not a trading entity."
+      },
+      "status": "analysis_only"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "gannalyst_course_rules",
+      "name": "Gannalyst course rules (range square, high/low square, descending angles)",
+      "family": "gann",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "Gannalyst course (ganalyst.co.il), lessons transcribed 2026-12-24/25",
+      "gateClass": "gann_swing",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "~/workspace/research_notes/gannalyst-course/ (notes)",
+        "metrics": null,
+        "note": "Codable rules captured from the course; not yet isolated into pre-registered specs. The daily-lesson cron keeps adding material; specs must be pre-registered before any test."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "No ledger until a pre-registered spec passes a backtest."
+      },
+      "status": "candidate"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R4_SPY_RSI2_DEEP_1d",
+      "name": "Round 4 draft · RSI(2)<5 deep-oversold above EMA200 · SPY",
+      "family": "asset_ta",
+      "instruments": [
+        "SPY"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA Round 4 draft pre-registration (in-chat, 2026-12-25)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": null,
+        "metrics": null,
+        "note": "Draft only. Awaiting Aviv's freeze decision before any run — running an unfrozen spec would be data mining."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "Frozen specs first, backtest second, ledger only on pass."
+      },
+      "status": "draft"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R4_QQQ_RSI2_DEEP_1d",
+      "name": "Round 4 draft · RSI(2)<5 deep-oversold above EMA200 · QQQ",
+      "family": "asset_ta",
+      "instruments": [
+        "QQQ"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA Round 4 draft pre-registration (in-chat, 2026-12-25)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": null,
+        "metrics": null,
+        "note": "Draft only. Awaiting Aviv's freeze decision before any run — running an unfrozen spec would be data mining."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "Frozen specs first, backtest second, ledger only on pass."
+      },
+      "status": "draft"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "R4_AUDUSD_BOLL_ADX_1d",
+      "name": "Round 4 draft · Bollinger + ADX filter · AUD/USD",
+      "family": "asset_ta",
+      "instruments": [
+        "AUDUSD"
+      ],
+      "timeframe": "1d",
+      "origin": "Asset-TA Round 4 draft pre-registration (in-chat, 2026-12-25)",
+      "gateClass": "short_term",
+      "backtest": {
+        "status": "not_run",
+        "reused": false,
+        "evidence": null,
+        "metrics": null,
+        "note": "Draft only. Awaiting Aviv's freeze decision before any run — running an unfrozen spec would be data mining."
+      },
+      "forward": {
+        "status": "blocked_by_gate",
+        "tradesClosed": 0,
+        "targetTrades": 30,
+        "note": "Frozen specs first, backtest second, ledger only on pass."
+      },
+      "status": "draft"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_ema_trend",
+      "name": "Desk engine · ema_trend",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_rsi_reversion",
+      "name": "Desk engine · rsi_reversion",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_breakout",
+      "name": "Desk engine · breakout",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_momentum",
+      "name": "Desk engine · momentum",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_macd_swing",
+      "name": "Desk engine · macd_swing",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_gann_swing_sq9",
+      "name": "Desk engine · gann_swing_sq9",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_gann_time_cycle",
+      "name": "Desk engine · gann_time_cycle",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_gann_pro_confluence",
+      "name": "Desk engine · gann_pro_confluence",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_supertrend_adx",
+      "name": "Desk engine · supertrend_adx",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_mean_reversion_z",
+      "name": "Desk engine · mean_reversion_z",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_vol_breakout",
+      "name": "Desk engine · vol_breakout",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_structure_pullback",
+      "name": "Desk engine · structure_pullback",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_quant_volatility_stack",
+      "name": "Desk engine · quant_volatility_stack",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_squeeze_breakout",
+      "name": "Desk engine · squeeze_breakout",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_ignition_continuation",
+      "name": "Desk engine · ignition_continuation",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_regime_trend",
+      "name": "Desk engine · regime_trend",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_regime_reversion",
+      "name": "Desk engine · regime_reversion",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_multi_ema_stack",
+      "name": "Desk engine · multi_ema_stack",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_sr_level_bounce",
+      "name": "Desk engine · sr_level_bounce",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "desk_horizon_alignment",
+      "name": "Desk engine · horizon_alignment",
+      "family": "desk_engine",
+      "instruments": [
+        "multi"
+      ],
+      "timeframe": "multi",
+      "origin": "src/strategies.js uniform bot contract (drives the firm's paper books/desks)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "data/research/by-strategy.json",
+        "metrics": null,
+        "note": "No standalone gate verdict: these run inside the paper firm's books, judged on live paper P/L per book. Fold/regime research per strategy lives in by-strategy.json."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "data/alta.db (firm books)",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "Forward record = the paper firm itself (110 hub books; restored snapshot main_50k realised −$1,714.07)."
+      },
+      "status": "in_forward_proof"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "buffett_quality_value",
+      "name": "Buffett-style Quality Value book",
+      "family": "value_books",
+      "instruments": [
+        "US equities"
+      ],
+      "timeframe": "long-horizon",
+      "origin": "A2 study 5 — fundamentals screen (SEC EDGAR + Yahoo snapshot)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "reports/a2-buffett-books-2026-12-27.md",
+        "metrics": null,
+        "note": "A screen, not a backtested strategy; no promotion follows from a screen. Take-profit ABSENT BY METHOD (flagged, never silently added); not registered into the hub (guard conflict, owner exemption required)."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "reports/a2-buffett-books-2026-12-27.md",
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "Defined as paper books (holdings listed in the study). Tracking is the book definition itself until the owner rules on hub registration."
+      },
+      "status": "paper_book"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "buffett_durable_moat",
+      "name": "Buffett-style Durable Moat book",
+      "family": "value_books",
+      "instruments": [
+        "US equities"
+      ],
+      "timeframe": "long-horizon",
+      "origin": "A2 study 5 — fundamentals screen (SEC EDGAR + Yahoo snapshot)",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "reports/a2-buffett-books-2026-12-27.md",
+        "metrics": null,
+        "note": "A screen, not a backtested strategy; no promotion follows from a screen. Take-profit ABSENT BY METHOD (flagged, never silently added); not registered into the hub (guard conflict, owner exemption required)."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "reports/a2-buffett-books-2026-12-27.md",
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "Defined as paper books (holdings listed in the study). Tracking is the book definition itself until the owner rules on hub registration."
+      },
+      "status": "paper_book"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "basket_exit_overlay",
+      "name": "Basket-exit overlay (B1 basket stop $2k best variant)",
+      "family": "exit_overlay",
+      "instruments": [
+        "ETHUSDT",
+        "NVDA",
+        "BTCUSDT",
+        "AAPL",
+        "SOLUSDT"
+      ],
+      "timeframe": "1d",
+      "origin": "A2 study 4 — exit-timing experiment over 5 existing legs",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "not_run",
+        "reused": true,
+        "evidence": "reports/a2-basket-exit-2026-12-27.md",
+        "metrics": {
+          "trades": 533,
+          "hitRate": 0.508,
+          "netPnl": 92617.28,
+          "expectancy": 173.77,
+          "placeboP": null,
+          "q": null
+        },
+        "note": "Experiment result, not a promotion: B1 basket-stop beat the per-position baseline in replay ($92,617 vs $91,430). An overlay on other strategies, not a standalone bot."
+      },
+      "forward": {
+        "status": "not_applicable",
+        "tradesClosed": 0,
+        "targetTrades": null,
+        "note": "No ledger by design (experiment). Adoption into a host strategy requires its own pre-registration."
+      },
+      "status": "candidate"
+    },
+    {
+      "mtPrep": {
+        "state": "not_started",
+        "note": ""
+      },
+      "id": "invo_mirror",
+      "name": "Invo mirror portfolios (22 Hyperliquid wallets)",
+      "family": "copy_mirror",
+      "instruments": [
+        "Hyperliquid perps"
+      ],
+      "timeframe": "continuous",
+      "origin": "Invo Phase-1 verification set (22 wallets); owner overruled 0/22 qualification — paper mirror only, no money in Invo",
+      "gateClass": "n/a",
+      "backtest": {
+        "status": "fail",
+        "reused": true,
+        "evidence": "reports/a2-invo-mirror-portfolios-2026-12-27.md",
+        "metrics": null,
+        "note": "Phase-1 verification: 0/22 wallets qualified; Alta's own check already failed their displayed returns. The mirror exists to measure them forward, honestly."
+      },
+      "forward": {
+        "status": "active",
+        "ref": "src/invo_mirror_books.js",
+        "tradesClosed": null,
+        "targetTrades": null,
+        "note": "22 paper mirror books with a 60s planner (max $250/position, SL 1.5% / TP 3.5% per policy). Paper only."
+      },
+      "status": "in_forward_proof"
+    }
+  ]
+}

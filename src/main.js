@@ -37,6 +37,7 @@ import { renderInvo } from './views/invo.js';
 import { renderAcademy } from './views/academy.js';
 import { renderTraderSkill } from './views/trader_skill.js';
 import { renderDayTrader } from './views/day_trader.js';
+import { renderStrategies } from './views/strategies.js';
 
 const VIEWS = {
   overview: renderOverview,
@@ -58,11 +59,12 @@ const VIEWS = {
   portfolio: renderPortfolio,
   'trader-skill': renderTraderSkill,
   'day-trader': renderDayTrader,
+  strategies: renderStrategies,
   charts: renderCharts,
 };
 
 const STATIC_ROUTES = new Set([
-  'proven', 'gann', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'advisor',
+  'proven', 'gann', 'academy', 'settings', 'docs', 'charts', 'fundamentals', 'nostro', 'advisor', 'strategies',
 ]);
 const BG_RENDER_MIN_MS = 4000;
 const BG_RENDER_AGENTS_MS = 10000;

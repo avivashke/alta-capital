@@ -276,6 +276,7 @@ export const ROUTE_SIBLINGS = {
     { id: 'research', label: '⌁ מחקר וסריקה' },
     { id: 'desks', label: '▤ שולחנות מסחר' },
     { id: 'lab', label: '⚗ מעבדת אסטרטגיות' },
+    { id: 'strategies', label: '🗂 רישום אסטרטגיות והוכחה' },
   ],
   bots: [
     { id: 'bots', label: '🚦 כשירות, ברוקרים ובוטים' },
