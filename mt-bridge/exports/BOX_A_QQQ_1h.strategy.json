@@ -1,0 +1,78 @@
+{
+  "packageVersion": "alta-mt-export-1.0.0",
+  "exportedAt": "2026-12-27T09:08:14.914Z",
+  "demoOnly": true,
+  "liveAllowed": false,
+  "strategy": {
+    "id": "BOX_A_QQQ_1h",
+    "name": "Box Theory A (blind) · QQQ 1h",
+    "family": "rumers_box",
+    "instruments": [
+      "QQQ"
+    ],
+    "timeframe": "1h",
+    "gateClass": "short_term",
+    "origin": "Doug (The Rumers) — Box Theory, 60-minute adaptation (pre-registered 2026-12-27)",
+    "status": "in_forward_proof"
+  },
+  "rules": {
+    "source": null,
+    "note": "No machine-readable rule spec in the rules module for this strategy yet — an export requires one (see the architecture doc checklist)."
+  },
+  "evidence": {
+    "backtest": {
+      "status": "pass",
+      "reused": false,
+      "evidence": "reports/a2-box-a-2026-12-27.json",
+      "metrics": {
+        "trades": 682,
+        "hitRate": 0.46,
+        "netPnl": 2442.33,
+        "expectancy": 3.58,
+        "placeboP": 0.002,
+        "q": 0.003
+      },
+      "note": "Passed all gates. Expectancy is thin (+$3.58/trade on $10k) — the forward ledger is the arbiter."
+    },
+    "forward": {
+      "status": "forward-paper-open — 0/30 closed trades, net $0.00 (paper)",
+      "ref": "data/research/a2-forward-ledgers/box-a-BOX_A_QQQ_1h.json",
+      "tradesClosed": 0,
+      "netPnl": null,
+      "promotionAllowed": false,
+      "targetTrades": 30,
+      "note": "Forward runner: scripts/research/a2/box_forward_run.mjs (systemd timer, hourly on weekdays)."
+    }
+  },
+  "metatrader": {
+    "route": "signal-bridge (generic AltaSignalBridge EA) — see reports/metatrader-bridge-architecture-2026-12-27.md",
+    "altaSymbol": "QQQ",
+    "brokerSymbolCandidates": [
+      "US100",
+      "USTEC",
+      "QQQ"
+    ],
+    "brokerSymbolNote": "Candidates only. The exact symbol name/suffix is broker-specific and must be verified on the demo account before any execution.",
+    "magic": 770048,
+    "signalSchema": "mt-bridge/signal.schema.json",
+    "ea": "mt-bridge/AltaSignalBridge.mq5"
+  },
+  "exportabilityChecklist": {
+    "frozenParams": false,
+    "structuralStopAndTakeProfit": false,
+    "symbolAndTimeframeKnown": true,
+    "brokerSymbolMappingDrafted": true,
+    "brokerSymbolVerifiedOnDemo": false,
+    "backtestGatePassed": true,
+    "forwardProofComplete": false,
+    "ownerApprovalForDemoExecution": false
+  },
+  "exportable": false,
+  "blockers": [
+    "frozenParams",
+    "structuralStopAndTakeProfit",
+    "brokerSymbolVerifiedOnDemo",
+    "forwardProofComplete",
+    "ownerApprovalForDemoExecution"
+  ]
+}
