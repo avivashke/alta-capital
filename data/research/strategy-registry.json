@@ -1,6 +1,6 @@
 {
   "version": "strategy-registry-1.0.0",
-  "generatedAt": "2026-12-27T13:57:02.489Z",
+  "generatedAt": "2026-12-27T14:11:38.287Z",
   "paperOnly": true,
   "promotionAllowed": false,
   "honestyRule": "Backtest results are historical screening. Forward paper ledgers / challenge accounts are the proof surface. Nothing here is live.",
@@ -4236,10 +4236,13 @@
         "note": "RSI(2)<10 above EMA200, exit close>EMA(5) or 10 bars, 2xATR stop (swing gate). Passed the family gate."
       },
       "forward": {
-        "status": "eligible",
+        "status": "forward-paper-open",
+        "ref": "data/forward-ledgers/horizon-forward-HM1_Rsi2AltSwing_BNB_1d.json",
         "tradesClosed": 0,
+        "netPnl": null,
+        "promotionAllowed": false,
         "targetTrades": 30,
-        "note": "Eligible for a forward paper ledger (gate passed). Ledger wiring is a separate step under the existing rules."
+        "note": "Forward runner: scripts/horizon_forward_ledger_run.mjs (systemd timer alta-horizon-forward-hm1.timer, daily after the UTC day close)."
       },
       "status": "in_forward_proof"
     },

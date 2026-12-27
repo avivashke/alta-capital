@@ -363,6 +363,7 @@ push({
     if (r) {
       const passed = r.verdict === 'PASS';
       const observing = r.verdict === 'OBSERVATION';
+      const ledH = passed ? ledgerState(`data/forward-ledgers/horizon-forward-${sp.series}.json`) : null;
       push({
         id: r.series, name: `${r.spec} · ${r.symbol} ${r.tf} (horizon programme, ${r.horizon})`, family: 'horizon_programme',
         instruments: r.symbols, timeframe: r.tf, horizon: r.horizon, origin: HORIZON_ORIGIN, gateClass: r.gateClass,
@@ -372,7 +373,9 @@ push({
           note: `${r.name}. ${passed ? 'Passed the family gate.' : `Verdict ${r.verdict}: ${(r.failReasons || []).join('; ')}.`}`,
         },
         forward: passed
-          ? { status: 'eligible', tradesClosed: 0, targetTrades: 30, note: 'Eligible for a forward paper ledger (gate passed). Ledger wiring is a separate step under the existing rules.' }
+          ? (ledH
+            ? { status: 'active', ...ledH, targetTrades: 30, note: 'Forward runner: scripts/horizon_forward_ledger_run.mjs (systemd timer alta-horizon-forward-hm1.timer, daily after the UTC day close).' }
+            : { status: 'eligible', tradesClosed: 0, targetTrades: 30, note: 'Eligible for a forward paper ledger (gate passed). Ledger wiring is a separate step under the existing rules.' })
           : observing
             ? { status: 'not_applicable', tradesClosed: 0, targetTrades: null, note: 'Backtest observation only (pooled n < 30): no gate verdict, no ledger. Re-counted by the programme runner as history grows.' }
             : { status: 'blocked_by_gate', tradesClosed: 0, targetTrades: 30, note: 'No forward ledger: backtest gate failed.' },
