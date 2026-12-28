@@ -1,0 +1,52 @@
+{
+  "ledgerId": "pipeline_proof",
+  "paperOnly": true,
+  "demoOnly": true,
+  "trades": [],
+  "demoExecution": {
+    "track": "live-data-demo-execution",
+    "venue": "mt5-demo (MetaQuotes-Demo)",
+    "venueDetail": "Bridge pipeline proof tests on the MT5 demo terminal (EURUSD is tradeMode=4 on MetaQuotes-Demo). Not a strategy; its fills are booked to mt-bridge/pipeline-proof-ledger.json, never to a strategy ledger.",
+    "trades": [
+      {
+        "positionId": 59967630507,
+        "strategyId": "PIPELINE_PROOF",
+        "magic": 770999,
+        "symbol": "EURUSD",
+        "side": "long",
+        "volume": 0.05,
+        "openTsServer": "2026.12.28 09:47:48",
+        "closeTsServer": "2026.12.28 09:48:48",
+        "openPrice": 1.06773,
+        "closePrice": 1.06771,
+        "grossProfit": -0.1,
+        "commission": 0,
+        "swap": 0,
+        "netPnl": -0.1,
+        "frictionNote": "net = server-reported profit + commission + swap; spread is inside the executed open/close prices",
+        "source": "mt5-demo-fills (AltaFills.txt)"
+      },
+      {
+        "positionId": 59967829862,
+        "strategyId": "PIPELINE_PROOF",
+        "magic": 770999,
+        "symbol": "EURUSD",
+        "side": "long",
+        "volume": 0.05,
+        "openTsServer": "2026.12.28 09:58:40",
+        "closeTsServer": "2026.12.28 09:59:10",
+        "openPrice": 1.06795,
+        "closePrice": 1.06798,
+        "grossProfit": 0.15,
+        "commission": 0,
+        "swap": 0,
+        "netPnl": 0.15,
+        "frictionNote": "net = server-reported profit + commission + swap; spread is inside the executed open/close prices",
+        "source": "mt5-demo-fills (AltaFills.txt)"
+      }
+    ],
+    "closedTrades": 2,
+    "netPnlAfterFriction": 0.05,
+    "updatedAt": "2026-12-28T08:04:35.602Z"
+  }
+}

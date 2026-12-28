@@ -1,0 +1,7 @@
+[Unit]
+Description=MT5 demo terminal watchdog (login dialog + Algo Trading toggle) - Alta mt-bridge
+After=mt5-terminal.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/mt5-install/mt5-watchdog.sh

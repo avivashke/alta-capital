@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Alta fills collector every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+Unit=alta-fills-collector.service
+
+[Install]
+WantedBy=timers.target

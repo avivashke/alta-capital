@@ -1,0 +1,8 @@
+[Unit]
+Description=Alta fills collector: MT5 demo fills -> forward ledgers (demoExecution)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/alta-capital
+ExecStart=/opt/node26/bin/node mt-bridge/collect_fills.mjs
