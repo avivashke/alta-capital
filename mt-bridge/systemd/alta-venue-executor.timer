@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the Alta venue executor every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=alta-venue-executor.service
+
+[Install]
+WantedBy=timers.target

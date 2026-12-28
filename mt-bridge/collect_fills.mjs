@@ -24,6 +24,11 @@ const STATE_DIR = path.join(BRIDGE, 'state');
 fs.mkdirSync(STATE_DIR, { recursive: true });
 
 const cfg = JSON.parse(fs.readFileSync(path.join(BRIDGE, 'venue-config.json'), 'utf8'));
+const VENUE_LABELS = {
+  mt5: 'mt5-demo (MetaQuotes-Demo)',
+  'binance-testnet': 'binance-spot-testnet (fake funds, live market data)',
+  'alpaca-paper': 'alpaca-paper (fake funds, live market data)',
+};
 const byMagic = new Map();
 for (const [id, s] of Object.entries(cfg.strategies || {})) byMagic.set(s.magic, { id, ...s });
 
@@ -41,7 +46,7 @@ function ensureDemoSection(ledger, strat) {
   if (!ledger.demoExecution) {
     ledger.demoExecution = {
       track: 'live-data-demo-execution',
-      venue: strat.venue === 'mt5' ? 'mt5-demo (MetaQuotes-Demo)' : 'pending-venue-approval',
+      venue: VENUE_LABELS[strat.venue] || strat.venue || 'pending-venue-approval',
       venueDetail: strat.reason || null,
       trades: [],
       closedTrades: 0,
@@ -67,6 +72,14 @@ for (const strat of Object.values(cfg.strategies)) {
 let deals = [];
 if (fs.existsSync(fillsPath)) {
   deals = fs.readFileSync(fillsPath, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+}
+// Venue executions (Binance Spot Testnet / Alpaca paper) are appended by
+// venue_executor.mjs to state/venue-fills.jsonl in the same deal shape and
+// are booked through this same path (magic -> strategy via venue-config).
+const venueFillsPath = path.join(STATE_DIR, 'venue-fills.jsonl');
+if (fs.existsSync(venueFillsPath)) {
+  const vd = fs.readFileSync(venueFillsPath, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  deals = deals.concat(vd);
 }
 const positions = new Map();
 for (const d of deals) {
