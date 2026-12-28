@@ -141,3 +141,46 @@ the current registry index; PIPELINE_PROOF tests use 770999.
 With both approvals, both strategies execute on their real instruments with
 live data within this same bridge/ledger/reporting setup, and the ~1-month
 demo proof clock starts from the first executed fills.
+
+## 7. Addendum — multi-asset expansion (2026-12-28, Aviv directive 12:56 IST)
+
+Aviv directed that strategies be developed across all asset classes (not
+crypto only) and that every already-gate-passed non-crypto bot be promoted
+onto the real-data demo platforms. Full record:
+`reports/multi-asset-expansion-2026-12-28.md`. What changed:
+
+- **A2_AUDUSD_BOLL_1d → MT5 demo, LIVE.** Gate PASS (66 trades, net
+  +$1,517.07, p=0.002, q=0.009). AUDUSD is tradeMode=4 on the existing
+  MetaQuotes-Demo account, so no new account was needed. venue-config:
+  venue "mt5", magic 770014. The signal mirror (below) feeds it; fills
+  book into its ledger's demoExecution section via collect_fills.
+- **E1_SPY_RSI2_1d (770001), E1_QQQ_RSI2_1d (770002), R3_MR_SPY_1d
+  (770025) → Alpaca paper, READY-PENDING-ACCOUNT.** All gate PASS
+  (317 / 259 / 381 trades; nets +$7,395.90 / +$5,867.16 / +$9,068.48).
+  SPY/QQQ are tradeMode=0 on MetaQuotes-Demo, so Alpaca is their venue,
+  same reasoning as BOX in §3. Config entries are in place with
+  venue "pending" + targetVenue "alpaca-paper"; venue_activate.mjs now
+  covers all four Alpaca strategies and flips them together when the
+  paper account's API keys validate (the sign-up Aviv approved is still
+  awaiting his completion click — the vault file holds no API key pair
+  yet). §6 item 2 is therefore half-resolved: approved, not yet opened.
+  (§6 item 1 resolved earlier today: Binance Testnet is live for HM1.)
+- **Generic asset-TA mirror.** signal_mirror.mjs now translates ANY
+  venue-config strategy declaring `mirror: "asset-ta"` from its forward
+  ledger's live openPosition: OPEN_LONG/OPEN_SHORT carrying the ledger's
+  own numeric SL and TP (exitMode=TP_PRICE), CLOSE_ALL on ledger exit,
+  OPEN refused if SL or TP is missing. Transitions verified in a sandbox
+  (long, short, close, idempotency) before going live. While a venue is
+  "pending", its signals are generated and held — never delivered.
+- **R3_MR_SPY_1d short-side limitation, on record.** Its frozen spec
+  trades both sides; the Alpaca executor executes long entries and
+  CLOSE_ALL only. OPEN_SHORT signals are journaled as SKIP by the
+  executor (a guard added in this work — previously they would have been
+  re-scanned indefinitely) and the short side keeps proving on the paper
+  engine until executor short support is built.
+- **New candidate queue.** Eleven pre-registered specs across FX majors,
+  metals, US indices, US large-cap stocks and energy are queued in
+  `reports/multi-asset-candidates-2026-12-28/` (queue.json manifest),
+  under the unchanged gates. US indices and energy had zero strategies
+  before this batch. Nothing was re-tuned; no gate, threshold or prior
+  verdict changed.

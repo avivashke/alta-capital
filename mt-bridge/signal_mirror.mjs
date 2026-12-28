@@ -117,4 +117,64 @@ if (boxLedger) {
   if (boxNew) writeJsonAtomic(boxStatePath, { seen: [...seen], updatedAt: nowIso });
 }
 
-console.log(JSON.stringify({ ok: true, hm1Events: hm1Events.length, boxNewClosedTrades: boxNew, hm1OpenKey: hm1State.openKey }));
+// ---- Asset-TA ledgers: generic live-position mirror ----
+// Every venue-config strategy declaring "mirror": "asset-ta" gets the same
+// treatment as HM1 above, driven by its own config entry. The frozen asset-TA
+// runner (src/asset_ta_forward_ledgers.js) keeps a live `openPosition` —
+// with numeric stopLoss AND takeProfit — in the strategy's forward ledger.
+// This section only translates ledger state into bridge signals; it never
+// re-implements a rule. Transitions:
+//   no position -> position : OPEN_LONG / OPEN_SHORT (exitMode=TP_PRICE)
+//   position -> no position : CLOSE_ALL
+//   position A -> position B: CLOSE_ALL(A) then OPEN(B)
+// An OPEN is refused (and journaled) when the ledger position lacks a
+// numeric stopLoss or takeProfit — the protection guard, same as HM1.
+// Delivery is decided downstream: generate_signals.mjs delivers only
+// venue="mt5" signals to the EA and holds the rest; venue_executor.mjs
+// executes the API venues. While a strategy's venue is "pending" its
+// signals are generated, journaled and held — never delivered anywhere.
+const assetTaEvents = [];
+for (const [strategyId, scfg] of Object.entries(cfg.strategies || {})) {
+  if (!scfg || scfg.mirror !== 'asset-ta' || !scfg.ledgerPath || !scfg.signalPrefix) continue;
+  const ledger = readJson(path.join(ROOT, scfg.ledgerPath), null);
+  if (!ledger) continue;
+  const statePath = path.join(STATE_DIR, `mirror-${strategyId}.json`);
+  const mState = readJson(statePath, { openKey: null });
+  const pos = ledger.openPosition || null;
+  const openKey = pos ? `${pos.entryAt}|${pos.entryPx}` : null;
+  if (mState.openKey === openKey) continue;
+  const emitted = [];
+  if (mState.openKey && mState.openKey !== openKey) {
+    const closeSig = {
+      signalId: `${scfg.signalPrefix}CLOSE-${stamp(mState.openKey.split('|')[0])}`,
+      strategyId, magic: scfg.magic, symbol: scfg.venueSymbol, symbolAlta: ledger.asset || null,
+      action: 'CLOSE_ALL', stopLoss: null, takeProfit: null, exitMode: 'TP_PRICE',
+      riskPct: 0, timeframe: ledger.tf || '1d', expiresAt: new Date(now.getTime() + 26 * 3600e3).toISOString(),
+      reason: `${strategyId} position closed in the forward ledger (stop, target, method exit or time stop)`,
+    };
+    emitted.push(closeSig);
+    assetTaEvents.push({ kind: 'SIGNAL', signal: closeSig });
+  }
+  if (openKey) {
+    if (typeof pos.stopLoss !== 'number' || typeof pos.takeProfit !== 'number') {
+      assetTaEvents.push({ kind: 'ERROR', strategyId, reason: 'ledger openPosition lacks numeric stopLoss/takeProfit — OPEN refused (protection guard)' });
+    } else {
+      const openSig = {
+        signalId: `${scfg.signalPrefix}-${stamp(pos.entryAt)}`,
+        strategyId, magic: scfg.magic, symbol: scfg.venueSymbol, symbolAlta: ledger.asset || null,
+        action: pos.side === -1 ? 'OPEN_SHORT' : 'OPEN_LONG',
+        entryPrice: typeof pos.entryPx === 'number' ? pos.entryPx : null,
+        stopLoss: pos.stopLoss, takeProfit: pos.takeProfit, exitMode: 'TP_PRICE',
+        riskPct: 1.0, timeframe: ledger.tf || '1d', expiresAt: new Date(now.getTime() + 26 * 3600e3).toISOString(),
+        reason: `${strategyId} frozen forward-ledger position: entry ${pos.entryPx}, stop ${pos.stopLoss}, target ${pos.takeProfit} (strategy-built SL/TP from the frozen ledger spec)`,
+      };
+      emitted.push(openSig);
+      assetTaEvents.push({ kind: 'SIGNAL', signal: openSig });
+    }
+  }
+  if (emitted.length) upsertStrategySignals([`${scfg.signalPrefix}-`, `${scfg.signalPrefix}CLOSE-`], emitted);
+  writeJsonAtomic(statePath, { openKey, updatedAt: nowIso });
+}
+for (const e of assetTaEvents) journal(e);
+
+console.log(JSON.stringify({ ok: true, hm1Events: hm1Events.length, boxNewClosedTrades: boxNew, hm1OpenKey: hm1State.openKey, assetTaEvents: assetTaEvents.length }));

@@ -1,0 +1,90 @@
+{
+  "packageVersion": "alta-mt-export-1.0.0",
+  "exportedAt": "2026-12-28T11:03:17.309Z",
+  "demoOnly": true,
+  "liveAllowed": false,
+  "strategy": {
+    "id": "A2_AUDUSD_BOLL_1d",
+    "name": "A2 · AUDUSD (R1)",
+    "family": "asset_ta",
+    "instruments": [
+      "AUDUSD"
+    ],
+    "timeframe": "1d",
+    "gateClass": "short_term",
+    "origin": "Asset-TA programme R1 (pre-registered rounds)",
+    "status": "in_forward_proof"
+  },
+  "rules": {
+    "source": "src/asset_ta_forward_ledgers_rules.js (same frozen spec the forward ledger runs)",
+    "technique": "A2",
+    "venue": "fx",
+    "sides": "long",
+    "tf": "1d",
+    "asset": "AUDUSD",
+    "yahooSymbol": "AUDUSD=X",
+    "params": {
+      "bollPeriod": 20,
+      "bollMult": 2,
+      "adxPeriod": 14,
+      "adxMax": 20,
+      "atrPeriod": 14,
+      "slAtr": 1.5,
+      "tpAtr": 2
+    },
+    "ledgerId": "asset-ta-forward-A2_AUDUSD_BOLL_1d",
+    "humanReadable": "Long-only RSI(2) mean reversion: enter when RSI(2) < 10 while price is above the 200-day SMA regime filter; exit at the 5-day SMA; stop = entry - 1.5*ATR(14); take-profit = entry + 2*ATR(14)."
+  },
+  "evidence": {
+    "backtest": {
+      "status": "pass",
+      "reused": true,
+      "evidence": "reports/asset-ta-gate-audit-2026-12-25.json",
+      "metrics": {
+        "trades": 66,
+        "hitRate": 0.561,
+        "netPnl": 1517.07,
+        "expectancy": 22.99,
+        "placeboP": 0.002,
+        "q": 0.009
+      },
+      "note": "Passed the owner-approved revised gate (failed only the old flat 75% hit gate). Forward ledger opened 2026-12-25."
+    },
+    "forward": {
+      "status": "forward-paper-open",
+      "ref": "data/forward-ledgers/asset-ta-forward-A2_AUDUSD_BOLL_1d.json",
+      "tradesClosed": 0,
+      "netPnl": null,
+      "promotionAllowed": false,
+      "targetTrades": 30,
+      "note": "Runs in the A1 forward-ledgers scheduler (weekdays after US close)."
+    }
+  },
+  "metatrader": {
+    "route": "signal-bridge (generic AltaSignalBridge EA) — see reports/metatrader-bridge-architecture-2026-12-27.md",
+    "altaSymbol": "AUDUSD",
+    "brokerSymbolCandidates": [
+      "AUDUSD"
+    ],
+    "brokerSymbolNote": "Candidates only. The exact symbol name/suffix is broker-specific and must be verified on the demo account before any execution.",
+    "magic": 770014,
+    "signalSchema": "mt-bridge/signal.schema.json",
+    "ea": "mt-bridge/AltaSignalBridge.mq5"
+  },
+  "exportabilityChecklist": {
+    "frozenParams": true,
+    "structuralStopAndTakeProfit": true,
+    "symbolAndTimeframeKnown": true,
+    "brokerSymbolMappingDrafted": true,
+    "brokerSymbolVerifiedOnDemo": false,
+    "backtestGatePassed": true,
+    "forwardProofComplete": false,
+    "ownerApprovalForDemoExecution": false
+  },
+  "exportable": false,
+  "blockers": [
+    "brokerSymbolVerifiedOnDemo",
+    "forwardProofComplete",
+    "ownerApprovalForDemoExecution"
+  ]
+}

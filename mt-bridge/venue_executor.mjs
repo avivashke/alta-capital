@@ -335,6 +335,15 @@ async function runAlpaca(strategyId, scfg, plumbingOnly) {
       state.processedSignals.push(sig.signalId);
       continue;
     }
+    if (sig.action !== 'OPEN_LONG' && sig.action !== 'CLOSE_ALL') {
+      // e.g. OPEN_SHORT from a both-sides spec (R3_MR_SPY_1d): the Alpaca
+      // executor executes long entries and CLOSE_ALL only. Journal the skip
+      // and consume the signal so it is never silently retried forever; the
+      // position keeps proving on Alta's paper engine.
+      journal({ kind: 'SKIP', strategyId, signalId: sig.signalId, reason: `action ${sig.action} is not supported by the alpaca-paper executor (long entries + CLOSE_ALL only)` });
+      state.processedSignals.push(sig.signalId);
+      continue;
+    }
     if (sig.action === 'OPEN_LONG') {
       if (state.position || state.pendingEntry) { journal({ kind: 'SKIP', strategyId, signalId: sig.signalId, reason: 'position already open/pending on venue' }); state.processedSignals.push(sig.signalId); continue; }
       if (typeof sig.stopLoss !== 'number') { journal({ kind: 'ERROR', strategyId, signalId: sig.signalId, reason: 'OPEN without numeric SL refused (protection guard)' }); state.processedSignals.push(sig.signalId); continue; }

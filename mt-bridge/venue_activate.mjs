@@ -70,6 +70,12 @@ async function validateAlpaca() {
 const VENUES = [
   { strategyId: 'HM1_Rsi2AltSwing_BNB_1d', venue: 'binance-testnet', validate: validateBinance, label: 'binance-spot-testnet (fake funds, live market data)', resetMirror: true },
   { strategyId: 'BOX_A_QQQ_1h', venue: 'alpaca-paper', validate: validateAlpaca, label: 'alpaca-paper (fake funds, live market data)', resetMirror: false },
+  // Multi-asset expansion (2026-12-28): the remaining gate-passed US
+  // ETF/stock strategies share the same Alpaca paper account and flip
+  // together the first time its API keys validate.
+  { strategyId: 'E1_SPY_RSI2_1d', venue: 'alpaca-paper', validate: validateAlpaca, label: 'alpaca-paper (fake funds, live market data)', resetMirror: false },
+  { strategyId: 'E1_QQQ_RSI2_1d', venue: 'alpaca-paper', validate: validateAlpaca, label: 'alpaca-paper (fake funds, live market data)', resetMirror: false },
+  { strategyId: 'R3_MR_SPY_1d', venue: 'alpaca-paper', validate: validateAlpaca, label: 'alpaca-paper (fake funds, live market data)', resetMirror: false },
 ];
 
 for (const v of VENUES) {

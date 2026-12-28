@@ -1,1 +1,77 @@
-{"note":"Per-strategy execution venue for the live-data DEMO proof (Aviv directive 2026-12-28). venue 'mt5' = signals are delivered to the AltaSignalBridge EA on the MetaQuotes-Demo MT5 account. venue 'pending' = signals are generated and journaled but NOT delivered, because the strategy's real instrument cannot be executed on MT5 and the alternative venue needs Aviv's approval (account creation is outside the mission's hard limits). Decision record: reports/platform-decision-demo-execution-2026-12-28.md. demoOnly everywhere; no live money.","strategies":{"BOX_A_QQQ_1h":{"ledgerPath":"data/research/a2-forward-ledgers/box-a-BOX_A_QQQ_1h.json","magic":770048,"mt5Symbol":"QQQ","reason":"QQQ exists on MetaQuotes-Demo but its tradeMode is 0 (server-side disabled — the same for SPY/DIA and the US index CFDs US500/USTEC/US30 on this account; orders are rejected by the server with '[Trade disabled]'). QQQM (same index, different fund/ticker/price series) was rejected as a substitute: a different instrument is a different proof. Recommended venue: Alpaca paper trading — QQQ on real US market data, API-native. Needs Aviv's approval to open the paper account. Until then the proof continues on Alta's paper engine (Yahoo real data) and closed paper trades are journaled by signal_mirror.mjs.","venue":"pending","venueSymbol":"QQQ"},"HM1_Rsi2AltSwing_BNB_1d":{"ledgerPath":"data/forward-ledgers/horizon-forward-HM1_Rsi2AltSwing_BNB_1d.json","magic":770118,"mt5Symbol":null,"reason":"BNB does not exist on MetaQuotes-Demo in any form (the broker lists no crypto CFDs at all: BTCUSD/ETHUSD/BNBUSD/SOLUSD/XRPUSD all absent). Recommended venue: Binance Spot Testnet — BNBUSDT on real market data with fake funds, API-native. Needs Aviv's approval to create the testnet account. Until then the strategy's proof continues on Alta's own paper engine (real Binance data) and its signals are journaled by signal_mirror.mjs.","venue":"pending","venueSymbol":"BNBUSDT"},"PIPELINE_PROOF":{"ledgerPath":"mt-bridge/pipeline-proof-ledger.json","magic":770999,"mt5Symbol":"EURUSD","reason":"Bridge pipeline proof tests on the MT5 demo terminal (EURUSD is tradeMode=4 on MetaQuotes-Demo). Not a strategy; its fills are booked to mt-bridge/pipeline-proof-ledger.json, never to a strategy ledger.","venue":"mt5","venueSymbol":"EURUSD"}},"version":"2026-12-28"}
+{
+  "note": "Per-strategy execution venue for the live-data DEMO proof (Aviv directive 2026-12-28). venue 'mt5' = signals are delivered to the AltaSignalBridge EA on the MetaQuotes-Demo MT5 account. venue 'pending' = signals are generated and journaled but NOT delivered, because the strategy's real instrument cannot be executed on MT5 and the alternative venue needs Aviv's approval (account creation is outside the mission's hard limits). Decision record: reports/platform-decision-demo-execution-2026-12-28.md. demoOnly everywhere; no live money. Multi-asset expansion (Aviv directive 2026-12-28 12:56 IST): every gate-passed non-crypto strategy is wired to its venue — A2_AUDUSD_BOLL_1d executes on the existing MT5 demo (venue \"mt5\"); E1_SPY_RSI2_1d, E1_QQQ_RSI2_1d and R3_MR_SPY_1d are prepared for Alpaca paper (venue \"pending\", targetVenue \"alpaca-paper\") and flip via venue_activate.mjs when the paper account API keys land in ~/.secrets. Asset-TA strategies declare mirror \"asset-ta\": signal_mirror.mjs translates their forward ledgers' live openPosition into bridge signals.",
+  "strategies": {
+    "BOX_A_QQQ_1h": {
+      "ledgerPath": "data/research/a2-forward-ledgers/box-a-BOX_A_QQQ_1h.json",
+      "magic": 770048,
+      "mt5Symbol": "QQQ",
+      "reason": "QQQ exists on MetaQuotes-Demo but its tradeMode is 0 (server-side disabled — the same for SPY/DIA and the US index CFDs US500/USTEC/US30 on this account; orders are rejected by the server with '[Trade disabled]'). QQQM (same index, different fund/ticker/price series) was rejected as a substitute: a different instrument is a different proof. Recommended venue: Alpaca paper trading — QQQ on real US market data, API-native. Needs Aviv's approval to open the paper account. Until then the proof continues on Alta's paper engine (Yahoo real data) and closed paper trades are journaled by signal_mirror.mjs.",
+      "venue": "pending",
+      "venueSymbol": "QQQ"
+    },
+    "HM1_Rsi2AltSwing_BNB_1d": {
+      "ledgerPath": "data/forward-ledgers/horizon-forward-HM1_Rsi2AltSwing_BNB_1d.json",
+      "magic": 770118,
+      "mt5Symbol": null,
+      "reason": "BNB does not exist on MetaQuotes-Demo in any form (the broker lists no crypto CFDs at all: BTCUSD/ETHUSD/BNBUSD/SOLUSD/XRPUSD all absent). Recommended venue: Binance Spot Testnet — BNBUSDT on real market data with fake funds, API-native. Needs Aviv's approval to create the testnet account. Until then the strategy's proof continues on Alta's own paper engine (real Binance data) and its signals are journaled by signal_mirror.mjs.",
+      "venue": "binance-testnet",
+      "venueSymbol": "BNBUSDT",
+      "activatedAt": "2026-12-28T08:52:54.970Z",
+      "activationNote": "Aviv approved the fake-money account on 2026-12-28; credentials validated read-only and stored in ~/.secrets (never in the repo). canTrade=true; non-zero assets: 这是测试币, 456, BNB, BTC, USDT, ETH, LTC, TRX, XRP, LINK, ZEC, NEO, ADA, XLM, QTUM, TUSD, IOTA, ONT, ETC, VET, USDC, ONG, HOT, ZIL, ZRX, FET, BAT, IOST, CELR, DASH, THETA, ENJ, ATOM, TFUEL, ONE, ALGO, DOGE, DUSK, ANKR, WIN, MTL, CVC, CHZ, BAND, XTZ, RVN, HBAR, STX, KAVA, ARPA, IOTX, RLC, BCH, FTT, TRY, EUR, OGN, LSK, BNT, MBL, COTI, ZAR, SOL, CTSI, HIVE, CHR, KNC, COMP, SC, ZEN, SNX, VTHO, DGB, DCR, MANA, YFI, JST, CRV, SAND, NMR, DOT, LUNA, RSR, PAXG, TRB, WBTC, SUSHI, KSM, EGLD, DIA, RUNE, UMA, BEL, UNI, SUN, AVAX, CAKE, XVS, BRL, AAVE, NEAR, FIL, INJ, AUDIO, CTK, AXS, STRAX, ROSE, AVA, SKL, GRT, JUV, PSG, 1INCH, OG, ATM, ASR, CELO, RIF, CKB, TWT, SFP, DODO, ACM, ALICE, SUPER, CFX, TKO, PUNDIX, TLM, BAR, SLP, SHIB, ICP, AR, MASK, LPT, XVG, GTC, PHA, DEXE, C98, QNT, FLOW, MINA, RAY, REQ, WAXP, GNO, XEC, DYDX, GALA, ILV, YGG, FIDA, AGLD, RAD, RARE, LAZIO, ADX, AUCTION, MOVR, CITY, ENS, QI, PORTO, POWR, JASMY, AMP, SANTOS, BICO, FLUX, CVX, PEOPLE, SPELL, JOE, ACH, IMX, GLMR, API3, BTTC, XNO, WOO, ALPINE, T, ASTR, GMT, APE, STEEM, NEXO, LDO, OP, LUNC, GMX, POLYX, APT, OSMO, MAGIC, RPL, GNS, SYN, SSV, LQTY, USTC, GAS, GLM, PROM, QKC, ID, ARB, ARS, EDU, SUI, PEPE, FLOKI, WBETH, MAV, PENDLE, ARKM, WLD, FDUSD, SEI, CYBER, ARK, IQ, TIA, MEME, ORDI, BEAMX, BLUR, JTO, 1000SATS, BONK, ACE, AI, XAI, MANTA, ALT, JUP, PYTH, RONIN, DYM, PIXEL, STRK, PORTAL, AXL, WIF, METIS, JPY, AEVO, BOME, ETHFI, ENA, W, TNSR, SAGA, MXN, TAO, REZ, BB, NOT, COP, IO, ZK, LISTA, ZRO, G, BANANA, RENDER, DOGS, EURI, POL, NEIRO, TURBO, 1MBABYDOGE, CATI, HMSTR, EIGEN, BNSOL, SCR, LUMIA, KAIA, COW, CETUS, PNUT, ACT, USUAL, THE, ORCA, MOVE, ME, VANA, 1000CAT, PENGU, BIO, AIXBT, CGPT, COOKIE, S, SOLV, TRUMP, ANIME, BERA, 1000CHEEMS, TST, LAYER, HEI, KAITO, SHELL, RED, GPS, BMT, FORM, XUSD, NIL, PARTI, MUBARAK, TUT, BROCCOLI714, BANANAS31, GUN, BABY, ONDO, BIGTIME, VIRTUAL, KERNEL, WCT, HYPER, INIT, SIGN, STO, SYRUP, KMNO, SXT, NXPC, AWE, HAEDAL, USD1, HUMA, A, SOPH, RESOLV, HOME, SPK, NEWT, SAHARA, LA, ERA, C, TREE, TOWNS, PROVE, BFUSD, PLUME, DOLO, MITO, WLFI, SOMI, OPEN, USDE, LINEA, HOLO, PUMP, AVNT, ZKC, SKY, BARD, 0G, HEMI, XPL, MIRA, FF, EDEN, NOM, 2Z, MORPHO, ASTER, WAL, EUL, ENSO, YB, ZBT, TURTLE, GIGGLE, F, KITE, MMT, SAPIEN, ALLO, BANK, MET, USD, IDR, AT, KGST, BREV, 币安人生, ZKP, U, FRAX, FOGO, RLUSD, SENT, ZAMA, ESP, MANTRA, ROBO, OPN, NIGHT, CFG, KAT, XAUT, USDS, CHIP, MEGA, KZT, AIGENSYN, GENIUS, OPG, AED, MUB, CRCLB, NVDAB, SNDKB, TSLAB, SPCXB, RE, AMDB, EWYB, INTCB, MSTRB, LITEB, METAB, MSFTB, PLTRB, QQQB, GRAM, CBRSB, COINB, DRAMB, GLWB, GOOGLB, NBISB, QCOMB, SOXLB, SPYB, WDCB, SKHYB, AAOIB, ARMB, AVGOB, BABAB, HOODB, IBMB, MRVLB, NOKB, TSMB, RKLBB, AERO, AXTIB, CRWVB, INTWB, KORUB, MUUB, MVLLB, ORCLB, QNTB, SNXXB, TQQQB, AAPLB, AMATB, AMZNB, BEB, DELLB, FLNCB, GSB, PYPLB, SMHB, SOXSB, ASMLB, ASTSB, BMNRB, COHRB, CRDOB, IRENB, NFLXB, SMCIB, USARB, ALABB, GMEB, DJTB, CRWDB, MRNAB, SQQQB, STXB, MARSCOIN, THB, CRMB, HIMSB, 牛来, BNCB, GPROB, RDDTB, AGPUB, AMCB, CYPHB, HYPE, ADBEB, FWDIB, HPEB, PDDB, SHAZB, WENB, ZMB, USDEB, SECZB, LLYB, JPMB, RWUSD, BBB, MDBB, PENGB, UVXYB, BOTB, KSTRB, TMFB, VSTB, BRKBB, APPB, BSPB, GEVB, SKDDB, SKUUB, EWJB, EWTB, EWZB, EWZSB, IWMB, MELIB, NUB, ANTB, ARTYB, FRHCB, IBITB, IGVB, SOXXB, TTWOB, TENCENTB, MINIMAXB, ZHIPUB"
+    },
+    "E1_SPY_RSI2_1d": {
+      "ledgerPath": "data/forward-ledgers/asset-ta-forward-E1_SPY_RSI2_1d.json",
+      "magic": 770001,
+      "mt5Symbol": "SPY",
+      "reason": "Gate PASS (reports/asset-ta-gate-audit-2026-12-25.json: 317 backtest trades, net +$7,395.90 after friction, expectancy +$23.33, placebo p=0.002, BH q=0.009; short-term bottom-line gate). SPY is listed on MetaQuotes-Demo but tradeMode=0 (server-disabled), so the MT5 demo cannot execute it. Venue per the platform decision pattern: Alpaca paper trading — the real SPY on real US market data, fake funds. Aviv approved the Alpaca paper account on 2026-12-28 and its sign-up is in progress, but no API key pair exists in ~/.secrets yet, so this entry stays \"pending\": the asset-TA signal mirror already translates the strategy's forward-ledger positions into bridge signals (generated and held, never delivered), and venue_activate.mjs flips this entry to \"alpaca-paper\" as soon as the keys validate. Long-only (frozen spec sides=long). Exits are TP_PRICE (stop = entry - 1.5*ATR(14), target = entry + 2*ATR(14)) plus a CLOSE_ALL when the ledger's own method exit (close above SMA(5)) fires. promotionAllowed stays false until the demo track's own 30-closed-trade proof completes.",
+      "venue": "pending",
+      "targetVenue": "alpaca-paper",
+      "venueSymbol": "SPY",
+      "mirror": "asset-ta",
+      "signalPrefix": "E1SPY"
+    },
+    "E1_QQQ_RSI2_1d": {
+      "ledgerPath": "data/forward-ledgers/asset-ta-forward-E1_QQQ_RSI2_1d.json",
+      "magic": 770002,
+      "mt5Symbol": "QQQ",
+      "reason": "Gate PASS (reports/asset-ta-gate-audit-2026-12-25.json: 259 backtest trades, net +$5,867.16 after friction, expectancy +$22.65, placebo p=0.002, BH q=0.009; short-term bottom-line gate). QQQ is listed on MetaQuotes-Demo but tradeMode=0 (server-disabled), so the MT5 demo cannot execute it. Venue: Alpaca paper trading — the real QQQ on real US market data, fake funds; the account was approved by Aviv on 2026-12-28, sign-up in progress, no API key pair in ~/.secrets yet, so this entry stays \"pending\" exactly like E1_SPY_RSI2_1d: mirror-generated signals are held, and venue_activate.mjs flips it to \"alpaca-paper\" when the keys validate. Long-only (frozen spec sides=long). Exits are TP_PRICE (stop = entry - 1.5*ATR(14), target = entry + 2*ATR(14)) plus CLOSE_ALL on the ledger's SMA(5) method exit. promotionAllowed stays false until the demo track's own 30-closed-trade proof completes.",
+      "venue": "pending",
+      "targetVenue": "alpaca-paper",
+      "venueSymbol": "QQQ",
+      "mirror": "asset-ta",
+      "signalPrefix": "E1QQQ"
+    },
+    "R3_MR_SPY_1d": {
+      "ledgerPath": "data/forward-ledgers/asset-ta-forward-R3_MR_SPY_1d.json",
+      "magic": 770025,
+      "mt5Symbol": "SPY",
+      "reason": "Gate PASS (reports/asset-ta-gate-audit-2026-12-25.json: 381 backtest trades, net +$9,068.48 after friction, expectancy +$23.80, placebo p=0.002, BH q=0.002; short-term bottom-line gate). SPY cannot execute on MetaQuotes-Demo (tradeMode=0), so the venue is Alpaca paper (real SPY, fake funds) — \"pending\" until the approved account's API keys land in ~/.secrets, then venue_activate.mjs flips it to \"alpaca-paper\". KNOWN LIMITATION, stated plainly: the frozen spec trades BOTH sides (sides=both), but the Alpaca executor currently executes long entries and CLOSE_ALL only; OPEN_SHORT signals are journaled as SKIP by the executor (never silently dropped) and the short side keeps proving on Alta's paper engine until short-entry support is added to the executor. Long-side exits are TP_PRICE (stop = entry -/+ 2.5*ATR(14), target = entry +/- 1*ATR(14) by side), plus CLOSE_ALL on the ledger's method exit (SMA(5) cross or 5-bar time stop). promotionAllowed stays false until the demo track's own 30-closed-trade proof completes.",
+      "venue": "pending",
+      "targetVenue": "alpaca-paper",
+      "venueSymbol": "SPY",
+      "mirror": "asset-ta",
+      "signalPrefix": "R3SPY"
+    },
+    "A2_AUDUSD_BOLL_1d": {
+      "ledgerPath": "data/forward-ledgers/asset-ta-forward-A2_AUDUSD_BOLL_1d.json",
+      "magic": 770014,
+      "mt5Symbol": "AUDUSD",
+      "reason": "Gate PASS (reports/asset-ta-gate-audit-2026-12-25.json: 66 backtest trades, net +$1,517.07 after friction, expectancy +$22.99, placebo p=0.002, BH q=0.009; short-term bottom-line gate). AUDUSD has tradeMode=4 (full access) on the existing MetaQuotes-Demo account, so this strategy executes on the MT5 demo with no new account: the asset-TA signal mirror translates the frozen forward ledger's positions into bridge signals and generate_signals.mjs delivers them to the AltaSignalBridge EA because venue=\"mt5\". Long-only (frozen spec sides=long). Exits are TP_PRICE (stop = entry - 1.5*ATR(14), target = entry + 2*ATR(14)) plus CLOSE_ALL when the ledger position closes. Demo only; promotionAllowed stays false until the demo track's own 30-closed-trade proof completes.",
+      "venue": "mt5",
+      "venueSymbol": "AUDUSD",
+      "mirror": "asset-ta",
+      "signalPrefix": "A2",
+      "activatedAt": "2026-12-28T11:02:15.000Z",
+      "activationNote": "Wired 2026-12-28 under Aviv's multi-asset directive (2026-12-28 12:56 IST) — MT5 demo already existed and AUDUSD is tradeable on it; no account creation involved."
+    },
+    "PIPELINE_PROOF": {
+      "ledgerPath": "mt-bridge/pipeline-proof-ledger.json",
+      "magic": 770999,
+      "mt5Symbol": "EURUSD",
+      "reason": "Bridge pipeline proof tests on the MT5 demo terminal (EURUSD is tradeMode=4 on MetaQuotes-Demo). Not a strategy; its fills are booked to mt-bridge/pipeline-proof-ledger.json, never to a strategy ledger.",
+      "venue": "mt5",
+      "venueSymbol": "EURUSD"
+    }
+  },
+  "version": "2026-12-28"
+}
