@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T00:48:48.517Z",
+ "at": "2026-12-29T08:04:49.641Z",
  "summary": [
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -8,16 +8,25 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 29
+   "robustness": 32
   },
   {
-   "desk": "nostro_live_nostro_eth_st_4h",
-   "timeframe": "4h",
+   "desk": "factory_quant_volatility_stack_QQQ_1d",
+   "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": "v1.15",
-   "oos": null,
-   "robustness": 66
+   "version": null,
+   "oos": -13.32,
+   "robustness": 28
+  },
+  {
+   "desk": "yt_bot_financial_freedom_fx_gann_swing_sq9_B",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.6",
+   "oos": 17.16,
+   "robustness": 78
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -26,7 +35,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 43
+   "robustness": 35
   },
   {
    "desk": "factory_quant_volatility_stack_QQQ_1d",
@@ -34,41 +43,41 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -9.19,
-   "robustness": 29
-  },
-  {
-   "desk": "gann_pro_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": 3.9,
-   "robustness": 70
+   "oos": -12.25,
+   "robustness": 26
   },
   {
    "lifecycle": true,
    "champions": 5,
    "retuning": 34,
    "retired": 21,
-   "aiProvider": "groq"
+   "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 41236,
-  "backtests": 12984997,
+  "cycles": 41241,
+  "backtests": 12986077,
   "deployments": 6410,
-  "scans": 217341,
+  "scans": 217349,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 140868,
+  "durationMs": 142514,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "factory_quant_volatility_stack_QQQ_1d",
+  "strategyId": "gann_swing_sq9",
+  "rationale": "השולחן חלש ומוזנח עם חוסן נמוך (29), נדרש מעבר לאסטרטגיית גאן ממוקדת על QQQ לצורך שיפור יציבות.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "accountId": null,
+  "fallbacks": [
+   "NVIDIA NIM",
+   "Z.ai (GLM)"
+  ]
  }
 }
