@@ -1,15 +1,6 @@
 {
- "at": "2026-12-28T16:26:07.407Z",
+ "at": "2026-12-29T00:48:48.517Z",
  "summary": [
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -2,
-   "robustness": 61
-  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -17,16 +8,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 44
-  },
-  {
-   "desk": "gann_pro_sol_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0-gann-pro",
-   "oos": 1.92,
-   "robustness": 69
+   "robustness": 29
   },
   {
    "desk": "nostro_live_nostro_eth_st_4h",
@@ -35,7 +17,16 @@
    "published": false,
    "version": "v1.15",
    "oos": null,
-   "robustness": 61
+   "robustness": 66
+  },
+  {
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 43
   },
   {
    "desk": "factory_quant_volatility_stack_QQQ_1d",
@@ -43,42 +34,41 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -7.93,
-   "robustness": 28
+   "oos": -9.19,
+   "robustness": 29
+  },
+  {
+   "desk": "gann_pro_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": 3.9,
+   "robustness": 70
   },
   {
    "lifecycle": true,
    "champions": 5,
    "retuning": 34,
    "retired": 21,
-   "aiProvider": null
+   "aiProvider": "groq"
   }
  ],
  "stats": {
-  "cycles": 41231,
-  "backtests": 12983972,
+  "cycles": 41236,
+  "backtests": 12984997,
   "deployments": 6410,
-  "scans": 217333,
+  "scans": 217341,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 179938,
+  "durationMs": 140868,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "structure_pullback",
-  "rationale": "שולחן eth_4h הוא היחיד במצב 'research' עם נתונים חסרים, מה שמאותת על הזדמנות אופטימיזציה. המשפחה structure_pullback היא החזקה ביותר מבחינת מספר שולחנות live/optimizing, ויש לה פוטנציאל שיפור עם פרמטרים צרים יותר.",
-  "provider": "nvidia",
-  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "accountId": null,
-  "fallbacks": [
-   "NVIDIA NIM",
-   "Z.ai (GLM)",
-   "Groq"
-  ]
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
