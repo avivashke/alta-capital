@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T16:38:10.096Z",
+ "at": "2026-12-29T22:28:37.733Z",
  "summary": [
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -8,34 +8,25 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 44
+   "robustness": 39
   },
   {
-   "desk": "factory_idea_momentum_ETHUSDT_1d",
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
    "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": null,
-   "robustness": 67
-  },
-  {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": null,
-   "robustness": 32
-  },
-  {
-   "desk": "factory_quant_volatility_stack_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
+   "ok": false,
    "published": false,
    "version": null,
-   "oos": -9.52,
-   "robustness": 28
+   "oos": null,
+   "robustness": null
+  },
+  {
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": null,
+   "robustness": null
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -44,40 +35,40 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 42
+   "robustness": 49
+  },
+  {
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": null,
+   "robustness": null
   },
   {
    "lifecycle": true,
    "champions": 5,
    "retuning": 33,
    "retired": 22,
-   "aiProvider": "groq"
+   "aiProvider": "nvidia"
   }
  ],
  "stats": {
-  "cycles": 41246,
-  "backtests": 12987147,
+  "cycles": 41251,
+  "backtests": 12987962,
   "deployments": 6410,
-  "scans": 217357,
+  "scans": 217365,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 137776,
+  "durationMs": 55360,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "factory_gann_swing_sq9_NVDA_1d",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "NVDA נמצאת במגמת עלייה חזקה פונדמנטלית וטכנית (ADX גבוה), אך רוב האסטרטגיות הקודמות עליו (vol_breakout, macd_swing) נכשלו בגלל רעש ו-DD גבוה. גאן SQ9 עם פילטרים צרים יתאים למבנה המחיר של NVDA ויפחית עסקאות שגויות.",
-  "provider": "groq",
-  "model": "qwen/qwen3.8-27b",
-  "accountId": null,
-  "fallbacks": [
-   "NVIDIA NIM",
-   "Z.ai (GLM)"
-  ]
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
