@@ -1,0 +1,13 @@
+[Unit]
+Description=Run the Alta shadow checker daily (after the forward runners, before the 08:47 IST daily report)
+
+[Timer]
+# 06:30 UTC = 08:30 IST — after alta-horizon-forward-hm1 (00:45 UTC) and the
+# asset-TA forward run, before the daily demo-execution report reads
+# data/shadow-check/latest.json.
+OnCalendar=*-*-* 06:30:00 UTC
+Persistent=true
+Unit=alta-shadow-check.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Alta Capital shadow checker — daily read-only replay of the live demo bots vs their demo executions
+Documentation=file:///home/aviva/alta-capital/scripts/shadow-check/INSTALL.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=aviva
+WorkingDirectory=/home/aviva/alta-capital
+Environment=ALTA_ROOT=/home/aviva/alta-capital
+ExecStart=/opt/node26/bin/node --no-warnings /home/aviva/alta-capital/scripts/shadow-check/shadow-check.mjs
+# The checker is read-only against the ledgers and alta.db; the only path it
+# ever writes is its own verdict file under data/shadow-check/.
+Nice=10
