@@ -1,6 +1,24 @@
 {
- "at": "2026-12-29T08:04:49.641Z",
+ "at": "2026-12-29T16:38:10.096Z",
  "summary": [
+  {
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 44
+  },
+  {
+   "desk": "factory_idea_momentum_ETHUSDT_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 67
+  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -16,17 +34,8 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -13.32,
+   "oos": -9.52,
    "robustness": 28
-  },
-  {
-   "desk": "yt_bot_financial_freedom_fx_gann_swing_sq9_B",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.6",
-   "oos": 17.16,
-   "robustness": 78
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -35,45 +44,36 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 35
-  },
-  {
-   "desk": "factory_quant_volatility_stack_QQQ_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -12.25,
-   "robustness": 26
+   "robustness": 42
   },
   {
    "lifecycle": true,
    "champions": 5,
-   "retuning": 34,
-   "retired": 21,
-   "aiProvider": "gemini"
+   "retuning": 33,
+   "retired": 22,
+   "aiProvider": "groq"
   }
  ],
  "stats": {
-  "cycles": 41241,
-  "backtests": 12986077,
+  "cycles": 41246,
+  "backtests": 12987147,
   "deployments": 6410,
-  "scans": 217349,
+  "scans": 217357,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 142514,
+  "durationMs": 137776,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "factory_quant_volatility_stack_QQQ_1d",
+  "focusDesk": "factory_gann_swing_sq9_NVDA_1d",
   "strategyId": "gann_swing_sq9",
-  "rationale": "השולחן חלש ומוזנח עם חוסן נמוך (29), נדרש מעבר לאסטרטגיית גאן ממוקדת על QQQ לצורך שיפור יציבות.",
-  "provider": "gemini",
-  "model": "gemini-3.5-flash-lite",
+  "rationale": "NVDA נמצאת במגמת עלייה חזקה פונדמנטלית וטכנית (ADX גבוה), אך רוב האסטרטגיות הקודמות עליו (vol_breakout, macd_swing) נכשלו בגלל רעש ו-DD גבוה. גאן SQ9 עם פילטרים צרים יתאים למבנה המחיר של NVDA ויפחית עסקאות שגויות.",
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
   "accountId": null,
   "fallbacks": [
    "NVIDIA NIM",
