@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T10:35:03.458Z",
+ "at": "2026-12-30T18:09:06.683Z",
  "summary": [
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -8,16 +8,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 30
-  },
-  {
-   "desk": "gann_pro_sol_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0-gann-pro",
-   "oos": 1.92,
-   "robustness": 71
+   "robustness": 33
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -26,7 +17,16 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 35
+   "robustness": 42
+  },
+  {
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": null,
+   "robustness": null
   },
   {
    "desk": "factory_gann_swing_sq9_NVDA_1d",
@@ -51,24 +51,33 @@
    "champions": 5,
    "retuning": 33,
    "retired": 22,
-   "aiProvider": null
+   "aiProvider": "nvidia"
   }
  ],
  "stats": {
-  "cycles": 41261,
-  "backtests": 12990887,
+  "cycles": 41266,
+  "backtests": 12991692,
   "deployments": 6410,
-  "scans": 217381,
+  "scans": 217389,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 141476,
+  "durationMs": 128236,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "factory_vol_breakout_QQQ_1d",
+  "strategyId": "vol_breakout",
+  "rationale": "שולחן עם הפסדים שליליים (IS -45.42, OOS -10.72) אך חלונות מעורבים; התאמת פרמטרים צרים לצד ניהול סיכון הדוק תייצב את הביצועים.",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "accountId": null,
+  "fallbacks": [
+   "Z.ai (GLM)",
+   "Google Gemini"
+  ]
  }
 }
