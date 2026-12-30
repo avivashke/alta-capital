@@ -1,14 +1,32 @@
 {
- "at": "2026-12-29T22:28:37.733Z",
+ "at": "2026-12-30T03:00:02.197Z",
  "summary": [
   {
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 0.32,
+   "robustness": 66
+  },
+  {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
    "ok": true,
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 39
+   "robustness": 45
+  },
+  {
+   "desk": "gann_pro_sol_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0-gann-pro",
+   "oos": 1.92,
+   "robustness": 66
   },
   {
    "desk": "factory_gann_swing_sq9_NVDA_1d",
@@ -18,24 +36,6 @@
    "version": null,
    "oos": null,
    "robustness": null
-  },
-  {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
-   "timeframe": "1d",
-   "ok": false,
-   "published": false,
-   "version": null,
-   "oos": null,
-   "robustness": null
-  },
-  {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": null,
-   "robustness": 49
   },
   {
    "desk": "factory_gann_swing_sq9_NVDA_1d",
@@ -51,24 +51,30 @@
    "champions": 5,
    "retuning": 33,
    "retired": 22,
-   "aiProvider": "nvidia"
+   "aiProvider": null
   }
  ],
  "stats": {
-  "cycles": 41251,
-  "backtests": 12987962,
+  "cycles": 41256,
+  "backtests": 12989592,
   "deployments": 6410,
-  "scans": 217365,
+  "scans": 217373,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 55360,
+  "durationMs": 164580,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "structure_pullback",
+  "rationale": "שולחן ETH 4h במצב optimizing ללא תוצאות; structure_pullback מראה OOS חיובי ב-BTC 1d ומתאים למגמה עם ניהול סיכון דרך ATR/RR.",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "accountId": null,
+  "fallbacks": []
  }
 }
