@@ -1,15 +1,6 @@
 {
- "at": "2026-12-30T03:00:02.197Z",
+ "at": "2026-12-30T10:35:03.458Z",
  "summary": [
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": 0.32,
-   "robustness": 66
-  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -17,7 +8,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 45
+   "robustness": 30
   },
   {
    "desk": "gann_pro_sol_1d",
@@ -26,7 +17,16 @@
    "published": false,
    "version": "v1.0-gann-pro",
    "oos": 1.92,
-   "robustness": 66
+   "robustness": 71
+  },
+  {
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 35
   },
   {
    "desk": "factory_gann_swing_sq9_NVDA_1d",
@@ -55,26 +55,20 @@
   }
  ],
  "stats": {
-  "cycles": 41256,
-  "backtests": 12989592,
+  "cycles": 41261,
+  "backtests": 12990887,
   "deployments": 6410,
-  "scans": 217373,
+  "scans": 217381,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 164580,
+  "durationMs": 141476,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "structure_pullback",
-  "rationale": "שולחן ETH 4h במצב optimizing ללא תוצאות; structure_pullback מראה OOS חיובי ב-BTC 1d ומתאים למגמה עם ניהול סיכון דרך ATR/RR.",
-  "provider": "nvidia",
-  "model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "accountId": null,
-  "fallbacks": []
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
