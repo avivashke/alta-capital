@@ -13,6 +13,25 @@
 
 import { PaperPortfolio, positionKey, positionSymbol } from './paper_portfolio.js';
 import { canonicalSymbol, validateMarketPrice } from './price_guard.js';
+import { protectionFor } from './portfolio_hub.js';
+
+/**
+ * Derive explicit SL/TP for a reconstructed position, following protectionFor()
+ * (the hub protection policy used by enforceBookProtection). Sources, in order:
+ * the order's own levels / stop distance, the book track's recorded levels /
+ * stop distance + R multiple, and the owning desk's openTrade stop/target.
+ * Returns null when no source yields valid levels — the caller must then fail
+ * loudly rather than create an unprotected position. Never returns stopDist 0.
+ */
+export function deriveReconstructionProtection({ dir, fillPx, ord = {}, priorTrack = null, desk = null } = {}) {
+  const ot = desk?.openTrade || null;
+  const explicitSl = num(ord.stopLoss, num(priorTrack?.stopLoss, num(ot?.stop, 0))) || null;
+  const explicitTp = num(ord.takeProfit, num(priorTrack?.takeProfit, num(ot?.target, 0))) || null;
+  let stopDist = num(ord.stopDist, num(priorTrack?.stopDist, num(ot?.stopDist, 0)));
+  if (!(stopDist > 0) && ot && num(ot.entry) > 0 && num(ot.stop) > 0) stopDist = Math.abs(num(ot.entry) - num(ot.stop));
+  const rr = num(ord.rr, num(priorTrack?.rr, num(ot?.rr, 0)));
+  return protectionFor({ dir, ref: fillPx, stopDist, rr, stopLoss: explicitSl, takeProfit: explicitTp });
+}
 
 function num(v, d = 0) {
   const n = Number(v);
@@ -144,6 +163,11 @@ export function splitMergedHubPositions(book) {
         dir,
         openedAt: tr.at || barePos.openedAt || Date.now(),
         deskId: tr.deskId || tKey,
+        // Preserve protection: a split lot must not lose the levels the merged
+        // position (or its track record) carried.
+        ...(num(barePos.stopLoss ?? tr.stopLoss) > 0 ? { stopLoss: num(barePos.stopLoss ?? tr.stopLoss) } : {}),
+        ...(num(barePos.takeProfit ?? tr.takeProfit) > 0 ? { takeProfit: num(barePos.takeProfit ?? tr.takeProfit) } : {}),
+        ...(barePos.tpAbsentByMethod === true || tr.tpAbsentByMethod === true ? { tpAbsentByMethod: true } : {}),
       };
     });
 
@@ -160,6 +184,9 @@ export function splitMergedHubPositions(book) {
         dir,
         openedAt: barePos.openedAt || Date.now(),
         deskId: barePos.deskId || null,
+        ...(num(barePos.stopLoss) > 0 ? { stopLoss: num(barePos.stopLoss) } : {}),
+        ...(num(barePos.takeProfit) > 0 ? { takeProfit: num(barePos.takeProfit) } : {}),
+        ...(barePos.tpAbsentByMethod === true ? { tpAbsentByMethod: true } : {}),
         orphanFlagged: true,
         orphanReason: 'untracked_residual_lot',
       };
@@ -205,6 +232,7 @@ export async function reconcileBookDeterministically({
     closedOrphans: 0,
     flaggedAwaitingPrice: 0,
     reconstructedPositions: 0,
+    blockedReconstructions: 0,
     partialFillsAdjusted: 0,
     clearedClosedPointers: 0,
     cancelledUnfilledIntents: 0,
@@ -266,7 +294,40 @@ export async function reconcileBookDeterministically({
       // Mid-cycle crash: order filled in ledger, position missing in pf.positions!
       const cashBefore = pf.cash;
       const alreadyDeducted = !!ord.cashBooked || (pf.trades || []).some((t) => t.id === ord.id || (ord.intentId && t.intentId === ord.intentId));
+      const desk = deskId ? desksById.get(deskId) : null;
+      const priorTrack = book?.track?.[pKey] || null;
+      // Protection must be derived BEFORE any position is created: a reconstructed
+      // position may never exist unprotected (PaperPortfolio.buy()'s levelsOk gate
+      // must not be bypassed by direct assignment).
+      const prot = deriveReconstructionProtection({ dir, fillPx, ord, priorTrack, desk });
+      if (alreadyDeducted && !prot) {
+        // FAIL LOUDLY: no recorded stop distance / R multiple / explicit levels to
+        // derive SL/TP from. Do NOT create the position, do NOT invent stopDist 0.
+        console.error(`[reconcile] BLOCKED unprotected reconstruction ${bookId} ${pKey} ${sym} desk=${deskId || '-'} order=${ord.id || ord.intentId || '-'}: no SL/TP derivable from order, track or desk openTrade`);
+        report.blockedReconstructions += 1;
+        if (state && typeof state === 'object') {
+          if (!Array.isArray(state.protectionEvents)) state.protectionEvents = [];
+          state.protectionEvents.unshift({ ts: now, type: 'reconstruction_blocked_missing_protection', bookId, symbol: sym, deskId, positionKey: pKey, orderId: ord.id || ord.intentId || null });
+        }
+        recordAnomaly({
+          symbol: sym,
+          deskId,
+          positionKey: pKey,
+          anomalyType: 'RECONSTRUCTION_BLOCKED_MISSING_PROTECTION',
+          actionTaken: 'blocked_unprotected_reconstruction',
+          qtyBefore: 0,
+          qtyAfter: 0,
+          cashBefore,
+          cashAfter: pf.cash,
+          priceUsed: fillPx,
+          details: { orderId: ord.id || ord.intentId || null, status: ord.status, alreadyDeducted, reason: 'missing-protection' },
+        });
+        continue;
+      }
       if (!pf.isActive) pf.activate({ reason: 'reconcile_reconstruct' });
+      // Fallback levels for the non-deducted buy() path only, matching its prior
+      // convention (4% stop / 8% target) when no recorded protection exists.
+      const fallbackProt = prot || { stopLoss: dir > 0 ? fillPx * 0.96 : fillPx * 1.04, takeProfit: dir > 0 ? fillPx * 1.08 : fillPx * 0.92, stopDist: +(fillPx * 0.04).toFixed(6), rr: 2 };
       if (alreadyDeducted) {
         pf.positions[pKey] = {
           symbol: sym,
@@ -277,9 +338,11 @@ export async function reconcileBookDeterministically({
           openedAt: num(ord.ts, now),
           deskId,
           reconciledFromOrderId: ord.id || ord.intentId || null,
+          stopLoss: prot.stopLoss,
+          takeProfit: prot.takeProfit,
         };
       } else {
-        pf.buy({
+        const buyRes = pf.buy({
           symbol: sym,
           price: fillPx,
           quantity: filledQty,
@@ -289,22 +352,39 @@ export async function reconcileBookDeterministically({
           deskId,
           key: pKey,
           reason: 'reconcile_mid_cycle_fill',
-          // Same protection convention as the openTrade reconstructed just below
-          // (4% stop / 8% target) — a reconstructed position is still protected.
-          stopLoss: dir > 0 ? fillPx * 0.96 : fillPx * 1.04,
-          takeProfit: dir > 0 ? fillPx * 1.08 : fillPx * 0.92,
+          stopLoss: fallbackProt.stopLoss,
+          takeProfit: fallbackProt.takeProfit,
         });
+        if (!buyRes?.success) {
+          console.error(`[reconcile] BLOCKED reconstruction buy ${bookId} ${pKey} ${sym}: ${buyRes?.error || 'rejected'}`);
+          report.blockedReconstructions += 1;
+          recordAnomaly({
+            symbol: sym,
+            deskId,
+            positionKey: pKey,
+            anomalyType: 'RECONSTRUCTION_BLOCKED_MISSING_PROTECTION',
+            actionTaken: 'blocked_unprotected_reconstruction',
+            qtyBefore: 0,
+            qtyAfter: 0,
+            cashBefore,
+            cashAfter: pf.cash,
+            priceUsed: fillPx,
+            details: { orderId: ord.id || ord.intentId || null, status: ord.status, alreadyDeducted, reason: buyRes?.error || 'rejected' },
+          });
+          continue;
+        }
       }
+      const effProt = alreadyDeducted ? prot : fallbackProt;
       if (book?.track) {
-        book.track[pKey] = { symbol: sym, dir, entry: fillPx, qty: filledQty, at: num(ord.ts, now), stopDist: 0, deskId };
+        book.track[pKey] = { symbol: sym, dir, entry: fillPx, qty: filledQty, at: num(ord.ts, now), stopDist: effProt.stopDist, stopLoss: effProt.stopLoss, takeProfit: effProt.takeProfit, rr: effProt.rr, deskId };
       }
-      const desk = deskId ? desksById.get(deskId) : null;
       if (desk && !desk.openTrade) {
         desk.openTrade = {
           dir,
           entry: fillPx,
-          stop: dir > 0 ? fillPx * 0.96 : fillPx * 1.04,
-          target: dir > 0 ? fillPx * 1.08 : fillPx * 0.92,
+          stop: effProt.stopLoss,
+          target: effProt.takeProfit,
+          stopDist: effProt.stopDist,
           at: num(ord.ts, now),
           quantity: filledQty,
           reconciled: true,
@@ -322,7 +402,7 @@ export async function reconcileBookDeterministically({
         cashBefore,
         cashAfter: pf.cash,
         priceUsed: fillPx,
-        details: { orderId: ord.id || ord.intentId || null, status: ord.status, alreadyDeducted },
+        details: { orderId: ord.id || ord.intentId || null, status: ord.status, alreadyDeducted, stopLoss: effProt.stopLoss, takeProfit: effProt.takeProfit, stopDist: effProt.stopDist },
       });
     } else if (Math.abs(Math.abs(num(pos.quantity)) - filledQty) > 1e-7 && ord.authoritativeQty) {
       // Partial fill quantity mismatch between order fill and recorded position!

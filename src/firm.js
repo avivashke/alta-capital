@@ -1427,6 +1427,26 @@ export async function reconcilePaperBook() {
   }
 }
 
+/** Hub-open gate: a desk may only carry openTrade when hubOnDeskOpen actually
+ * opened a book position (main or desk book). A blocked hub open (e.g.
+ * cost-to-risk, missing-protection, ineligible) must leave the desk flat —
+ * otherwise the close path fabricates orphan_reconcile closes for trades
+ * that never opened. */
+export function resolveHubOpen(hubRes) {
+  const authRes = hubRes?.mainRes?.ok ? hubRes.mainRes : (hubRes?.deskRes?.ok ? hubRes.deskRes : null);
+  return { ok: !!authRes, authRes, reason: authRes ? null : (hubRes?.mainRes?.reason || hubRes?.deskRes?.reason || hubRes?.reason || 'hub-open-failed') };
+}
+
+export function setDeskOpenTradeOnHubSuccess(desk, hubRes, trade) {
+  const r = resolveHubOpen(hubRes);
+  if (!r.ok) {
+    if (desk) desk.openTrade = null;
+    return { ok: false, reason: r.reason };
+  }
+  if (desk) desk.openTrade = trade;
+  return { ok: true, authRes: r.authRes };
+}
+
 export async function tickLive() {
   bootstrapBooks(store.state);
   try { await reconcilePaperBook(); } catch (err) { console.warn('[firm] paper reconcile', err?.message || err); }
@@ -1647,11 +1667,11 @@ export async function tickLive() {
             tradeChanged = true;
             layerLog('logOrder', { intentId: `open:${desk.id}:${barTs}:${dir}`, deskId: desk.id, symbol: desk.symbol, side: dir > 0 ? 'buy' : 'sell', qty: paperQty, price, status: buyRes?.success === false ? 'rejected' : 'filled', broker: 'paper', payload: { dir, strategyId: desk.strategyId, book: 'paperPortfolio' } });
           }
-          try { hubOnDeskOpen(store.state, desk, { price, dir, stopDist, rr, trendRef: es }); } catch {}
+          try { hubRes = hubOnDeskOpen(store.state, desk, { price, dir, stopDist, rr, trendRef: es }); } catch (e) { hubRes = { deskRes: { ok: false, reason: e?.message || 'hub-open-error' }, mainRes: null }; }
         }
 
         // ביצוע פקודה אמת ב-Binance Testnet אם מוגדרו מפתחות API
-        if (binanceClient && binanceClient.apiKey && binanceClient.apiSecret && binanceQuantity > 0) {
+        if (resolveHubOpen(hubRes).ok && binanceClient && binanceClient.apiKey && binanceClient.apiSecret && binanceQuantity > 0) {
           try {
             const side = dir > 0 ? 'BUY' : 'SELL';
             const order = await binanceClient.createMarketOrder({
@@ -1668,7 +1688,11 @@ export async function tickLive() {
           }
         }
 
-        desk.openTrade = {
+        // Gate: openTrade is set ONLY when the hub open actually succeeded.
+        // On failure the desk stays flat, the block reason is logged, and no
+        // trade record is written — so no close can ever be emitted for a
+        // trade that never opened (no fabricated orphan_reconcile closes).
+        const gate = setDeskOpenTradeOnHubSuccess(desk, hubRes, {
           dir,
           entry: price,
           stop: dir > 0 ? price - stopDist : price + stopDist,
@@ -1679,7 +1703,17 @@ export async function tickLive() {
           quantity: binanceQuantity,
           binanceOrderId,
           binanceQuantity,
-        };
+        });
+        if (!gate.ok) {
+          desk.lastHubBlock = { at: Date.now(), reason: gate.reason };
+          console.warn('[firm] hub open blocked, desk stays flat', desk.id, gate.reason);
+          store.log('warn', 'דניאל · סיכונים', `${desk.label}: פתיחה נחסמה ב-hub — ${gate.reason}`);
+          layerLog('logOrder', { intentId: `open:${desk.id}:${barTs}:${dir}`, deskId: desk.id, symbol: desk.symbol, side: dir > 0 ? 'buy' : 'sell', qty: 0, price, status: 'rejected', broker: 'paper', payload: { dir, strategyId: desk.strategyId, reason: gate.reason, hubBlocked: true } });
+          savePaperPortfolio();
+          store.save(true);
+          continue;
+        }
+        desk.lastHubBlock = null;
         savePaperPortfolio();
         store.save(true);
         recordTradeInDb({

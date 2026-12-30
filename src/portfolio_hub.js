@@ -245,7 +245,7 @@ function hasOppositePosition(pf, symbol, dir) {
 //   2) levels derived from the caller's stop distance and R multiple;
 //   3) neither available -> null, and the caller must BLOCK the open.
 const PROTECTION_DEFAULT_RR = 2;
-function validProtectionLevels(sl, tp, ref, dir, { tpExempt = false } = {}) {
+export function validProtectionLevels(sl, tp, ref, dir, { tpExempt = false } = {}) {
   const r = Number(ref);
   if (!(r > 0)) return false;
   const s = Number(sl);
@@ -255,7 +255,7 @@ function validProtectionLevels(sl, tp, ref, dir, { tpExempt = false } = {}) {
   const tpOk = tpExempt || (Number.isFinite(t) && t > 0 && (d < 0 ? t < r : t > r));
   return slOk && tpOk;
 }
-function protectionFor({ dir, ref, stopDist = 0, rr = 0, stopLoss = null, takeProfit = null } = {}) {
+export function protectionFor({ dir, ref, stopDist = 0, rr = 0, stopLoss = null, takeProfit = null } = {}) {
   const d = dir < 0 ? -1 : 1;
   const r = Number(ref);
   if (!(r > 0)) return null;
