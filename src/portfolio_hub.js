@@ -649,7 +649,16 @@ export function ensureDeskBook(state, desk) {
   });
   if (book) {
     book.name = `🤖 ${desk.label || desk.short || desk.id}`;
-    book.meta = { ...(book.meta || {}), ...deskMetaFor(desk, cfg.main) };
+    const prevMeta = book.meta || {};
+    book.meta = { ...prevMeta, ...deskMetaFor(desk, cfg.main) };
+    // Freeze hardening (Aviv directive 2026-12-30): a book frozen/disabled at book
+    // level must survive this desk-derived meta rebuild. The desk may still exist
+    // with status dry-run/live, but the book stays disabled until explicitly unfrozen.
+    if (prevMeta.frozenAt || prevMeta.status === 'disabled') {
+      book.meta.status = 'disabled';
+      if (prevMeta.frozenAt) book.meta.frozenAt = prevMeta.frozenAt;
+      if (prevMeta.freezeReason) book.meta.freezeReason = prevMeta.freezeReason;
+    }
   }
   return book;
 }
@@ -1437,6 +1446,19 @@ export function mergePortfolioHubs(a, b) {
     const ra = bookRichness(ab);
     const rb = bookRichness(bb);
     if (rb > ra || (rb === ra && num(bb.updatedAt) > num(ab.updatedAt))) out.books[id] = JSON.parse(JSON.stringify(bb));
+  }
+  // Freeze hardening (Aviv directive 2026-12-30): a frozen/disabled book meta must
+  // never be lost when two hub copies merge (e.g. the data/db.json mirror vs the
+  // SQLite canonical state, whose equal updatedAt otherwise lets the unfrozen copy
+  // win). If either side carries a freeze, re-apply it to the merged book.
+  for (const [id, bb] of Object.entries(b.books || {})) {
+    const ab = a.books?.[id];
+    const frozenSide = [ab, bb].find((x) => x?.meta?.frozenAt) || [ab, bb].find((x) => x?.meta?.status === 'disabled');
+    if (frozenSide && out.books?.[id]) {
+      out.books[id].meta = { ...(out.books[id].meta || {}), status: 'disabled' };
+      if (frozenSide.meta.frozenAt) out.books[id].meta.frozenAt = frozenSide.meta.frozenAt;
+      if (frozenSide.meta.freezeReason) out.books[id].meta.freezeReason = frozenSide.meta.freezeReason;
+    }
   }
   out.mirror = out.mirror || { traders: {}, lastLeadersAt: 0, lastSyncAt: 0 };
   for (const [code, t] of Object.entries(b.mirror?.traders || {})) if (!out.mirror.traders[code]) out.mirror.traders[code] = t;
