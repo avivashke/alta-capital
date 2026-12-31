@@ -1,6 +1,24 @@
 {
- "at": "2026-12-31T12:07:19.436Z",
+ "at": "2026-12-31T19:57:32.858Z",
  "summary": [
+  {
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": 0.36,
+   "robustness": 63
+  },
+  {
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -0.52,
+   "robustness": 62
+  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -8,73 +26,57 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 36
+   "robustness": 39
   },
   {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
-   "timeframe": "1d",
-   "ok": false,
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
    "published": false,
    "version": null,
-   "oos": null,
-   "robustness": null
+   "oos": -4.21,
+   "robustness": 54
   },
   {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
-   "ok": false,
+   "ok": true,
    "published": false,
-   "version": null,
+   "version": "v1.0",
    "oos": null,
-   "robustness": null
-  },
-  {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
-   "timeframe": "1d",
-   "ok": false,
-   "published": false,
-   "version": null,
-   "oos": null,
-   "robustness": null
-  },
-  {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
-   "timeframe": "1d",
-   "ok": false,
-   "published": false,
-   "version": null,
-   "oos": null,
-   "robustness": null
+   "robustness": 42
   },
   {
    "lifecycle": true,
    "champions": 5,
    "retuning": 33,
    "retired": 22,
-   "aiProvider": "groq"
+   "aiProvider": "gemini"
   }
  ],
  "stats": {
-  "cycles": 41281,
-  "backtests": 12994777,
+  "cycles": 41286,
+  "backtests": 12996962,
   "deployments": 6410,
-  "scans": 217413,
+  "scans": 217421,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 98153,
+  "durationMs": 139608,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_nvda",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "הדסק NVDA חלש (OOS שלילי, חוסן נמוך) ולכן מעבירים לאסטרטגיית Gann Swing Sq9 עם פרמטרים מצומצמים כדי לצמצם מורכבות ולשפר יציבות.",
-  "provider": "groq",
-  "model": "openai/gpt-oss-120b",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "structure_pullback",
+  "rationale": "שולחן ETH 4h בחוסן 62 ללא תוצאות IS/OOS; מבנה שוק מתאים ל-pullback עם EMA מהיר/איטי ו-RSI אמצעי, סטופ הדוק ו-RR מתון.",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
   "accountId": null,
-  "fallbacks": []
+  "fallbacks": [
+   "Z.ai (GLM)"
+  ]
  }
 }
