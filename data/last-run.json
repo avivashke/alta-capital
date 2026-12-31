@@ -1,15 +1,6 @@
 {
- "at": "2026-12-31T03:57:08.506Z",
+ "at": "2026-12-31T12:07:19.436Z",
  "summary": [
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -1.33,
-   "robustness": 62
-  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -17,7 +8,16 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 41
+   "robustness": 36
+  },
+  {
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": null,
+   "robustness": null
   },
   {
    "desk": "factory_gann_swing_sq9_NVDA_1d",
@@ -51,24 +51,30 @@
    "champions": 5,
    "retuning": 33,
    "retired": 22,
-   "aiProvider": "openrouter"
+   "aiProvider": "groq"
   }
  ],
  "stats": {
-  "cycles": 41276,
-  "backtests": 12994067,
+  "cycles": 41281,
+  "backtests": 12994777,
   "deployments": 6410,
-  "scans": 217405,
+  "scans": 217413,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 122450,
+  "durationMs": 98153,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "desk_nvda",
+  "strategyId": "gann_swing_sq9",
+  "rationale": "הדסק NVDA חלש (OOS שלילי, חוסן נמוך) ולכן מעבירים לאסטרטגיית Gann Swing Sq9 עם פרמטרים מצומצמים כדי לצמצם מורכבות ולשפר יציבות.",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "accountId": null,
+  "fallbacks": []
  }
 }
