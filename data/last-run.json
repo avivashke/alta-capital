@@ -1,6 +1,15 @@
 {
- "at": "2027-01-01T08:54:00.745Z",
+ "at": "2027-01-01T17:17:15.643Z",
  "summary": [
+  {
+   "desk": "desk_eth_4h",
+   "timeframe": "4h",
+   "ok": true,
+   "published": false,
+   "version": null,
+   "oos": -2.81,
+   "robustness": 59
+  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -8,16 +17,16 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 41
+   "robustness": 42
   },
   {
-   "desk": "factory_idea_momentum_ETHUSDT_1d",
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
    "timeframe": "1d",
-   "ok": true,
+   "ok": false,
    "published": false,
-   "version": "v1.0",
+   "version": null,
    "oos": null,
-   "robustness": 77
+   "robustness": null
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -38,37 +47,36 @@
    "robustness": null
   },
   {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
-   "timeframe": "1d",
-   "ok": false,
-   "published": false,
-   "version": null,
-   "oos": null,
-   "robustness": null
-  },
-  {
    "lifecycle": true,
    "champions": 5,
-   "retuning": 33,
+   "retuning": 34,
    "retired": 22,
-   "aiProvider": "groq"
+   "aiProvider": "nvidia"
   }
  ],
  "stats": {
-  "cycles": 41296,
-  "backtests": 12999182,
+  "cycles": 41301,
+  "backtests": 13000447,
   "deployments": 6410,
-  "scans": 217437,
+  "scans": 217445,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 108162,
+  "durationMs": 132905,
   "node": "v20.20.2"
  },
  "ai": {
-  "ok": false,
-  "reason": "invalid-json"
+  "source": "model",
+  "focusDesk": "desk_eth_4h",
+  "strategyId": "structure_pullback",
+  "rationale": "שולחן ETH 4h בחוסן 58 בלבד, ללא תוצאות IS/OOS — חלש ודורש בנייה. מבנה שוק של ETH ב-4h מתאים ל-pullback עם EMA מהיר/איטי ו-RSI אמצעי, תוך סינון ADX למגמה. VIX נמוך יחסית מאפשר סטופים צמודים יותר.",
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "accountId": null,
+  "fallbacks": [
+   "Z.ai (GLM)"
+  ]
  }
 }
