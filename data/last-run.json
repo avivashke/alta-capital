@@ -1,41 +1,41 @@
 {
- "at": "2027-01-01T01:21:36.973Z",
+ "at": "2027-01-01T08:54:00.745Z",
  "summary": [
   {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
    "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 41
+  },
+  {
+   "desk": "factory_idea_momentum_ETHUSDT_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 77
+  },
+  {
+   "desk": "factory_multi_ema_stack_NVDA_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
+   "oos": null,
+   "robustness": 32
+  },
+  {
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
    "published": false,
    "version": null,
-   "oos": -3.07,
-   "robustness": 58
-  },
-  {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
    "oos": null,
-   "robustness": 39
-  },
-  {
-   "desk": "factory_quant_volatility_stack_ETHUSDT_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.1",
-   "oos": -1.82,
-   "robustness": 67
-  },
-  {
-   "desk": "factory_multi_ema_stack_NVDA_1d",
-   "timeframe": "1d",
-   "ok": true,
-   "published": false,
-   "version": "v1.0",
-   "oos": null,
-   "robustness": 38
+   "robustness": null
   },
   {
    "desk": "factory_gann_swing_sq9_NVDA_1d",
@@ -51,32 +51,24 @@
    "champions": 5,
    "retuning": 33,
    "retired": 22,
-   "aiProvider": "gemini"
+   "aiProvider": "groq"
   }
  ],
  "stats": {
-  "cycles": 41291,
-  "backtests": 12998272,
+  "cycles": 41296,
+  "backtests": 12999182,
   "deployments": 6410,
-  "scans": 217429,
+  "scans": 217437,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 83414,
+  "durationMs": 108162,
   "node": "v20.20.2"
  },
  "ai": {
-  "source": "model",
-  "focusDesk": "factory_quant_volatility_stack_ETHUSDT_1d",
-  "strategyId": "gann_swing_sq9",
-  "rationale": "שולחן אופטימיזציה עם OOS שלילי (-1.82%) למרות PF גבוה (2.35) — מצביע על רגישות לפרמטרים; Gann Swing SQ9 יציב יותר על BTC (OOS חיובי 17.16%) ומתאים לשילוב טכני+גאן.",
-  "provider": "nvidia",
-  "model": "nvidia/nemotron-3-ultra-550b-a55b",
-  "accountId": null,
-  "fallbacks": [
-   "Z.ai (GLM)"
-  ]
+  "ok": false,
+  "reason": "invalid-json"
  }
 }
