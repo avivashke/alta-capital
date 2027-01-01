@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T17:17:15.643Z",
+ "at": "2027-01-01T22:50:42.951Z",
  "summary": [
   {
    "desk": "desk_eth_4h",
@@ -7,8 +7,8 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": -2.81,
-   "robustness": 59
+   "oos": -2.61,
+   "robustness": 58
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -17,16 +17,16 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 42
+   "robustness": 46
   },
   {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "desk": "gann_pro_sol_1d",
    "timeframe": "1d",
-   "ok": false,
+   "ok": true,
    "published": false,
-   "version": null,
-   "oos": null,
-   "robustness": null
+   "version": "v1.0-gann-pro",
+   "oos": 1.92,
+   "robustness": 71
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -55,25 +55,25 @@
   }
  ],
  "stats": {
-  "cycles": 41301,
-  "backtests": 13000447,
+  "cycles": 41306,
+  "backtests": 13002142,
   "deployments": 6410,
-  "scans": 217445,
+  "scans": 217453,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 132905,
+  "durationMs": 103947,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
   "focusDesk": "desk_eth_4h",
-  "strategyId": "structure_pullback",
-  "rationale": "שולחן ETH 4h בחוסן 58 בלבד, ללא תוצאות IS/OOS — חלש ודורש בנייה. מבנה שוק של ETH ב-4h מתאים ל-pullback עם EMA מהיר/איטי ו-RSI אמצעי, תוך סינון ADX למגמה. VIX נמוך יחסית מאפשר סטופים צמודים יותר.",
-  "provider": "nvidia",
-  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "strategyId": "rsi_reversion",
+  "rationale": "שולחן ETH ב-4 שעות נמצא ללא אופטימיזציה פעילה. ניצלתי את מאפייני הנכס לבדיקת משפחת החזרת ממוצע עם טווחי פרמטרים מצומצמים.",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
   "accountId": null,
   "fallbacks": [
    "Z.ai (GLM)"
