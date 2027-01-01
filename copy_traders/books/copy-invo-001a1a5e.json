@@ -29,7 +29,27 @@
     "pass": true,
     "failReasons": []
   },
-  "trades": [],
+  "trades": [
+    {
+      "sourceTradeId": "shadow-HYPE|short|25.1262",
+      "traderId": "invo-hl-001a1a5e",
+      "bookId": "copy-invo-001a1a5e",
+      "symbol": "HYPE",
+      "side": "short",
+      "entryPrice": 25.1262,
+      "stopLoss": 27.63882,
+      "stopSource": "ALTA_RULE",
+      "takeProfit": null,
+      "exitMode": "METHOD_EXIT",
+      "demoOnly": true,
+      "exitPrice": 27.63882,
+      "entryPriceEff": 25.1136369,
+      "exitPriceEff": 27.65263941,
+      "pnlPct": -10.1101,
+      "exitReason": "ALTA_STOP_EXIT",
+      "closedAt": "2027-01-01T14:25:59.079Z"
+    }
+  ],
   "rejected": [
     {
       "at": "2027-01-01T13:29:10.880Z",
@@ -21549,9 +21569,22 @@
       "size": 9.6,
       "entryPrice": 49066,
       "leverage": 10,
-      "liquidationPx": 98201.4048096708,
-      "unrealizedPnl": -4172.1979,
-      "marginUsed": 47520.672
+      "liquidationPx": 99170.9077383745,
+      "unrealizedPnl": -2022.7579,
+      "marginUsed": 47305.728,
+      "marketPrice": 49278.5,
+      "stopLoss": 51519.3,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 51519.3,
+        "distancePct": 5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "ETH",
@@ -21559,9 +21592,22 @@
       "size": 1007.325,
       "entryPrice": 2022.19,
       "leverage": 10,
-      "liquidationPx": 2084.2143368454,
-      "unrealizedPnl": 401615.8179,
-      "marginUsed": 163539.21375
+      "liquidationPx": 2087.9040674773,
+      "unrealizedPnl": 409271.4879,
+      "marginUsed": 162773.64675,
+      "marketPrice": 1615.75,
+      "stopLoss": 2055.04703374,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 2055.04703374,
+        "distancePct": 1.6248,
+        "basis": "LIQUIDATION_CAP",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "SOL",
@@ -21569,9 +21615,22 @@
       "size": 3750,
       "entryPrice": 189.9103,
       "leverage": 10,
-      "liquidationPx": 184.168392065,
-      "unrealizedPnl": 483357.7312,
-      "marginUsed": 22880.625
+      "liquidationPx": 187.0062461052,
+      "unrealizedPnl": 484032.7312,
+      "marginUsed": 22813.125,
+      "marketPrice": 60.8295,
+      "stopLoss": 199.405815,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 199.405815,
+        "distancePct": 5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": true,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "DOGE",
@@ -21579,19 +21638,22 @@
       "size": 1013000,
       "entryPrice": 0.093386,
       "leverage": 10,
-      "liquidationPx": 0.4918298121,
-      "unrealizedPnl": 47206.07584,
-      "marginUsed": 4739.4218
-    },
-    {
-      "coin": "HYPE",
-      "side": "short",
-      "size": 1992.4,
-      "entryPrice": 25.1262,
-      "leverage": 5,
-      "liquidationPx": 298.9706340628,
-      "unrealizedPnl": -94778.0715,
-      "marginUsed": 28967.941928
+      "liquidationPx": 0.5025165391,
+      "unrealizedPnl": 47427.92284,
+      "marginUsed": 4717.2371,
+      "marketPrice": 0.046568,
+      "stopLoss": 0.0980553,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 0.0980553,
+        "distancePct": 5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     }
   ],
   "shadowOpens": [],
@@ -23384,6 +23446,25 @@
     "0xf3e1ec95a5d52be7f55b044a9647d8020205007b40d84aba97aa97e864d905d2-808306036744180",
     "0xf3e1ec95a5d52be7f55b044a9647d8020205007b40d84aba97aa97e864d905d2-932062004250689"
   ],
-  "lastPollAt": "2027-01-01T13:29:10.886Z",
-  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6."
+  "lastPollAt": "2027-01-01T14:26:52.841Z",
+  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6.",
+  "altaStopExits": [
+    {
+      "at": "2027-01-01T14:25:59.079Z",
+      "positionKey": "HYPE|short|25.1262",
+      "coin": "HYPE",
+      "side": "short",
+      "entryPrice": 25.1262,
+      "stopLoss": 27.63882,
+      "stopSource": "ALTA_RULE",
+      "marketPrice": 72.4675,
+      "exitPriceEff": 27.65263941,
+      "pnlPct": -10.1101,
+      "exitReason": "ALTA_STOP_EXIT"
+    }
+  ],
+  "traderCloseExits": [],
+  "altaExitedKeys": [
+    "HYPE|short|25.1262"
+  ]
 }

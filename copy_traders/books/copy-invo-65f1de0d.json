@@ -17004,9 +17004,22 @@
       "size": 8.5534,
       "entryPrice": 48143.6,
       "leverage": 20,
-      "liquidationPx": 142144.7384469449,
-      "unrealizedPnl": -11567.218,
-      "marginUsed": 21167.95432
+      "liquidationPx": 142145.3499814528,
+      "unrealizedPnl": -9711.1302,
+      "marginUsed": 21075.14993,
+      "marketPrice": 49279.5,
+      "stopLoss": 49347.19,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 49347.19,
+        "distancePct": 2.5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     }
   ],
   "shadowOpens": [],
@@ -18735,6 +18748,9 @@
     "0x4c518cb43b6d94d44dcb044c2cd0fc0203120099d660b3a6f01a3806fa616ebe-876691173288601",
     "0x64cbf08588115c476645044c2cd0fc020315006b23147b1908949bd847153632-673505367114842"
   ],
-  "lastPollAt": "2027-01-01T13:29:17.742Z",
-  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6."
+  "lastPollAt": "2027-01-01T14:27:01.851Z",
+  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6.",
+  "altaStopExits": [],
+  "traderCloseExits": [],
+  "altaExitedKeys": []
 }

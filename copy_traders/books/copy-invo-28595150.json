@@ -2125,8 +2125,21 @@
       "entryPrice": 47014,
       "leverage": 5,
       "liquidationPx": null,
-      "unrealizedPnl": 43623.08723,
-      "marginUsed": 173659.210196
+      "unrealizedPnl": 39690.399514,
+      "marginUsed": 172872.672652,
+      "marketPrice": 49278.5,
+      "stopLoss": 42312.6,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 42312.6,
+        "distancePct": 10,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "ZEC",
@@ -2135,8 +2148,21 @@
       "entryPrice": 725.4545,
       "leverage": 4,
       "liquidationPx": null,
-      "unrealizedPnl": 95950.551597,
-      "marginUsed": 82024
+      "unrealizedPnl": 94126.551597,
+      "marginUsed": 81568,
+      "marketPrice": 1019.55,
+      "stopLoss": 634.7726875,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 634.7726875,
+        "distancePct": 12.5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     }
   ],
   "shadowOpens": [],
@@ -2488,6 +2514,9 @@
     "0x6ff5b1880a2a5bed716f044c2f7d9b020583006da52d7abf13be5cdac92e35d8-1071860783694489",
     "0xb964dcfbf035b246bade044c2f7d9b02058c00e18b38d1185d2d884eaf398c31-156609102005862"
   ],
-  "lastPollAt": "2027-01-01T13:29:07.599Z",
-  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6."
+  "lastPollAt": "2027-01-01T14:26:50.663Z",
+  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6.",
+  "altaStopExits": [],
+  "traderCloseExits": [],
+  "altaExitedKeys": []
 }

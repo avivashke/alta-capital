@@ -57,3 +57,27 @@ Substantive finding: these Hyperliquid traders, including the verified ones, gen
 - **Invo-profile identity mapping is blocked on Aviv**: it needs an Invo login inside the app (no saved login; creating an account was out of scope). If Aviv signs into Invo on the ASUS/Waydroid and reads off the top-15 profile wallets, the daily step can re-screen exactly those wallets through this same verifier.
 - Polling is manual/on-run for now; wiring `invo_poll.mjs` into the daily copy-trading refresh (§5 of the design doc) is the next step — no new cron was created.
 - No deposits, no Invo sign-in, no live orders, nothing paid. Existing Alta bots/books untouched.
+
+## 6. Policy amendment implemented — Alta rule stop (2027-01-01, Aviv)
+
+Aviv's instruction (2027-01-01): *"you may take the traders' positions without the stop-loss; set the stop-loss according to stop-loss rules."* Implemented the same day as design doc §8 (`alta-stop-v1`): trader stop if observable, otherwise the Alta rule stop — `d = min(0.50/leverage, 0.50 x |liquidationPx-entry|/entry when liquidationPx is on the liquidation side)`, stop at entry x (1-/+ d) — journaled `MIRRORED_WITH_ALTA_STOP`. `REJECTED_NO_STOP` now applies only when no stop is computable (no positive leverage and no usable liquidation price). With no observable trader take-profit, exits are `METHOD_EXIT` (trader closes) plus the Alta stop as the only price-based exit; a mirrored position whose mid crosses its stop is closed in the book at the stop price with friction and journaled in `altaStopExits` as `ALTA_STOP_EXIT`.
+
+**Re-run (2027-01-01, two consecutive polls):** tests 21/21 pass (extended suites in `tests/copy_traders.test.mjs` + `tests/invo_poll.test.mjs`); registry validation 36/36 ok. First poll under the new policy: **33 live positions across 7 traders -> 29 mirrored with Alta stop, 4 Alta-stop exits, 0 rejected positions.** No trader rested an observable stop for any position (all 29 active are `ALTA_RULE`). The 5 positions whose `liquidationPx` is null (Hyperliquid returns no finite liquidation price) were still mirrored via the leverage term — null liquidation does not block the rule when leverage is known. Second poll was idempotent: 29 active, 0 new exits, the 4 exited positions stayed excluded (`altaExitedKeys`) while their traders still hold them.
+
+Per-book state after the re-run (active mirrored positions, all `MIRRORED_WITH_ALTA_STOP`):
+
+| Book | Active | Alta stops set (coin side entry -> stop) |
+|---|---:|---|
+| copy-invo-001a1a5e | 4 | BTC short 49066 -> 51519.30; ETH short 2022.19 -> 2054.99 (liquidation cap, 1.62%); SOL short 189.9103 -> 199.41; DOGE short 0.093386 -> 0.0980553 |
+| copy-invo-0980b34a | 12 | BTC short 93463.9 -> 95800.50; ETH short 2693.16 -> 2760.49; SOL short 76.3514 -> 78.260185; BNB short 741.246 -> 778.3083; DOGE short 0.12932 -> 0.135786; CRV short 0.25968 -> 0.272664; XRP short 1.395025 -> 1.42990062; FIL short 1.18395 -> 1.302345; HYPE short 87.5366 -> 91.91343; FARTCOIN short 0.35838 -> 0.394218; CASHCAT short 0.204885 -> 0.2390325; PONS short 0.738386 -> 0.86145033 |
+| copy-invo-05a42708 | 7 | BTC long 45465.1 -> 44328.4725; AVAX short 8.749 -> 9.18645; LTC short 49.9366 -> 52.43343; ARB short 0.14472 -> 0.151956; ADA short 0.159231 -> 0.16719255; HYPE long 65.2637 -> 62.000515; LIT short 2.597055 -> 2.8567605 |
+| copy-invo-28595150 | 2 | BTC long 47014 -> 42312.60; ZEC long 725.4545 -> 634.7726875 |
+| copy-invo-5db22b06 | 1 | HYPE short 64.1668 -> 74.86126667 |
+| copy-invo-65f1de0d | 1 | BTC short 48143.6 -> 49347.19 |
+| copy-invo-5661a070 | 1 | BTC long 49346 -> 48112.35 |
+| copy-invo-b798aef7 | 1 | BTC short 50767 -> 62994.79 (liquidation cap, 24.09%) |
+| other 8 books | 0 | traders currently hold no live positions |
+
+Alta-stop exits on the first poll (price was already beyond the Alta stop at mirror time; closed in the book at the stop price, friction-adjusted, counted in each book's closed `trades`): copy-invo-001a1a5e HYPE short (entry 25.1262, stop 27.63882, mid 72.4675, PnL -10.11%); copy-invo-0980b34a ENA short (0.117304 -> stop 0.1231692, PnL -5.11%), ZEC short (496.3008 -> stop 521.11584, PnL -5.11%), LIT short (2.176301 -> stop 2.3939311, PnL -10.11%).
+
+**Remaining rejections:** none among live positions. The historical backfill journals (13,731 `REJECTED_NO_STOP` fill entries across the books) are unchanged — they were correct under the policy then in force and are not rewritten (design doc §8.6). No new fills arrived during the re-run polls (the first poll had already set the `seenFillIds` baseline), so no new fill-level rejections or `shadowOpens` were produced; going forward, a new opening fill with no trader stop is mirrored via the Alta rule using its coin's current leverage/liquidation data, and rejects only when neither is available.

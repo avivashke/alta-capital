@@ -29,7 +29,65 @@
     "pass": true,
     "failReasons": []
   },
-  "trades": [],
+  "trades": [
+    {
+      "sourceTradeId": "shadow-ENA|short|0.117304",
+      "traderId": "invo-hl-0980b34a",
+      "bookId": "copy-invo-0980b34a",
+      "symbol": "ENA",
+      "side": "short",
+      "entryPrice": 0.117304,
+      "stopLoss": 0.1231692,
+      "stopSource": "ALTA_RULE",
+      "takeProfit": null,
+      "exitMode": "METHOD_EXIT",
+      "demoOnly": true,
+      "exitPrice": 0.1231692,
+      "entryPriceEff": 0.117245348,
+      "exitPriceEff": 0.1232307846,
+      "pnlPct": -5.1051,
+      "exitReason": "ALTA_STOP_EXIT",
+      "closedAt": "2027-01-01T14:26:05.805Z"
+    },
+    {
+      "sourceTradeId": "shadow-ZEC|short|496.3008",
+      "traderId": "invo-hl-0980b34a",
+      "bookId": "copy-invo-0980b34a",
+      "symbol": "ZEC",
+      "side": "short",
+      "entryPrice": 496.3008,
+      "stopLoss": 521.11584,
+      "stopSource": "ALTA_RULE",
+      "takeProfit": null,
+      "exitMode": "METHOD_EXIT",
+      "demoOnly": true,
+      "exitPrice": 521.11584,
+      "entryPriceEff": 496.0526496,
+      "exitPriceEff": 521.37639792,
+      "pnlPct": -5.1051,
+      "exitReason": "ALTA_STOP_EXIT",
+      "closedAt": "2027-01-01T14:26:05.805Z"
+    },
+    {
+      "sourceTradeId": "shadow-LIT|short|2.176301",
+      "traderId": "invo-hl-0980b34a",
+      "bookId": "copy-invo-0980b34a",
+      "symbol": "LIT",
+      "side": "short",
+      "entryPrice": 2.176301,
+      "stopLoss": 2.3939311,
+      "stopSource": "ALTA_RULE",
+      "takeProfit": null,
+      "exitMode": "METHOD_EXIT",
+      "demoOnly": true,
+      "exitPrice": 2.3939311,
+      "entryPriceEff": 2.1752128495,
+      "exitPriceEff": 2.3951280655500002,
+      "pnlPct": -10.1101,
+      "exitReason": "ALTA_STOP_EXIT",
+      "closedAt": "2027-01-01T14:26:05.805Z"
+    }
+  ],
   "rejected": [
     {
       "at": "2027-01-01T13:29:15.262Z",
@@ -21819,9 +21877,22 @@
       "size": 6.68,
       "entryPrice": 93463.9,
       "leverage": 20,
-      "liquidationPx": 122013.5525655356,
-      "unrealizedPnl": 293679.298251,
-      "marginUsed": 16533
+      "liquidationPx": 122650.1375125305,
+      "unrealizedPnl": 295168.938251,
+      "marginUsed": 16458.518,
+      "marketPrice": 49278.5,
+      "stopLoss": 95800.4975,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 95800.4975,
+        "distancePct": 2.5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "ETH",
@@ -21829,9 +21900,22 @@
       "size": 175.586,
       "entryPrice": 2693.16,
       "leverage": 20,
-      "liquidationPx": 4362.0235420585,
-      "unrealizedPnl": 187801.457233,
-      "marginUsed": 14254.07148
+      "liquidationPx": 4386.9851657408,
+      "unrealizedPnl": 189118.352233,
+      "marginUsed": 14188.22673,
+      "marketPrice": 1615.75,
+      "stopLoss": 2760.489,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 2760.489,
+        "distancePct": 2.5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "SOL",
@@ -21839,9 +21923,22 @@
       "size": 4479.59,
       "entryPrice": 76.3514,
       "leverage": 20,
-      "liquidationPx": 167.8320900257,
-      "unrealizedPnl": 68687.383061,
-      "marginUsed": 13666.781131
+      "liquidationPx": 168.9202779405,
+      "unrealizedPnl": 69484.750081,
+      "marginUsed": 13626.91278,
+      "marketPrice": 60.8295,
+      "stopLoss": 78.260185,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 78.260185,
+        "distancePct": 2.5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "BNB",
@@ -21849,9 +21946,22 @@
       "size": 101.432,
       "entryPrice": 741.246,
       "leverage": 10,
-      "liquidationPx": 5070.3155859239,
-      "unrealizedPnl": 27984.77096,
-      "marginUsed": 4720.13812
+      "liquidationPx": 5123.2544382443,
+      "unrealizedPnl": 28152.032328,
+      "marginUsed": 4703.411983,
+      "marketPrice": 463.755,
+      "stopLoss": 778.3083,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 778.3083,
+        "distancePct": 5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "DOGE",
@@ -21859,9 +21969,22 @@
       "size": 97000,
       "entryPrice": 0.12932,
       "leverage": 10,
-      "liquidationPx": 4.8621597867,
-      "unrealizedPnl": 8005.41,
-      "marginUsed": 453.863
+      "liquidationPx": 4.9190257974,
+      "unrealizedPnl": 8026.362,
+      "marginUsed": 451.7678,
+      "marketPrice": 0.046568,
+      "stopLoss": 0.135786,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 0.135786,
+        "distancePct": 5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "CRV",
@@ -21869,9 +21992,22 @@
       "size": 381900,
       "entryPrice": 0.25968,
       "leverage": 10,
-      "liquidationPx": 1.3527711425,
-      "unrealizedPnl": 49642.549029,
-      "marginUsed": 4953.243
+      "liquidationPx": 1.3659495846,
+      "unrealizedPnl": 50146.657029,
+      "marginUsed": 4902.8322,
+      "marketPrice": 0.1284,
+      "stopLoss": 0.272664,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 0.272664,
+        "distancePct": 5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "XRP",
@@ -21879,9 +22015,22 @@
       "size": 7290,
       "entryPrice": 1.395025,
       "leverage": 20,
-      "liquidationPx": 66.3870933249,
-      "unrealizedPnl": 4691.1573,
-      "marginUsed": 273.92904
+      "liquidationPx": 67.1610758243,
+      "unrealizedPnl": 4720.8276,
+      "marginUsed": 272.445525,
+      "marketPrice": 0.747455,
+      "stopLoss": 1.42990062,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 1.42990062,
+        "distancePct": 2.5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "FIL",
@@ -21889,19 +22038,22 @@
       "size": 3063,
       "entryPrice": 1.18395,
       "leverage": 5,
-      "liquidationPx": 146.0180590731,
-      "unrealizedPnl": 2232.59021,
-      "marginUsed": 278.769756
-    },
-    {
-      "coin": "ENA",
-      "side": "short",
-      "size": 185000,
-      "entryPrice": 0.117304,
-      "leverage": 10,
-      "liquidationPx": 2.6535155098,
-      "unrealizedPnl": -2108.22,
-      "marginUsed": 2380.95
+      "liquidationPx": 147.7393015226,
+      "unrealizedPnl": 2245.69985,
+      "marginUsed": 276.147828,
+      "marketPrice": 0.4507,
+      "stopLoss": 1.302345,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 1.302345,
+        "distancePct": 10,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "HYPE",
@@ -21909,9 +22061,22 @@
       "size": 23,
       "entryPrice": 87.5366,
       "leverage": 10,
-      "liquidationPx": 20380.9937657143,
-      "unrealizedPnl": 341.3547,
-      "marginUsed": 167.19873
+      "liquidationPx": 20621.3518412422,
+      "unrealizedPnl": 350.074,
+      "marginUsed": 166.3268,
+      "marketPrice": 72.3825,
+      "stopLoss": 91.91343,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 91.91343,
+        "distancePct": 5,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "FARTCOIN",
@@ -21919,29 +22084,22 @@
       "size": 16741,
       "entryPrice": 0.35838,
       "leverage": 5,
-      "liquidationPx": 27.9731936379,
-      "unrealizedPnl": 4791.34202,
-      "marginUsed": 241.673076
-    },
-    {
-      "coin": "ZEC",
-      "side": "short",
-      "size": 12,
-      "entryPrice": 496.3008,
-      "leverage": 10,
-      "liquidationPx": 39949.4391092857,
-      "unrealizedPnl": -6346.790004,
-      "marginUsed": 1230.24
-    },
-    {
-      "coin": "LIT",
-      "side": "short",
-      "size": 25000,
-      "entryPrice": 2.176301,
-      "leverage": 5,
-      "liquidationPx": 20.3367786464,
-      "unrealizedPnl": -8152.4679,
-      "marginUsed": 12512
+      "liquidationPx": 28.3049758299,
+      "unrealizedPnl": 4773.93138,
+      "marginUsed": 245.155204,
+      "marketPrice": 0.0732,
+      "stopLoss": 0.394218,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 0.394218,
+        "distancePct": 10,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "CASHCAT",
@@ -21949,9 +22107,22 @@
       "size": 24916,
       "entryPrice": 0.204885,
       "leverage": 3,
-      "liquidationPx": 0.3767419495,
-      "unrealizedPnl": 3847.254288,
-      "marginUsed": 9693.701217
+      "liquidationPx": 0.3767565084,
+      "unrealizedPnl": 3787.854544,
+      "marginUsed": 9634.72468,
+      "marketPrice": 0.052892,
+      "stopLoss": 0.2390325,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 0.2390325,
+        "distancePct": 16.6667,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     },
     {
       "coin": "PONS",
@@ -21959,9 +22130,22 @@
       "size": 15000,
       "entryPrice": 0.738386,
       "leverage": 3,
-      "liquidationPx": 28.1432021587,
-      "unrealizedPnl": 9309.5518,
-      "marginUsed": 588.75
+      "liquidationPx": 28.4760594609,
+      "unrealizedPnl": 9299.9518,
+      "marginUsed": 591.95,
+      "marketPrice": 0.118475,
+      "stopLoss": 0.86145033,
+      "stopSource": "ALTA_RULE",
+      "mirrorStatus": "MIRRORED_WITH_ALTA_STOP",
+      "altaStop": {
+        "ok": true,
+        "stopLoss": 0.86145033,
+        "distancePct": 16.6667,
+        "basis": "LEVERAGE",
+        "liquidationWrongSide": false,
+        "policyVersion": "alta-stop-v1"
+      },
+      "stopCrossed": false
     }
   ],
   "shadowOpens": [],
@@ -23966,6 +24150,53 @@
     "0x095876789b256b7f0ad2044bcadb78020102005e36288a51ad2121cb5a294569-532836115283652",
     "0x75bc0ca434508fed7735044bcadba502016c0089cf53aebf1984b7f6f35469d8-216291363183349"
   ],
-  "lastPollAt": "2027-01-01T13:29:15.266Z",
-  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6."
+  "lastPollAt": "2027-01-01T14:26:59.420Z",
+  "note": "Invo-branch shadow book opened 2027-01-01 after raw-Hyperliquid verification (see reports/copy-trading-invo-2027-01-01.md). Positions are shadow snapshots only — no orders are placed anywhere. Gate clock runs from startedAt, per design doc section 4.6.",
+  "altaStopExits": [
+    {
+      "at": "2027-01-01T14:26:05.805Z",
+      "positionKey": "ENA|short|0.117304",
+      "coin": "ENA",
+      "side": "short",
+      "entryPrice": 0.117304,
+      "stopLoss": 0.1231692,
+      "stopSource": "ALTA_RULE",
+      "marketPrice": 0.12744,
+      "exitPriceEff": 0.1232307846,
+      "pnlPct": -5.1051,
+      "exitReason": "ALTA_STOP_EXIT"
+    },
+    {
+      "at": "2027-01-01T14:26:05.805Z",
+      "positionKey": "ZEC|short|496.3008",
+      "coin": "ZEC",
+      "side": "short",
+      "entryPrice": 496.3008,
+      "stopLoss": 521.11584,
+      "stopSource": "ALTA_RULE",
+      "marketPrice": 1019.15,
+      "exitPriceEff": 521.37639792,
+      "pnlPct": -5.1051,
+      "exitReason": "ALTA_STOP_EXIT"
+    },
+    {
+      "at": "2027-01-01T14:26:05.805Z",
+      "positionKey": "LIT|short|2.176301",
+      "coin": "LIT",
+      "side": "short",
+      "entryPrice": 2.176301,
+      "stopLoss": 2.3939311,
+      "stopSource": "ALTA_RULE",
+      "marketPrice": 2.45865,
+      "exitPriceEff": 2.3951280655500002,
+      "pnlPct": -10.1101,
+      "exitReason": "ALTA_STOP_EXIT"
+    }
+  ],
+  "traderCloseExits": [],
+  "altaExitedKeys": [
+    "ENA|short|0.117304",
+    "ZEC|short|496.3008",
+    "LIT|short|2.176301"
+  ]
 }
