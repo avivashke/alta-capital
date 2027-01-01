@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T19:57:32.858Z",
+ "at": "2027-01-01T01:21:36.973Z",
  "summary": [
   {
    "desk": "desk_eth_4h",
@@ -7,17 +7,8 @@
    "ok": true,
    "published": false,
    "version": null,
-   "oos": 0.36,
-   "robustness": 63
-  },
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -0.52,
-   "robustness": 62
+   "oos": -3.07,
+   "robustness": 58
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -29,13 +20,13 @@
    "robustness": 39
   },
   {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
+   "desk": "factory_quant_volatility_stack_ETHUSDT_1d",
+   "timeframe": "1d",
    "ok": true,
    "published": false,
-   "version": null,
-   "oos": -4.21,
-   "robustness": 54
+   "version": "v1.1",
+   "oos": -1.82,
+   "robustness": 67
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -44,7 +35,16 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 42
+   "robustness": 38
+  },
+  {
+   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "timeframe": "1d",
+   "ok": false,
+   "published": false,
+   "version": null,
+   "oos": null,
+   "robustness": null
   },
   {
    "lifecycle": true,
@@ -55,23 +55,23 @@
   }
  ],
  "stats": {
-  "cycles": 41286,
-  "backtests": 12996962,
+  "cycles": 41291,
+  "backtests": 12998272,
   "deployments": 6410,
-  "scans": 217421,
+  "scans": 217429,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 139608,
+  "durationMs": 83414,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "structure_pullback",
-  "rationale": "שולחן ETH 4h בחוסן 62 ללא תוצאות IS/OOS; מבנה שוק מתאים ל-pullback עם EMA מהיר/איטי ו-RSI אמצעי, סטופ הדוק ו-RR מתון.",
+  "focusDesk": "factory_quant_volatility_stack_ETHUSDT_1d",
+  "strategyId": "gann_swing_sq9",
+  "rationale": "שולחן אופטימיזציה עם OOS שלילי (-1.82%) למרות PF גבוה (2.35) — מצביע על רגישות לפרמטרים; Gann Swing SQ9 יציב יותר על BTC (OOS חיובי 17.16%) ומתאים לשילוב טכני+גאן.",
   "provider": "nvidia",
   "model": "nvidia/nemotron-3-ultra-550b-a55b",
   "accountId": null,
