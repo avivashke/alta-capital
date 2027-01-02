@@ -533,17 +533,29 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
               + `&deployments=${encodeURIComponent(Number(mirrorPayload.stats?.deployments) || 0)}`
               + `&rev=${encodeURIComponent(Number(mirrorPayload.stateRevision) || 0)}`
               + `&updatedAt=${encodeURIComponent(mirrorPayload.updatedAt || new Date().toISOString())}`;
-            const pushRes = await fetchJsonWithTimeout(mirrorUrl, {
-              method: 'POST',
-              headers: authHeaders,
-              body: JSON.stringify(mirrorPayload),
-            }, 60000);
-            lastCloudMirrorPushAt = Date.now();
-            lastCloudMirrorRevision = curRev;
-            syncStatus.cloudApiConnected = true;
-            cloudErr = null;
-            providers.push('Cloudflare D1 Mirror');
-            lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt || mirrorPayload.updatedAt, pushRes?.cycles ?? mirrorPayload.stats?.cycles);
+            const mirrorBody = JSON.stringify(mirrorPayload);
+            if (mirrorBody.length > 1500000) {
+              // State outgrew the D1 single-row mirror: every /api/mirror push this size
+              // fails with SQLITE_TOOBIG after the Worker ingests the full ~10 MB body,
+              // which is what burned the Workers free-tier CPU budget (Jan 2027 incident).
+              // Skip the upload; the chunked mirror is the only viable path at this size.
+              providers.push('Cloudflare D1 Mirror (push skipped: state too large for single-row mirror)');
+              lastCloudMirrorPushAt = Date.now();
+              lastCloudMirrorRevision = curRev;
+              lastCloudSeenKey = cloudMetaKey(mirrorPayload.updatedAt, mirrorPayload.stats?.cycles);
+            } else {
+              const pushRes = await fetchJsonWithTimeout(mirrorUrl, {
+                method: 'POST',
+                headers: authHeaders,
+                body: mirrorBody,
+              }, 60000);
+              lastCloudMirrorPushAt = Date.now();
+              lastCloudMirrorRevision = curRev;
+              syncStatus.cloudApiConnected = true;
+              cloudErr = null;
+              providers.push('Cloudflare D1 Mirror');
+              lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt || mirrorPayload.updatedAt, pushRes?.cycles ?? mirrorPayload.stats?.cycles);
+            }
           } else {
             providers.push('Cloudflare UI Mirror (in sync)');
           }
