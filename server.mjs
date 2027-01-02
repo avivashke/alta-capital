@@ -12,6 +12,7 @@
 
 import http from 'node:http';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -397,6 +398,53 @@ function scrubLocalForMirror(state) {
   return out;
 }
 
+// Chunked Cloudflare mirror push: gzip+base64 the state JSON, upload it sequentially in
+// ~350 KB text chunks to /api/mirror/chunk, then /api/mirror/commit flips the mirror to the
+// new generation. Same protocol as src/mirror_codec.js (browser UI); the Worker never parses
+// the state, so each request stays far below the edge CPU and D1 value limits.
+const MIRROR_CHUNK_CHARS = 350000;
+async function pushMirrorChunked(mirrorBase, mirrorPayload, authHeaders) {
+  const startedAt = Date.now();
+  const stateText = JSON.stringify(mirrorPayload);
+  const b64 = zlib.gzipSync(Buffer.from(stateText, 'utf8')).toString('base64');
+  const total = Math.max(1, Math.ceil(b64.length / MIRROR_CHUNK_CHARS));
+  if (total > 200) throw new Error(`chunked mirror: state too large (${total} chunks > 200 commit limit)`);
+  const gen = `${Date.now()}-${Number(mirrorPayload.stateRevision) || 0}-${crypto.randomBytes(4).toString('hex')}`;
+  try {
+    for (let i = 0; i < total; i++) {
+      const part = b64.slice(i * MIRROR_CHUNK_CHARS, (i + 1) * MIRROR_CHUNK_CHARS);
+      const chunkRes = await fetchJsonWithTimeout(
+        `${mirrorBase}/api/mirror/chunk?gen=${encodeURIComponent(gen)}&i=${i}&n=${total}`,
+        { method: 'POST', headers: { ...authHeaders, 'Content-Type': 'text/plain; charset=utf-8' }, body: part },
+        30000,
+      );
+      if (!chunkRes?.ok) throw new Error(`chunked mirror: chunk ${i + 1}/${total} rejected: ${chunkRes?.error || 'unknown error'}`);
+    }
+    const commit = await fetchJsonWithTimeout(`${mirrorBase}/api/mirror/commit`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        gen,
+        count: total,
+        encoding: 'gzip+b64',
+        bytes: stateText.length,
+        updatedAt: String(mirrorPayload.updatedAt || new Date().toISOString()),
+        cycles: Number(mirrorPayload.stats?.cycles) || 0,
+        backtests: Number(mirrorPayload.stats?.backtests) || 0,
+        deployments: Number(mirrorPayload.stats?.deployments) || 0,
+        rev: Number(mirrorPayload.stateRevision) || 0,
+        localAi: mirrorPayload.localAi && typeof mirrorPayload.localAi === 'object' ? mirrorPayload.localAi : null,
+      }),
+    }, 30000);
+    if (!commit?.ok) throw new Error(`chunked mirror commit failed: ${commit?.error || 'unknown error'}`);
+    console.log(`[Mirror] chunked push ok gen=${gen} chunks=${total} bytes=${stateText.length} b64=${b64.length} rev=${commit.revision} updatedAt=${commit.updatedAt} durMs=${Date.now() - startedAt}`);
+    return commit;
+  } catch (err) {
+    console.warn(`[Mirror] chunked push FAILED gen=${gen} chunks=${total} bytes=${stateText.length} durMs=${Date.now() - startedAt}: ${err.message}`);
+    throw err;
+  }
+}
+
 // Debounced cloud sync trigger: call after every local write (/api/db POST, cron, agents).
 function scheduleCloudSync(delayMs = 1000) {
   if (!CLOUD_API_URL) return;
@@ -524,38 +572,19 @@ export async function syncBaseServerWithCloud({ forcePush = false } = {}) {
                 updatedAt: new Date().toISOString(),
               };
             }
-            // Raw mirror push to Cloudflare D1: the body is the state JSON text itself and the
-            // Worker stores it without parsing (stays under the edge CPU limit). SQLite on this
+            // Chunked mirror push to Cloudflare D1 (gzip+base64, ~350 KB text chunks via
+            // /api/mirror/chunk + /api/mirror/commit). The old single-row /api/mirror push
+            // always fails with SQLITE_TOOBIG at this state size (~9-11 MB), which left the
+            // D1 mirror stale; the chunked protocol is the only writer now. SQLite on this
             // PC stays the only source of truth and the only merger.
             const mirrorBase = CLOUD_API_URL.replace(/\/api\/db$/i, '').replace(/\/\.netlify\/functions\/db$/i, '');
-            const mirrorUrl = `${mirrorBase}/api/mirror?cycles=${encodeURIComponent(Number(mirrorPayload.stats?.cycles) || 0)}`
-              + `&backtests=${encodeURIComponent(Number(mirrorPayload.stats?.backtests) || 0)}`
-              + `&deployments=${encodeURIComponent(Number(mirrorPayload.stats?.deployments) || 0)}`
-              + `&rev=${encodeURIComponent(Number(mirrorPayload.stateRevision) || 0)}`
-              + `&updatedAt=${encodeURIComponent(mirrorPayload.updatedAt || new Date().toISOString())}`;
-            const mirrorBody = JSON.stringify(mirrorPayload);
-            if (mirrorBody.length > 1500000) {
-              // State outgrew the D1 single-row mirror: every /api/mirror push this size
-              // fails with SQLITE_TOOBIG after the Worker ingests the full ~10 MB body,
-              // which is what burned the Workers free-tier CPU budget (Jan 2027 incident).
-              // Skip the upload; the chunked mirror is the only viable path at this size.
-              providers.push('Cloudflare D1 Mirror (push skipped: state too large for single-row mirror)');
-              lastCloudMirrorPushAt = Date.now();
-              lastCloudMirrorRevision = curRev;
-              lastCloudSeenKey = cloudMetaKey(mirrorPayload.updatedAt, mirrorPayload.stats?.cycles);
-            } else {
-              const pushRes = await fetchJsonWithTimeout(mirrorUrl, {
-                method: 'POST',
-                headers: authHeaders,
-                body: mirrorBody,
-              }, 60000);
-              lastCloudMirrorPushAt = Date.now();
-              lastCloudMirrorRevision = curRev;
-              syncStatus.cloudApiConnected = true;
-              cloudErr = null;
-              providers.push('Cloudflare D1 Mirror');
-              lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt || mirrorPayload.updatedAt, pushRes?.cycles ?? mirrorPayload.stats?.cycles);
-            }
+            const pushRes = await pushMirrorChunked(mirrorBase, mirrorPayload, authHeaders);
+            lastCloudMirrorPushAt = Date.now();
+            lastCloudMirrorRevision = curRev;
+            syncStatus.cloudApiConnected = true;
+            cloudErr = null;
+            providers.push('Cloudflare D1 Mirror (chunked)');
+            lastCloudSeenKey = cloudMetaKey(pushRes?.updatedAt || mirrorPayload.updatedAt, pushRes?.cycles ?? mirrorPayload.stats?.cycles);
           } else {
             providers.push('Cloudflare UI Mirror (in sync)');
           }
