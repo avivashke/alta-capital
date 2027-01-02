@@ -1,15 +1,6 @@
 {
- "at": "2027-01-01T22:50:42.951Z",
+ "at": "2027-01-02T03:19:08.768Z",
  "summary": [
-  {
-   "desk": "desk_eth_4h",
-   "timeframe": "4h",
-   "ok": true,
-   "published": false,
-   "version": null,
-   "oos": -2.61,
-   "robustness": 58
-  },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
    "timeframe": "1d",
@@ -17,7 +8,7 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 46
+   "robustness": 35
   },
   {
    "desk": "gann_pro_sol_1d",
@@ -26,7 +17,7 @@
    "published": false,
    "version": "v1.0-gann-pro",
    "oos": 1.92,
-   "robustness": 71
+   "robustness": 73
   },
   {
    "desk": "factory_multi_ema_stack_NVDA_1d",
@@ -35,43 +26,52 @@
    "published": false,
    "version": "v1.0",
    "oos": null,
-   "robustness": 32
+   "robustness": 42
   },
   {
-   "desk": "factory_gann_swing_sq9_NVDA_1d",
+   "desk": "gann_pro_sol_1d",
    "timeframe": "1d",
-   "ok": false,
+   "ok": true,
    "published": false,
-   "version": null,
+   "version": "v1.0-gann-pro",
+   "oos": 1.92,
+   "robustness": 72
+  },
+  {
+   "desk": "factory_idea_momentum_ETHUSDT_1d",
+   "timeframe": "1d",
+   "ok": true,
+   "published": false,
+   "version": "v1.0",
    "oos": null,
-   "robustness": null
+   "robustness": 68
   },
   {
    "lifecycle": true,
    "champions": 5,
-   "retuning": 34,
+   "retuning": 35,
    "retired": 22,
-   "aiProvider": "nvidia"
+   "aiProvider": "openrouter"
   }
  ],
  "stats": {
-  "cycles": 41306,
-  "backtests": 13002142,
+  "cycles": 41311,
+  "backtests": 13003992,
   "deployments": 6410,
-  "scans": 217453,
+  "scans": 217461,
   "startedAt": 1794473380871
  },
  "runner": {
   "cycles": 5,
   "deep": false,
-  "durationMs": 103947,
+  "durationMs": 121816,
   "node": "v20.20.2"
  },
  "ai": {
   "source": "model",
-  "focusDesk": "desk_eth_4h",
-  "strategyId": "rsi_reversion",
-  "rationale": "שולחן ETH ב-4 שעות נמצא ללא אופטימיזציה פעילה. ניצלתי את מאפייני הנכס לבדיקת משפחת החזרת ממוצע עם טווחי פרמטרים מצומצמים.",
+  "focusDesk": "factory_idea_momentum_ETHUSDT_1d",
+  "strategyId": "momentum",
+  "rationale": "השולחן במצב מחקר ללא תוצאות קודמות, נדרש לבדוק אסטרטגיית מומנטום עם טווח פרמטרים מצומצם בנכס חזק יחסית.",
   "provider": "gemini",
   "model": "gemini-3.5-flash-lite",
   "accountId": null,
